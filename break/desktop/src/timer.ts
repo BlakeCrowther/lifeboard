@@ -1,5 +1,5 @@
 /* The break timer's decisions, with no Electron and no clock of its own: every call takes `now` (ms since epoch)
-   and returns the effects the shell must carry out. The same rules as the macOS app (break/Pacing.swift). */
+   and returns the effects the shell must carry out. */
 import type { BreakSettings } from './settings.ts';
 
 export type EndReason = 'done' | 'skip' | 'postpone' | 'escape' | 'away' | 'skip-page' | 'done-page';

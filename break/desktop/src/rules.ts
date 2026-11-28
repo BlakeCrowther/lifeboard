@@ -3,7 +3,7 @@
 /** The key event fields Electron's before-input-event gives. */
 export interface KeyInput { type: string; key: string; control: boolean; alt: boolean; meta: boolean; shift: boolean }
 
-/** Ends a break at once. macOS: ⌃⌥⌘B like the Swift app. Elsewhere the Super/Windows key is the OS's, so ⌃⌥⇧B. */
+/** Ends a break at once. macOS: ⌃⌥⌘B. Elsewhere the Super/Windows key is the OS's, so ⌃⌥⇧B. */
 export function escapeAccelerator(platform: NodeJS.Platform): string {
   return platform === 'darwin' ? 'Control+Alt+Command+B' : 'Control+Alt+Shift+B';
 }

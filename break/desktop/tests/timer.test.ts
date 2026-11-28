@@ -13,7 +13,7 @@ function run(t: BreakTimer, from: number, to: number, idle = 0) {
   return out;
 }
 
-describe('afterAway (same table as break/pacing-test.swift)', () => {
+describe('afterAway', () => {
   const brk = 5 * MIN;
   it('overnight sleep does not start a break', () => { expect(afterAway(8 * 60 * MIN, brk, false)).toEqual({ kind: 'resetWork' }); });
   it('away exactly a break counts as a break', () => { expect(afterAway(brk, brk, false)).toEqual({ kind: 'resetWork' }); });

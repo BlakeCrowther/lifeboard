@@ -30,6 +30,18 @@ export function parseSettings(raw: unknown): BreakSettings {
   return schema.parse({ ...DEFAULTS, ...input });
 }
 
+/** The known keys of an older settings store (the macOS Swift app's `defaults` domain, as JSON), keeping only values
+    that parse; used once, when switching to settings.json. */
+export function knownSettings(raw: unknown): Partial<BreakSettings> {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const parsed = parseSettings(raw);
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(DEFAULTS) as (keyof BreakSettings)[]) {
+    if (key in raw && (raw as Record<string, unknown>)[key] === parsed[key]) out[key] = parsed[key];
+  }
+  return out;
+}
+
 /** File text → settings; unreadable JSON is the same as no file. */
 export function settingsFromText(text: string | null): BreakSettings {
   if (text === null) return parseSettings({});

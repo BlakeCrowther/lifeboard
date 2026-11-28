@@ -20,7 +20,6 @@ if [ -d node_modules/typescript ]; then
 else skip "typecheck, lint, build, vitest" "run pnpm bootstrap"; fi
 run "eval graders (self-test)" pnpm -s eval --self-test
 run "biomes.json valid (check_biome.py)" python3 models/shared/tools/check_biome.py
-if command -v swiftc >/dev/null; then run "break timer pacing (Swift, macOS app)" break/test.sh; else skip "break timer pacing (Swift, macOS app)" "swiftc not installed"; fi
 if [ "$(uname -s)" = Linux ] && command -v xvfb-run >/dev/null && command -v openbox >/dev/null && command -v xdotool >/dev/null && [ -d node_modules/electron ]; then
   run "break overlay e2e (Electron, Xvfb)" tests/e2e/break-overlay.sh
 else skip "break overlay e2e" "Linux with xvfb-run, openbox, xdotool (apt-get install xvfb openbox xdotool)"; fi

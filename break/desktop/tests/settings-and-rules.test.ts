@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, settingsFromText } from '../src/settings.ts';
+import { DEFAULTS, knownSettings, settingsFromText } from '../src/settings.ts';
 import { isEscape, plainChromeUserAgent, shouldGoHome, type KeyInput } from '../src/rules.ts';
 
 describe('settings file', () => {
@@ -14,6 +14,14 @@ describe('settings file', () => {
   });
   it('accepts an https board url', () => {
     expect(settingsFromText('{"url":"https://claude.ai/artifact/abc"}').url).toBe('https://claude.ai/artifact/abc');
+  });
+});
+
+describe('importing the old macOS defaults', () => {
+  it('keeps the known keys with good values and drops the rest', () => {
+    expect(knownSettings({ breakMinutes: 10, workMinutes: 50, url: 'https://claude.ai/artifact/abc', skipDelaySeconds: -3, NSWindowFrame: 'x' }))
+      .toEqual({ breakMinutes: 10, workMinutes: 50, url: 'https://claude.ai/artifact/abc' });
+    expect(knownSettings(null)).toEqual({});
   });
 });
 

@@ -5,16 +5,9 @@ description: Install, configure, or uninstall Lifeboard Break, the tray/menu-bar
 
 # Lifeboard Break setup
 
-Two apps share one behaviour; install one per computer:
+App source: `break/desktop/` (Electron, TypeScript; timer rules in `src/timer.ts`). Runs on Linux (X11/XWayland), Windows and macOS.
 
-| app | source | platforms | settings |
-|---|---|---|---|
-| **Electron** (default) | `break/desktop/` (TypeScript, timer rules in `src/timer.ts`) | Linux (X11/XWayland), Windows, macOS | `settings.json` in the app's data folder |
-| Swift (original) | `break/LifeboardBreak.swift` | macOS only, needs `swiftc` | `defaults write com.lifeboard.break` |
-
-On macOS both install under the same LaunchAgent label (`com.lifeboard.break`), so installing one replaces the other. Use the Electron app unless the user asks for the Swift one; its section is at the end.
-
-The Electron app runs from this clone (node_modules' Electron), so it needs `pnpm bootstrap` first and the clone must stay where it is.
+It runs from this clone (node_modules' Electron), so it needs `pnpm bootstrap` first and the clone must stay where it is.
 
 ## 1. Ask what to change
 Show current values, then ask only about what the user wants to change. The settings file:
@@ -64,7 +57,7 @@ pnpm bootstrap            # once per clone: installs Electron
 pnpm break:install        # build, start now, and start at login
 pnpm break:install --uninstall   # stop it and remove the login entry (settings kept)
 ```
-Re-run `pnpm break:install` after pulling changes to `break/desktop/`. Start at login is a `~/.config/autostart/lifeboard-break.desktop` file on Linux, a LaunchAgent on macOS and an `HKCU\...\Run` value on Windows.
+Re-run `pnpm break:install` after pulling changes to `break/desktop/`. On a Mac that had the retired Swift app, the first install stops it, deletes `~/Applications/LifeboardBreak.app`, takes over its LaunchAgent (`com.lifeboard.break`) and copies its `defaults` (board url, lengths) into settings.json when no settings.json exists yet. Check the printed "imported" line, or the file, after. Start at login is a `~/.config/autostart/lifeboard-break.desktop` file on Linux, a LaunchAgent on macOS and an `HKCU\...\Run` value on Windows.
 
 Try it without installing: `pnpm break --now` (starts a break at once). With the app already running, a second `pnpm break --now` starts a break in the running app.
 
@@ -80,14 +73,3 @@ Start a break from the tray menu → Break now (or `pnpm break --now`). claude.a
 - Log: `log.tsv` in the settings folder (start, break ends, `nav`/`redirect-home` lines).
 - Grey screen after sign-in: the app redirects back to `url` at most twice per break; check the log for where it landed.
 - Checks: `pnpm test` runs the timer's unit tests anywhere; `pnpm test:break` runs the whole app on Linux in Xvfb (needs `xvfb openbox xdotool`).
-
-## Swift app (macOS, original)
-Settings via `defaults` (same keys as the table, types `-float`/`-int`/string):
-```bash
-defaults read com.lifeboard.break 2>/dev/null || echo "(all defaults)"
-defaults write com.lifeboard.break workMinutes -float 45
-launchctl kickstart -k gui/$(id -u)/com.lifeboard.break   # restart to apply
-break/install.sh              # build → ~/Applications/LifeboardBreak.app, LaunchAgent, start now
-break/install.sh --uninstall  # stop, remove app + LaunchAgent (settings kept)
-```
-Log: `~/Library/Application Support/LifeboardBreak/log.tsv`. Escape: ⌃⌥⌘B.

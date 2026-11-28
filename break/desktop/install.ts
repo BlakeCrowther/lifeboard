@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { knownSettings } from './src/settings.ts';
 
 const uninstall = process.argv.includes('--uninstall');
 const main = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'out', 'desktop', 'main.cjs');
@@ -45,13 +46,32 @@ function linux(): void {
   console.log(`login entry: ${file}`);
 }
 
+/** The retired Swift app kept its settings in `defaults` (domain com.lifeboard.break): copy them into settings.json
+    once, so switching apps keeps the board url and lengths. */
+function importSwiftDefaults(): void {
+  const target = path.join(os.homedir(), 'Library', 'Application Support', 'LifeboardBreak', 'settings.json');
+  if (fs.existsSync(target)) return;
+  let raw: unknown;
+  try {
+    const plist = execFileSync('defaults', ['export', LABEL, '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    raw = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', '-'], { input: plist }).toString());
+  } catch { return; /* no old settings */ }
+  const settings = knownSettings(raw);
+  if (Object.keys(settings).length === 0) return;
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(settings, null, 2)}\n`);
+  console.log(`imported the Swift app's settings into ${target}`);
+}
+
 function mac(): void {
-  // Same label as the Swift app's LaunchAgent (break/install.sh): installing one replaces the other.
+  // The retired Swift app used this LaunchAgent label too, so installing replaces it.
   const file = path.join(os.homedir(), 'Library', 'LaunchAgents', `${LABEL}.plist`);
   const domain = `gui/${String(process.getuid?.() ?? '')}`;
   try { execFileSync('launchctl', ['bootout', domain, file], { stdio: 'ignore' }); } catch { /* not loaded */ }
   try { execFileSync('pkill', ['-x', 'LifeboardBreak'], { stdio: 'ignore' }); } catch { /* not running */ }
+  fs.rmSync(path.join(os.homedir(), 'Applications', 'LifeboardBreak.app'), { recursive: true, force: true });
   if (uninstall) { fs.rmSync(file, { force: true }); return; }
+  importSwiftDefaults();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   fs.writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?>
