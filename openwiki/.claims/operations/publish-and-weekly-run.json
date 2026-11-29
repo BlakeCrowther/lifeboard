@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ea5cc1bfb41cba3056da033630e339e6bba7b2e5dd1021318218185b4e75119",
+  "pageVersion": "sha256:9d9aa302805bd19f2dbcbea71d34649f449fe78e3c735367a4c620bc1342e889",
   "claims": [
     {
       "id": "claim_e9cd166b95a64860a0f7b29c972c14dc",
-      "statement": "The owner publishes by building first and sending index.html plus every dist file including chunks to the existing artifact URL; publishing is pre-approved only when checks pass and the live diff shows no live-only changes.",
+      "statement": "A page publish builds first and sends index.html plus every dist file including chunks to the existing artifact URL, never model files; publishing is pre-approved only per board setting and only when checks pass and the live diff shows no live-only changes.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L33-L40",
-          "version": "repo-lines-v1:sha256:00aaefb8f25252e96baac6fe16be9f457e4ebaa7f39775b62d7ca79d40dd47e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E5NmVhY2NkZGM1ZDdkOTNiYjM3NDRhMmFmMDA5NDgxZDE2YmJiZTRiOTY5NTY5ZDRhOTE0MTY4Mjc4M2IxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2MyNzE0OTAwZGZiYmUxMThhMDc0MjkxNTEzMjg2NzNjYjIzYjFjOWQ5Y2M3YzY5YjdhYmJlMjAxMzUwOWVhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWNiMjI2ZGYwNzAyN2E3MTk5NWE5ZDFlZDE0NzdmNTQ5YTc2YTQ2MzVjMzdkYmUwNzBjNTJjZmEzNTFkZWNmZSJ9"
+          "resource": "repo://AGENTS.md#L35-L35",
+          "version": "repo-lines-v1:sha256:64529a1b98cb2db3c420a34542f671669a397a028a06ce87d675130fabea29f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1MjlhMWI5OGNiMmRiM2M0MjBhMzQ1NDJmNjcxNjY5YTM5N2EwMjhhMDZjZTg3ZDY3NTEzMGZhYmVhMjlmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1MjlhMWI5OGNiMmRiM2M0MjBhMzQ1NDJmNjcxNjY5YTM5N2EwMjhhMDZjZTg3ZDY3NTEzMGZhYmVhMjlmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdiM2Q0OTVkZjcxYWI3NjY1OTQ4MjAxMDM0OWJhNzBjYjUzNGI5MDM5MTYxMDQ5NjE5ZDZiMzBjMDAzMTE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzlmMTkxYWI5ZTkzMmI2MjQyM2NmNjVjYTA4MDFiYmNmMjNlOGIyOTViM2ZjYjc1ODQwMTk4NDlhZDY5YTNmNiJ9"
         }
       ]
     },
     {
       "id": "claim_35660b85d5a442bd8a12eb9a5f23d2df",
-      "statement": "The weekly scheduled task is a template that does nothing until registered; it runs weekly-visitor and garden plants unattended, ships only on a full gate pass, commits on a visitor branch, never merges or pushes to main, and republishes only the existing artifact URL.",
+      "statement": "The weekly scheduled task is a template that does nothing until registered; it runs weekly-visitor and garden plants unattended, ships on a full gate pass (or the best attempt below the bar when budget runs out), publishes only model files to the existing artifact URL, and squash-merges its own PR to the board copy's main only after the verify check passes.",
       "evidence": [
         {
-          "resource": "repo://.claude/scheduled/weekly-visitor.md#L1-L20",
-          "version": "repo-lines-v1:sha256:8ee014dea8952d716f18f306639f3c0bf511835598918a5f764290aba018f08e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3ODBlNzExZTkwMjk1ZGE4YmQwYjMyYTQwMDBkNmJhYzkwMGI5ZDk4NDBkZTVkMTc1YzYwOWQzYjhlY2FiOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmYTk2NDM3ZmRlNzZhOTE4ODlmZGJiNTk5NzQ2OGU4OTI2M2YwZjUyOWVkNDQ3ZTY0NzJkZTQ5YzE2NmNiYjgifQ"
+          "resource": "repo://.claude/scheduled/weekly-visitor.md#L1-L29",
+          "version": "repo-lines-v1:sha256:af55e15cbce1eae7fbbe3ba3d95354995bd3a16c7a0d85b3c467cd6194c4697c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYzUyZmRlNmRjZjhiYTZjMmNiZGFkYmZlODJiMzY3N2M3OGE0ZTJhYzY2ODRmNTQ2NTQ1MjhhYjc3MmRkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDc3ZTdkZjg3MTI5NGU2ZmEyODkwYjI3NWJiZDc3OTU2N2Y0MmNlMjdlYTZmNDI3ZjI0MzJjMTgxNTZkNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_8147722bc8a941cfa685645782429d32",
-      "statement": "The weekly run needs the Mac awake because Blender runs locally, and it starts a run ledger so the budget is enforced by code.",
+      "statement": "The weekly run can run in a cloud session or on a Mac that must be awake because Blender runs locally, and it starts a run ledger so the budget is enforced by code.",
       "evidence": [
         {
-          "resource": "repo://.claude/scheduled/weekly-visitor.md#L5-L15",
-          "version": "repo-lines-v1:sha256:d9c00406a8f79090b17c3bc9d28e9ba06aa5bb3f32ce29dcc1bf4c373da1b170:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNTAxODFiZWMwNTI4NTk3NDA2ZWNhMjRhNGE2NmQyYWQyYzZiZjY1NmY0NDM3ZDUxZDMwZWJmOTUzMDU0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2MGMwYmFlODcwODMzM2VlMzlkZTkxMmIzMTIzNTc0OTQ0ZjM3NmQxMDlhYWZjNDhiMjRlOGE4MDdhM2ZhOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTc4MGY5YWYzYzU4YjNjOWFiZDhmZTFjZTgyOWEzOTczMjczNWYxNzNlYzlkNzQ3YjIwZjdmNzU3ODQ3OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZDI4Mjc4YzU4MmYxOTllMDhlODg5MTQyOTJjYzY1ZDU0MTZlMDQwNzdmMjRmMmVjNjIyMTE3NWJmYjYyZTIifQ"
+          "resource": "repo://.claude/scheduled/weekly-visitor.md#L1-L25",
+          "version": "repo-lines-v1:sha256:e3dc70e59e544d1d4a3b68b5e8f41d330ab94cf652fd7f82d26667a82c819b15:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYzUyZmRlNmRjZjhiYTZjMmNiZGFkYmZlODJiMzY3N2M3OGE0ZTJhYzY2ODRmNTQ2NTQ1MjhhYjc3MmRkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ZTVlODNiODg1NDgzMTY1ZTU4ODFiZTZkZWFjY2VkODk5MzhmYjY3YTYxMzk2YmRhMTY0MDlmMjQ4NzEzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NTg4Zjc0MzlkOWJiY2QzMTE5OGE4OTdkMWVlOTUwNDM1MTE2YTc5MTRhNWM1MTU3MmE5OGUwMjBhOGQ3YTAifQ"
         }
       ]
     },
@@ -44,21 +44,21 @@
     },
     {
       "id": "claim_578f73d4a77c472bbc2c197c5b135949",
-      "statement": "setup.sh has a --check mode that installs nothing and runs the toolchain checks that also serve as the weekly run's preflight.",
+      "statement": "setup.sh has a --check mode that installs nothing and runs the toolchain checks (including Node 22.18 and a headless Eevee render) that also serve as the weekly run's preflight.",
       "evidence": [
         {
-          "resource": "repo://setup.sh#L1-L10",
-          "version": "repo-lines-v1:sha256:23760821632b120d7e10108c7c0d83c57e186f7f2ac68b7bfd08182cd21ee9ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5OWVkZGJiMDY1MTIyZjk1OTkyNGM0MjkzYzIxYjlkZTU3ZjZlOTY5MTkyZWJjNzZhNzY4NWQ1NGQ3YzY0NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllMGZmZDU3ZGU2ODg2MGZkYzUyODUwNDVjZWM5ZmZkMTNmZjBkYTlmYWZiZTQ0YjBkY2IyODVhODAxZDE3NzkifQ"
+          "resource": "repo://setup.sh#L1-L20",
+          "version": "repo-lines-v1:sha256:4630d5661f9a4120ff22b8d3449a6a4f588f8fdbf15b5ea344a9ab50e36d4991:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OWRhMmFjZTg0ZmIwOGY4M2Y2N2RhZWYzMmY4ZDcxYTA1MzEzYzdjMjBmMWZiMjZlNWZjM2IxMmY2YzY2OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzMGEyMzE0ZTI2ODZmNTc3YWM0OTFlMzczZTgzMDNlYThkYTIwODU0MTY3NjQwYjEzYThhMzk5MzE1YWZiM2YifQ"
         },
         {
-          "resource": "repo://setup.sh#L98-L104",
-          "version": "repo-lines-v1:sha256:5f488b725285d968194583be5772ff5c709646740ae71ab5a5f4b6ca9bf4ea52:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM5NjE5NmY1NDRjNjM4MWZjNTBhZDBhNzA4ZGQ4NjhjNjY4MGJjMGFhMmRkZDJjMWQ3NzRiZGM3ZDM5ODIyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdlMzIyYzFjNGYyOWFmNWVhYjJlNjk0MTJiMzkxZTk0YWY3OWFmNDQ5YjAwNzQxMjMxNzEzYTY2NGJhMzgzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWYxY2VlMzk5MmJjOTQyNGY3NzE3MmY3M2IwZTExODBkNmNhYmNmNmNmNTQ1ZjgwOGNmNjUyMGM4YWFhMjY2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg4NmFiYWQ3ODI3YWM0ZTkzMDhlNjUyZDZmNTk5MzIxYmNmMzY2OTIwZGI4OTQ5ZGQ4Nzk5NjJiMzQ5MDI2YiJ9"
+          "resource": "repo://setup.sh#L130-L188",
+          "version": "repo-lines-v1:sha256:f261cb73e1d6900d50e67b0cdd3c8239281680fe799483c2a920971d42043f2c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZTMyMmMxYzRmMjlhZjVlYWIyZTY5NDEyYjM5MWU5NGFmNzlhZjQ0OWIwMDc0MTIzMTcxM2E2NjRiYTM4MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhNzU5NDAyOGY2ZDcxNzY4MjA0YTljMzQ1YzFkYTBmMWJhYjVmOWUyYjFiNGQyM2I3OTgzZDJhNDMxNDI2NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MDYzMThmZTQ5M2U0ZDc4NWM5NDQ5NjU5ZWNlMjE2YWM1ZmYwNjY1ZWEzNzQ4OTFmNGRiY2Y0ZDZkYjI3ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-24T16:14:32.981Z"
+    "at": "2026-11-29T17:23:15.872Z"
   }
 }

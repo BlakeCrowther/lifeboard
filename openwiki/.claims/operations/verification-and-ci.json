@@ -1,24 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3d2d99fce5cda1e9043e6ab9ac6c652cae00d2ab969ffbbbdb7a24423e601063",
+  "pageVersion": "sha256:e17137992041b875fe7a36b36ebd6d40ca03995f872721128596979f3142d88e",
   "claims": [
     {
       "id": "claim_81fb6c7f1c8d4cc6b789b2282a742cdd",
       "statement": "verify.sh runs every check without stopping at the first failure, prints a PASS/FAIL/SKIP table and exits 1 on any failure, skipping steps whose tools are missing.",
       "evidence": [
         {
-          "resource": "repo://tools/verify.sh#L1-L32",
-          "version": "repo-lines-v1:sha256:bd8843c5b35a398a734449294c0e513fbd2e9a9a8f4ec6e91b940ad2a10eafbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5YTkzN2MxODcyODgyMWQ2ZDZhNTlmZjE2NGE5ZDVjMDAxNzQ1YTFmOGY2ZDJkNGZhOTlkOTg1NmNmYTY0NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://tools/verify.sh#L1-L12",
+          "version": "repo-lines-v1:sha256:0046040d29c7fcf9a604284790cdb9b5b93632ef46164bd49594a81c38fa238a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MGIyYWNlNzhkYjhkYzAxNmI4MDY3ZGEzY2UyM2NlMTQzYTA2MmE1N2FkOTU1NTBhMmYwZDllNWZiZDQyY2QifQ"
+        },
+        {
+          "resource": "repo://tools/verify.sh#L32-L34",
+          "version": "repo-lines-v1:sha256:3a88eea7dca63fb6bd6eff62a8f7262eac17ec17393fe57279326b35b9ea10f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDlhOTM3YzE4NzI4ODIxZDZkNmE1OWZmMTY0YTlkNWMwMDE3NDVhMWY4ZjZkMmQ0ZmE5OWQ5ODU2Y2ZhNjQ2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJlZDBiZDQ5ZWM1MzM3ZDlmZWYyYWM0OGUzZWI1ZDk5M2M0ZWRkNDlhZmYwYmFhZTMzOWY3ZWUzZDljYjZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_ffaebc306ab54ec0afa5f6f71b233528",
-      "statement": "The verify steps are no-stray-JavaScript, spec-check, a short sim, typecheck, lint, build, vitest, eval grader self-test, biomes check, break timer pacing, pipeline map currency, UI smoke, doc frontmatter and python lint.",
+      "statement": "The verify steps are no-stray-JavaScript, public-repo-tracks-no-board-models, spec-check, a short sim, typecheck, lint, build, vitest, eval grader self-test, biomes check, break timer pacing, pipeline map currency, UI smoke, garden flicker, doc frontmatter and python lint.",
       "evidence": [
         {
-          "resource": "repo://tools/verify.sh#L12-L29",
-          "version": "repo-lines-v1:sha256:67353b2fc36a4c5c7dd6f3ad90ab84b77c09dcd0ed9931b0f0ff5dcc8ba17ba1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2I0MDA4Mzg0ODA5ZWNhYzZhZjhhMWUzNjI0YjE3YzIyMmM5ZWIwMzQyOGJiZWZhMGFhNTlhYmZjZGViZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OTJiN2I3MjlkNzUzZDYwNjQwYjA3YWIxMmUyYmY2MjlmZmNjNzA3NzkzOGM3MzkwNWEwNWE4Mzg0ZGU5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhODhlZWE3ZGNhNjNmYjZiZDZlZmY2MmE4ZjcyNjJlYWMxN2VjMTczOTNmZTU3Mjc5MzI2YjM1YjllYTEwZjEifQ"
+          "resource": "repo://tools/verify.sh#L12-L31",
+          "version": "repo-lines-v1:sha256:4dcf6d78f6fbd963b246af695778b9cd0fa872e9e36e53816dab68101f5b701e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2I0MDA4Mzg0ODA5ZWNhYzZhZjhhMWUzNjI0YjE3YzIyMmM5ZWIwMzQyOGJiZWZhMGFhNTlhYmZjZGViZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OTJiN2I3MjlkNzUzZDYwNjQwYjA3YWIxMmUyYmY2MjlmZmNjNzA3NzkzOGM3MzkwNWEwNWE4Mzg0ZGU5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhODhlZWE3ZGNhNjNmYjZiZDZlZmY2MmE4ZjcyNjJlYWMxN2VjMTczOTNmZTU3Mjc5MzI2YjM1YjllYTEwZjEifQ"
         }
       ]
     },
@@ -34,11 +38,15 @@
     },
     {
       "id": "claim_9e8a3a728d734747b6bf69d659b02e7a",
-      "statement": "The UI smoke test serves the repo, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, and fails on page errors, console errors or failed local requests, with a 120 second timeout.",
+      "statement": "The UI smoke test serves the repo through the shared static server, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, checks tips and the demo badge, and fails on page errors, console errors or failed local requests, with a 120 second timeout.",
       "evidence": [
         {
-          "resource": "repo://tests/e2e/ui-smoke.ts#L1-L60",
-          "version": "repo-lines-v1:sha256:720c806ec694dd37b2224597edb0af9ef0c4c3fb9d4c7794da8f0b1f3cb5405b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODIyMjNmYWE5ZWIwMTNiN2Q2MzlkZGJmMDc1N2VmMGE3OTIwMDY0YTRmMDc5YjExNzA2MmQxODdiNzEwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MzhjMDRkZjdlYWExNmQ1OGU1Njc3YjE0YWEzZjBmN2YxYzU5NzNiN2I2Zjg4MDQyZmUxMjY2Mjc0ZThjNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MTUyNzQ2NDUyMjA4MDY5NmM3YTEwYjU5YzBlZTdjMDEwM2MzYjljNzkzOWRkZTUxYjAyMzQ4OTQzYmJmNTMifQ"
+          "resource": "repo://tests/e2e/ui-smoke.ts#L1-L22",
+          "version": "repo-lines-v1:sha256:481d2a2476652ae844d689137aa18c79941fdd07139577ae878e0242eee9aaed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODIyMjNmYWE5ZWIwMTNiN2Q2MzlkZGJmMDc1N2VmMGE3OTIwMDY0YTRmMDc5YjExNzA2MmQxODdiNzEwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MDZhMzM2ZGNlYmNhOGU3ZWQ5YjJkYWRjNWUxOGQ4YzFmMWU5NGQ3NmI2NDM4ZDA5ZTAzN2ZhMGNjOGRlMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDg2ZmFiYmU4YWU5NGJmNjM3YjQ5NmJkZjZhOTVlNjhkZTY3NWFiMGRlMmM5NWU5OTFjZjNmYWY4ODk4MDAifQ"
+        },
+        {
+          "resource": "repo://tests/e2e/ui-smoke.ts#L86-L150",
+          "version": "repo-lines-v1:sha256:1ca6ab772915a953d75796c2f8792b4295c6004c777cae37ff2f715d29b9cf6f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNGE4MDMzZjY1NWU3NDRiNGI4ODllMDAyYTFlYmIxNmI0N2RiNzM1MDRiMzhjZmU2ZWFkNDQwOGY4YTE5ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYWUzYWUwZWNjZDVmMGNkOTZhNDU3NGFiMGFjODVkMjE5YTIxNWJmYzIwNTU3YjIzYjE1MGIyOTE2NTlmNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OTIwNjEwYTJiNjVjMjJhYjQ5YWVlMGFjNTliZDFhMmUyMTEwYjNlMjEzMzVjMmJmODIwZjI4ZjM2OTlhMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxYWUzMmI0YjQyY2ZhOGMzMWRjMDNhYzgwZDU3YmJhMzkyZGIyNDIyMGU0MWFlZjA5NDIwMDU1NDhmMjM2NzMifQ"
         }
       ]
     },
@@ -61,10 +69,20 @@
           "version": "repo-lines-v1:sha256:08d61ff5c59627c459686a608fa42904232c3dcddbfa4c2b767e84c001406553:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRhMTkyMTFjM2EwM2I5ODc5NDdmMjRiNjliZGNjNDY5ZjQ3OTQ4MjlhNWY1YTRhMTg4ZWEyZTE4MTY1NGI5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_828c6fba1ed74de2b410384090474f15",
+      "statement": "The garden flicker e2e logs sessions for a habit whose plant is the golden 3D model and fails if its plant canvas is ever left undrawn.",
+      "evidence": [
+        {
+          "resource": "repo://tests/e2e/garden-flicker.ts#L1-L25",
+          "version": "repo-lines-v1:sha256:64c886a5cef9582c86799c57daa25dbb4019dc456188ef06debc98ca402d4dfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3OWI5NjU2MmUyMDIyN2EwY2EwNjBiOWU0NzNkYmFkMmExNWZiYzQ3NTEwMDQ3ZDA3Njc5ZDMxNWY3MWUzNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ZDc1YTU2Mjc3YTk5OGEyN2Q2YWJkMDg0NjcwZjJiODg1MWE1ODc3ZjYwNTZiOTdjMzQyODVhYjJlOWJiOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZGRlODgyMzAyNmUyZmYwODMwMmE2ZjQ3Yjk4ZmY5ODU4ZjFkMGNiZjRhY2NmN2UyMzhkNDk4ZjVmNDdkZmUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-24T16:14:32.981Z"
+    "at": "2026-11-29T17:23:15.872Z"
   }
 }

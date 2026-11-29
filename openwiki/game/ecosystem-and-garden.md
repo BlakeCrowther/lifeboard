@@ -5,7 +5,7 @@ description: How the three.js Ecosystem scene and the Garden and Collection view
 tags: [ecosystem, garden, three.js, rendering, lazy-loading, models]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-a5e85d559310f47547b34206
     resource: repo://src/capture-page.ts
@@ -25,7 +25,7 @@ sources:
     resource: repo://src/packages/garden/lib/rerender.ts
   - id: openwiki-source-a182eb993cab8835e8c33ce6
     resource: repo://src/packages/garden/lib/roster.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 ---
 
 # Ecosystem and Garden rendering
@@ -70,7 +70,7 @@ The scene reads the model pipeline's published JSON, never the pipeline itself: 
 
 - **Plant pool.** `lib/roster.ts` reads `roster.json` and `biomes.json` into typed models (`readRosterModels`) and builds the `PlantPool` that the game derivation uses to pick species for plots ([Game derivation](./game-derivation.md)). Because that JSON loads asynchronously, the pool carries a version so the board's cached game state recomputes when it changes.
 - **Rerender seam.** The garden cannot import the render loop, so `setGardenRerender` registers a callback and `requestRerender` calls it once the manifests finish loading ([Board UI](../architecture/board-ui.md)).
-- **3D plots.** `lib/plant-3d.ts` draws plants whose roster species has a 3D model. One shared offscreen WebGL renderer draws each plot (stage `stage_<n>` visible, looping `sway_<n>`, a one-shot `tend` when the tile was just logged) and copies the frame onto a canvas over the plot's SVG bed, at about 20 fps and paused off-screen. The SVG species (the roster `svg` shape, drawn by `plant-svg.ts`) shows until the model is on screen, so a plot is never empty. three.js loads lazily here too.
+- **3D plots.** `lib/plant-3d.ts` draws plants whose roster species has a 3D model. One shared offscreen WebGL renderer draws each plot (stage `stage_<n>` visible, looping `sway_<n>`, a one-shot `tend` when the tile was just logged) and copies the frame onto a canvas over an empty SVG bed, at about 20 fps and paused off-screen. Each canvas carries a key, so a re-render that rebuilds the markup picks the same plant back up (pose and loop time) and draws it before the next paint; logging a session never flashes an empty bed. Thirsty and withered plants show the model at its last stage, dried by CSS. A plot whose roster species has no model yet is drawn as its SVG species (`plant-svg.ts`). three.js loads lazily here too.
 - **Collection.** `lib/collection.ts` lists dioramas (the Ecosystem in progress first, finished ones after) and pressed plants, each with an owner-written title and note stored as keepsakes; the stat tiles count from the same keepsakes.
 
 ## Extension notes
