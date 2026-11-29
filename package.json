@@ -13,10 +13,14 @@
     "test": "vitest run && pnpm -s spec-check && pnpm -s sim 20 8 > /dev/null",
     "spec-check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/spec-check.ts",
     "sim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/sim.ts",
+    "demo:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/demo-seed.ts",
+    "demo:mock": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/demo-seed.ts --mock mockdata.js",
     "live-diff": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/live-diff.ts",
+    "board": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/board.ts",
     "verify": "tools/verify.sh",
     "test:ui": "pnpm -s build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts",
     "check:no-js": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-no-js.ts",
+    "check:public-board": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-public-board.ts",
     "lint:py": "tools/lint-python.sh",
     "eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evals/run.ts",
     "break:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON break/desktop/build.ts",
@@ -25,6 +29,9 @@
     "test:break": "tests/e2e/break-overlay.sh"
   },
   "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.18"
+  },
   "dependencies": {
     "zod": "4.6.7"
   },

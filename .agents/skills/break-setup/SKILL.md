@@ -1,6 +1,6 @@
 ---
 name: break-setup
-description: Install, configure, or uninstall Lifeboard Break, the tray/menu-bar app that covers every screen with the lifeboard during timed breaks, on Linux, Windows or macOS. Use to set it up on a computer, change work/break lengths, postpone/skip rules or the lifeboard URL, or remove it. Safe to run again any time to change settings.
+description: Install, configure, or uninstall Lifeboard Break, the tray/menu-bar app that covers every screen with your board during timed breaks, on Linux, Windows or macOS. Use to set it up on a computer, change work/break lengths, postpone/skip rules or the board's URL, or remove it. Safe to run again any time to change settings.
 ---
 
 # Lifeboard Break setup

@@ -3,26 +3,18 @@
    console error or failed local request. Then checks owner data stays in the board: the greeting
    uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
-import fs from 'node:fs';
-import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { createStaticServer } from '../../models/shared/tools/static-server.ts';
 import { board } from './fixture.ts';
 
 type Doc = Record<string, unknown>;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
-  const file = path.join(ROOT, decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname));
-  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
-});
+const server = createStaticServer(ROOT);
 
 /* fail loudly instead of hanging verify: a normal run takes ~10s */
 setTimeout(() => { console.error('ui-smoke: FAIL, timed out after 120s'); process.exit(1); }, 120000).unref();
@@ -93,6 +85,25 @@ async function main(): Promise<void> {
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
 
+    /* tips: on by default (a board with no tips pref), and the note opens on click */
+    await click('[data-act="tab"][data-val="today"]');
+    const tipButton = page.locator('[data-act="tip"]').first();
+    if (!(await tipButton.count())) errors.push('tips are on by default but no info button rendered');
+    else {
+      const controls = (await tipButton.getAttribute('aria-controls')) ?? '';
+      await click('[data-act="tip"]');
+      if ((await tipButton.getAttribute('aria-expanded')) !== 'true' || !(await page.locator(`#${controls}`).isVisible())) errors.push('clicking an info button should open its note');
+    }
+    const tipsOff = await browser.newPage();
+    tipsOff.on('pageerror', (e) => errors.push(`tips-off pageerror: ${e.message}`));
+    await tipsOff.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { ...board.checks, ui_prefs: { value: { tips: false }, updated_at: Date.now() } } })};` });
+    await tipsOff.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await tipsOff.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await tipsOff.waitForSelector('.card.rings', { timeout: 10000 });
+    if (await tipsOff.locator('[data-act="tip"]').count()) errors.push('ui_prefs.tips === false but an info button rendered');
+    await tipsOff.close();
+    console.log('ui-smoke: tips on by default, off with ui_prefs.tips = false');
+
     const backdated = await page.evaluate(() => {
       const t3 = window.MOCK?.['tasks']?.['t3'] as Doc | undefined;
       const days = t3?.['committed_days'];
@@ -113,6 +124,28 @@ async function main(): Promise<void> {
     const egreet = await empty.locator('.greet').first().innerText().catch(() => '');
     if (egreet.includes(',')) errors.push(`greeting without a profile name should be plain, got "${egreet}"`);
     console.log(`ui-smoke: empty board seeded ${String(seeded)} starter tasks`);
+
+    /* demo board: checks/profile.demo shows the Demo badge and retitles the page; a real board shows neither */
+    const demoBadge = (b: typeof board): Promise<{ shown: boolean; barShown: boolean; title: string }> => (async () => {
+      const demo = await browser.newPage();
+      demo.on('pageerror', (e) => errors.push(`demo board pageerror: ${e.message}`));
+      await demo.addInitScript({ content: `window.MOCK = ${JSON.stringify(b)};` });
+      await demo.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+      await demo.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+      /* .greet is hidden by CSS: wait for it to exist, and let a page that never boots fail here */
+      await demo.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+      const shown = await demo.locator('#demoBadge').isVisible();
+      /* the collapsed bar is off-screen until scrolled, so check the element's own state */
+      const barShown = await demo.evaluate(() => document.getElementById('barDemo')?.hidden === false);
+      const title = await demo.title();
+      await demo.close();
+      return { shown, barShown, title };
+    })();
+    const withDemo = await demoBadge({ ...board, checks: { profile: { value: { name: 'Sam', demo: true } } } });
+    if (!withDemo.shown || !withDemo.barShown || withDemo.title !== 'Lifeboard Demo') errors.push(`demo profile should show the Demo badge and title, got shown=${String(withDemo.shown)} bar=${String(withDemo.barShown)} title="${withDemo.title}"`);
+    const withoutDemo = await demoBadge(board);
+    if (withoutDemo.shown || withoutDemo.barShown || withoutDemo.title === 'Lifeboard Demo') errors.push('a board without profile.demo must not show the Demo badge or title');
+    console.log('ui-smoke: demo badge checked');
   } finally {
     await browser.close();
     server.close();
