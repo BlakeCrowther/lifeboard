@@ -56,6 +56,21 @@ const env = (): Record<string, string> => {
 };
 const ARGS = process.getuid?.() === 0 ? ['--no-sandbox'] : [];
 
+/** Runs `electron main.cjs --now` again, as a user would with a second `pnpm break --now`. It should hand the
+    break to the running app and exit 0; its stderr is kept so a crash says why instead of passing as "quit". */
+function launchAgain(): { exited: Promise<{ code: number | null; stderr: string }>; kill(): void } {
+  const child = spawn(electronBinary, [...ARGS, MAIN, '--now'], { env: env(), stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', (d: Buffer) => { stderr += d.toString(); });
+  const exited = new Promise<{ code: number | null; stderr: string }>((r) => child.on('exit', (code) => { r({ code, stderr }); }));
+  return { exited, kill: () => { child.kill(); } };
+}
+async function handedOver(name: string, launch: ReturnType<typeof launchAgain>): Promise<void> {
+  const result = await Promise.race([launch.exited, new Promise<null>((r) => setTimeout(() => { r(null); }, 5000))]);
+  const tail = (result?.stderr ?? '').trim().split('\n').slice(-12).join('\n');
+  check(result !== null && result.code === 0, name, result === null ? 'still running after 5 s' : `exit ${String(result.code)}\n${tail}`);
+}
+
 interface WinInfo { bounds: { x: number; y: number; width: number; height: number }; visible: boolean; top: boolean }
 const overlayWindows = (app: ElectronApplication): Promise<WinInfo[]> => app.evaluate(({ BrowserWindow }) =>
   BrowserWindow.getAllWindows().filter((w) => w.isVisible()).map((w) => ({ bounds: w.getBounds(), visible: w.isVisible(), top: w.isAlwaysOnTop() })));
@@ -108,10 +123,9 @@ async function main(): Promise<void> {
     await waitFor('log records done-page', () => Promise.resolve(logLines()), ended('done-page'));
 
     // 2. a second launch with --now starts a break in the running app; the escape shortcut ends it
-    const second = spawn(electronBinary, [...ARGS, MAIN, '--now'], { env: env(), stdio: 'ignore' });
-    const secondExit = new Promise<number | null>((r) => second.on('exit', r));
+    const second = launchAgain();
+    await handedOver('second instance hands over and exits 0', second);
     await waitFor('second --now launch starts a break in the running app', () => overlayWindows(app), (w) => w.length === displays.length);
-    check(await Promise.race([secondExit, new Promise<string>((r) => setTimeout(() => { r('still running'); }, 5000))]) !== 'still running', 'second instance quits');
     const bar2 = await pageWith(app, '/bar.html', bar);
     await bar2.waitForLoadState();
     // a real X key event: Playwright's synthetic keys never reach Electron's input handlers or global shortcuts
@@ -120,7 +134,8 @@ async function main(): Promise<void> {
     await waitFor('log records escape', () => Promise.resolve(logLines()), ended('escape'));
 
     // 3. postpone: the break comes back after postponeMinutes (3 s) with no postpones left; Skip ends it
-    const third = spawn(electronBinary, [...ARGS, MAIN, '--now'], { env: env(), stdio: 'ignore' });
+    const third = launchAgain();
+    await handedOver('third instance hands over and exits 0', third);
     await waitFor('break starts again', () => overlayWindows(app), (w) => w.length === displays.length);
     const bar3 = await pageWith(app, '/bar.html', bar2);
     await bar3.locator('#postpone').click();
