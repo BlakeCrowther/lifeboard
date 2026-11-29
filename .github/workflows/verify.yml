@@ -15,5 +15,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: astral-sh/setup-uv@v5
+      # virtual display, window manager and real key events for the break overlay e2e (tests/e2e/break-overlay.sh)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool
       - run: pnpm bootstrap
       - run: pnpm verify
