@@ -8,7 +8,7 @@ for tool in xvfb-run openbox xdotool; do
 done
 # Ubuntu 23.10+ (AppArmor) blocks Electron's sandbox unless its setuid helper is set up; a non-root run then crashes.
 if [ "$(id -u)" != 0 ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ]; then
-  helper="$(dirname "$(node -p "require('electron')")")/chrome-sandbox"
+  helper="$(dirname "$(node -p "require('electron')" | tail -n 1)")/chrome-sandbox"
   if [ "$(stat -c '%u %a' "$helper")" != "0 4755" ]; then
     echo "break-overlay: Electron's sandbox is blocked here (AppArmor). Fix once: sudo chown root:root \"$helper\" && sudo chmod 4755 \"$helper\""
     exit 1

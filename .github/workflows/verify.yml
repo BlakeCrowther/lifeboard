@@ -19,5 +19,5 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool
       - run: pnpm bootstrap
       # Ubuntu blocks Electron's user-namespace sandbox; the setuid helper is the fix break:install tells Linux users to apply
-      - run: helper="$(dirname "$(node -p "require('electron')")")/chrome-sandbox" && sudo chown root:root "$helper" && sudo chmod 4755 "$helper"
+      - run: helper="$(dirname "$(node -p "require('electron')" | tail -n 1)")/chrome-sandbox" && sudo chown root:root "$helper" && sudo chmod 4755 "$helper"
       - run: pnpm verify
