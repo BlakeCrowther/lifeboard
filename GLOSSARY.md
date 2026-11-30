@@ -66,7 +66,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 ## Agents and jobs
 
-- **Lifeboard Break**: an optional macOS menu-bar app (`break/`, skill `break-setup`) that covers every screen with the board during timed breaks.
+- **Lifeboard Break**: an optional tray app for Linux, Windows and macOS (`break/desktop/`, Electron; skill `break-setup`) that covers every screen with the board during timed breaks. A break ends by **done** (time up or the page's `done()`), **skip**, **postpone** ("N more min") or **escape** (the shortcut); each end is a `logs` row with `kind: 'break'`.
 - **Skill**: an agent instruction set in `.agents/skills/`, named for its job (`lifeboard-setup`, `lesson-make`, …). Claude Code finds them through `.claude/skills`.
 - **Weekly run**: the scheduled task (template `.claude/scheduled/weekly-visitor.md`, registered by `lifeboard-setup`) that runs `weekly-visitor` once a week in a board copy: it makes the week's visitor and, through `season-seeds`, the plants plots need, then publishes the models when the board's settings pre-approve it (AGENTS.md "This board's settings"). Rules: SPEC.md, "Weekly run".
 - **Pipeline**: the chain of skills that turns a spec into a shipped 3D model (brief → build → animate or grow → verify → ship). Map: [models/pipeline.html](models/pipeline.html); stages: [models/README.md](models/README.md).

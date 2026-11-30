@@ -38,7 +38,7 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 
 **Optional extras:**
 - **3D models**: a new creature each week and a plant for each habit, made by the weekly run. Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the weekly run. See [models/README.md](models/README.md).
-- **Lifeboard Break** (macOS): a menu-bar app that covers your screens with the board during timed breaks. Say *"run break-setup"*.
+- **Lifeboard Break** (Linux, Windows, macOS): a tray app that covers your screens with the board during timed breaks. Say *"run break-setup"*.
 - **Lessons**: say *"make lessons from &lt;book, video, article&gt;"* (the `lesson-make` skill).
 - **Not sure how to fit an idea in?** Say *"I want something that…"* and the `suggest` skill offers two or three ways to build it into your board.
 
