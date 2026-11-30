@@ -5,7 +5,7 @@ description: How the lifeboard page boots, turns db changes into a rebuilt board
 tags: [ui, rendering, state, events, writes]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T17:23:06.062Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-d2cac64cc584449d3b6aa075
     resource: repo://src/packages/db/lib/store.ts
@@ -23,15 +23,19 @@ sources:
     resource: repo://src/packages/ui/game/game.ts
   - id: openwiki-source-0b4d45a2fae88932666a129b
     resource: repo://src/packages/ui/shared/artifact-runtime.ts
+  - id: openwiki-source-b3fb656e5a9b8c67bbae1da4
+    resource: repo://src/packages/ui/shared/prefs.ts
   - id: openwiki-source-4a1933b34e15b010199e0dc1
     resource: repo://src/packages/ui/shared/redraw.ts
   - id: openwiki-source-2b8b11ce2d39e83408787afc
     resource: repo://src/packages/ui/shared/refresh.ts
   - id: openwiki-source-323b9dcf0e376ef223ee27b3
     resource: repo://src/packages/ui/shared/state.ts
+  - id: openwiki-source-ad740b32de98c9abaee7ed66
+    resource: repo://src/packages/ui/shared/tips.ts
   - id: openwiki-source-f144850195b9698a69da561b
     resource: repo://src/packages/ui/shared/writes.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 ---
 
 # Board UI (`ui` package)
@@ -71,7 +75,7 @@ flowchart LR
 ## Data flow: db change to redraw
 
 - The page talks to the artifact db only through the `use('db')` capability of the claude.ai runtime; `useDb` returns `null` outside claude.ai, which the store reports as status `nodb` (see [Data layer](./data-layer.md)).
-- `refreshBoard` applies board prefs, reads the week start from `checks/week_start` (default Monday), switches the time zone from `checks/profile`, copies the profile, and replaces `model` in place with `buildBoardModel(store.all, …)`. Because it mutates the same exported objects, importers always see the latest model, and `modelRevision.count` increments so derived values (the game state) know to recompute.
+- `refreshBoard` applies board prefs, reads the week start from `checks/week_start` (default Monday), switches the time zone from `checks/profile`, copies the profile (including its `demo` flag, which shows the Demo badge and retitles the page), and replaces `model` in place with `buildBoardModel(store.all, …)`. Because it mutates the same exported objects, importers always see the latest model, and `modelRevision.count` increments so derived values (the game state) know to recompute.
 - `buildBoardModel` is pure: today, week start and pets are passed in, it never reads the DOM or the clock. Views read the model; actions write through the store and never touch it.
 - A habit session counts only if it was logged during its own week or carries a valid exception (reason plus evidence); the rest land in `voidHabitSessions`.
 
@@ -80,6 +84,10 @@ flowchart LR
 `app/render.ts` registers itself with `shared/redraw.ts`, so any module can ask for a redraw without importing the render loop (this avoids import cycles). Each render rebuilds the tab bar and replaces `#main`'s `innerHTML` with the current tab's view string, then restores the focused control by its `data-act`/`data-id`/`data-val` key and the scroll position. If the store is not `ready`, a status view (no data, lost connection, slow, loading) replaces the tab content instead of showing placeholder data.
 
 `scheduleRender` coalesces redraws on a 16 ms timer and skips drawing while the user is typing or dragging; `catchUp()` schedules the skipped draw afterwards. db changes can arrive from other devices at any time, which is why a redraw must never clobber an in-progress edit. A render also detects a day rollover (`todayDate()` differs from `clock.today`) and refreshes the model and commitments.
+
+## Tips and display preferences
+
+The display popover holds the theme, Ecosystem, Garden and Tips switches. Board prefs live in `checks/ui_prefs` so every device matches; `shared/tips.ts` renders the "how does this work" buttons and notes, pulling every number from the game `RULES`, and renders nothing when tips are off (default on). Open notes persist in `viewState.expanded` across re-renders.
 
 ## Events
 

@@ -5,7 +5,7 @@ description: How strict TypeScript in src/ is bundled by esbuild into dist/, whi
 tags: [build, esbuild, bundle, dev-server]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-70d20c615440765c1162734d
     resource: repo://capture.html
@@ -19,7 +19,7 @@ sources:
     resource: repo://tools/build.ts
   - id: openwiki-source-d914a7d6a9b91f470f74a6d6
     resource: repo://tools/dev.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 ---
 
 # Build and bundle
@@ -53,10 +53,12 @@ After a one-shot build, `tools/build.ts` fails the build (exit 1) if `dist/app.j
 
 ## Dev server
 
-`pnpm dev` runs `tools/dev.ts`, which spawns `tools/build.ts --watch` and a plain `python3 -m http.server` bound to 127.0.0.1 on `PORT` (default 8765, matching `.claude/launch.json`). Stopping either child stops both. The server serves the repo root, so `index.html` and `models/` are reachable beside `dist/`.
+`pnpm dev` runs `tools/dev.ts`, which spawns `tools/build.ts --watch` and an in-process Node static server (`createStaticServer` from `models/shared/tools/static-server.ts`) bound to 127.0.0.1 on `PORT` (default 8765, matching `.claude/launch.json`). A server error, the watch build exiting, or SIGINT/SIGTERM stops both. The server serves the repo root, so `index.html` and the model layers (`models/board/`, `models/starter/`, pipeline files) are reachable beside `dist/`.
 
 ## Toolchain facts
 
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`; imports carry explicit `.ts` extensions; `tsc` only type-checks (`noEmit`).
+- Node 22.18+ is required (`engines`), where native type stripping runs `.ts` tools directly.
+- `tools/check-no-js.ts` allows generated `*-glb.js` wrappers under `models/assets/`, `models/starter/assets/` and `models/board/assets/`, plus the eslint and dependency-cruiser configs.
 - pnpm only; `pnpm bootstrap` enables corepack, installs, and downloads Chromium for the UI smoke test.
 - Layering and import rules over `src/` are in [Package layering and boundaries](./package-boundaries.md).

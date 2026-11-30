@@ -5,7 +5,7 @@ description: The native macOS menu-bar app that covers every screen with the boa
 tags: [break, macos, swift, webview, integration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-f930bf0e2ce22b2f40c40f81
     resource: repo://break/build.sh

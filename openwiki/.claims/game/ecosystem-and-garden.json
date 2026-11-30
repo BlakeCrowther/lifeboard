@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3e779f62b64b4dadfdef27675f6533ce4ae0fdff14e3fb1f65b4b677335fb2ef",
+  "pageVersion": "sha256:87fd038e5667eb05c9d6366744747aea7aa046ea9022325f56e821e8225ae8ff",
   "claims": [
     {
       "id": "claim_f7b02b3cfc9f415f9550dae1c1e98d27",
@@ -82,11 +82,15 @@
     },
     {
       "id": "claim_7d1e0acbba284efd890602613f1da90f",
-      "statement": "Garden 3D plots use one shared offscreen WebGL renderer and show the SVG plant until the model is on screen.",
+      "statement": "Garden 3D plots use one shared offscreen WebGL renderer that copies frames onto keyed canvases over an empty SVG bed, and re-renders re-adopt the same plant so an empty bed never flashes; plots with no model are drawn as their SVG species instead.",
       "evidence": [
         {
-          "resource": "repo://src/packages/garden/lib/plant-3d.ts#L1-L30",
-          "version": "repo-lines-v1:sha256:6c72e992e690ed1f260b95f2dea0fef85c042287155d6fce3e04c59c6db397b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMGRhMWJmMWEyZTYwZjlkZjU3NjYwNDJkZTQ1M2ZmODM4MmZjZTMyNzk2YzlkMDJhZWM3YTMwZmY5OWQ5YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiN2NiYWZmNzliOWM3YWNhOWZlNzcwNWYwNTAzOGQ1MTViNzEwMGQ5MGYzNTE3MDBmNDAyMzkyMmFjMDYzNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2ZmVmMjliMTkzZDQ2Yjc0YzkzYzAyZWYxMWUyZjYzODUwYWVkZDAzMGI4ZTNkYThmNzJlMTkxMWQ1Y2JkYjUifQ"
+          "resource": "repo://src/packages/garden/lib/plant-3d.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:9257edc0674a34e8c9724107c0f995d164c20f357bf739c4e283418d4b392512:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M0MGY5MWIyYTA5ZTIwNTIwNzhlYTBkYzc4ODAxZTY2ODZjZmNkZDIxNDg4M2E0MGMxOTNmNmJhYmYyZTg5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI4MTdiMjBlMTIyMDBlMTM3MDNiZjNkZDNhYWQ5ZGVlMzJjMmEzYzBiNDhmZTU3NWFjZDVkNzNlOTE4OGQxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUxZjI3OGY1MDRiNzcwYmQ5MGIxZGM4NzRmZTJmNDRhZGIzYzhiNDZjZjY3ZjdiY2Q0NTRiMDdlNzRmNGMyMyJ9"
+        },
+        {
+          "resource": "repo://src/packages/garden/lib/plant-3d.ts#L223-L232",
+          "version": "repo-lines-v1:sha256:76df881f435be6d1ba3401c5af7f063f65bccf931dcbb52de2f6d5e93c0e4613:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3Mjg1ZGEyYzhhMzBiOTgzYzg5MjkwYzI3MDUxZTZjM2M1OTZlZDY0MzFhZTZiMjYyM2MyYWYxNGY0YWE1ZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5MTZmNTYzYjJjYjZiMDhhMDdiMzQzN2QyYmFiMWE5ZWExN2RlODQzOTliNzE0MDBhYmM2MGNhYWY1MjBhNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5N2E4ZmEwMTA0MTA5YTk3NTYzNWNmYWZkMmJmMWQzMGQ0ZmY1NGNhZTMxZDhjMzM2NmE2NGI3NTM5Y2ViOTMifQ"
         }
       ]
     },
@@ -107,6 +111,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-24T16:14:32.981Z"
+    "at": "2026-11-29T17:23:15.872Z"
   }
 }

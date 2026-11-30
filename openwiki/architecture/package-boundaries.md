@@ -5,7 +5,7 @@ description: The deep-module layout under src/packages, the entry-point versus l
 tags: [architecture, packages, boundaries, dependency-cruiser, eslint]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-739d3ff1d3f2cc6c1de83f4b
     resource: repo://.dependency-cruiser.cjs

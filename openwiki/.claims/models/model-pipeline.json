@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47ae29de2f95d0701e20c485795d6a53c60ffd7d6a5caef6fbdd2e79c030921d",
+  "pageVersion": "sha256:801bf21271eea5117825e51d91d4c411d22b12002e961e2c083a8a86072c6d0b",
   "claims": [
     {
       "id": "claim_a44aa80dd3fa46d1ba9cb7ac49ccea56",
       "statement": "The model pipeline defines three kinds (creature, plant, scenery), each with its own contract, archetypes, specs, QA and calibration, and shared code dispatches on the spec's kind.",
       "evidence": [
         {
-          "resource": "repo://models/README.md#L1-L30",
-          "version": "repo-lines-v1:sha256:db0e1c7437df8804031977b1ef4cb587b9e77c9c8aa7ffa6c952291c3e548154:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyOGE5OWVhOTM3Y2NjYjc4YmJmNmVhMjNhZjJkZTQ4YmFkOWZhZWQxNWEzZWZhNTM0ZTdjMmI5NWRlNjZkYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YTdlMjFiZDcyZTM1MzI3MzEyOGYxZTgzMWI5ZGY2OTZlY2MxNDc4OTdhMzdhZmU0MDQ4ZWQyMWQwNTUzOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNjQxZjU0MmNkNjlhZjU5OGQ1Mjg5YTRiYWE2MzM1NTdlMjlhZDU2YTQzYTE3YjgyNDkwYTRlMGZmY2MwYmIifQ"
+          "resource": "repo://models/README.md#L1-L34",
+          "version": "repo-lines-v1:sha256:20a18523f5bc47819f34a48cf51a4ac8792caacacbb0c99cc14bfff61b62bd42:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyOGE5OWVhOTM3Y2NjYjc4YmJmNmVhMjNhZjJkZTQ4YmFkOWZhZWQxNWEzZWZhNTM0ZTdjMmI5NWRlNjZkYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YTdlMjFiZDcyZTM1MzI3MzEyOGYxZTgzMWI5ZGY2OTZlY2MxNDc4OTdhMzdhZmU0MDQ4ZWQyMWQwNTUzOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNjQxZjU0MmNkNjlhZjU5OGQ1Mjg5YTRiYWE2MzM1NTdlMjlhZDU2YTQzYTE3YjgyNDkwYTRlMGZmY2MwYmIifQ"
         }
       ]
     },
     {
       "id": "claim_22b4ada3a8e645778325c207ff7c84c4",
-      "statement": "A model must pass six gates: spec-check, shape-check, motion-check, export-check, judge-panel and page-test; the four code gates are run by verify.sh.",
+      "statement": "A model must pass six gates: spec-check, shape-check, motion-check, export-check, judge-panel and page-test; the code gates are run by verify.sh.",
       "evidence": [
         {
-          "resource": "repo://models/README.md#L44-L56",
-          "version": "repo-lines-v1:sha256:6f72e1e08e16ac8c1b3ee159b12b53850cd9222af389d1963f1969cc99eb6dda:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkZjAyNDhiZWNkZjY3MWE0NzY4ZWMwOGRiZTEyNzQwOWI4Zjg1NTU5YWEwMDRiMTM0MGY2OThmMGQ4ODI5ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZDNlYTk2ZTU5ZDllNzM5ZGY4NTgzNmRhZjU0ZDI2OGVmZTRkYTIzOGQ2ZjFjYTk5NjBiOGE5YjhjZDc0MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNTk1NTE2ZTEzMDM4ZmI5MDljODdmYWZhMDMyOTE1MGRkNDkwMDhlNWM3NGI2YzIxNWFkMTFiMWE3ZTU0ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3YzAzZDUwYTIzYzA3ZGU0M2IzNzdlNTAwNWI0NjlhMGQxMDkyMzQyYjIyYzQ4YTU2NDg3MmE1MjFmMmQyYTAifQ"
+          "resource": "repo://models/README.md#L42-L56",
+          "version": "repo-lines-v1:sha256:6d3aee4b92b3b529a5b5882d62451037fd3744c2274f69fee42517bb6677036a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkOTJiYzllY2MzYmI4ZDU3MzIxZjIxOGJmNDNiOTI2YTg3ODFjZjllYmY4MzlhOGZiNDI0YjkyYmMzZDM2ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZDcxMDUzNTU3YzUwY2ExZmEyNWVmNGM5OGI2MDk3ODFkNWM2Y2VmZTJmZDQwNzgyODZmZDAyN2VmY2U4NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOGIyYjM5NDk2Y2I5MDMzNDcwNjBhYzVlYjgyYjU0NjVlODBkN2VmZWZiNWUwMmJkMzdmY2M4N2ZkNjJiYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4MDM3ZjdmYzk4M2MyOGQxZDg3MjhhZDIzMmViNTM4MzlkYzE4NzdjNjc5ZTIwODNhYzA4NjU5NzE2YjM1MTkifQ"
         },
         {
-          "resource": "repo://models/shared/tools/verify.sh#L1-L12",
-          "version": "repo-lines-v1:sha256:81ed4563b0f516c28a084cf483704093a4eed66f3805ccc2f00d71db898891a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMmRkMmJmODMxODlhNmMzNWY2ZWJlYzMzZTNlMjZiNzQ4OWQzMDZmZDc0ZDZhOGQzNDYwNzgxMWFkZjFjZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhNzk5OWIxYWMzZTZkZDQ0Y2I1MjZhZDU5NGEwYTlmNWVjMGE4ZWI5MWY4NDA2OTZlYTg5NzA5YzMyZmI2ODEifQ"
+          "resource": "repo://models/shared/tools/verify.sh#L1-L36",
+          "version": "repo-lines-v1:sha256:4d74293d07aa8d949b19f45ae684dc0adbe41d4793e43135dc0f0311f81b31cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZjhjYTRkZGQ0MGMwZDA4NzYxYjRkNjVkNmJhNDcwMWVhNzZjMWUzZDMxNmY2NzQ3M2ViZThiOGI2YmRlNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwOGFhMjUxNDAxM2E5Mjg3M2YzNmJmZDMxNWE1YzZlYjJmNzNlNTFkMjg5NGYzMzUxM2Y4MzQxNTcxZDA2NWMifQ"
         }
       ]
     },
@@ -31,8 +31,8 @@
       "statement": "verify.sh only accepts a glb inside the model's out folder so QA output never lands beside a shipped asset.",
       "evidence": [
         {
-          "resource": "repo://models/shared/tools/verify.sh#L14-L24",
-          "version": "repo-lines-v1:sha256:ee63d583b868ede227fbddbfc967fbe4c98943ece21110167889a9c64af7d4ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZmYyY2UxODJjODBiNjVjZTA3Y2M1YmYwMGZkMzE3MmZhM2ZhMjA0NDgxOTQzOTAzYzdkYjA4NmEwYzJhZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4N2Y5MmM2NGFkYjk5NjFiZjQ0ZjQ0NjBkMGE3NDRlNTJmMDY2ZmI2MTBkMDA0MDJmNjBmZTAzODFlNzc3Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZjdiNzA0OTBkYTM3NmE1YTFkNzQwNTYzODgyMzE1ZGM1NTcyMGJhZTcwZGIwYThjZjNkZGIxYWVhMzg2MGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YzU3NTgyYTEwZDQxNWVkNTYyYjFmNjUwZDA5MjQ1MTcyZmM1NWVmOWE2NjU0Y2VmMGY1MWFhNDNlNjVkYWEifQ"
+          "resource": "repo://models/shared/tools/verify.sh#L14-L26",
+          "version": "repo-lines-v1:sha256:bd30e1c05acc377b8da0c59b50c04896e8be32619fe86d724b7fe4a35b25f77c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3NTFlYzU2Mjc1YzEzMWEyNjQ4ZjU5MDdmZjliOTRhMjdjMWNhMThiYWUwYWY3YzVhNjVjNGRhNzU0YjBlYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMTU2NDllODIwYzhiMTg2OGE4OTM1Mjc1YjExODk4MmUzMzM1NjZjMmMwMGI1YzM5MTg1NTdlMjYxZTY5ZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwOTAzYjViMGIwNzM4ODk2MzNjYTM5NGM5MDBmOGY1MmJkMDNiOTBlMWJjYjJlODc1YmY5ZjVjMTZhNmZjM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwMTNmZGIxNmNlZWNmMTFjYjllNGZhMjY3ZWNiMmEzZjBhNzAzZjg4MTRlMTNmZmEwYWJiMTJkYzYxYWZjYjgifQ"
         }
       ]
     },
@@ -51,8 +51,8 @@
       "statement": "The run ledger is the only budget counter: it limits judge rounds and minutes, refuses a reused judge (exit 5), and refuses the next build after a judged one until a plan names the criterion it fixes (exit 6).",
       "evidence": [
         {
-          "resource": "repo://models/shared/tools/ledger.py#L1-L26",
-          "version": "repo-lines-v1:sha256:780f892e7f429d91d5144dbb79e0b0330a3e9bd25af4bb6f91ced6488881d1da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxOGUxNzEyMDQxYWIzYjgzYTAxOGYzNzE5M2ViYzBkOTkwMTk0NTczYTk5NDVlZDc3ZTU3N2FmZGU0MWJhZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1MTc1Nzc4NTFjNDg5ZTQ1YWJhZTI1OTEyNTZjNDA0MDRhMDVjNmQxOWNkNGQ1YWU3ZmQyMmIwMDg0Y2VjNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2YzBhMmI5MTkxMWIzZGFjNzFjY2Q0NWQ5MDBlMjcxYzhhZTg2OWVhNDYwZjdhOTdlMWM4NjljODEyMjI2ZGIifQ"
+          "resource": "repo://models/shared/tools/ledger.py#L1-L29",
+          "version": "repo-lines-v1:sha256:67e87bb9601360deee67ec31a53ba6ffe63520814e9a3c4b6e6edb54e8c4cac8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxOGUxNzEyMDQxYWIzYjgzYTAxOGYzNzE5M2ViYzBkOTkwMTk0NTczYTk5NDVlZDc3ZTU3N2FmZGU0MWJhZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1MTc1Nzc4NTFjNDg5ZTQ1YWJhZTI1OTEyNTZjNDA0MDRhMDVjNmQxOWNkNGQ1YWU3ZmQyMmIwMDg0Y2VjNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2YzBhMmI5MTkxMWIzZGFjNzFjY2Q0NWQ5MDBlMjcxYzhhZTg2OWVhNDYwZjdhOTdlMWM4NjljODEyMjI2ZGIifQ"
         }
       ]
     },
@@ -61,18 +61,32 @@
       "statement": "build.py records counted builds in the ledger with --run and exits 4 on exhausted budget or 6 when a plan is needed.",
       "evidence": [
         {
-          "resource": "repo://models/shared/blender/build.py#L1-L8",
-          "version": "repo-lines-v1:sha256:3c4eb3f0325c4859072197720e8b089df9a11a425e92407ff57dba5a401759f9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjljNGJkYmJmZjlhMmRiZDkwMmJjZDM1MDBhNjVhYmY2MjIyNGMyZjU0Y2JkMGUzY2VkNzA1MzgzN2QxNTExZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRmZGFjZWUyN2M2OGMxNjQzZjFlNWZkOGM5N2M0MjkxNzYyNTI0MTRkMDQ1NGIzZTBhZDU1MWIwZTVkYjdmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDgxZTRiMTU4MGRlNjhkYjYyMTI5NDIwODgwZmU5ZTYzN2I5NmE0NGNmNmM3N2Q4MTg1NTQ3YzlkNmExZDYyMSJ9"
+          "resource": "repo://models/shared/blender/build.py#L1-L9",
+          "version": "repo-lines-v1:sha256:5b05bf9b46a65ca916528ebcd3b1c1677ac18bf892187d75dac3add0e1248076:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjljNGJkYmJmZjlhMmRiZDkwMmJjZDM1MDBhNjVhYmY2MjIyNGMyZjU0Y2JkMGUzY2VkNzA1MzgzN2QxNTExZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRmZGFjZWUyN2M2OGMxNjQzZjFlNWZkOGM5N2M0MjkxNzYyNTI0MTRkMDQ1NGIzZTBhZDU1MWIwZTVkYjdmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDgxZTRiMTU4MGRlNjhkYjYyMTI5NDIwODgwZmU5ZTYzN2I5NmE0NGNmNmM3N2Q4MTg1NTQ3YzlkNmExZDYyMSJ9"
         },
         {
-          "resource": "repo://models/shared/blender/build.py#L37-L66",
-          "version": "repo-lines-v1:sha256:ce874a7ca8333f51359bc2427a1a2f4607482012807eacd0dff483ae4becc1cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYjRmZWQ3YmIwNmI0OWYyMDM2ZGJhMDAzZjMyM2RiMzMzYWNhZjc1NjYxZDQ1MjE0NmNmZWIxYWUxMjQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4OGIzMzhiZDFlZjVmMzI4Yjc4ZTc4MDgxYTU5NTk2OGRhODA3OTI2ZWZiZTFlZGI2NTVkYTcxMDU5MWE0N2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjM2IyYWY4MjI3ZWI0OWRjYTRhOTNhNmFhNjg1M2I4MjJjNzNkN2I5OTk5NWI4NTBiOTE5MzA4MjZhNjdlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZGQyYTU2NWFmODEwOWZhNWFmYzk2YzczNmE5YjNkZWZmMjYzNDk3Nzc5ZTI4MGQ3Yzk1NWZhOTVlZTg4ZjAifQ"
+          "resource": "repo://models/shared/blender/build.py#L38-L70",
+          "version": "repo-lines-v1:sha256:88c0e102ac9948df9e0b3aca479e2ecc1f8dbf28e4cdbfbd8d1ac1e42ae98f11:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYjRmZWQ3YmIwNmI0OWYyMDM2ZGJhMDAzZjMyM2RiMzMzYWNhZjc1NjYxZDQ1MjE0NmNmZWIxYWUxMjQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4OGIzMzhiZDFlZjVmMzI4Yjc4ZTc4MDgxYTU5NTk2OGRhODA3OTI2ZWZiZTFlZGI2NTVkYTcxMDU5MWE0N2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjM2IyYWY4MjI3ZWI0OWRjYTRhOTNhNmFhNjg1M2I4MjJjNzNkN2I5OTk5NWI4NTBiOTE5MzA4MjZhNjdlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZGQyYTU2NWFmODEwOWZhNWFmYzk2YzczNmE5YjNkZWZmMjYzNDk3Nzc5ZTI4MGQ3Yzk1NWZhOTVlZTg4ZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4c576eb9a5546c7b5ed55fd86070fc6",
+      "statement": "Model files resolve through layers: a board's models/board/ once it has a roster.json, else the committed models/starter/, with models/ holding golden assets and pipeline files; shipping writes only into board/, and pnpm board seeds, hydrates, merges rosters and builds the model-only publish set.",
+      "evidence": [
+        {
+          "resource": "repo://models/README.md#L26-L40",
+          "version": "repo-lines-v1:sha256:c2223b1ba8eed904a8dd2844900f48235f69b67faf3e354eecc745186effa6f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhYzdlYTFiNDc1OGI4M2IzNDJiZDgzZjk5M2NkOGI3ZmMxOGJkNjU5YTJjMmJiMjEzZTk4M2U4NWYzZThmNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MDYxYTBmZDkxZWFkYWJhOTYwNmE5YzgxMmQxNTMzYmNiNTM3NGVhM2QyMWYzZTg0OGY3NzMzNzEyOGU5ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4ODg4Yzk3NjdmMzJmZjk3NmRhNGU0NmY1YmY2ZTU1MTQyZDQzMmJhNDM3YmU2YjU2NDBiNjgwMjQ0OTAxMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczNGNmMzI1MGU0ZDA4YWY1ODY2YTFhMDU3MjJlZTc2NjY4ZGY5MmEwNWFkYTM3ZWQ3M2EyNGJjZjJmMTBiYjYifQ"
+        },
+        {
+          "resource": "repo://tools/board.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:57eb03e275cb2b07bb158a2ebefe0b721e9ea79802794f6a24bf25b8bc18e3ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMWEzZTdlMGZmOWVhMzhiN2NmZDE5YzMxZjVmNWE0ZWYwNWI3MTQ3NmJhMjc2NGYyZWIzMTg0MjU4Yzc5MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMGNiYzM0OTk3ODNmMjJiM2Q5YmI5YTBkZDljNjAzZTczY2Y4MDkxZmRiNzVhMjgzZDllZWY4YzAxNzkyMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3ZWNmY2M1MDk1NjQ2OWIxMDA0OTc5MTJjNWMzY2RkODljOTU5MDU4YjYzZmQ1YmY4MDdkMWYyY2JkYjg0N2IifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-24T16:14:32.981Z"
+    "at": "2026-11-29T17:23:15.872Z"
   }
 }

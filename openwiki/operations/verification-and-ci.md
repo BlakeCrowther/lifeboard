@@ -5,19 +5,21 @@ description: What pnpm verify runs and in what order, the GitHub Actions workflo
 tags: [verify, ci, testing, ui-smoke, evals, github-actions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-4320a40cc58d6de85374b359
     resource: repo://.github/workflows/verify.yml
   - id: openwiki-source-09e4fd34eaf58fd8da3d4f9c
     resource: repo://evals/README.md
+  - id: openwiki-source-ecd1f15df2f29d8ae48cdbdc
+    resource: repo://tests/e2e/garden-flicker.ts
   - id: openwiki-source-2a24262bea9c8820d12b1821
     resource: repo://tests/e2e/ui-smoke.ts
   - id: openwiki-source-102efd484e3f82713aef710e
     resource: repo://tools/verify.sh
   - id: openwiki-source-fbadcd8591b65031efaaedce
     resource: repo://vitest.config.ts
-generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
+generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 ---
 
 # Verification and CI
@@ -29,6 +31,7 @@ generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
 | Step | Checks | Notes |
 |---|---|---|
 | no stray JavaScript | `pnpm check:no-js` (`tools/check-no-js.ts`) | fails on any `.js/.mjs/.cjs` outside its allowlist |
+| public repo tracks no board models | `pnpm check:public-board` (`tools/check-public-board.ts`) | fails if git tracks anything under `models/board/` in a checkout of the public repo |
 | game rules vs SPEC.md | `pnpm spec-check` | [Game derivation](../game/game-derivation.md) |
 | sim runs | `pnpm sim 20 8` | a short balance run, not a tuning run |
 | typecheck, lint, build, unit tests | `tsc`, ESLint plus dependency-cruiser, esbuild (with the size budget), Vitest | skipped with a hint when `node_modules/typescript` is missing; see [Build and bundle](../architecture/build-and-bundle.md), [Package layering and boundaries](../architecture/package-boundaries.md) |
@@ -37,6 +40,7 @@ generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
 | break timer pacing | `break/test.sh` | skipped when `swiftc` is not installed |
 | model pipeline map | `render_pipeline_map.py --check` | fails if `models/pipeline.html`'s data block is stale ([3D model pipeline](../models/model-pipeline.md)) |
 | UI smoke | `tests/e2e/ui-smoke.ts`, headless Chromium | skipped when Playwright is not installed |
+| Garden flicker | `tests/e2e/garden-flicker.ts`, headless Chromium | logs sessions against a plant-golden roster and fails if a 3D plant canvas is ever left undrawn between frames |
 | doc frontmatter, python lint | `tools/check-doc-frontmatter`, `pnpm lint:py` (ruff and pyright) via `uv` | skipped without `uv` |
 
 ## CI
@@ -45,7 +49,7 @@ generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
 
 ## UI smoke test
 
-`tests/e2e/ui-smoke.ts` serves the repo root from a throwaway local server, opens `index.html` in headless Chromium with the synthetic board data from `tests/e2e/fixture.ts` and `dist/fake-db.js` (the in-memory db, see [Data layer](../architecture/data-layer.md)) injected, clicks every tab, and runs one db-writing action per tab. It fails on any page error, console error or failed local request, then checks that owner data stays in the board: the greeting uses `checks/profile.name`, an existing board gets no starter tasks and an empty board gets them. It needs a fresh `dist/` and has a 120 second timeout so a hang cannot stall verify.
+`tests/e2e/ui-smoke.ts` serves the repo root from a throwaway local server, opens `index.html` in headless Chromium with the synthetic board data from `tests/e2e/fixture.ts` and `dist/fake-db.js` (the in-memory db, see [Data layer](../architecture/data-layer.md)) injected, clicks every tab, and runs one db-writing action per tab. It fails on any page error, console error or failed local request, then checks that owner data stays in the board: the greeting uses `checks/profile.name`, an existing board gets no starter tasks and an empty board gets them. It also checks that tips are on by default and off when `checks/ui_prefs.tips` is false, and that `checks/profile.demo` shows the Demo badge and title only on a demo board. It serves through the shared static server (`models/shared/tools/static-server.ts`), needs a fresh `dist/` and has a 120 second timeout so a hang cannot stall verify.
 
 ## Doc frontmatter
 

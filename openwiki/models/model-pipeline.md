@@ -5,7 +5,7 @@ description: The headless-Blender pipelines that design, build, animate, verify 
 tags: [models, blender, pipeline, gates, judge-panel, ledger, roster]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T16:14:32.981Z
+    at: 2026-11-29T17:23:15.872Z
 sources:
   - id: openwiki-source-52e269b6c098f325787e1ee5
     resource: repo://models/README.md
@@ -17,7 +17,9 @@ sources:
     resource: repo://models/shared/tools/ledger.py
   - id: openwiki-source-12c4c84f6fd56850357f522f
     resource: repo://models/shared/tools/verify.sh
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+  - id: openwiki-source-b3429d461b5f1e444b2b8f2c
+    resource: repo://tools/board.ts
+generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 ---
 
 # 3D model pipeline
@@ -68,13 +70,17 @@ Each judge replies with 1 to 5 scores per criterion (null for not applicable). `
 
 `shared/tools/ledger.py` is the only budget counter. A run is started with a budget of judge rounds (the token cost) and wall-clock minutes. Every counted build goes through `build.py --run <id>`, and every judge reply through `ledger.py judge`, which refuses a reused judge. Exit codes: 4 budget exhausted, 5 reused judge, 6 plan needed. After a judged build the next build is refused until `plan` names the lowest-median criterion it fixes (or skips it with a reason). A polish round after a pass is capped, `best` picks the passing build to ship, and uncounted preflight trial builds keep size and motion problems from costing a counted build. Run state is in `models/out/runs/<run>.json` (gitignored).
 
+## Model layers on disk
+
+Published paths never change (`models/roster.json`, `models/biomes.json`, `models/assets/<id>-glb.js`), but on disk they come from three layers: a board's own `models/board/` (never committed in the public repo; a board's own copy commits it), the committed starter set in `models/starter/` (shown until `board/` has a `roster.json`), and `models/` itself (golden assets and pipeline files: archetypes, examples, calibration). A request for a model path is answered by the first layer that has it, and code reads through `shared/tools/model-files.ts` and `model_files.py`. A shipping model writes into `board/`, never `starter/`. `pnpm board` (`tools/board.ts`) manages a board's files: seed, files, hydrate, merge-roster, publish-set. See `docs/design/model-storage.md`.
+
 ## Failure policy
 
 Gate failures return machine-readable reasons and the failing step retries a bounded number of times (more for novel archetypes). Still failing, the run falls back to a proven archetype with new parameters; still failing, it ships nothing that week and moves the work to `models/out/quarantine/<id>/`, with the spec moved to `<kind>/specs/quarantined/`. Every run writes `report.json` and a contact sheet for later audit.
 
 ## From model to the board
 
-`model-ship` optimizes the glb, wraps it as base64 in a `*-glb.js` script under `models/assets/`, adds the model to `models/roster.json` (with its kind), commits on a branch and republishes the artifact ([Publishing and the weekly run](../operations/publish-and-weekly-run.md)). The page reads `roster.json` and `biomes.json` at runtime, and each entry's script sets `window.LB_CREATURES`, `LB_SCENERY` or `LB_PLANTS`; no code change is needed to show a new model. Biomes are designed by the `biome-brief` skill and checked by `check_biome.py`. Models are not built in CI; the pipeline runs locally on a Mac with Blender and `pnpm verify` only checks that the pipeline map is current ([Verification and CI](../operations/verification-and-ci.md)).
+`model-ship` optimizes the glb, wraps it as base64 in a `*-glb.js` script under the board's `assets/`, adds the model to the board's `roster.json` (with its kind), commits on a branch and republishes the artifact ([Publishing and the weekly run](../operations/publish-and-weekly-run.md)). The page reads `roster.json` and `biomes.json` at runtime, and each entry's script sets `window.LB_CREATURES`, `LB_SCENERY` or `LB_PLANTS`; no code change is needed to show a new model. Biomes are designed by the `biome-brief` skill and checked by `check_biome.py`. Models are not built in CI; the pipeline runs locally on a Mac with Blender and `pnpm verify` only checks that the pipeline map is current ([Verification and CI](../operations/verification-and-ci.md)).
 
 ## Extension notes
 
