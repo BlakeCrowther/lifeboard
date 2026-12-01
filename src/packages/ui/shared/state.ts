@@ -24,7 +24,7 @@ export interface ChatMessage {
 /** The open add/edit sheet. Which fields apply depends on kind. */
 export interface Sheet {
   kind: SheetKind;
-  /** the task or habit being edited */
+  /** the task, habit or wish list item being edited */
   id?: string | undefined;
   /** text carried over when switching kinds */
   name?: string | undefined;
@@ -71,6 +71,9 @@ export const viewState = {
   editingQuarter: null as string | null,
   editingKeepsake: null as string | null,
   inspectedKeepsake: null as string | null,
+  /** the habit whose plant is open in a closer look (Today's garden) */
+  viewingHabit: null as string | null,
+  animateHabitView: false,
   /** the inspect modal animates in only on the render that opens it */
   animateInspect: false,
   collectionView: 'dioramas',

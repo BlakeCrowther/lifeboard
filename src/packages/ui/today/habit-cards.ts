@@ -99,15 +99,9 @@ export function gardenHabits(hs: HabitTile[], done: number, total: number, daysL
   const plotByKey = new Map(g.plots.map((p) => [p.key, p])), pulse = viewState.habitPulse;
   const label = (name: string): string => (garden.LOOK_LABELS[name] ?? '').toLowerCase();
   const firstDay = firstDayOfHabitWeek(), lastDay = lastDayOfHabitWeek();
-  const tile = ({ h, st, met, low, last }: HabitTile): string => {
-    let anim = '';
-    if (pulse && !pulse.used && pulse.id === h.id && pulse.week === st.week) { pulse.used = true; anim = pulse.d > 0 ? ' add' : ' sub'; }
-    const pl = plotByKey.get(h.key);
-    if (!pl) return '';
-    const vis = garden.plotLook(pl);
-    const hot = anim && pulse ? (pulse.d > 0 ? st.week - 1 : st.week) : -1, p = habitPips(h, st, hot);
-    const nextRarity = pl.showing === 'bloom' && pl.upcoming ? pl.upcoming.rarity : 'common';
-    const status = pl.waiting ? `Seed · goes in ${firstDay}`
+  const statusOf = ({ met, last }: HabitTile, pl: NonNullable<ReturnType<typeof plotByKey.get>>): string => {
+    const vis = garden.plotLook(pl), nextRarity = pl.showing === 'bloom' && pl.upcoming ? pl.upcoming.rarity : 'common';
+    return pl.waiting ? `Seed · goes in ${firstDay}`
       : pl.showing === 'withered' ? `Withered · new seed ${firstDay}`
       : pl.showing === 'bloom' ? `In bloom · pressed ${firstDay}${nextRarity !== 'common' ? ` · ${nextRarity} seed next` : ''}`
       : last && pl.alive ? (pl.daily ? `${String(pl.need)} more before bed` : `${String(pl.need)} more today`)
@@ -115,11 +109,21 @@ export function gardenHabits(hs: HabitTile[], done: number, total: number, daysL
       : vis === 'wilt' ? `Thirsty · ${String(pl.need)} more by ${lastDay}`
       : pl.grows ? (pl.stage >= 4 ? (met ? 'In full bloom' : 'Blooming') : `Grows to ${label(pl.next ?? '')} ${firstDay}`)
       : pl.stage === 0 ? `${plural(pl.need, 'session')} to sprout` : `${String(pl.need)} more to grow`;
+  };
+  const tile = (t: HabitTile): string => {
+    const { h, st, met, low, last } = t;
+    let anim = '';
+    if (pulse && !pulse.used && pulse.id === h.id && pulse.week === st.week) { pulse.used = true; anim = pulse.d > 0 ? ' add' : ' sub'; }
+    const pl = plotByKey.get(h.key);
+    if (!pl) return '';
+    const vis = garden.plotLook(pl);
+    const hot = anim && pulse ? (pulse.d > 0 ? st.week - 1 : st.week) : -1, p = habitPips(h, st, hot);
+    const status = statusOf(t, pl);
     const cls = !pl.alive || vis === 'wilt' ? ' warn' : pl.grows ? ' good' : '';
     const count = h.daily ? st.today : st.week;
-    const aria = `Log a ${h.name} session today. ${String(count)} of ${String(h.target)} ${h.daily ? 'today' : 'this week'}. Plant: ${label(vis)}. ${status}.`;
+    const aria = `Open ${h.name}. ${String(count)} of ${String(h.target)} ${h.daily ? 'today' : 'this week'}. Plant: ${label(vis)}. ${status}.`;
     const risk = pl.alive && !pl.showing && !pl.waiting ? (last ? ' last' : low ? ' low' : '') : '';
-    return `<li class="gt${met ? ' met' : ''}${risk}${anim}"><button class="gtp" data-act="log" data-id="${h.id}" aria-label="${escapeHtml(aria)}">${garden.plotSVG(pl, 84)}</button>
+    return `<li class="gt${met ? ' met' : ''}${risk}${anim}"><button class="gtp" data-act="habit-view" data-id="${h.id}" aria-label="${escapeHtml(aria)}">${garden.plotSVG(pl, 84)}</button>
       <div class="gtm"><span class="ptt"><span class="ptn">${escapeHtml(h.name)}</span>${flameBadge(st, low)}</span><span class="ptp" aria-hidden="true">${p}</span><span class="gts${cls}">${escapeHtml(status)}</span></div>
       <div class="gstep"><button class="gs-m" data-act="unlog" data-id="${h.id}" aria-label="Remove a ${escapeHtml(h.name)} session from ${h.daily ? 'today' : 'this week'}"${count ? '' : ' disabled'}>${icon('minus', 15)}</button><span class="gs-n num" aria-hidden="true">${String(count)}<small>/${String(h.target)}${h.daily ? ' today' : ''}</small></span><button class="gs-p" data-act="log" data-id="${h.id}" aria-label="Log a ${escapeHtml(h.name)} session today">${icon('plus', 17)}</button></div></li>`;
   };
@@ -128,8 +132,24 @@ export function gardenHabits(hs: HabitTile[], done: number, total: number, daysL
   const tiles = group(daily, 'Daily', '<svg viewBox="1 1 18 23" aria-hidden="true"><path d="' + PIP_DROP + '" fill="#4f8fb3"/></svg>') + group(weekly, 'Weekly', '<svg viewBox="2 2 16 20" aria-hidden="true"><polygon points="' + PIP_HEX + '" fill="#e9a93a"/></svg>');
   const lowN = hs.filter((x) => x.low).length;
   const msg = g.season.opens ? 'Sessions this week still count for streaks.' : hs.every((x) => x.met) ? 'Perfect week. Every plant is drinking its fill.' : hs.every((x) => x.st.week >= x.h.floor) ? `Every plant grows on ${firstDay}. The rest is bonus.`
-    : lowN ? `${plural(lowN, 'plant')} need${lowN === 1 ? 's' : ''} water in the next ${plural(daysLeft, 'day')}.` : `Tap a plant to log a session. Meet the floor and it grows a stage on ${firstDay}.`;
+    : lowN ? `${plural(lowN, 'plant')} need${lowN === 1 ? 's' : ''} water in the next ${plural(daysLeft, 'day')}.` : `Tap + to log a session, or a plant for a closer look. Meet the floor and it grows a stage on ${firstDay}.`;
   const season = g.season.opens ? `Garden opens Mon ${garden.formatShortDate(g.season.opens)}` : g.season.label;
-  return `<section class="sec z-now habitsec">${sectionHeader('Habits', goLink('History', 'grow/habits'), 2, `${String(done)}/${String(total)}`)}
+  const viewing = hs.find((x) => x.h.id === viewState.viewingHabit), viewingPlot = viewing && plotByKey.get(viewing.h.key);
+  const modal = viewing && viewingPlot ? habitModal(viewing, garden.plotSVG(viewingPlot, 200), label(garden.plotLook(viewingPlot)), statusOf(viewing, viewingPlot)) : '';
+  return `${modal}<section class="sec z-now habitsec">${sectionHeader('Habits', goLink('History', 'grow/habits'), 2, `${String(done)}/${String(total)}`)}
     <div class="card gcard"><p class="gwh"><span>${escapeHtml(season)}</span>${g.season.opens ? '' : `<span class="muted">ends ${garden.formatShortDate(g.season.ends)}</span>`}</p>${tiles}</div><p class="wmsg">${escapeHtml(lastWeekLine() + msg)}</p>${tipRow(tipGarden())}</section>`;
+}
+
+/** A closer look at one habit's plant: the plant large, the week so far, and log, undo and edit. Tapping a plant opens it. */
+function habitModal({ h, st, low }: HabitTile, art: string, look: string, status: string): string {
+  const count = h.daily ? st.today : st.week, per = h.daily ? 'today' : 'this week';
+  const stats: [string, string][] = [[h.daily ? 'Today' : 'This week', `${String(count)} / ${String(h.target)}`], ['Floor', `${String(h.floor)} a ${h.daily ? 'day' : 'week'}`], ['Streak', st.streak ? plural(st.streak, 'week') : 'none yet']];
+  const animate = viewState.animateHabitView;
+  return `<div class="kmodal${animate ? ' in' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(h.name)}"><button class="km-bg" data-act="habit-view" data-id="" aria-label="Close" tabindex="-1"></button>
+      <article class="km-card"><button class="km-x" data-act="habit-view" data-id="" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="km-art">${art}</div><div class="dio-info"><p class="dio-k">${escapeHtml(h.daily ? 'Daily habit' : 'Weekly habit')}${look ? ` · ${escapeHtml(look)}` : ''}</p><p class="dio-h">${escapeHtml(h.name)} ${flameBadge(st, low)}</p><p class="gal-s">${escapeHtml(status)}</p>
+      <p class="ptp" aria-hidden="true">${habitPips(h, st)}</p>
+      <dl class="dio-st">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${escapeHtml(v)}</dd></div>`).join('')}</dl>
+      ${h.notes ? `<p class="dio-l">${escapeHtml(h.notes)}</p>` : ''}
+      <div class="row-btns" style="margin-top:12px"><button class="btn primary" data-act="log" data-id="${h.id}">${icon('plus', 18)}Log a session</button><button class="btn" data-act="unlog" data-id="${h.id}" aria-label="Remove a ${escapeHtml(h.name)} session from ${per}"${count ? '' : ' disabled'}>${icon('minus', 18)}Remove one</button><button class="btn ghost" data-act="edit-habit" data-id="${h.id}">${icon('edit', 18)}Edit</button></div></div></article></div>`;
 }

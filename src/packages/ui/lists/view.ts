@@ -6,7 +6,7 @@ import { escapeHtml, externalLink, plural, safeUrl } from '../shared/format.ts';
 import { icon } from '../shared/icons.ts';
 import { areaHeader, fold, sortControl, sortItems, sortOf } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
-import { listKindsFor, wishTimer, type ListKind } from '../list-kinds.ts';
+import { listKindsFor, notesHtml, researchLinks, wishTimer, type ListKind } from '../list-kinds.ts';
 
 export const boardListKinds = (): ListKind[] => listKindsFor(Object.keys(model.listItemsByKey));
 const TAG_KEYS = Object.keys(BUY_LIST_TAGS);
@@ -35,9 +35,17 @@ function groceriesBody(): string {
     ? GROCERY_AISLES.filter((aisle) => open.some((g) => g.aisle === aisle)).map((aisle) => `<div class="group-l">${aisle} <span class="ct num">${String(open.filter((g) => g.aisle === aisle).length)}</span></div><div class="card"><ul class="list">${open.filter((g) => g.aisle === aisle).map((g) => itemRow(g, 'groc')).join('')}</ul></div>`).join('')
     : open.length ? `<div class="card"><ul class="list">${sortItems(open, mode, (g) => g.name).map((g) => itemRow(g, 'groc')).join('')}</ul></div>` : '';
   return `<form class="qa" data-form="groc"><label class="sr" for="qaG">Add to groceries</label><input id="qaG" name="name" placeholder="Add an item, e.g. limes" autocomplete="off" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Add to groceries">${icon('plus', 20)}</button></form>
-      ${model.groceries.length ? sortControl('groceries', 'groceries') : ''}
+      ${model.groceries.length ? `<div class="listbar">${open.length ? `<button class="btn sm ghost" data-act="groc-share">${icon('arrow', 16)}Share list</button><button class="btn sm ghost" data-act="groc-copy">Copy</button>` : ''}${sortControl('groceries', 'groceries')}</div>` : ''}
       ${groups || `<div class="card"><p class="empty">${got.length ? 'Everything is in the cart.' : 'The list is empty. Add what you need above.'}</p></div>`}
       ${got.length ? `<div class="group-l" style="justify-content:space-between">In the cart · ${String(got.length)}<button class="link" data-act="groc-clear">Clear</button></div><div class="card"><ul class="list">${got.map((g) => itemRow(g, 'groc')).join('')}</ul></div>` : ''}`;
+}
+
+function researchHtml(w: BuyListItem): string {
+  const links = researchLinks(w);
+  if (!links.length) return '';
+  const a = (l: { href: string; label: string }): string => `<a href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)}</a>`;
+  const line = (label: string, ls: typeof links): string => ls.length ? `<span class="rs-line"><span class="muted">${label}:</span> ${ls.map(a).join('<span class="sep" aria-hidden="true">&nbsp;·</span> ')}</span>` : '';
+  return `<details class="research"><summary>Research before buying</summary><p class="small">${line('Compare', links.filter((l) => !l.amazon))}${line('Amazon', links.filter((l) => l.amazon))}</p></details>`;
 }
 
 function wishBody(): string {
@@ -58,9 +66,9 @@ function wishBody(): string {
   const row = (w: BuyListItem): string => {
     const c = wishTimer(w, today), open = viewState.expandedId === w.id;
     return `<li class="item" style="grid-template-columns:1fr auto">
-        <button class="tmain" data-act="expand" data-id="${w.id}" aria-expanded="${String(open)}" style="padding-left:4px"><span class="ttl">${escapeHtml(w.name)}</span><span class="tmeta"><span class="chip${c.isReady ? ' hot' : ''}">${BUY_LIST_TAGS[w.tag].label}</span>${w.price ? `<span class="m num">${escapeHtml(w.price)}</span>` : ''}<span class="m${c.isReady ? ' hot' : ''}">${c.days == null ? 'No timer' : c.isReady ? 'Ready' : `${plural(c.left ?? 0, 'day')} to settle`}</span></span>${c.days ? `<span class="timer-bar" aria-hidden="true"><i style="width:${String(Math.round(c.pct * 100))}%"></i></span>` : ''}</button>
+        <button class="tmain" data-act="expand" data-id="${w.id}" aria-expanded="${String(open)}" style="padding-left:4px"><span class="ttl">${escapeHtml(w.name)}</span><span class="tmeta"><span class="chip${c.isReady ? ' hot' : ''}">${BUY_LIST_TAGS[w.tag].label}</span>${w.price ? `<span class="m num">${escapeHtml(w.price)}</span>` : ''}${w.notes ? `<span class="m" aria-label="Has notes">${icon('list', 14)}</span>` : ''}<span class="m${c.isReady ? ' hot' : ''}">${c.days == null ? 'No timer' : c.isReady ? 'Ready' : `${plural(c.left ?? 0, 'day')} to settle`}</span></span>${c.days ? `<span class="timer-bar" aria-hidden="true"><i style="width:${String(Math.round(c.pct * 100))}%"></i></span>` : ''}</button>
         <button class="btn sm" data-act="wish-bought" data-id="${w.id}">Bought</button>
-        ${open ? `<div class="tray" style="grid-column:1/-1">${w.notes ? `<p class="small muted" style="width:100%;margin:0">${escapeHtml(w.notes)}</p>` : ''}${safeUrl(w.url) ? `<p class="small" style="width:100%;margin:0">${externalLink(w.url, 'Open link')}</p>` : ''}<span class="small muted" style="width:100%">Change tag (restarts the timer):</span>${TAG_ENTRIES.map(([k, t]) => `<button class="seg" data-act="wish-tag" data-id="${w.id}" data-val="${k}" aria-pressed="${String(w.tag === k)}">${t.label}</button>`).join('')}<button class="btn sm" data-act="wish-drop" data-id="${w.id}">Drop it</button><button class="btn sm ghost" data-act="wish-del" data-id="${w.id}">${icon('trash', 18)}Delete</button></div>` : ''}
+        ${open ? `<div class="tray" style="grid-column:1/-1">${w.notes ? `<p class="small wish-notes" style="width:100%;margin:0">${notesHtml(w.notes)}</p>` : ''}${safeUrl(w.url) ? `<p class="small" style="width:100%;margin:0">${externalLink(w.url, 'Open link')}</p>` : ''}<button class="btn sm" data-act="wish-edit" data-id="${w.id}">${icon('edit', 18)}${w.notes ? 'Edit' : 'Add notes or links'}</button>${researchHtml(w)}<span class="small muted" style="width:100%">Change tag (restarts the timer):</span>${TAG_ENTRIES.map(([k, t]) => `<button class="seg" data-act="wish-tag" data-id="${w.id}" data-val="${k}" aria-pressed="${String(w.tag === k)}">${t.label}</button>`).join('')}<button class="btn sm" data-act="wish-drop" data-id="${w.id}">Drop it</button><button class="btn sm ghost" data-act="wish-del" data-id="${w.id}">${icon('trash', 18)}Delete</button></div>` : ''}
       </li>`;
   };
   const filters: [string, string][] = [['all', 'All'], ...TAG_ENTRIES.map(([k, t]): [string, string] => [k, t.label])];

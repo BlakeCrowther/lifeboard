@@ -62,7 +62,7 @@ export function viewToday(): string {
     body: `<div class="card"><ul class="list" data-bucket="urgent">${rows(a)}</ul></div>` }) : '';
   const carriedSections = pastSection('overdue', 'Overdue', late, moveAll) + pastSection('slipped', 'Slipped', slipped, late.length ? '' : moveAll);
   const due = carriedSections + fold('today', 'Today', { tier: 1, zone: 'z-due', id: 'tasks', count: dueToday.length, summary: firstOf(dueToday),
-    body: `<div class="card">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? 'No tasks yet. The + button adds your first one, with a date if it has one.' : carried.length ? 'Nothing else due today.' : 'Nothing overdue or due today. Nice.'}</p>`}</div>` });
+    body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? 'No tasks yet. The + button adds your first one, with a date if it has one.' : carried.length ? 'Nothing else due today.' : 'Nothing overdue or due today. Nice.'}</p>`}</div>` });
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
   const sortKey = (t: BoardTask): string => effectiveDateOf(t) || '9999';
@@ -85,11 +85,11 @@ export function viewToday(): string {
   const nextOf = (a: BoardTask[]): string => { const first = a[0], e = first ? effectiveDateOf(first) : null; return first ? `next <b>${escapeHtml(first.title)}</b>${e ? ', ' + relativeDay(e) : ''}` : 'nothing here'; };
   const capped = (key: string, bucket: string, a: BoardTask[], empty: string): string => {
     const open = !!viewState.expanded[key], show = open ? a : a.slice(0, CAP);
-    return `<div class="card">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > CAP ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? 'chevD' : 'chevR', 16)}${open ? 'Show fewer' : 'Show ' + String(a.length - CAP) + ' more'}</button>` : ''}` : `<p class="empty">${empty}</p>`}</div>`;
+    return `<div class="card" data-drop="${key}">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > CAP ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? 'chevD' : 'chevR', 16)}${open ? 'Show fewer' : 'Show ' + String(a.length - CAP) + ' more'}</button>` : ''}` : `<p class="empty">${empty}</p>`}</div>`;
   };
-  const tomorrow = fold('tomorrow', 'Tomorrow', { zone: 'z-week', id: 'tomorrow', count: tomorrowTasks.length, summary: firstOf(tomorrowTasks), body: `<div class="card">${tomorrowTasks.length ? `<ul class="list" data-bucket="week">${rows(tomorrowTasks)}</ul>` : '<p class="empty">Nothing due tomorrow.</p>'}</div>` });
+  const tomorrow = fold('tomorrow', 'Tomorrow', { zone: 'z-week', id: 'tomorrow', count: tomorrowTasks.length, summary: firstOf(tomorrowTasks), body: `<div class="card" data-drop="tomorrow">${tomorrowTasks.length ? `<ul class="list" data-bucket="week">${rows(tomorrowTasks)}</ul>` : '<p class="empty">Nothing due tomorrow.</p>'}</div>` });
   const week = fold('week', 'This week', { zone: 'z-week', count: weekTasks.length, summary: nextOf(weekTasks), body: capped('week', 'week', weekTasks, 'Nothing else this week.') });
-  const plainList = (key: string, a: BoardTask[], o?: TaskRowOptions): string => `<div class="card">${a.length ? `<ul class="list" data-bucket="${key}">${rows(a, o)}</ul>` : '<p class="empty">Nothing here.</p>'}</div>`;
+  const plainList = (key: string, a: BoardTask[], o?: TaskRowOptions): string => `<div class="card"${key === 'none' ? ' data-drop="none"' : ''}>${a.length ? `<ul class="list" data-bucket="${key}">${rows(a, o)}</ul>` : '<p class="empty">Nothing here.</p>'}</div>`;
   const lastDone = doneToday[doneToday.length - 1];
   const more = fold('later', 'Later', { zone: 'z-more', count: b.later.length, summary: nextOf(b.later), body: capped('later', 'later', b.later, 'Nothing later.') })
     + fold('none', 'No date yet', { zone: 'z-more', openByDefault: false, count: b.none.length, summary: b.none[0] ? `<b>${escapeHtml(b.none[0].title)}</b>${b.none.length > 1 ? ` +${String(b.none.length - 1)}` : ''}` : 'nothing here', body: plainList('none', b.none) })

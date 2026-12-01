@@ -1,7 +1,8 @@
 /* The lists the Lists tab shows, the grocery aisle guess, and the wish list's cooling-off timer. Pure. */
 import { addDays, daysBetween, type DateString } from '../dates/index.ts';
 import { BUY_LIST_TAGS } from '../tasks/icons.ts';
-import type { BuyListItem, GroceryAisle } from './board-model.ts';
+import { GROCERY_AISLES, type BuyListItem, type Grocery, type GroceryAisle } from './board-model.ts';
+import { escapeHtml } from './shared/format.ts';
 
 export interface ListKind {
   key: string;
@@ -59,4 +60,54 @@ export function wishTimer(item: Pick<BuyListItem, 'tag' | 'added'>, today: DateS
   const ready = days == null ? null : addDays(item.added, days);
   const left = ready ? Math.max(0, daysBetween(today, ready)) : null;
   return { days, ready, left, isReady: days === 0 || (!!ready && ready <= today), pct: days ? Math.max(0, Math.min(1, daysBetween(item.added, today) / days)) : 1 };
+}
+
+/** The ASIN of an Amazon product link (/dp/, /gp/product/, /gp/aw/d/), else null. */
+export function amazonAsin(url: string | null | undefined): string | null {
+  if (!url || !/^https?:\/\/([\w-]+\.)*amazon\.[a-z.]+\//i.test(url.trim())) return null;
+  return /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?=[/?#]|$)/i.exec(url)?.[1]?.toUpperCase() ?? null;
+}
+
+export interface ResearchLink {
+  label: string;
+  href: string;
+  /** a link about the item's Amazon listing (price history, review check) */
+  amazon?: boolean;
+}
+/** Where to read up on a wish list item before buying: review sites by name, plus Amazon tools when its link is an Amazon product. */
+export function researchLinks(item: Pick<BuyListItem, 'name' | 'url'>): ResearchLink[] {
+  const name = item.name.trim();
+  if (!name) return [];
+  const q = encodeURIComponent(name);
+  const links: ResearchLink[] = [
+    { label: 'Reddit', href: `https://www.reddit.com/search/?q=${encodeURIComponent('best ' + name)}` },
+    { label: 'BuyItForLife', href: `https://www.reddit.com/r/BuyItForLife/search/?q=${q}&restrict_sr=1` },
+    { label: 'Wirecutter', href: `https://www.nytimes.com/wirecutter/search/?s=${q}` },
+    { label: 'RTINGS', href: `https://www.rtings.com/search?q=${q}` },
+    { label: 'Consumer Reports', href: `https://www.consumerreports.org/search/?query=${q}` },
+  ];
+  const asin = amazonAsin(item.url);
+  if (asin) links.push({ label: 'Price history', href: `https://keepa.com/#!product/1-${asin}`, amazon: true }, { label: 'Review check', href: `https://reviewmeta.com/amazon/${asin}`, amazon: true });
+  return links;
+}
+
+/** Plain-text notes as HTML: escaped, line breaks kept, http(s) URLs as links that open in a new tab. */
+export function notesHtml(notes: string): string {
+  const escape = escapeHtml;
+  return notes.split(/(https?:\/\/[^\s<>"']+)/i).map((part, i) => {
+    if (i % 2 === 0) return escape(part).replace(/\n/g, '<br>');
+    const url = part.replace(/[.,;:!?)\]]+$/, ''), tail = part.slice(url.length);
+    let label = url;
+    try { const u = new URL(url); label = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch { /* keep the raw text */ }
+    return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>${escape(tail)}`;
+  }).join('');
+}
+
+/** The grocery list as plain text to paste or share: items still needed, grouped by aisle in store order. */
+export function groceryListText(groceries: readonly Pick<Grocery, 'name' | 'aisle' | 'done'>[]): string {
+  const open = groceries.filter((g) => !g.done);
+  if (!open.length) return '';
+  const aisles = [...GROCERY_AISLES, ...new Set(open.map((g) => g.aisle).filter((a) => !(GROCERY_AISLES as readonly string[]).includes(a)))];
+  const groups = aisles.map((a) => ({ a, xs: open.filter((g) => g.aisle === a) })).filter((x) => x.xs.length);
+  return 'Groceries\n\n' + groups.map(({ a, xs }) => `${a}\n${xs.map((g) => '- ' + g.name).join('\n')}`).join('\n\n') + '\n';
 }

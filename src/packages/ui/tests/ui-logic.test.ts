@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LAST_CALL_HOUR, habitRisk } from '../habit-risk.ts';
 import { buildBoardModel, readProfile, type BoardReader } from '../board-model.ts';
-import { guessAisle } from '../list-kinds.ts';
+import { dropDates } from '../drop-target.ts';
+import { amazonAsin, groceryListText, guessAisle, notesHtml, researchLinks } from '../list-kinds.ts';
 import { parseQuickAdd, ruleOfRepeat } from '../quick-add.ts';
 import { presetOf, ruleForPreset } from '../repeat-presets.ts';
 
@@ -124,5 +125,49 @@ describe('habitRisk (at-risk habit tiles)', () => {
     expect(habitRisk(daily, { week: 0, today: 0 }, 3, DAILY_LAST_CALL_HOUR * 60)).toEqual({ low: true, last: true });
     expect(habitRisk(daily, { week: 0, today: 1 }, 3, 23 * 60)).toEqual({ low: false, last: false });
     expect(habitRisk(daily, { week: 0, today: 0, missed: true }, 3, 23 * 60)).toEqual({ low: false, last: false });
+  });
+});
+
+describe('wish list research and notes', () => {
+  it('reads the ASIN only from Amazon product links', () => {
+    expect(amazonAsin('https://www.amazon.com/Some-Rack/dp/b0abc12345/ref=x')).toBe('B0ABC12345');
+    expect(amazonAsin('https://amazon.co.uk/gp/product/B0ABC12345?th=1')).toBe('B0ABC12345');
+    expect(amazonAsin('https://notamazon.example/dp/B0ABC12345')).toBeNull();
+    expect(amazonAsin('https://www.amazon.com/s?k=rack')).toBeNull();
+  });
+  it('adds Amazon tools only for an Amazon product', () => {
+    expect(researchLinks({ name: 'Bike rack', url: null }).some((l) => l.amazon)).toBe(false);
+    expect(researchLinks({ name: 'Bike rack', url: 'https://www.amazon.com/dp/B0ABC12345' }).filter((l) => l.amazon).map((l) => l.label)).toEqual(['Price history', 'Review check']);
+    expect(researchLinks({ name: '  ', url: null })).toEqual([]);
+  });
+  it('links URLs in notes and escapes the rest', () => {
+    const html = notesHtml('Fits 2 bikes <b>\nsee https://www.rei.com/product/123, cheaper');
+    expect(html).toContain('&lt;b&gt;<br>see <a href="https://www.rei.com/product/123" target="_blank" rel="noopener noreferrer">rei.com/…</a>, cheaper');
+    expect(notesHtml('javascript:alert(1)')).not.toContain('<a');
+  });
+});
+
+describe('dropping a task into another Today section', () => {
+  const none = { above: null, below: null };
+  it('gives Today and Tomorrow their day and clears a deadline the new date passes', () => {
+    expect(dropDates('today', { deadline: '2026-11-19' }, none, TODAY)).toEqual({ due_date: TODAY, deadline_date: null });
+    expect(dropDates('tomorrow', { deadline: '2026-11-30' }, none, TODAY)).toEqual({ due_date: '2026-11-22', deadline_date: '2026-11-30' });
+  });
+  it('takes a neighbour date inside the section, else the section start', () => {
+    expect(dropDates('week', { deadline: null }, { above: '2026-11-25', below: '2026-11-27' }, TODAY).due_date).toBe('2026-11-25');
+    expect(dropDates('week', { deadline: null }, { above: '2026-11-20', below: '2026-11-26' }, TODAY).due_date).toBe('2026-11-26');
+    expect(dropDates('week', { deadline: null }, none, TODAY).due_date).toBe('2026-11-23');
+    expect(dropDates('later', { deadline: null }, { above: '2026-11-25', below: null }, TODAY).due_date).toBe('2026-11-29');
+  });
+  it('clears both dates for No date yet', () => {
+    expect(dropDates('none', { deadline: '2026-12-01' }, none, TODAY)).toEqual({ due_date: null, deadline_date: null });
+  });
+});
+
+describe('groceryListText', () => {
+  it('lists only what is still needed, by aisle in store order', () => {
+    expect(groceryListText([{ name: 'Milk', aisle: 'Dairy', done: false }, { name: 'Limes', aisle: 'Produce', done: false }, { name: 'Bread', aisle: 'Bakery', done: true }]))
+      .toBe('Groceries\n\nProduce\n- Limes\n\nDairy\n- Milk\n');
+    expect(groceryListText([{ name: 'Bread', aisle: 'Bakery', done: true }])).toBe('');
   });
 });
