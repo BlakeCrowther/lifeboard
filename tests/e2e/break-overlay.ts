@@ -103,9 +103,15 @@ async function main(): Promise<void> {
   const app = await _electron.launch({ executablePath: electronBinary, args: [...ARGS, MAIN, '--now'], env: env() });
   try {
     const displays = await app.evaluate(({ screen }) => screen.getAllDisplays().map((d) => d.bounds));
-    const wins = await waitFor('one visible window per display', () => overlayWindows(app), (w) => w.length === displays.length);
-    check(displays.every((d) => wins.some((w) => JSON.stringify(w.bounds) === JSON.stringify(d))), 'each display fully covered', JSON.stringify({ displays, wins }));
-    check(wins.every((w) => w.top), 'overlay windows stay on top');
+    // A window is visible before the window manager has made it fullscreen: it maps at its own bounds, then the
+    // fullscreen change lands a moment later (1px short and not yet on top in between). Wait for the settled state.
+    const covered = (w: WinInfo[]): boolean => w.length === displays.length
+      && displays.every((d) => w.some((x) => JSON.stringify(x.bounds) === JSON.stringify(d))) && w.every((x) => x.top);
+    await waitFor('each display fully covered; overlay windows on top', () => overlayWindows(app), covered);
+    // and it holds: nothing flips back once settled
+    await new Promise((r) => setTimeout(r, 750));
+    const wins = await overlayWindows(app);
+    check(covered(wins), 'overlay stays covering every display and on top', JSON.stringify({ displays, wins }));
 
     const bar = await pageWith(app, '/bar.html');
     await bar.waitForLoadState();
