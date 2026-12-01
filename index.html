@@ -210,10 +210,22 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .act:hover{background:var(--sunk);color:var(--text)}
 .grip{cursor:grab;touch-action:none;color:var(--muted);width:44px;-webkit-user-select:none;user-select:none}
 .grip:active{color:var(--text);background:var(--sunk)}
+.listbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.listbar .sortc{margin:0 0 0 auto}
 .sortc{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sortc select{width:auto;min-height:44px;font-size:14.5px;font-weight:600;padding:0 30px 0 12px;border-radius:22px;background-color:var(--sunk);box-shadow:none;color:var(--soft)}
 .task.dragging{z-index:5;box-shadow:var(--lift);border-radius:10px;transition:none;opacity:.97;background:var(--raise)}
 .tray{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+.research{width:100%}
+.research summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
+.research summary::-webkit-details-marker{display:none}
+.research summary::after{content:"›";font-size:18px;transition:transform .15s}
+.research[open] summary::after{transform:rotate(90deg)}
+.research p{margin:0 0 4px;line-height:1.8}
+.research .rs-line{display:block}
+.research a{color:var(--ink);font-weight:600;padding:4px 0;white-space:nowrap}
+.research .sep{color:var(--faint);margin:0 2px}
+.wish-notes{line-height:1.5;overflow-wrap:anywhere}
+.wish-notes a{color:var(--ink);font-weight:600}
 .notes{grid-column:2 / -1;margin:0 0 6px;font-size:14px;color:var(--soft);white-space:pre-wrap}
 
 /* ---------- today ---------- */

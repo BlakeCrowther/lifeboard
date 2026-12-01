@@ -12,6 +12,7 @@ import { render } from '../shared/redraw.ts';
 import { model, profile, store, viewState } from '../shared/state.ts';
 import { taskPrompt } from '../shared/task-row.ts';
 import { bucketOf, bucketsOf, effectiveDateOf, type Bucket } from '../shared/tasks.ts';
+import { dropDates, type DropSection } from '../drop-target.ts';
 import { toast } from '../shared/toast.ts';
 import { nextDueAfter, runWrite, spawnSuccessor } from '../shared/writes.ts';
 
@@ -75,6 +76,19 @@ export function applyOrder(bucket: Bucket, ids: string[], movedId: string): void
     ids.forEach((id, i) => { const t = taskById(id); if (t && t.doc[field] !== (i + 1) * 10) writes.push(store.patch('tasks', id, { [field]: (i + 1) * 10 }, rec)); });
     return Promise.all(writes);
   }, () => message, true);
+}
+/** A task dragged into another Today section: takes that section's date (dropDates) and the order it was dropped in. */
+export function moveToSection(id: string, section: DropSection, ids: string[]): void {
+  const t = taskById(id);
+  if (!t || t.done) return;
+  const i = ids.indexOf(id), dateOf = (x: string | undefined): DateString | null => { const n = x ? taskById(x) : undefined; return n ? effectiveDateOf(n) : null; };
+  const dates = dropDates(section, t, { above: dateOf(ids[i - 1]), below: dateOf(ids[i + 1]) }, clock.today);
+  const field = section === 'today' ? 'urgent_sort_order' : 'sort_order';
+  viewState.expandedId = null;
+  void runWrite((rec) => Promise.all([
+    store.patch('tasks', id, { ...dates, urgent_sort_order: null, [field]: (i + 1) * 10 }, rec),
+    ...ids.flatMap((x, k) => { const n = taskById(x); return n && x !== id && n.doc[field] !== (k + 1) * 10 ? [store.patch('tasks', x, { [field]: (k + 1) * 10 }, rec)] : []; }),
+  ]), dates.due_date ? `Moved “${t.title}” to ${relativeDay(dates.due_date)}` : `Moved “${t.title}” to No date yet`);
 }
 /** One step up (-1) or down (1) within its bucket; false at either end. */
 export function moveTask(id: string, dir: number): boolean {

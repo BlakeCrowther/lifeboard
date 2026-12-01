@@ -88,10 +88,19 @@ function taskFields(c: Sheet, editing: (typeof model.tasks)[number] | null): { t
   return { title: editing ? 'Edit task' : 'New task', fields, submit: editing ? 'Save' : 'Add task' };
 }
 
+/* Editing a wish list item: name, price, link and notes. Its tag changes from the row's tray, since that restarts the timer. */
+function wishEditFields(w: (typeof model.buyListItems)[number]): string {
+  return `<label class="fld"><span>Name</span><input name="name" required autocomplete="off" value="${escapeHtml(w.name)}"></label>
+      <div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120" value="${escapeHtml(w.price)}"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://" value="${escapeHtml(safeUrl(w.url))}"></label></div>
+      ${wishNotesField(w.notes, true)}`;
+}
+const wishNotesField = (notes: string, focus = false): string =>
+  `<label class="fld"><span>Notes and links</span><textarea name="notes" ${focus ? 'autofocus ' : ''}placeholder="Why you want it, sizes, reviews, other links (one per line)">${escapeHtml(notes)}</textarea></label>`;
+
 function itemFields(c: Sheet): string {
   const defs = boardListKinds(), key = defs.some((l) => l.key === c.list) ? (c.list ?? 'groceries') : 'groceries';
   const extra = key === 'groceries' ? `<label class="fld"><span>Aisle</span><select name="sec"><option value="">Guess for me</option>${GROCERY_AISLES.map((s) => `<option>${s}</option>`).join('')}</select></label>`
-    : key === 'wish' ? `<fieldset class="fld"><legend>How much do you want it?</legend>${radios('tag', Object.entries(BUY_LIST_TAGS).map(([k, t]) => [k, `${t.label} <small class="muted" style="font-weight:400">${t.days === 0 ? 'now' : t.days ? String(t.days) + 'd' : '∞'}</small>`] as const), 'love')}</fieldset><div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label></div>`
+    : key === 'wish' ? `<fieldset class="fld"><legend>How much do you want it?</legend>${radios('tag', Object.entries(BUY_LIST_TAGS).map(([k, t]) => [k, `${t.label} <small class="muted" style="font-weight:400">${t.days === 0 ? 'now' : t.days ? String(t.days) + 'd' : '∞'}</small>`] as const), 'love')}</fieldset><div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label></div>${wishNotesField('')}`
     : key === 'recipes' ? `<div class="two"><label class="fld"><span>Mood or cuisine</span><input name="mood" placeholder="Rice bowl"></label><label class="fld"><span>Time</span><input name="time" placeholder="30 min"></label></div><label class="fld"><span>Ingredients, one per line</span><textarea name="ing"></textarea></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
     : key === 'gifts' ? `<label class="fld"><span>For</span><input name="person" required list="people" autocomplete="off"><datalist id="people">${[...new Set(model.giftIdeas.map((g) => g.person))].map((p) => `<option value="${escapeHtml(p)}">`).join('')}</datalist></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
     : key === 'books' ? `<label class="fld"><span>Author</span><input name="by"></label>` : '';
@@ -106,11 +115,13 @@ export function renderSheet(): void {
   if (c.kind === 'task' && c.id && !editing) { closeSheet(); return; }
   const editingHabit = c.kind === 'habit' && c.id ? model.habits.find((h) => h.id === c.id) ?? null : null;
   if (c.kind === 'habit' && c.id && !editingHabit) { closeSheet(); return; }
+  const editingWish = c.kind === 'item' && c.id ? model.buyListItems.find((w) => w.id === c.id) ?? null : null;
+  if (c.kind === 'item' && c.id && !editingWish) { closeSheet(); return; }
   const kindButtons: [string, string][] = [['task', 'Task'], ['item', 'List item'], ['goal', 'Goal'], [model.habits.length ? 'log' : 'habit', 'Habit']];
-  const kinds = !editing && !editingHabit && c.kind !== 'chat' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
+  const kinds = !editing && !editingHabit && !editingWish && c.kind !== 'chat' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
   let title: string, fields: string, submit: string;
   if (c.kind === 'task') ({ title, fields, submit } = taskFields(c, editing));
-  else if (c.kind === 'item') { title = 'Add to a list'; submit = 'Add'; fields = itemFields(c); }
+  else if (c.kind === 'item') ({ title, submit, fields } = editingWish ? { title: 'Edit wish', submit: 'Save', fields: wishEditFields(editingWish) } : { title: 'Add to a list', submit: 'Add', fields: itemFields(c) });
   else if (c.kind === 'goal') {
     title = 'New goal'; submit = 'Add goal';
     fields = `<label class="fld"><span>Goal</span><input name="title" required autofocus autocomplete="off" placeholder="e.g. Surf Mavericks (watch, not ride)" value="${escapeHtml(c.name || '')}"></label>
@@ -176,15 +187,20 @@ function submitTask(form: HTMLFormElement, f: Record<string, FormDataEntryValue>
   }
   return true;
 }
-function submitItem(form: HTMLFormElement, f: Record<string, FormDataEntryValue>): boolean {
+function submitItem(form: HTMLFormElement, f: Record<string, FormDataEntryValue>, c: Sheet): boolean {
   const name = fieldText(f, 'name').trim();
   if (!name) { focusField(form, 'name'); toast('Add a name first'); return false; }
+  const editId = c.id;
+  if (editId) {
+    void runWrite((rec) => store.patch('buy_list_items', editId, { name, price: fieldText(f, 'price').trim(), url: safeUrl(fieldText(f, 'url')) || null, notes: fieldText(f, 'notes').trim() }, rec), 'Saved');
+    return true;
+  }
   const list = fieldText(f, 'list'), url = safeUrl(fieldText(f, 'url')) || null, person = fieldText(f, 'person').trim();
   if (list === 'gifts' && !person) { focusField(form, 'person'); toast('Who is it for?'); return false; }
   const tag = fieldText(f, 'tag');
   void runWrite((rec) => {
     if (list === 'groceries') return store.create('groceries', { name, group_name: fieldText(f, 'sec') || guessAisle(name), checked: false, sort_order: 9999 }, rec);
-    if (list === 'wish') return store.create('buy_list_items', { name, tag: isBuyListTag(tag) ? tag : 'love', price: fieldText(f, 'price').trim(), url, notes: '', status: 'waiting', added_date: clock.today, sort_order: 9999 }, rec);
+    if (list === 'wish') return store.create('buy_list_items', { name, tag: isBuyListTag(tag) ? tag : 'love', price: fieldText(f, 'price').trim(), url, notes: fieldText(f, 'notes').trim(), status: 'waiting', added_date: clock.today, sort_order: 9999 }, rec);
     if (list === 'recipes') return store.create('recipes', { name, mood: fieldText(f, 'mood').trim(), url, notes: '', time: fieldText(f, 'time').trim(), ingredients: fieldText(f, 'ing').split('\n').map((x) => x.trim()).filter(Boolean), status: 'planned', cooked_at: null, session_ref: null, sort_order: 9999 }, rec);
     if (list === 'gifts') return store.create('gift_ideas', { person, idea: name, url, status: 'idea', sort_order: 9999 }, rec);
     return store.create('list_items', { list_key: list, title: name, author: list === 'books' ? fieldText(f, 'by').trim() || null : null, url, notes: '', status: 'want', sort_order: 9999 }, rec);
@@ -221,7 +237,7 @@ export function submitSheet(form: HTMLFormElement): void {
   const f = Object.fromEntries(new FormData(form).entries()), c = viewState.sheet;
   if (!c) return;
   if (c.kind === 'chat') { void sendChat(fieldText(f, 'msg').trim(), renderSheet); return; }
-  const done = c.kind === 'task' ? submitTask(form, f, c) : c.kind === 'item' ? submitItem(form, f) : c.kind === 'goal' ? submitGoal(f) : c.kind === 'habit' ? submitHabit(f, c) : true;
+  const done = c.kind === 'task' ? submitTask(form, f, c) : c.kind === 'item' ? submitItem(form, f, c) : c.kind === 'goal' ? submitGoal(f) : c.kind === 'habit' ? submitHabit(f, c) : true;
   if (!done) return;
   closeSheet();
   render();

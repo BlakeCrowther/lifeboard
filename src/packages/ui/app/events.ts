@@ -7,7 +7,7 @@ import { logEvent, logHabit, startBreakTimer, unlogHabit } from '../actions/habi
 import { adjustSuggestion, carryAll, copyText, moveTask, sendToDuet, snooze, toggleTask } from '../actions/task-actions.ts';
 import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
-import { guessAisle } from '../list-kinds.ts';
+import { groceryListText, guessAisle } from '../list-kinds.ts';
 import { isBuyListTag, isValidException } from '../board-model.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
@@ -62,7 +62,7 @@ function onClick(e: MouseEvent): void {
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
     case 'new-habit': openSheet({ kind: 'habit' }); break;
-    case 'edit-habit': if (model.habits.some((h) => h.id === id)) openSheet({ kind: 'habit', id }); break;
+    case 'edit-habit': if (model.habits.some((h) => h.id === id)) { viewState.viewingHabit = null; openSheet({ kind: 'habit', id }); } break;
     case 'sheet-close': closeSheet(); break;
     case 'sheet-kind': {
       const f = document.querySelector<HTMLInputElement>('#sheet [name=quick], #sheet [name=title], #sheet [name=name]');
@@ -119,6 +119,7 @@ function onClick(e: MouseEvent): void {
     case 'ring-tile': viewState.ringDay = clock.today; setFoldOpen('rtasks', true); setFoldOpen(val, true); render(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
     case 'exp': viewState.expanded[val] = !viewState.expanded[val]; render(); break;
     case 'log': logHabit(id); break;
+    case 'habit-view': viewState.viewingHabit = id || null; viewState.animateHabitView = !!id; render(); viewState.animateHabitView = false; break;
     case 'unlog': unlogHabit(id); break;
     case 'cal': viewState.calendarMonth = addMonths(viewState.calendarMonth, Number(b.dataset['dir'])); viewState.calendarDay = viewState.calendarMonth.slice(0, 7) === clock.today.slice(0, 7) ? clock.today : viewState.calendarMonth; render(); break;
     case 'day': viewState.calendarDay = b.dataset['d'] ?? clock.today; if (viewState.calendarDay.slice(0, 7) !== viewState.calendarMonth.slice(0, 7)) viewState.calendarMonth = viewState.calendarDay.slice(0, 7) + '-01'; render(); break;
@@ -126,6 +127,14 @@ function onClick(e: MouseEvent): void {
     case 'life': viewState.lifeArea = val; viewState.expandedId = null; render(); break;
     case 'grow': viewState.growView = val; render(); break;
     case 'groc-toggle': { const g = model.groceries.find((x) => x.id === id); if (g) void runWrite((rec) => store.patch('groceries', id, { checked: !g.done }, rec)); break; }
+    case 'groc-copy': void copyText(groceryListText(model.groceries)).then((ok) => { toast(ok ? 'Grocery list copied' : 'Couldn’t copy here.'); }); break;
+    case 'groc-share': {
+      const text = groceryListText(model.groceries);
+      /* the share sheet (Messages, Notes, Reminders…) where the page may open one; else copy */
+      if (typeof navigator.share === 'function') void navigator.share({ title: 'Groceries', text }).catch((e: unknown) => { if ((e as { name?: string }).name !== 'AbortError') void copyText(text).then((ok) => { toast(ok ? 'Sharing isn’t allowed here, so the list was copied' : 'Couldn’t share or copy here.'); }); });
+      else void copyText(text).then((ok) => { toast(ok ? 'Grocery list copied. Paste it anywhere.' : 'Couldn’t copy here.'); });
+      break;
+    }
     case 'groc-del': void deleteDoc('groceries', id, 'Removed'); break;
     case 'groc-clear': void runWrite((rec) => Promise.all(model.groceries.filter((x) => x.done).map((x) => store.remove('groceries', x.id, rec))), 'Cleared the cart'); break;
     case 'li-toggle': { const x = (model.listItemsByKey[viewState.listKey] ?? []).find((y) => y.id === id); if (x) void runWrite((rec) => store.patch('list_items', id, { status: x.done ? 'want' : 'done' }, rec)); break; }
@@ -135,6 +144,7 @@ function onClick(e: MouseEvent): void {
     case 'wish-drop': viewState.expandedId = null; void runWrite((rec) => store.patch('buy_list_items', id, { status: 'dropped' }, rec), 'Dropped'); break;
     case 'wish-back': void runWrite((rec) => store.patch('buy_list_items', id, { status: 'waiting' }, rec), 'Back on the list'); break;
     case 'wish-tag': if (isBuyListTag(val)) void runWrite((rec) => store.patch('buy_list_items', id, { tag: val, added_date: clock.today }, rec), `Tagged ${BUY_LIST_TAGS[val].label}`); break;
+    case 'wish-edit': if (model.buyListItems.some((w) => w.id === id)) openSheet({ kind: 'item', list: 'wish', id }); break;
     case 'wish-del': viewState.expandedId = null; void deleteDoc('buy_list_items', id, 'Deleted'); break;
     case 'recipe-add': {
       const r = model.recipes.find((x) => x.id === id);
@@ -250,7 +260,7 @@ function onKeydown(e: KeyboardEvent): void {
   const target = e.target as Element | null;
   if (e.key === 'Escape' && popoverOpen()) { setPopover(false); return; }
   if (e.key === 'Escape' && viewState.sheet) { closeSheet(); return; }
-  if (e.key === 'Escape' && viewState.tab === 'today' && !lessonRun.deck && !viewState.inspectedKeepsake && ringTasksOpen() && !target?.closest('input, textarea, select')) { collapseRingTasks(); return; }
+  if (e.key === 'Escape' && viewState.tab === 'today' && !lessonRun.deck && !viewState.inspectedKeepsake && !viewState.viewingHabit && ringTasksOpen() && !target?.closest('input, textarea, select')) { collapseRingTasks(); return; }
   if (viewState.sheet && e.key === 'Tab') {
     const focusable = [...document.querySelectorAll<HTMLElement & { disabled?: boolean }>('#sheet button, #sheet input, #sheet select, #sheet textarea')].filter((x) => !x.disabled && x.offsetParent !== null);
     const first = focusable[0], last = focusable[focusable.length - 1];
@@ -264,7 +274,24 @@ function onKeydown(e: KeyboardEvent): void {
 /* Escape also closes the lessons deck, then the keepsake inspector. */
 function onEscapeGame(e: KeyboardEvent): void {
   if (e.key === 'Escape' && lessonRun.deck) { closeLessons(); return; }
+  if (e.key === 'Escape' && viewState.viewingHabit) { viewState.viewingHabit = null; render(); return; }
   if (e.key === 'Escape' && viewState.inspectedKeepsake) { viewState.inspectedKeepsake = null; viewState.editingKeepsake = null; render(); }
+}
+
+/* Leaving a text field draws any redraw that waited on the typing. A press on a button blurs the field first, so drawing
+   then would replace the button (and the typed text) before the click lands: wait for the press to end. */
+let pointerDown = false, blurredWhilePressed = false;
+function drawWaitingRedraw(): void { if (renderPending() && !userBusy()) render(); }
+function catchUpAfterBlur(): void {
+  if (pointerDown) { blurredWhilePressed = true; return; }
+  setTimeout(drawWaitingRedraw, 0);
+}
+function onPointerRelease(): void {
+  pointerDown = false;
+  if (!blurredWhilePressed) return;
+  blurredWhilePressed = false;
+  /* the click (and any submit it starts) is dispatched after pointerup; draw after it */
+  setTimeout(drawWaitingRedraw, 0);
 }
 
 export function listenForEvents(): void {
@@ -274,7 +301,10 @@ export function listenForEvents(): void {
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKeydown);
   listenForDrags();
-  document.getElementById('main')?.addEventListener('focusout', () => setTimeout(() => { if (renderPending() && !userBusy()) render(); }, 0));
+  document.getElementById('main')?.addEventListener('focusout', catchUpAfterBlur);
+  document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+  document.addEventListener('pointerup', onPointerRelease, true);
+  document.addEventListener('pointercancel', onPointerRelease, true);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('hashchange', () => { readHash(); render(); });
   matchMedia('(min-width:1280px)').addEventListener('change', () => { render(); });
