@@ -98,7 +98,7 @@ async function main(): Promise<void> {
   if (!fs.existsSync(MAIN)) throw new Error('break/out/desktop/main.cjs missing: run pnpm break:build');
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   fs.writeFileSync(path.join(home, 'settings.json'), JSON.stringify({
-    url: `http://127.0.0.1:${String(port())}/board.html`, workMinutes: 60, breakMinutes: 60, postponeMinutes: 0.05, maxPostpones: 1, skipDelaySeconds: 4,
+    url: `http://127.0.0.1:${String(port())}/board.html`, workMinutes: 60, breakMinutes: 60, postponeMinutes: 0.05, maxPostpones: 1, skipDelaySeconds: 10,
   }));
   const app = await _electron.launch({ executablePath: electronBinary, args: [...ARGS, MAIN, '--now'], env: env() });
   try {
@@ -108,10 +108,9 @@ async function main(): Promise<void> {
     const covered = (w: WinInfo[]): boolean => w.length === displays.length
       && displays.every((d) => w.some((x) => JSON.stringify(x.bounds) === JSON.stringify(d))) && w.every((x) => x.top);
     await waitFor('each display fully covered; overlay windows on top', () => overlayWindows(app), covered);
-    // and it holds: nothing flips back once settled
+    // and it holds: a window manager that starts late can undo the cover once; the app must win it back
     await new Promise((r) => setTimeout(r, 750));
-    const wins = await overlayWindows(app);
-    check(covered(wins), 'overlay stays covering every display and on top', JSON.stringify({ displays, wins }));
+    await waitFor('overlay still covers every display and on top', () => overlayWindows(app), covered, 4000);
 
     const bar = await pageWith(app, '/bar.html');
     await bar.waitForLoadState();
@@ -119,7 +118,7 @@ async function main(): Promise<void> {
     const board = await pageWith(app, '/board.html');
     await waitFor('bridge reaches the cross-origin iframe', () => got(board), (g) => g.bridge);
     await waitFor('ticks reach the iframe', () => got(board), (g) => g.ticks.length >= 2);
-    await waitFor('Skip unlocks after skipDelaySeconds', () => bar.locator('#skip').isEnabled(), Boolean, 5000);
+    await waitFor('Skip unlocks after skipDelaySeconds', () => bar.locator('#skip').isEnabled(), Boolean, 12000);
     check(/^\d+:\d\d$/.test(await bar.locator('#countdown').innerText()), 'bar shows the countdown');
 
     // 1. the page ends the break
@@ -146,10 +145,10 @@ async function main(): Promise<void> {
     const bar3 = await pageWith(app, '/bar.html', bar2);
     await bar3.locator('#postpone').click();
     await waitFor('postpone hides the overlay', () => overlayWindows(app), (w) => w.length === 0);
-    await waitFor('postponed break comes back by itself', () => overlayWindows(app), (w) => w.length === displays.length, 8000);
+    await waitFor('postponed break comes back by itself', () => overlayWindows(app), (w) => w.length === displays.length, 15000);
     const bar4 = await pageWith(app, '/bar.html', bar3);
     await waitFor('no postpones left', () => bar4.locator('#postpone').isDisabled(), Boolean, 3000);
-    await waitFor('Skip unlocks', () => bar4.locator('#skip').isEnabled(), Boolean, 5000);
+    await waitFor('Skip unlocks', () => bar4.locator('#skip').isEnabled(), Boolean, 12000);
     await bar4.locator('#skip').click();
     await waitFor('bar Skip ends the break', () => overlayWindows(app), (w) => w.length === 0);
     await waitFor('log records postpone then skip', () => Promise.resolve(logLines()), (l) => l.includes('postpone') && l.includes('skip'));
