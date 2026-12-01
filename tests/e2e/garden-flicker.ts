@@ -68,7 +68,7 @@ try {
     };
     requestAnimationFrame(tick);
     for (let i = 0; i < 4; i++) {
-      document.querySelector<HTMLElement>('.gtp[data-act="log"]')?.click();
+      document.querySelector<HTMLElement>('.gs-p[data-act="log"]')?.click();
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
     done = true;

@@ -85,6 +85,19 @@ async function main(): Promise<void> {
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
 
+    /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
+       type, let another device write, then press the form's button with a real pointer */
+    await click('[data-act="tab"][data-val="lists"]');
+    await page.fill('#qaG', 'figs');
+    await page.evaluate(async () => { const db = (await window.claude?.use('db')) as { collection: (c: string) => { doc: (id: string) => { set: (v: unknown) => Promise<void> } } } | null; await db?.collection('checks').doc('other_device').set({ value: 1, updated_at: Date.now() }); });
+    await page.waitForTimeout(100);
+    const box = await page.locator('[data-form="groc"] button[type=submit]').boundingBox();
+    if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); }
+    let added = false;
+    for (let t = 0; t < 15 && !added; t++) { added = (await docs('groceries')).some((g) => /^figs$/i.test(String(g['name']))); if (!added) await page.waitForTimeout(200); }
+    if (!added) errors.push('clicking a form button while a redraw was waiting lost the submit');
+    console.log('ui-smoke: a waiting redraw keeps the submit click');
+
     /* tips: on by default (a board with no tips pref), and the note opens on click */
     await click('[data-act="tab"][data-val="today"]');
     const tipButton = page.locator('[data-act="tip"]').first();
