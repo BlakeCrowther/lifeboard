@@ -84,4 +84,4 @@ The blocker everywhere else is the agent reading and writing the board's data: t
 
 ## License
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE). Copyright (c) 2026 Blake Crowther. You can use, change and share lifeboard, your own board copy included. If you share a changed version or run it as a service for others, you must offer its full source under the same license. Versions released before this change stay MIT.
