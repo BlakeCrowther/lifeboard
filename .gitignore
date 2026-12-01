@@ -7,3 +7,6 @@ models/**/__pycache__/
 node_modules/
 dist/
 evals/out/
+
+# PR evidence (screenshots, pages); never in git
+.artifacts/
