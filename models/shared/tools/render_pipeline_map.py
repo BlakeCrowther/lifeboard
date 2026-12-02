@@ -48,7 +48,8 @@ PIPELINE_FILES = [
             "creature-animate",
             "plant-brief",
             "plant-grow",
-            "weekly-visitor",
+            "daily-routine",
+            "creature-make",
             "season-seeds",
             "scenery-make",
         )

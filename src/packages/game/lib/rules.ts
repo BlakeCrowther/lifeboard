@@ -40,6 +40,9 @@ export const RULES = {
   lessons: { intervals: [3, 7, 21], feedings: 2, perFeeding: 5, dayStart: 6, dayEnd: 22, hideAfter: 3 },
   /* break overlay: each skipped break costs this much growth (never below the current phase) */
   breaks: { skipCost: 5 },
+  /* the board's queue: species of each rarity the current biome's pool keeps that no resident there has yet, so an egg always
+     hatches something new; the daily routine builds the shortfall */
+  pool: { common: 2, rare: 1 },
 };
 
 export type GameRules = typeof RULES;

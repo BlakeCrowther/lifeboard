@@ -63,6 +63,19 @@ export function eggsOf(days: EggDay[], from: DateString | null, roll: (date: Dat
 }
 
 /**
+ * The current biome is owed an exotic species: an exotic egg was laid in it (any outcome), or a task `egg.agedExotic`+ days
+ * old was finished today so tomorrow's egg is exotic, while fewer than `egg.exoticPerBiome` exotics have hatched there.
+ * `days` and `eggs` are eggsOf's input and output; the last day is today.
+ */
+export function exoticOwed(days: readonly EggDay[], eggs: readonly (Egg | null)[], biome: number, from: DateString | null): boolean {
+  const today = days[days.length - 1];
+  if (!today || from == null) return false;
+  const here = eggs.filter((egg): egg is Egg => egg?.biome === biome && egg.rarity === 'exotic');
+  if (here.filter((egg) => egg.outcome === 'hatched').length >= RULES.egg.exoticPerBiome) return false;
+  return here.length > 0 || today.finishedAge >= RULES.egg.agedExotic;
+}
+
+/**
  * The species an egg hatches: one from the biome's pool of that rarity that no resident is yet, else any of that rarity,
  * else any species in the pool. `pick` is 0..1. Null with an empty pool.
  */

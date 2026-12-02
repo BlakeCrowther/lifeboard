@@ -9,7 +9,7 @@ import { currentGame } from './game.ts';
 
 /** lines the feed shows before "Full history" */
 const FEED_LINES = 5;
-const ROW_CLASS: Readonly<Record<BoardLogKind, string>> = { good: 'good', warning: 'warn', loss: 'bad' };
+const ROW_CLASS: Readonly<Record<BoardLogKind, string>> = { good: 'good', warning: 'warn', loss: 'bad', hint: 'hint' };
 
 export function boardLogFeed(): string {
   const game = currentGame();

@@ -125,6 +125,20 @@ export const COLLECTION_SCHEMAS = {
   day_results: z.looseObject({ committed: z.number(), done: z.number(), blight: num, finished_age: num, created_at: num }),
 };
 
+/** Longest riddle text, in characters: one or two short lines over the Ecosystem. */
+export const RIDDLE_MAX_CHARS = 160;
+/* a riddle the daily routine wrote (SPEC.md Riddles): a hint at a biome's phase (0-based; phase 0 is a new biome's first) */
+const riddleSchema = z.object({
+  biome: z.int().check(z.minimum(0)), phase: z.int().check(z.minimum(0)),
+  text: z.string().check(z.trim(), z.minLength(1), z.maxLength(RIDDLE_MAX_CHARS)), written_at: z.number(),
+});
+export type Riddle = z.infer<typeof riddleSchema>;
+/* the `value` of a checks doc, by doc id, for the docs whose value has a fixed shape */
+export const CHECK_VALUE_SCHEMAS = {
+  riddles: z.array(riddleSchema),
+};
+export type CheckValueId = keyof typeof CHECK_VALUE_SCHEMAS;
+
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
 /** A stored document body, without its id. */
 export type CollectionDoc<C extends CollectionName> = z.infer<(typeof COLLECTION_SCHEMAS)[C]>;

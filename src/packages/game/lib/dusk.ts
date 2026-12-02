@@ -16,11 +16,14 @@ export interface DuskWarning {
   dies: boolean;
 }
 
+/** Tasks still to finish today to feed the residents (ring at resident.fedAt); 0 when today already feeds them. */
+export const tasksToFeed = (ring: { committed: number; done: number }, hungerTonight: number): number =>
+  hungerTonight > 0 ? Math.max(1, Math.ceil(RULES.resident.fedAt * ring.committed - ring.done)) : 0;
+
 /** Null before tide.warnAt, or when today has nothing committed or its ring is full. */
 export function duskWarning(hour: number, ring: { committed: number; done: number } | null | undefined, atRisk: { hunger: number; leaves: string | null; dies?: boolean }): DuskWarning | null {
   if (!ring || ring.committed <= 0 || ring.done >= ring.committed) return null;
   const level = hour >= RULES.tide.lastChanceAt ? 'red' : hour >= RULES.tide.warnAt ? 'amber' : null;
   if (!level) return null;
-  const toFeed = atRisk.hunger > 0 ? Math.max(1, Math.ceil(RULES.resident.fedAt * ring.committed - ring.done)) : 0;
-  return { level, left: ring.committed - ring.done, toFeed, hunger: atRisk.hunger, leaves: atRisk.leaves, dies: !!atRisk.leaves && !!atRisk.dies };
+  return { level, left: ring.committed - ring.done, toFeed: tasksToFeed(ring, atRisk.hunger), hunger: atRisk.hunger, leaves: atRisk.leaves, dies: !!atRisk.leaves && !!atRisk.dies };
 }

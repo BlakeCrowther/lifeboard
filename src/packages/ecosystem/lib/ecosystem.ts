@@ -8,6 +8,8 @@ import { loadThreeKit } from './kit.ts';
 import { biomeFor, biomeRoster, readBiomes, readRoster, type Biome } from './manifests.ts';
 import { infoLine, leavingNotice, livingResidentChip, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
+import { createRiddleMarker, type RiddleView } from './riddle-marker.ts';
+import { modelStock, type ModelStock } from './stock.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
 
 /** the one place the model path lives */
@@ -42,6 +44,10 @@ export interface Ecosystem {
   feed(particles?: number): void;
   readonly inspect: EcosystemInspect | null;
   debug(): EcosystemDebug | null;
+  /** the riddle the daily routine left for what comes next, shown behind a marker in the scene; null hides the marker */
+  setRiddle(riddle: RiddleView | null): void;
+  /** what the models hold for the board's queue at this biome and phase; null until the roster has loaded */
+  stock(biome: number, phase: number): ModelStock | null;
 }
 
 async function loadManifests(manifests: Manifests, stats: EcosystemStats): Promise<void> {
@@ -95,6 +101,7 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
       onManifests?.();
     }));
   const card = createCard(() => engine?.kick());
+  const riddle = createRiddleMarker(card.canvas.parentElement ?? card.element);
   const forcedResident = hooks.forcedResident;
   /* most of the scene in the viewport (inView's margin also counts the scene just off screen, to start loading early) */
   let mostlyInView = false;
@@ -279,5 +286,9 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
       } else pendingFood += particles;
     },
     debug: () => (engine ? engine.debug() : null),
+    setRiddle: (next) => {
+      riddle.set(next);
+    },
+    stock: (biomeId, phase) => (manifestsLoaded ? modelStock(manifests.roster, manifests.biomesLoaded ? manifests.biomes : null, biomeId, phase) : null),
   };
 }

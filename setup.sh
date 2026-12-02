@@ -121,7 +121,7 @@ if [[ $MODE != --check ]]; then
   [[ -e "$hooks/pre-commit" ]] || ln -s "$REPO/tools/hooks/pre-commit" "$hooks/pre-commit"
 fi
 
-# ---- checks (also the weekly run's preflight: any FAIL means no arrival this week) ----
+# ---- checks (also the daily routine's preflight: any FAIL means nothing gets built tonight) ----
 set +e
 ok=0; bad=0
 pass() { echo "  ok    $1"; ok=$((ok+1)); }
@@ -145,7 +145,7 @@ if have node; then
 else fail "node" "./setup.sh"; fi
 if npx -y @gltf-transform/cli@4 --version >/dev/null 2>&1; then pass "gltf-transform"; else fail "gltf-transform (npx @gltf-transform/cli@4)" "check network / npm"; fi
 
-# Optional: Blender MCP for interactive dev (NOT used by the weekly run)
+# Optional: Blender MCP for interactive dev (NOT used by the daily routine)
 EXT="$HOME/Library/Application Support/Claude/Claude Extensions/ant.dir.gh.blender.blender-mcp"
 if [[ -d "$EXT" ]]; then
   if [[ -x "$EXT/.venv/bin/python" ]] && "$EXT/.venv/bin/python" -c "import pydantic_core" 2>/dev/null; then pass "blender MCP extension (optional)"

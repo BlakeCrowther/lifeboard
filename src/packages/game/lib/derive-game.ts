@@ -8,21 +8,21 @@
      (rescheduling doesn't reset it); tasks without committed days use their current date. A past day's blight counts the
      tasks still on the board that were open at the end of that day.
    - Growth loss applies when a day closes, so today never loses anything while it is still in progress.
-   - Arrival this week (the species the weekly run adds to the pool) = as rare as the week's best egg, else 'common';
-     none while bleached.
+   - Arrival this week (the species the daily routine adds to the pool on the night before the week starts) = as rare as
+     the week's best egg, else 'common'; none while bleached.
    - Garden: weeks run from the garden start; each habit's plot runs plotWeek on finished weeks only (the current week is
      still open). "Thirsty" = this week below floor with <= need+2 days left (the habit rings' rule).
    - plotWeek's random rolls are seeded from the habit key, so reloads agree.
    - Board log: one line per notable thing a day did (board-log.ts); a growth line sums the day's losses (low ring,
-     blight drain, skipped breaks); "blight rising" is a day whose blight went up. */
+     blight drain, skipped breaks); "blight rising" is a day whose blight went up; a riddle line sits on the day it was written. */
 import { pushCount } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
 import { residentFates, type ResidentDay, type ResidentFate, type ResidentRecord } from './residents.ts';
-import { eggsOf, type Egg, type EggDay } from './eggs.ts';
+import { eggsOf, exoticOwed, type Egg, type EggDay } from './eggs.ts';
 import { cloudiness, dayTide, growthLoss, murkWeight, newReef, reefDay, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 import { dateOfDayNumber, dayHistory, dayNumber, type DayResult, type GameTask } from './day-history.ts';
-import { logLine, nameOn, sortLog, type BoardLogLine } from './board-log.ts';
+import { logLine, nameOn, riddleLine, sortLog, type BoardLogLine } from './board-log.ts';
 import { biomeHistory } from './biome-history.ts';
 import { hardModeOn, type HardModeEntry } from './hard-mode.ts';
 
@@ -70,6 +70,8 @@ export interface GameInput {
   dayResults?: Readonly<Record<DateString, DayResult>> | null;
   /** hard mode's history (checks/ui_prefs.hardMode, hard-mode.ts): a resident leaving on a day it decides dies */
   hardMode?: readonly HardModeEntry[] | null;
+  /** riddles the daily routine wrote (checks/riddles), each on the board day it was written */
+  riddles?: readonly { biome: number; phase: number; text: string; date: DateString }[] | null;
 }
 
 export interface CalendarSeason {
@@ -174,7 +176,7 @@ export function deriveGame(input: GameInput) {
   const rings: ({ committed: number; done: number } | null)[] = [];
   const biomeAt: Record<number, number> = {};
   const eggDays: EggDay[] = [];
-  const log: BoardLogLine[] = [];
+  const log: BoardLogLine[] = (input.riddles ?? []).filter((riddle) => riddle.date <= input.today).map(riddleLine);
   const pct = (share: number): string => String(Math.round(share * 100)) + '%';
   let blightBefore = blightOn(first - 1);
   for (let day = first; day <= today; day++) {
@@ -279,7 +281,7 @@ export function deriveGame(input: GameInput) {
   const startDate = start != null ? dateOfDayNumber(start) : '';
   const murkWeights = open.map((task) => murkWeight(!!task.eff && dayNumber(task.eff) < today, pushCount({ eff: task.eff ?? null, days: task.days?.filter((date) => date >= startDate) })));
   const pushedCount = open.filter((task, index) => !(task.eff && dayNumber(task.eff) < today) && (murkWeights[index] ?? 0) > 0).length;
-  /* the species the weekly run adds to the biome's pool: as rare as the best egg hatched this week */
+  /* the species the daily routine adds to the biome's pool on the night before the week starts: as rare as the best egg hatched this week */
   const weekEggs = eggs.slice(Math.max(0, eggs.length - (today - thisWeek + 1))).filter((egg): egg is Egg => egg?.outcome === 'hatched');
   const arrival = weekEggs.reduce<Rarity>((best, egg) => (RARITY_RANK[egg.rarity] > RARITY_RANK[best] ? egg.rarity : best), 'common');
   const recentEggs = eggs.slice(-14).filter((egg): egg is Egg => egg !== null);
@@ -406,7 +408,11 @@ export function deriveGame(input: GameInput) {
     /** what each biome held (residents, eggs lost), by biome index up to the current one, for the Collection */
     biomes: biomeHistory(residents.list, eggs, reef.biome),
     /* today's egg, yesterday's (its shell or its loss shows for a day), the last two weeks for the ring card, and the full-ring run the next egg's odds come from */
-    eggs: { today: eggs[eggs.length - 1] ?? null, yesterday: eggs[eggs.length - 2] ?? null, recent: recentEggs },
+    eggs: {
+      today: eggs[eggs.length - 1] ?? null, yesterday: eggs[eggs.length - 2] ?? null, recent: recentEggs,
+      /* the current biome's pool should hold an exotic species (the board's queue) */
+      exoticOwed: exoticOwed(eggDays, eggs, reef.biome, input.eggsFrom ?? null),
+    },
     arrival: reef.bleached ? null : arrival, arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,

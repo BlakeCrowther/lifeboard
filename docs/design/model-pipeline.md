@@ -101,7 +101,7 @@ Part names survive to `build_meta.json` (name, type, box, parent, thickness); to
 | Bench | 1-2 verified, unshipped models; a failed week ships from it and says so |
 | Failure report | Failing check with measure, judges' agreed fix list, builds and minutes used, next attempt, and a resume file |
 | Polish | One round, minor defects only, kept on a pairwise win |
-| Dry run | `weekly-visitor --dry-run <event-json>` writes under `models/out/dryrun/` and never ships; page-test needs a candidate hook (scenery has one via `capture.html`; creatures load shipped only) |
+| Dry run | `creature-make --dry-run <event-json>` writes under `models/out/dryrun/` and never ships; page-test needs a candidate hook (scenery has one via `capture.html`; creatures load shipped only) |
 
 ### Skins and accessories (design only; blocked by items 11, 14, 16)
 

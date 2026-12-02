@@ -23,16 +23,16 @@ Each input drives exactly one thing, so no system can game another.
 | Daily ring % (tasks) | Ecosystem: growth, phases, biomes | Garden, lessons |
 | Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare egg | Growth, health, ring % |
 
-- **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the weekly run happens the night before it. Every habit uses it, so nothing is asked per habit.
+- **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the daily routine makes the week's arrival the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
 - **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, whether its leaving has been shown, and your note on its card), and the Hard mode switch's history (`checks/ui_prefs.hardMode`, so switching never changes the past). Whether a resident is hungry, has moved on or has died, its days with you and the times it sulked are derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring, and each closed day is frozen (`day_results`, see Days and the board log), so nothing done later re-scores it. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
-- **Claude suggests, never changes.** Weekly-run suggestions need a tap to apply.
+- **Claude suggests, never changes.** The daily routine's suggestions need a tap to apply.
 - **Display:** (Ecosystem and Garden each have an on/off toggle in the display menu, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources); a diorama, and the biome in progress, lists its residents and scenery (Dioramas below).
 
 ## Garden (habits)
 
-**Status:** Built (per-plot plant lifecycle and calendar seasons, Nov 19; new habits planted the day they're created, Nov 21; garden opens on the game start day, Nov 22; 3D plants made per plant by the weekly run). Not built: rarity looks and accessories on 3D plants, herbarium titles and notes written by Claude (you can name and caption pressed plants yourself), grace token.
+**Status:** Built (per-plot plant lifecycle and calendar seasons, Nov 19; new habits planted the day they're created, Nov 21; garden opens on the game start day, Nov 22; 3D plants made per plant by the daily routine). Not built: rarity looks and accessories on 3D plants, herbarium titles and notes written by Claude (you can name and caption pressed plants yourself), grace token.
 
 One plot per habit, one plant at a time. Each plant is its own species, made for that plot (below); until its model exists the plot shows an SVG species (`daisy`, `tulip`, `sunflower`, `mushroom`, `cactus`, `fern`, `bonsai`, `lavender`, no repeats until all are used). A plant grows one stage per week you hit the floor, and dies the first week you don't. Everything is per plot: a new habit gets a plot (and a seed) the day it's created, even mid-week. That first partial week is scored against the full floor (daily habits: only the days from creation on, each at the floor, total scored against that many days × floor / target): hit it and the seed sprouts; miss it and the seed just waits, as any unsprouted seed does. Nothing waits for other plots.
 
@@ -60,7 +60,7 @@ The random rolls are seeded from the habit key, so every reload agrees. There ar
 
 **Seasons** are the real calendar seasons, meteorological, for `garden.hemisphere = "north"` (Mar–May spring, Jun–Aug summer, Sep–Nov fall, Dec–Feb winter; flipped for "south"). They don't end plants. They name the time on the Habits card and pressed plants, and shape new plants: a species in its prime that season, a seasonal finish (frosted, russet), and a seasonal twist on a rare plant's accessory.
 
-**3D plants, one per plant.** The weekly run (`season-seeds`) makes a model for each plant that needs one: `checks/game_status.garden.needs` lists the plant growing now in a plot that has no model (a new habit), plus the next plant for each plot showing a bloom or withered plant (it goes in Monday). Each lists the plot (habit key and name), its `gen` (0 for the plot's first plant), the seed's rarity, and the biome. A roster plant (`models/roster.json`, `kind: "plant"`) with `plot` = habit key and `gen` is that plant's species. Rare seeds (rare, exotic) get a creative plant: something playful tied to the habit, like a tiny hat, a running shoe leaf or a book-page petal. No stock is modelled ahead.
+**3D plants, one per plant.** The daily routine (`season-seeds`) makes a model for each plant that needs one: `checks/game_status.garden.needs` lists the plant growing now in a plot that has no model (a new habit), plus the next plant for each plot showing a bloom or withered plant (it goes in Monday). Each lists the plot (habit key and name), its `gen` (0 for the plot's first plant), the seed's rarity, and the biome. A roster plant (`models/roster.json`, `kind: "plant"`) with `plot` = habit key and `gen` is that plant's species. Rare seeds (rare, exotic) get a creative plant: something playful tied to the habit, like a tiny hat, a running shoe leaf or a book-page petal. No stock is modelled ahead.
 
 **3D plots.** A plot whose plant has a model shows it at the plot's stage (`stage_<n>`, `sway_<n>` idle, `tend` when a session is logged); thirsty and withered plots show the model at their last stage, dried and drooped. A plant with a model never shows an SVG shape; while the model loads the bed is empty. Pressed plants in the Collection use the model the same way. Rarity and mutation recolours show on the SVG shapes only.
 
@@ -77,7 +77,7 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, the daily egg, residents and Hard mode, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching, phase scenery (fill modes, landmarks, the phase moment; see How a phase looks). Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, the daily egg, residents and Hard mode, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching, phase scenery (fill modes, landmarks, the phase moment; see How a phase looks). Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by the `daily-routine` when the board's queue asks for a biome.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
@@ -123,7 +123,7 @@ Growth never drops below the start of the current biome, and a finished diorama 
 | 6 | Cloud canopy | air |
 | 7 | Jungle understory | land |
 
-Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.json`; rules in `models/STYLE.md`), and each phase adds that biome's own things. When the list runs out, the weekly run invents the next biome (`biome-brief`, validated by `models/shared/tools/check_biome.py`): it runs when the ecosystem is on its final phase and the next biome has no entry, or the ecosystem is already in a biome with no entry. The board reports its biome and phase to `checks/game_status` for this. Restarting with fresh biomes (`game-reset`) archives every biome and creature (`models/*.archive.json`) so every one is invented, biome 0 included; until then the ecosystem shows a plain "Uncharted" water scene. Biome design needs no Blender; creatures do.
+Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.json`; rules in `models/STYLE.md`), and each phase adds that biome's own things. When the list runs out, the daily routine invents the next biome (`biome-brief`, validated by `models/shared/tools/check_biome.py`): it runs when the ecosystem is on its final phase and the next biome has no entry, or the ecosystem is already in a biome with no entry. The board reports its biome and phase to `checks/game_status`, and names the biome it needs in its queue (Daily routine). Restarting with fresh biomes (`game-reset`) archives every biome and creature (`models/*.archive.json`) so every one is invented, biome 0 included; until then the ecosystem shows a plain "Uncharted" water scene. Biome design needs no Blender; creatures do.
 
 **How a phase looks** (**Status:** Built: phase scenery with fill modes, landmarks, the phase moment, Growth loss running it backward, an older board's flat `scenery` list read through the same rules. Not built: landmark models of their own for the starter biome, which uses large eelgrass in that slot). This is look only: it changes nothing about what earns what. Each biome lists its scenery per phase (`biomes.json` `phases`; format in `models/biomes.json` `note`). A phase has a size, an optional **landmark** and two or three kinds of scenery, each filling its phase its own way:
 
@@ -163,7 +163,7 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 - The draw is seeded by the game start day and the egg's day, so every load agrees.
 - **Species.** A hatch takes a species of its rarity from the current biome's pool (`models/roster.json`) that no resident is yet, else any of that rarity, else any in the pool. The board stores the resident (`source`: `egg:<day>`) the next time it is open; until then the game counts the hatch as a resident from its day, so hunger and the cap come out the same either way.
 - **Juvenile.** A hatched resident is small (`egg.juvenileScale = 0.5` of full size) until it has been fed on `egg.growDays = 7` days.
-- **Arrival.** Once a week the weekly run adds one new species to the biome's pool: the week's **arrival**. It is as rare as the best egg hatched that week (none while the scene is bleached), and reaches the scene only by hatching from a later egg.
+- **Arrival.** Once a week, on the night before the week starts, the daily routine adds one new species to the biome's pool: the week's **arrival**. It is as rare as the best egg hatched that week (none while the scene is bleached), and reaches the scene only by hatching from a later egg. Between arrivals the routine keeps the pool stocked so a hatch always finds a species no resident has yet (the board's queue, Daily routine).
 - Eggs begin the day a board first loads with them (`game_state/eggs.started`); earlier days get none.
 
 **Residents** (**Status:** Built, with the resident card, names, the Collection lists and Hard mode). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source). Residents must be fed by your rings, or they leave.
@@ -231,7 +231,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 | Again | All | Keep the same level, comes back on the same interval |
 | Drop | All (overflow menu) | Remove from the pool; counts as resolved for finishing the source |
 | Skip today | All (overflow menu) | Back tomorrow, no level change |
-| Flag | All (overflow menu) | Marks it unclear; the weekly run rewrites it |
+| Flag | All (overflow menu) | Marks it unclear; the daily routine rewrites it (planned, on the night before the week starts) |
 
 **Lessons per source** = size × salience. Claude rates both when making lessons.
 
@@ -265,9 +265,9 @@ Random, decorative, and never change numbers. Eggs and their rarity are earned, 
 | Surprise | What it is | Status |
 | --- | --- | --- |
 | Mutations | ~5% of seeds sprout an odd colour or pattern (`garden.mutation`) | Built |
-| Notes from Claude | 1–2 lines a week from the weekly run, tied to what happened ("a crab moved into the shell you found Tuesday") | Planned |
+| Notes from Claude | 1–2 lines a week from the daily routine on the night before the week starts, tied to what happened ("a crab moved into the shell you found Tuesday"), kept in `checks/routine.week` | Partly built: the routine writes them (not yet run end to end); the board doesn't show them yet |
 | Real-world scene changes | The scene mirrors real conditions from lifeboard's snapshots: rain when it rains, a glowing night on an actual full moon, a big swell on a big surf day | Planned |
-| Weekly event | The weekly run picks one event for one named day next week, e.g. "Thursday: coral spawning night" or "Saturday: monarch migration". Shown only that day | Planned |
+| Weekly event | The daily routine picks, on the night before the week starts, one event for one named day next week, e.g. "Thursday: coral spawning night" or "Saturday: monarch migration". Shown only that day | Planned |
 
 **Milestones (permanent unlocks, Planned):**
 
@@ -276,27 +276,50 @@ Random, decorative, and never change numbers. Eggs and their rarity are earned, 
 | 10 straight floor weeks on a habit | A new plot shape for that habit's plant |
 | 3 dioramas | You choose the next biome (or ask Claude to invent one) instead of the next in the list |
 
-## Weekly run
+## Daily routine
 
-**Status:** Partly built. Built: the `weekly-visitor` and `season-seeds` skills and the scheduled-task template (`.claude/scheduled/weekly-visitor.md`; `lifeboard-setup` asks which day it runs and registers it). Not built: written reports.
+**Status:** Partly built. Built: the `daily-routine` skill and its nightly scheduled-task template (`.claude/scheduled/daily-routine.md`; `lifeboard-setup` registers it and moves a board off the retired weekly run), the board's queue and the nudge block in `checks/game_status`, riddles (the `riddle-write` skill, `checks/riddles`, the marker in the scene and the board log line), `creature-make`, `season-seeds` and the `board-nudge` skill. Not yet run end to end: the routine itself (it needs Blender and a live board) and the week's summary in `checks/routine`. Planned: the board showing `checks/routine`, and the weekly items marked below.
 
-One Claude routine runs once a week, the night before the week starts (default Sunday, 22:43 local; `lifeboard-setup` registers it), reads its own past reports, and writes this week's report into the db.
+One Claude routine runs every night at 22:43 board time. It reads `checks/game_status` and stops right there when the board's queue is empty and tomorrow is not the week's first day (`checks/week_start`), so most nights cost one read. Otherwise it builds only what is queued and leaves a short note in `checks/routine` (what it made, or why it made less).
 
-**Every week:**
+**Any night, when queued:**
 
-1. Makes this week's arrival, a new species for the biome's pool (`weekly-visitor`).
-2. Makes 3D plants for the plots that need one (`season-seeds`, from `checks/game_status.garden.needs`); plants still growing are left alone.
-3. Writes 1–2 notes from Claude for the scenes.
-4. Suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
-5. Rewrites Recall lessons missed twice, and any flagged lesson, into a new format. Tap lessons are left alone.
-6. Picks next week's event and its day (see Surprises).
-7. Invents a new biome when the list runs out, unless you've unlocked choosing.
+1. Designs the biome the Ecosystem needs (`biome-brief`).
+2. Builds the scenery the current and next phase list (`scenery-make`).
+3. Stocks the current biome's pool with the species it needs (`creature-make`).
+4. Makes 3D plants for the plots that need one (`season-seeds`, from `checks/game_status.garden.needs`); plants still growing are left alone.
+5. Writes the riddle for what comes next (`riddle-write`).
 
-**In the first week of a calendar season, it also** writes a season review of the last one: per-habit weeks met, blooms, deaths, seeds earned, pressed plants, ecosystem phases reached, lessons graduated.
+**On the night before the week starts, it also:**
+
+1. Makes the week's arrival (Daily egg); when the pool needs a species of that rarity, that one is the arrival.
+2. Writes the week's summary and 1–2 notes from Claude (Surprises) into `checks/routine.week`.
+3. *Planned:* suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
+4. *Planned:* rewrites Recall lessons missed twice, and any flagged lesson, into a new format. Tap lessons are left alone.
+5. *Planned:* picks next week's event and its day (see Surprises).
+6. *Planned:* in the first week of a calendar season, writes a season review of the last one: per-habit weeks met, blooms, deaths, seeds earned, pressed plants, ecosystem phases reached, lessons graduated.
+
+**The board's queue.** The board works out what the routine has to build on every load (`boardQueue`, `src/packages/game/lib/queue.ts`) and writes it to `checks/game_status.queue`:
+
+| Field | Holds |
+| --- | --- |
+| `pool` | `{biome, fresh, need}`, each per rarity. `fresh`: species of the current biome's pool (its own roster creatures) that no resident of that biome has, less hatches still waiting for a species. `need`: what the pool keeps less `fresh`. It keeps `pool.common = 2` common and `pool.rare = 1` rare, plus one exotic while the biome is owed one: an exotic egg was laid there, or a task `egg.agedExotic`+ days old was finished today, and fewer than `egg.exoticPerBiome` exotics have hatched there |
+| `biome` | A biome `biomes.json` lacks that the Ecosystem needs: the current one, or the next one on the final phase |
+| `scenery` | Pieces and landmarks the current and next phase list (on the final phase, the next biome's first), and the biome's blight prop, that the roster has no model for |
+| `riddle` | The riddle the board wants, `{biome, phase}`, or null once one is stored |
+| `empty` | Nothing above is wanted and `garden.needs` is empty |
+
+With the Ecosystem off the board knows nothing of models: `pool`, `biome`, `scenery` and `riddle` are null and only garden plants can queue. With it on, the board writes the status only once the models have loaded, so an empty queue is never a guess.
+
+**Riddles.** The routine writes one riddle for the phase after the current one, or on the final phase for the next biome (`riddle-write`). It hints and never names: a small mystery to look forward to, never a creature. Riddles live in `checks/riddles` (`[{biome, phase, text, written_at}]`, phase 0-based, phase 0 = a biome's first; text at most `RIDDLE_MAX_CHARS` characters; zod schema `CHECK_VALUE_SCHEMAS.riddles` in `src/packages/db`). The board shows the newest riddle for what comes next behind a small glinting bottle in a corner of the scene: hover, focus or tap opens it, a tap on it never opens full screen, and with none stored there is no bottle. Each riddle is also a `hint` line in the board log on the day it was written. Riddles change no numbers.
+
+**Nudges.** `checks/game_status.nudge` holds what can still be done today, for a Claude session that nudges the owner off the board (`board-nudge`; `boardNudge` in `src/packages/game/lib/nudge.ts`): the board `day`; today's ring (`tasks`: committed, done, left); today's egg (rarity, outcome, at risk = still waiting); the residents (living, hunger, the hunger tonight leaves, tasks still to feed them, who leaves tonight and whether it dies, in Hard mode); the dusk level with `tide.warnAt` and `tide.lastChanceAt`; the habits whose floor is still open in their warning window, and whether it is their last chance; `actionable`; and `updated_at`. The board writes it only while open, when it changes, so a reader checks `day` and `updated_at` and recomputes anything time-based. A nudge is one specific, encouraging line about something still actionable; it changes no numbers and never spoils a model.
+
+**The retired weekly run.** The weekly run (`weekly-visitor`, `.claude/scheduled/weekly-visitor.md`, once a week) is replaced by this routine. A task registered before keeps working once a week through a retired `weekly-visitor` skill, which runs the routine as a week-start night and asks the owner to re-register; `lifeboard-setup` (its health check) and `lifeboard-update` say how.
 
 ## Days and the board log
 
-**Status:** Built: frozen days, board time, the board log (`checks/game_status.log` and the feed under the Ecosystem), the dusk warning on the ring card. Planned: the scene at dusk (below).
+**Status:** Built: frozen days, board time, the board log (`checks/game_status.log` and the feed under the Ecosystem, riddle lines included), the dusk warning on the ring card. Planned: the scene at dusk (below).
 
 **Frozen days.** Every day before today is frozen, with no grace. Once the db has loaded, the board writes `day_results/<day>` for each day from the game start on (at most 365 days back) that has none: its ring as it stood then (`committed`, `done`), the blight it ended with and the age of the oldest task finished on it. The first write wins and a frozen day is never rewritten (two devices write the same id). From then on the game and the ring card score that day from it alone, so editing, deleting, re-dating or late-ticking a task can't change a past day: a task ticked the morning after counts as missed yesterday and done late today. Today is never frozen. A day the board wasn't opened on is frozen the next time it is, as its tasks stand then. Freezing needs a game start; without one every day is derived. Days before the game start don't count, so `game-reset` leaves `day_results` as they are.
 
@@ -311,6 +334,7 @@ One Claude routine runs once a week, the night before the week starts (default S
 | good | `fullRing`, `eggHatched`, `phaseGained`, `biomeFinished` |
 | warning | `hungry`, `sulking` (a day that ended with hunger rising; today while they are still hungry, naming who moves on or dies tonight), `eggAtRisk` (today's egg waiting), `blightRising` (a day whose blight went up) |
 | loss | `eggLost`, `residentMovedOn`, `residentDied` (Hard mode), `phaseLost`, `growthLost` (one line for a day's low-ring, blight and skipped-break losses) |
+| hint | `riddle` (a riddle the daily routine wrote, on the day it was written; see Daily routine) |
 
 The board writes the last 14 days to `checks/game_status.log` (only when it changes) for any Claude session that reads the board, and shows the newest lines under the Ecosystem with the full history a tap away. Not in the log: bleaching, habits and the garden (Grow's logbook has those).
 
@@ -333,7 +357,9 @@ Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude 
 | `day_results` | One doc per closed day (id = the board day): committed, done, blight, finished_age (Frozen days). Store-tracked |
 | `checks/ui_prefs` | Board prefs from the display menu: theme, `eco`, `garden`, `tips`, `names` (Always show names), `commitLock`, `hardMode` (Hard mode's history, `[{ on, from }]`) |
 | `checks/profile` | The owner's labels, and board time: `zones` (`[{ tz, from }]`) and `tz` (the current zone) |
-| `checks/game_status` | Written by the board for Claude: biome and phase, the week's arrival, the garden's needs, and `log` (the board log's last 14 days) |
+| `checks/game_status` | Written by the board for Claude: biome and phase, the week's arrival, the garden's needs, `log` (the board log's last 14 days), `queue` (what the daily routine has to build) and `nudge` (what can still be done today) |
+| `checks/riddles` | The daily routine's riddles, oldest first: `[{biome, phase, text, written_at}]` |
+| `checks/routine` | The daily routine's last note: `{date, note, made, week}`; `week` = the summary and notes of the week-start night. The board doesn't show it yet |
 | `sources` | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished) |
 | `lessons` | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged |
 | `lesson_answers` | Each answer and action, incl. Apply and typed Recall text |
@@ -365,7 +391,7 @@ Before building UI, the rules became one pure module (now the game package, no D
 
 **What each run reports:**
 
-- Garden: deaths and blooms per plot per month, new plants a week (the weekly run's build load), seed rarity mix, dead plot-weeks.
+- Garden: deaths and blooms per plot per month, new plants a week (the daily routine's build load), seed rarity mix, dead plot-weeks.
 - Ecosystem: weeks per biome (target 3–6), Growth lost a week and phases lost, eggs hatched and lost, trinkets, residents that moved on (with Hard mode on, the same ones die: it changes what a leaving is, not when), days of cloudy water, bleaching events.
 - Lessons: deck backlog over time at 1, 2 and 4 books a month; days to finish a book; graduation rate.
 - Exploits: e.g. does adding and finishing tiny tasks inflate rings? Does a low floor make death impossible?
@@ -407,7 +433,7 @@ A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk wit
 
 **Hard habits:** habits done less than weekly (e.g. a 3-of-7-weeks pace) would die nearly every season even at a floor of 1. They need a biweekly cadence option, since the floor can't go lower. A habit that beats its target most weeks (4–6 vs 3) earns exotic seeds every season; the tweak suggestion should raise its target.
 
-**Run 3 (Nov 19, per-plot plants, 200 seeds × 28 weeks):** no seasons ending plants; each plot finishes on its own and is replanted after a week on show. Dead plot-weeks fall from ~30% to 12% (steady), 16% bursty, 20% light. Blooms per plot a month: steady 0.46, overachiever 0.70, light 0.29. Seed mix after the points change (Nov 19; common/rare/exotic % of blooms): steady 30/67/3, bursty 24/68/8, overachiever 2/53/45, light 36/63/0. Rare at 7 instead would give steady 54/43/3. A composted plant (3 growing weeks, max 9) can't earn exotic. The weekly run makes ~0.9 new plants a week for 4 habits (0.5 for the light user), so one or two builds a week.
+**Run 3 (Nov 19, per-plot plants, 200 seeds × 28 weeks):** no seasons ending plants; each plot finishes on its own and is replanted after a week on show. Dead plot-weeks fall from ~30% to 12% (steady), 16% bursty, 20% light. Blooms per plot a month: steady 0.46, overachiever 0.70, light 0.29. Seed mix after the points change (Nov 19; common/rare/exotic % of blooms): steady 30/67/3, bursty 24/68/8, overachiever 2/53/45, light 36/63/0. Rare at 7 instead would give steady 54/43/3. A composted plant (3 growing weeks, max 9) can't earn exotic. The routine makes ~0.9 new plants a week for 4 habits (0.5 for the light user), so one or two builds a week.
 
 **Run 4 (Dec 1, Growth loss, pushes in murk, pace floor; 200 seeds × 28 weeks):** rescheduled tasks stay open with their age and push count, so they keep fouling the water and growing blight.
 

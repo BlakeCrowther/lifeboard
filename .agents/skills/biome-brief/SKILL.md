@@ -1,16 +1,16 @@
 ---
 name: biome-brief
-description: Kind: biome. Design the next Ecosystem biome and add it to models/biomes.json (name, medium, light, locomotion, examples, scene, look) so the Ecosystem, the shelf diorama and creature-brief can use it. weekly-visitor calls it when the Ecosystem is on its final phase or has moved into a biome with no entry; validated by models/shared/tools/check_biome.py. Also use to design a biome by hand.
+description: Kind: biome. Design the next Ecosystem biome and add it to models/biomes.json (name, medium, light, locomotion, examples, scene, look) so the Ecosystem, the shelf diorama and creature-brief can use it. The daily-routine calls it when the board's queue names a biome biomes.json lacks (the Ecosystem is on its final phase or has moved into a biome with no entry); validated by models/shared/tools/check_biome.py. Also use to design a biome by hand.
 ---
 
 # Biome brief
 
-> Paths are relative to `models/` unless they start at the repo root (`src/`, `SPEC.md`); `biomes.json`, `biomes.archive.json` and `roster.json` are the board's, in `models/board/`. Run after weekly-visitor step 0c (hydrate), or do it yourself when run alone (`pnpm board seed`, then weekly-visitor 0c's hydrate).
+> Paths are relative to `models/` unless they start at the repo root (`src/`, `SPEC.md`); `biomes.json`, `biomes.archive.json` and `roster.json` are the board's, in `models/board/`. Run after daily-routine step 3 (hydrate), or do it yourself when run alone (`pnpm board seed`, then daily-routine step 3's hydrate).
 
-Runs unattended when weekly-visitor calls it: decide, validate, report. Never ask the user.
+Runs unattended when the daily-routine calls it: decide, validate, report. Never ask the user.
 
 ## When it runs
-- **Needed:** the board's `checks/game_status` (see weekly-visitor step 1) says `biome` = B and `biomes.json` has no entry with `id` B (the Ecosystem already moved on), or `phase == phases - 1` (final phase) and there is no entry for B + 1. Brief exactly that one id.
+- **Needed:** the board's `checks/game_status` `queue.biome` names B (see daily-routine step 1): `biomes.json` has no entry with `id` B, because the Ecosystem already moved on or is on its final phase (`phase == phases - 1`) and B is the next. Brief exactly that one id.
 - **Not needed:** the entry exists. Never rewrite an existing biome: the shelf dioramas and residents already met depend on it. (After the last entry the Ecosystem would cycle back to biome 0's look; designing the next one stops that.)
 
 ## 1. Read
@@ -32,7 +32,7 @@ Pick a real-world environment that makes a good next step: vary the medium: neve
   - **size**: how far the floor and camera step out when the phase is reached, 1 for phase 0 then rising a little each phase (e.g. 1, 1.08, 1.16, 1.24, 1.32); never smaller than the phase before.
   - **scenery**: 2–3 kinds per phase from `look.owns`, each `{id, mode, ...mode data, pass_through?}`. Modes: `field` `{count: [start, end] (≤ 240), scale: [start, end]}` for ground cover that starts tiny and grows; `scatter` `{count 1–40, scale: [min, max], area: floor|edge|back}` for pieces that appear one by one; `cluster` `{count 1–40, scale: [min, max]}` for a patch that grows outward. Phase 0 needs a field, scatter or cluster (its base layer: the floor is never bare). Change the mix each phase: later phases add bigger or rarer pieces.
   - **landmark**: one large piece (a roster id of kind scenery, built at true size) for most phases after 0, the place's icon (a coral head, a dead tree, an arch); at most one a phase. It rises in when the phase is reached.
-  - `scene` stays as the fallback base (ground, light, motes). The fill pass (weekly-visitor 1b2 → scenery-make) builds every piece and landmark; until one ships, `check_biome.py` fails on it, so brief and build in the same run.
+  - `scene` stays as the fallback base (ground, light, motes). The fill pass (the daily routine's scenery step → scenery-make) builds every piece and landmark; until one ships, `check_biome.py` fails on it, so brief and build in the same run.
 - **neglect** (required with `phases`): how this place shows tasks left too long. Ask what neglect really looks like *here*: algae on a reef, weeds in a meadow, mold and cobwebs in a cave, sand drifting over a desert spring, ash fall on a volcano, silt mats in the deep, rust in a ruin. Not everything is overgrowth; pick the form true to the place. `{blight: <new scenery id>, form, grows_on: rocks|ground, count, scale, murk: hex, murk_name}`. `blight` is its own prop (not one of the phases' pieces), in the biome's hue family but visibly unhealthy; `murk` is what overdue tasks foul the medium with (silt, dust haze, spore fog, tannin). The fill pass builds the blight prop with the scenery pieces.
 - **Design first** (models/README.md "Safe path / novel path"): never pick a blight, prop or motif because an archetype for it exists, and never drop one because none does. If scenery's `clump`/`solid` can't make it, scenery-make writes a new archetype.
 - Swap test against the two neighbours: if it would pass as either after a recolor, change it.
@@ -48,7 +48,7 @@ python3 models/shared/tools/check_biome.py <id>
 Fix every FAIL; fix WARN unless the reason is stated in the report. Max 2 redesigns, then fall back to a safe variant of an existing biome's structure with a new name, palette and `owns`.
 
 ## 4. Ship
-Commit `models/board/biomes.json` with the resident (weekly-visitor's model-ship publishes it alongside the roster: `pnpm -s board publish-set --biomes`). By hand: commit `models/board/` on the working branch and run model-ship's publish step with `--biomes` (model files only).
+Commit `models/board/biomes.json` with the night's models (the daily routine's model-ship publishes it alongside the roster: `pnpm -s board publish-set --biomes`). By hand: commit `models/board/` on the working branch and run model-ship's publish step with `--biomes` (model files only).
 
 ## 5. Report
 Name, medium, scene reused, closest archived biome and what differs, palette swatches, owned motifs, example species, and any WARN kept. List each phase (size, landmark, pieces with their fill modes) and `space`, and the neglect form, blight prop and murk. New structures (caves, dunes) need no page code: their props are scenery models.
