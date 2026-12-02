@@ -11,5 +11,5 @@ export {
 } from './lib/rules.ts';
 export {
   areaBounds, atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, phaseFillAt, pieceShown, piecesShown,
-  progressAt, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
+  progressAt, sceneryChange, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
 } from './lib/phases.ts';
