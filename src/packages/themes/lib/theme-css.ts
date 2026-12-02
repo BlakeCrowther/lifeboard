@@ -8,8 +8,8 @@ const AREAS = ['today', 'plan', 'lists', 'health', 'money', 'home', 'hobbies', '
 const decl = (pairs: readonly (readonly [string, string | number])[]): string => pairs.map(([k, v]) => `--${k}:${String(v)}`).join(';');
 const DARK_QUERY = '@media (prefers-color-scheme: dark)';
 
-/** Defaults for every optional token, derived from the required ones; a theme overrides any of them. */
-export function baseCss(): string {
+/** Defaults for every optional token, derived from the required ones, as declaration lists: shared, then per mode. */
+export function baseTokens(): { shared: string; light: string; dark: string } {
   const shared = decl([
     ['edge', 'transparent'], ['tabon', 'var(--text)'], ['tabtext', 'var(--bg)'], ['tbtn', 'var(--accent2)'], ['cta', 'var(--fill)'], ['tex', 'none'],
     ['blur', 'color-mix(in srgb,var(--bg) 86%,transparent)'], ['hot', 'color-mix(in srgb,var(--accent) 16%,var(--surface))'],
@@ -30,15 +30,19 @@ export function baseCss(): string {
     ['lift', '0 10px 30px rgba(0,0,0,.5)'], ['pop', '0 14px 34px rgba(0,0,0,.6)'], ['scrim', 'rgba(0,0,0,.6)'], ['blend', 'screen'],
     ['mc-warm', '#e0763f'], ['mc-sun', '#e8b440'], ['mc-sunD', '#d6962a'], ['mc-leaf', '#97a64e'], ['mc-leafL', '#b2c060'], ['mc-sky', '#3a9a93'], ['mc-plum', '#a8678a'], ['mc-earth', '#a8734d'], ['mc-sh', 'rgba(0,0,0,.5)'],
   ]);
+  return { shared, light, dark };
+}
+/** Defaults for every optional token; a theme overrides any of them. */
+export function baseCss(): string {
+  const { shared, light, dark } = baseTokens();
   return `:root{${shared};${light}}\n${DARK_QUERY}{:root:not([data-theme="light"]){${dark}}}\n:root[data-theme="dark"]{${dark}}`;
 }
 
 const paletteDecl = (p: Record<string, string | undefined>): string =>
   decl([...REQUIRED_TOKENS, ...OPTIONAL_TOKENS].flatMap((k) => (p[k] == null ? [] : [[k, p[k]] as const])));
 
-/** One theme's tokens: shape, type and the light palette, then the dark palette for a dark device and for Mode = dark. */
-export function themeCss(theme: Theme): string {
-  const root = theme.id === DEFAULT_THEME_ID ? `:root:is(:not([data-theme-id]),[data-theme-id="${theme.id}"])` : `:root[data-theme-id="${theme.id}"]`;
+/** One theme's tokens as declaration lists: shape and type (`fixed`), then each mode's palette. */
+export function themeTokens(theme: Theme): { fixed: string; light: string; dark: string } {
   const { fonts: f, shape: s, icons: i } = theme;
   const fixed = decl([
     ['sans', f.body], ['display', f.display], ...(f.numerals ? [['num', f.numerals] as const] : []), ...(f.labels ? [['lab', f.labels] as const] : []), ['dz', f.displayScale],
@@ -46,8 +50,13 @@ export function themeCss(theme: Theme): string {
     ['r', s.radius], ['r-s', s.radiusSmall], ['r-pill', s.pill], ['r-btn', s.button], ['bw', s.border], ['tint', s.tint], ['chk-r', s.check], ['chk-rot', s.checkTilt],
     ['isw', i.stroke], ['icap', i.cap], ['ijoin', i.join], ['ease', theme.motion.ease],
   ]);
-  const dark = paletteDecl(theme.dark);
-  return `${root}{${fixed};${paletteDecl(theme.light)}}\n${DARK_QUERY}{${root}:not([data-theme="light"]){${dark}}}\n${root}[data-theme="dark"]{${dark}}`;
+  return { fixed, light: paletteDecl(theme.light), dark: paletteDecl(theme.dark) };
+}
+/** One theme's tokens: shape, type and the light palette, then the dark palette for a dark device and for Mode = dark. */
+export function themeCss(theme: Theme): string {
+  const root = theme.id === DEFAULT_THEME_ID ? `:root:is(:not([data-theme-id]),[data-theme-id="${theme.id}"])` : `:root[data-theme-id="${theme.id}"]`;
+  const { fixed, light, dark } = themeTokens(theme);
+  return `${root}{${fixed};${light}}\n${DARK_QUERY}{${root}:not([data-theme="light"]){${dark}}}\n${root}[data-theme="dark"]{${dark}}`;
 }
 
 /** The whole generated token block: base, the default theme, then the rest. */

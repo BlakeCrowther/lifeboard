@@ -42,6 +42,12 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 - **Lessons**: say *"make lessons from &lt;book, video, article&gt;"* (the `lesson-make` skill).
 - **Not sure how to fit an idea in?** Say *"I want something that…"* and the `suggest` skill offers two or three ways to build it into your board.
 
+## Themes
+
+Pick the board's look at setup, or later from the display menu: colors, type, shapes, the day's progress mark, habit marks and the board's voice. Open [themes/gallery.html](themes/gallery.html) in a browser to see each on a small board; [themes/README.md](themes/README.md) says how to make your own.
+
+![Every lifeboard theme, light above dark](themes/gallery.svg)
+
 ## How your board works
 
 | Piece | What it is | How it changes |
