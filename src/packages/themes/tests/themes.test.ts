@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { themeCss } from '../css.ts';
+import { DEFAULT_THEME_ID, INSTALLED_THEMES, progressMark, sessionMarkPath, slotAttributes } from '../index.ts';
+import { contrastRatio, themeProblems, themeSchema, type Theme } from '../schema.ts';
+import { loadThemes } from '../../../../tools/themes.ts';
+
+const themes = loadThemes();
+const ember = (): Theme => structuredClone(themes.find((t) => t.id === DEFAULT_THEME_ID) as Theme);
+
+describe('theme checks', () => {
+  it('measures contrast as WCAG does', () => {
+    expect(contrastRatio('#000', '#ffffff')).toBeCloseTo(21, 1);
+    expect(contrastRatio('#777777', '#ffffff')).toBeCloseTo(4.48, 1);
+  });
+
+  it('rejects text that cannot be read on its surface', () => {
+    const t = ember();
+    t.dark.text = t.dark.surface;
+    expect(themeProblems(t).join('\n')).toMatch(/dark: text on surface/);
+  });
+
+  it('rejects an optional token set in one mode only, since the light value would show in dark', () => {
+    const t = ember();
+    delete t.dark.hot;
+    expect(themeProblems(t).join('\n')).toMatch(/hot/);
+  });
+
+  it('rejects daily and weekly sessions drawn with the same mark', () => {
+    const t = ember();
+    t.slots.weekly = t.slots.daily;
+    expect(themeProblems(t).join('\n')).toMatch(/daily and weekly/i);
+  });
+
+  it('rejects a slot value the board cannot draw', () => {
+    const t = ember() as unknown as { slots: { progress: string } };
+    t.slots.progress = 'spiral';
+    expect(themeSchema.safeParse(t).success).toBe(false);
+  });
+});
+
+describe('installed themes', () => {
+  it('lists the default theme first and matches the theme files', () => {
+    expect(INSTALLED_THEMES[0]?.id).toBe(DEFAULT_THEME_ID);
+    expect(INSTALLED_THEMES.map((t) => t.id)).toEqual(themes.map((t) => t.id));
+  });
+
+  it('gives every theme a look no other theme has', () => {
+    const looks = INSTALLED_THEMES.map((t) => JSON.stringify([slotAttributes(t), t.swatch]));
+    expect(new Set(looks).size).toBe(INSTALLED_THEMES.length);
+  });
+
+  it('scopes a theme to its id, and the default theme also to a page with no id', () => {
+    const canopy = themes.find((t) => t.id === 'canopy') as Theme;
+    expect(themeCss(canopy)).toContain(':root[data-theme-id="canopy"]');
+    expect(themeCss(ember())).toContain(':not([data-theme-id])');
+  });
+});
+
+describe('slot renderers', () => {
+  it('draws every progress and session mark each theme picks', () => {
+    for (const t of INSTALLED_THEMES) {
+      for (const fraction of [0, 0.4, 1]) expect(progressMark(t.slots.progress, fraction, 2, 5), t.id).toMatch(/^<(defs|circle|path|g|rect|line|polygon|ellipse)/);
+      expect(sessionMarkPath(t.slots.daily), t.id).toMatch(/^M/);
+      expect(sessionMarkPath(t.slots.weekly), t.id).toMatch(/^M/);
+    }
+  });
+
+  it('draws a closed ring in the done color, and an open one in the accent', () => {
+    expect(progressMark('ring', 1, 3, 3)).toContain('var(--good)');
+    expect(progressMark('ring', 0.5, 1, 2)).not.toContain('var(--good)');
+  });
+});
