@@ -8,7 +8,7 @@ import { adjustSuggestion, carryAll, copyText, moveTask, sendToDuet, snooze, tog
 import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { groceryListText, guessAisle } from '../list-kinds.ts';
-import { isBuyListTag, isValidException } from '../board-model.ts';
+import { isBuyListTag, isValidException, VOICE_MAX, VOICE_PRESETS } from '../board-model.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
@@ -62,6 +62,7 @@ function onClick(e: MouseEvent): void {
     case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
+    case 'set-voice': { const p = VOICE_PRESETS.find(([k]) => k === val); if (p) saveVoice(p[2]); break; }
     case 'tip': toggleTip(id); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
@@ -234,8 +235,16 @@ function onInput(e: Event): void {
   }
 }
 
+/** Writes Claude's voice into checks/profile, keeping the profile's other fields. */
+function saveVoice(voice: string): void {
+  const v = voice.trim().slice(0, VOICE_MAX);
+  if (v === profile.voice) return;
+  const cur = store.get('checks', 'profile')?.value, base = cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {};
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, voice: v }, updated_at: Date.now() }, rec), v ? 'Voice saved. Claude uses it from the next ask.' : 'Voice set to plain.');
+}
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
+  if (target.matches('#pop [data-voice]')) { saveVoice(target.value); target.blur(); render(); return; }
   if (target.id === 'logDate') { const x = document.getElementById('logEx'); if (x) x.hidden = !(isDateString(target.value) && target.value < habitWeekOf(clock.today)); }
   if (target.matches('select[data-sort]')) {
     const k = target.dataset['sort'] ?? '';

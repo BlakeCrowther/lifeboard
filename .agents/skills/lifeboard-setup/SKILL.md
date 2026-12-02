@@ -20,6 +20,7 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Timezone | the one this machine reports | all | `checks/profile.tz` | Your labels |
 | Place for the conditions card | none ("Local conditions") | all | `checks/profile.place` | Your labels |
 | Pets | none (pet filter hidden) | all | `checks/profile.pets` | Your labels |
+| Claude's voice | plain | few, all | `checks/profile.voice` | Your labels |
 | Week start | Monday | few, all | `checks/week_start` | Weekly scheduled task |
 | Commit lock | right away (`0`) | all | `checks/ui_prefs.commitLock` | Ecosystem and Garden toggles |
 | Ecosystem and Garden | both on | all | `checks/ui_prefs.eco`, `.garden` | Ecosystem and Garden toggles |
@@ -142,7 +143,7 @@ Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream 
 - `Subagent model: <model>`. Ask at all (AskUserQuestion): which model skill subagents default to. Options: "Sonnet (Recommended, cheaper)", "Same as session (judges too)", "Haiku (cheapest, weaker briefs)". Otherwise `sonnet`. judge-panel judges follow the same default; changing it means re-judging each golden (AGENTS.md "Subagent models").
 
 ## Your labels (checks/profile)
-Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name (the Today greeting and prompts; without it the greeting is plain "Good morning."), the timezone (default: the one this machine reports, e.g. `America/Los_Angeles`; the board's day boundary, otherwise the viewer's browser zone), the place name for the conditions card, and pet names with kind (dog/cat). Write `ArtifactData` update `checks/profile` = `{value: {name, tz, place, pets: [{name, kind}]}, updated_at: <ms>}` (keep fields already there, e.g. `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
+Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name (the Today greeting and prompts; without it the greeting is plain "Good morning."), the timezone (default: the one this machine reports, e.g. `America/Los_Angeles`; the board's day boundary, otherwise the viewer's browser zone), the place name for the conditions card, pet names with kind (dog/cat), and Claude's voice: how Claude words what it writes for this board (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports). Offer the presets in `VOICE_PRESETS` (`src/packages/ui/board-model.ts`), Deadpan first, then Plain, Warm, Blunt, or their own sentence (max 300 characters); save the preset's sentence, not its name (`''` = plain). The owner can change it later in the page's display settings. Write `ArtifactData` update `checks/profile` = `{value: {name, tz, place, pets: [{name, kind}], voice}, updated_at: <ms>}` (keep fields already there, e.g. `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
 
 A brand-new board seeds a few starter tasks on first open that teach how points work (`seedStarterTasks` in `src/packages/ui/shared/commitments.ts`); nothing to do here.
 

@@ -2,7 +2,7 @@
 import { daysBetween } from '../../dates/index.ts';
 import { RULES } from '../../game/index.ts';
 import { gameRun } from '../game/game.ts';
-import type { BoardTask } from '../board-model.ts';
+import { voiceLine, type BoardTask } from '../board-model.ts';
 import { clock, relativeDay } from './clock.ts';
 import { lockLabel, lockMinutesLeft } from './commitments.ts';
 import { escapeHtml } from './format.ts';
@@ -59,6 +59,8 @@ export function taskPrompt(t: BoardTask, duet: boolean): string {
   if (t.notes) lines.push(`Notes: ${t.notes}`);
   if (duet) lines.push('Update the task on the board if anything changes, but leave marking it done to me.');
   else lines.push('Start by asking me anything you need, then do as much of it as you can.');
+  const voice = voiceLine(profile.voice);
+  if (voice) lines.push(voice);
   return lines.join('\n');
 }
 /* The desktop app's viewer drops new tabs and claude:// links blank the frame, so there the button copies the prompt. */

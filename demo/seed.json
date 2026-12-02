@@ -9,7 +9,8 @@
         "kind": "dog"
       }
     ],
-    "demo": true
+    "demo": true,
+    "voice": "Deadpan and a little silly: dry understatement, never corny, no exclamation marks, no emoji."
   },
   "tasks": [
     {
