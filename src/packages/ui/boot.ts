@@ -8,6 +8,7 @@ import { startCalendar } from './shared/calendar-watch.ts';
 import { clock } from './shared/clock.ts';
 import { recordCommitments, seedStarterTasks, spawnMissingSuccessors } from './shared/commitments.ts';
 import { ecosystemLink, gameOn } from './shared/prefs.ts';
+import { applyTheme, currentTheme, refreshThemeChrome, setDensity } from './shared/theme.ts';
 import { render, scheduleRender } from './shared/redraw.ts';
 import { refreshBoard } from './shared/refresh.ts';
 import { store } from './shared/state.ts';
@@ -35,6 +36,9 @@ export function bootBoard(): void {
   registerRenderer();
   listenForEvents();
   try { const mode = localStorage.getItem('lb-theme'); if (mode === 'dark' || mode === 'light') document.documentElement.dataset['theme'] = mode; } catch { /* ignore */ }
+  try { if (localStorage.getItem('lb-density') === 'compact') setDensity('compact'); } catch { /* ignore */ }
+  applyTheme(currentTheme().id);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshThemeChrome);
   ecosystemLink.forced = isGameLink(location.href);
   readHash();
   if (gameOn()) void loadGameModulesOnce();

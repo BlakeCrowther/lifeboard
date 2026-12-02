@@ -13,6 +13,7 @@ import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
+import { applyTheme, currentTheme, density, setDensity, setSound, soundOn } from '../shared/theme.ts';
 import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
@@ -57,6 +58,9 @@ function onClick(e: MouseEvent): void {
     case 'set-mode': setMode(val); saveBoardPrefs({ theme: val }); render(); break;
     case 'set-eco': devicePrefs.eco = val === 'on'; ecosystemLink.forced = false; saveDevicePrefs(); saveBoardPrefs({ eco: devicePrefs.eco }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-garden': devicePrefs.garden = val === 'on'; saveDevicePrefs(); saveBoardPrefs({ garden: devicePrefs.garden }); if (gameOn()) void loadGameModulesOnce(); render(); break;
+    case 'set-theme': applyTheme(val); saveBoardPrefs({ themeId: currentTheme().id }); render(); break;
+    case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
+    case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
     case 'tip': toggleTip(id); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;

@@ -13,6 +13,7 @@ import { clock } from '../shared/clock.ts';
 import { recordCommitments } from '../shared/commitments.ts';
 import { escapeHtml, plural } from '../shared/format.ts';
 import { icon } from '../shared/icons.ts';
+import { currentTheme, darkNow, density, installedThemes, soundOn } from '../shared/theme.ts';
 import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, tipsOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
@@ -46,7 +47,11 @@ function renderPopover(): void {
   if (!pop) return;
   const mode = document.documentElement.dataset['theme'] || 'auto';
   const group = (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string): string => `<p class="pop-l">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${v}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>`;
-  pop.innerHTML = group('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
+  const theme = currentTheme(), dark = darkNow();
+  const themePicker = `<p class="pop-l">Theme</p><div class="th-list" role="group" aria-label="Theme">${installedThemes().map((t) => `<button type="button" data-act="set-theme" data-val="${t.id}" aria-pressed="${String(t.id === theme.id)}"><span class="th-sw" aria-hidden="true">${(dark ? t.swatch.dark : t.swatch.light).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('')}</div>`;
+  pop.innerHTML = themePicker + group('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
+    + group('Density', 'set-density', [['roomy', 'Roomy'], ['compact', 'Compact']], density())
+    + group('Sound', 'set-sound', [['off', 'Off'], ['on', 'On']], soundOn() ? 'on' : 'off')
     + group('Ecosystem', 'set-eco', [['off', 'Off'], ['on', 'On']], ecosystemOn() ? 'on' : 'off')
     + group('Garden', 'set-garden', [['off', 'Off'], ['on', 'On']], gardenOn() ? 'on' : 'off')
     + group('Tips', 'set-tips', [['off', 'Off'], ['on', 'On']], tipsOn() ? 'on' : 'off')
