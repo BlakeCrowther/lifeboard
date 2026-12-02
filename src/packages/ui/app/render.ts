@@ -36,7 +36,7 @@ const VIEWS: Readonly<Record<Tab, () => string>> = { today: viewToday, plan: vie
 const byId = (id: string): HTMLElement | null => document.getElementById(id);
 const mainEl = (): HTMLElement | null => byId('main');
 
-/* display popover: theme, Ecosystem, Garden, Tips */
+/* display popover: mode, Ecosystem, Garden, Tips */
 let popoverOpener: HTMLElement | null = null;
 const popover = (): HTMLElement | null => byId('pop');
 export const popoverOpen = (): boolean => !(popover()?.hidden ?? true);
@@ -44,9 +44,9 @@ export const popoverOpenedBy = (el: Element): boolean => popoverOpener === el;
 function renderPopover(): void {
   const pop = popover();
   if (!pop) return;
-  const theme = document.documentElement.dataset['theme'] || 'auto';
+  const mode = document.documentElement.dataset['theme'] || 'auto';
   const group = (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string): string => `<p class="pop-l">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${v}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>`;
-  pop.innerHTML = group('Theme', 'set-theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], theme)
+  pop.innerHTML = group('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
     + group('Ecosystem', 'set-eco', [['off', 'Off'], ['on', 'On']], ecosystemOn() ? 'on' : 'off')
     + group('Garden', 'set-garden', [['off', 'Off'], ['on', 'On']], gardenOn() ? 'on' : 'off')
     + group('Tips', 'set-tips', [['off', 'Off'], ['on', 'On']], tipsOn() ? 'on' : 'off')
@@ -55,7 +55,7 @@ function renderPopover(): void {
 export function setPopover(open: boolean, button?: HTMLElement | null): void {
   const pop = popover();
   if (!pop) return;
-  for (const id of ['themeBtn', 'barTheme']) byId(id)?.setAttribute('aria-expanded', String(open && button?.id === id));
+  for (const id of ['displayBtn', 'barDisplay']) byId(id)?.setAttribute('aria-expanded', String(open && button?.id === id));
   if (!open || !button) {
     if (pop.hidden) return;
     pop.hidden = true;
@@ -87,8 +87,8 @@ export function onScroll(): void {
   const show = (top ? top.getBoundingClientRect().bottom : 0) < 6;
   bar.classList.toggle('show', show);
   bar.setAttribute('aria-hidden', String(!show));
-  const barTheme = byId('barTheme');
-  if (barTheme) barTheme.tabIndex = show ? 0 : -1;
+  const barDisplay = byId('barDisplay');
+  if (barDisplay) barDisplay.tabIndex = show ? 0 : -1;
 }
 
 /** With the game on, Grow gets a third view: dioramas and pressed plants. */
@@ -137,7 +137,7 @@ function renderPage(): void {
     fab.innerHTML = `${icon(viewState.tab === 'grow' && viewState.growView === 'habits' ? 'flame' : 'plus', 26)}<span class="lbl">${fc.label}</span>`;
     fab.setAttribute('aria-label', fc.label);
   }
-  for (const id of ['themeBtn', 'barTheme']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
+  for (const id of ['displayBtn', 'barDisplay']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
   if (popoverOpen()) renderPopover();
   const title = byId('ltitle');
   const subName = viewState.tab === 'lists' ? (boardListKinds().find((l) => l.key === viewState.listKey)?.title ?? 'Groceries')

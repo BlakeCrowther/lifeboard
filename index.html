@@ -456,7 +456,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .hl li.met .logbtn span{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .hl li.low .logbtn span{box-shadow:inset 0 0 0 1.5px var(--accent)}
 
-/* ---------- display popover: theme + density ---------- */
+/* ---------- display popover: mode and the on/off switches ---------- */
 .pop{position:fixed;z-index:66;width:264px;max-width:calc(100vw - 24px);background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--pop);padding:6px 12px 12px}
 .pop[hidden]{display:none}
 .pop-l{margin:8px 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
@@ -1058,12 +1058,12 @@ a.btn{text-decoration:none}
 </style>
 </head>
 <body>
-<div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings: theme" id="barTheme"></button></div></div>
+<div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings" id="barDisplay"></button></div></div>
 <div class="app">
   <header class="top" id="top">
     <h1 class="wordmark">lifeboard</h1>
     <span class="demo-badge" id="demoBadge" hidden>Demo</span>
-    <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings: theme" id="themeBtn"></button>
+    <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings" id="displayBtn"></button>
   </header>
   <main id="main" tabindex="-1"></main>
 </div>

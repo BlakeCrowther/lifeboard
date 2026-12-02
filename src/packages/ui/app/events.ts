@@ -13,7 +13,7 @@ import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
-import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setTheme, setTips } from '../shared/prefs.ts';
+import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
 import { taskPrompt } from '../shared/task-row.ts';
@@ -54,7 +54,7 @@ function onClick(e: MouseEvent): void {
     }
     case 'claudecopy': { const t = task(); if (t) void copyText(taskPrompt(t, false)).then((ok) => { toast(ok ? 'Task prompt copied. Paste it into a new chat (⌘N).' : 'Couldn’t copy the prompt here.'); }); break; }
     case 'menu': setPopover(!popoverOpen() || !popoverOpenedBy(b), b); break;
-    case 'set-theme': setTheme(val); saveBoardPrefs({ theme: val }); render(); break;
+    case 'set-mode': setMode(val); saveBoardPrefs({ theme: val }); render(); break;
     case 'set-eco': devicePrefs.eco = val === 'on'; ecosystemLink.forced = false; saveDevicePrefs(); saveBoardPrefs({ eco: devicePrefs.eco }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-garden': devicePrefs.garden = val === 'on'; saveDevicePrefs(); saveBoardPrefs({ garden: devicePrefs.garden }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
@@ -309,7 +309,7 @@ export function listenForEvents(): void {
   addEventListener('hashchange', () => { readHash(); render(); });
   matchMedia('(min-width:1280px)').addEventListener('change', () => { render(); });
   phoneLayout.addEventListener('change', () => { render(); });
-  addEventListener('scroll', () => { const opener = document.getElementById('themeBtn'); if (popoverOpen() && opener && popoverOpenedBy(opener)) setPopover(false); }, { passive: true });
+  addEventListener('scroll', () => { const opener = document.getElementById('displayBtn'); if (popoverOpen() && opener && popoverOpenedBy(opener)) setPopover(false); }, { passive: true });
   addEventListener('resize', () => { setPopover(false); });
   setInterval(() => {
     const a = document.activeElement;

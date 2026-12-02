@@ -14,7 +14,9 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Starter set**: the models a fresh board shows before it has its own, committed in `models/starter/` (roster, biomes, assets, specs). `pnpm board seed` copies it into the board dir.
 - **Board dir** (`models/board/`): one board's own models (roster, biomes, assets, specs), laid out as published. A board copy commits it as the board's model history; upstream never does (`pnpm verify` fails if it tracks any). Layout: [models/README.md](models/README.md), "Layout".
 - **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag and optional Duet trigger.
-- **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in the display menu next to Theme, on by default) is on. Numbers in them come from `RULES`.
+- **Mode**: light, dark or auto (follow the device), set in the display menu. Stored under its old name `theme` (`checks/ui_prefs.theme`, localStorage `lb-theme`, the `data-theme` attribute).
+- **Theme**: one complete look for the board (palette, fonts, shape, icon style, marks, motion). Planned, not built: [docs/design/themes.md](docs/design/themes.md). Never means light or dark; that is the mode.
+- **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in the display menu next to Mode, on by default) is on. Numbers in them come from `RULES`.
 - **Starter tasks**: the few tasks a brand-new, empty board gets once, explaining how lifeboard scores things.
 
 ## Board data
@@ -86,7 +88,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Board model** (`model`, built by `buildBoardModel`): everything the views read, rebuilt from the store's docs on every change. Its row types (`BoardTask`, `BoardHabit`, …) derive from the db docs.
 - **View state** (`viewState`): what the page shows now: tab, selected day, open sheet, sub-views. Not saved to the db.
-- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, commit lock), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
+- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, mode, commit lock), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
 - **Redraw registry** (`shared/redraw.ts`): `render` / `scheduleRender` without importing the render loop, so views and actions avoid import cycles.
 - **Quick add** (`parseQuickAdd`): the sheet's one-line task box; reads a date, time and repeat out of plain text.
 - **Repeat preset** (`REPEAT_PRESETS`, `ruleForPreset`): an entry in the sheet's Repeats menu and the recurrence rule it starts from.
