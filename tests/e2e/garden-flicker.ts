@@ -55,30 +55,21 @@ try {
     const blank = (canvas: HTMLCanvasElement): boolean => !canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0);
     let frames = 0;
     let empty = 0;
-    let unpainted = 0;
     let done = false;
-    /* The look below relies on the board adding plant canvases only from tasks, never from a rAF callback (one added
-       there after the garden's draw would be painted blank and missed). Count any frame callback that adds one. */
-    let addedInFrame = 0;
-    const nativeFrame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback: FrameRequestCallback): number => nativeFrame((time) => {
-      const before = new Set(document.querySelectorAll('canvas.gp3'));
-      callback(time);
-      if ([...document.querySelectorAll('canvas.gp3')].some((canvas) => !before.has(canvas))) addedInFrame++;
-    });
-    /* Look once every rAF callback of the frame has run (a task queued from the frame), i.e. what got painted. A click
-       task can land between the frame and that look and re-render the tiles: its new canvases are blank but have not
-       been painted yet (the garden draws them in the next frame's rAF). Skip those here; the next frame's look checks them. */
+    /* Look at the paint point: ResizeObserver callbacks run in the frame's rendering steps, after every rAF callback
+       and before paint, so no task (a log click's re-render) can land between the garden's draw and the look. tick
+       resizes the sentinel every frame so the observer fires every frame. */
+    const sentinel = document.body.appendChild(document.createElement('div'));
+    sentinel.style.cssText = 'position:fixed;left:0;top:0;height:1px;width:1px;pointer-events:none';
+    new ResizeObserver(() => {
+      if (done) return;
+      frames++;
+      const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.gp3')];
+      if (!canvases.length || canvases.some(blank)) empty++;
+    }).observe(sentinel);
     const tick = (): void => {
       if (done) return;
-      const painted = new WeakSet(document.querySelectorAll<HTMLCanvasElement>('canvas.gp3'));
-      setTimeout(() => {
-        frames++;
-        const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.gp3')];
-        const blanks = canvases.filter(blank);
-        if (!canvases.length || blanks.some((canvas) => painted.has(canvas))) empty++;
-        else if (blanks.length) unpainted++;
-      });
+      sentinel.style.width = frames % 2 ? '2px' : '1px';
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -87,13 +78,11 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
     done = true;
-    window.requestAnimationFrame = nativeFrame;
-    return { frames, empty, unpainted, addedInFrame };
+    return { frames, empty };
   });
   if (result.frames < 20) failure = `only ${String(result.frames)} frames ran`;
-  else if (result.addedInFrame) failure = `${String(result.addedInFrame)} rAF callbacks added a plant canvas; the look assumes re-renders run from tasks`;
   else if (result.empty) failure = `${String(result.empty)} of ${String(result.frames)} frames showed an empty plant canvas after logging`;
-  else console.log(`garden-flicker: ${String(result.frames)} frames, no empty plant (${String(result.unpainted)} looks skipped: re-rendered after the frame, not painted yet)`);
+  else console.log(`garden-flicker: ${String(result.frames)} frames, no empty plant`);
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);
 } finally {
