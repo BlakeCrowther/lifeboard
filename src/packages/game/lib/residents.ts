@@ -166,3 +166,29 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
   const livingCount = list.filter((resident) => resident.status === 'living').length;
   return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets, dailyHunger, fedAt: rules.fedAt };
 }
+
+interface StoredResident {
+  id: string;
+  source: string;
+  names?: readonly { name: string; at: number }[] | null | undefined;
+  note?: string | null | undefined;
+}
+
+/**
+ * One record per source (SPEC.md Residents): two open pages can each store the same hatch, and the record with the smallest
+ * id counts. A name or note given to another copy (named on a page that had not yet seen the first) is kept on the one that
+ * counts: names from every copy, oldest first; the counted copy's note (null once cleared), else another copy's.
+ */
+export function oneResidentPerSource<T extends StoredResident>(docs: readonly T[]): T[] {
+  const bySource = new Map<string, T[]>();
+  for (const doc of [...docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) bySource.set(doc.source, [...(bySource.get(doc.source) ?? []), doc]);
+  return [...bySource.values()].flatMap(([counted, ...copies]) => {
+    if (!counted) return [];
+    if (!copies.length) return [counted];
+    const names = [counted, ...copies].flatMap((doc) => doc.names ?? []);
+    const unique = names.filter((entry, index) => names.findIndex((other) => other.name === entry.name && other.at === entry.at) === index).sort((a, b) => a.at - b.at);
+    /* a note cleared on the counted copy is null, not absent: it stays cleared */
+    const note = counted.note !== undefined ? counted.note : copies.find((doc) => doc.note)?.note;
+    return [{ ...counted, ...(unique.length ? { names: unique } : {}), ...(note !== undefined ? { note } : {}) }];
+  });
+}

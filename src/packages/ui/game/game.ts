@@ -14,6 +14,7 @@ import { deriveGame, type GameState } from '../../game/derive.ts';
 import { RULES, duskWarning, hatchSpecies, recentLog, type DuskWarning } from '../../game/index.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import { openResidentCard } from './resident-card.ts';
+import { residentRecord, residentRecords } from './resident-records.ts';
 import type { SceneView } from '../../ecosystem/index.ts';
 
 export const gameRun = {
@@ -170,16 +171,9 @@ export function lessonAnswered(): void {
   feedEcosystem();
 }
 
-/* Stored residents, one per source: two pages open at a hatch (a phone and the break overlay's screens) can each record it,
-   and the oldest record (smallest ULID) wins. Every reader of `residents` goes through here, so all of them agree. */
-function residentRecords(): StoredDoc<'residents'>[] {
-  const bySource = new Map<string, StoredDoc<'residents'>>();
-  for (const doc of store.all('residents').slice().sort((a, b) => (a.id < b.id ? -1 : 1))) if (!bySource.has(doc.source)) bySource.set(doc.source, doc);
-  return [...bySource.values()];
-}
 const residentName = (doc: StoredDoc<'residents'> | undefined): string | null => doc?.names?.[doc.names.length - 1]?.name ?? null;
 /** A resident's name now, or null while it has none. */
-export const residentNameOf = (id: string): string | null => residentName(store.get('residents', id) ?? undefined);
+export const residentNameOf = (id: string): string | null => residentName(residentRecord(id));
 
 /**
  * The dusk warning now (SPEC.md Dusk warning): today's ring at the board's local hour, and with the Ecosystem on, what

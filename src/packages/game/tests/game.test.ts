@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, namesNow, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, namesNow, newPlot, oneResidentPerSource, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -305,6 +305,21 @@ describe('residents (SPEC.md Residents)', () => {
     const game = deriveGame({ today: date(6), start: date(1), tasks, residents: [resident('old', 1), resident('new', 1)] });
     expect(game.residents.list.find((entry) => entry.status === 'movedOn')?.left).toBe(date(4));
     expect(game.events.find((entry) => entry.date === date(4))?.ev).toContain('residentLeft');
+  });
+
+  it('keeps one record per source, the smallest id, with the names and note given to another copy', () => {
+    const copies = [
+      { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }], note: 'named on the phone' },
+      { id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }] },
+      { id: '01C', source: 'egg:2026-11-03' },
+    ];
+    expect(oneResidentPerSource(copies)).toEqual([
+      { id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: 'named on the phone' },
+      { id: '01C', source: 'egg:2026-11-03' },
+    ]);
+    /* once the counted copy holds the merged names and its note was cleared, nothing comes back */
+    const settled = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null }, { id: '01B', source: 'egg:2026-11-02', note: 'named on the phone' }];
+    expect(oneResidentPerSource(settled)[0]).toMatchObject({ names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null });
   });
 
   it('counts each resident\'s days with you, fed days and sulks (one per run of hungry days at resident.sulkAt)', () => {

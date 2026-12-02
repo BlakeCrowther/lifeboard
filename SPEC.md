@@ -141,7 +141,7 @@ Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.jso
 
 Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. Opening one (or the biome in progress) lists what the biome held: its **residents** (each with its name, species, rarity, the day it arrived, days with you, and living, moved on with the day, or lived here; moved-on ones greyed; tap one for its card, see Residents), the **scenery** each phase added (from the biome's `biomes.json` entry; the biome in progress shows the phases reached so far), and the **eggs lost** there. *Planned:* Claude names the run and sums it up.
 
-**Daily egg** (**Status:** Built: the egg, its rarity, hatching, juveniles, trinkets, the weekly arrival. lost eggs counted on the diorama. Planned: an egg and nursery look per creature and biome, the perfect lesson week). Every day with something committed lays one egg in the scene, unless the day started bleached. Fill the ring and it hatches into a resident; end the day short and it is lost.
+**Daily egg** (**Status:** Built: the egg, its rarity, hatching, juveniles, trinkets, the weekly arrival, lost eggs counted on the diorama. Planned: an egg and nursery look per creature and biome, the perfect lesson week). Every day with something committed lays one egg in the scene, unless the day started bleached. Fill the ring and it hatches into a resident; end the day short and it is lost.
 
 | The egg's day | What happens |
 | --- | --- |
@@ -166,7 +166,7 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 - **Arrival.** Once a week the weekly run adds one new species to the biome's pool: the week's **arrival**. It is as rare as the best egg hatched that week (none while the scene is bleached), and reaches the scene only by hatching from a later egg.
 - Eggs begin the day a board first loads with them (`game_state/eggs.started`); earlier days get none.
 
-**Residents** (**Status:** Built, with the resident card, names and the Collection lists). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source: if two open pages both store a hatch, the record with the smaller id counts). Residents must be fed by your rings, or they leave.
+**Residents** (**Status:** Built, with the resident card, names and the Collection lists). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source: if two open pages both store a hatch, the record with the smaller id counts, keeping a name or note given to the other). Residents must be fed by your rings, or they leave.
 
 | Day | Effect on every resident living in the current biome |
 | --- | --- |
