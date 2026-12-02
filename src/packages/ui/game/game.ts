@@ -203,7 +203,9 @@ function eggStart(): string | null {
 }
 
 /* A hatch becomes a stored resident: the species is drawn from the biome's pool by the egg's rarity, seeded by the egg's
-   day so two devices pick the same one. Hatches of a biome that has ended are left as they are (its pool is not loaded). */
+   day so two devices pick the same one, and its id comes from the egg's day so two pages open at the hatch (a phone and
+   the break overlay's screens) write one record, not one each. Hatches of a biome that has ended are left as they are
+   (its pool is not loaded). */
 function settleHatches(g: GameState): void {
   const pool = loadedEcosystem()?.speciesPool;
   if (!pool?.length) return;
@@ -215,7 +217,7 @@ function settleHatches(g: GameState): void {
     if (!species) continue;
     gameRun.settling.add(source);
     hatchedSpecies.push(species);
-    store.create('residents', { species, biome: hatch.biome, arrived: hatch.arrived, source, rarity: hatch.pending.rarity, created_at: Date.now() }, undefined, newUlid())
+    store.create('residents', { species, biome: hatch.biome, arrived: hatch.arrived, source, rarity: hatch.pending.rarity, created_at: Date.now() }, undefined, source.replace(':', '-'))
       .catch((e: unknown) => { console.warn('[game] hatch', e); gameRun.settling.delete(source); });
   }
 }
