@@ -152,7 +152,7 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 - **Arrival.** Once a week the weekly run adds one new species to the biome's pool: the week's **arrival**. It is as rare as the best egg hatched that week (none while the scene is bleached), and reaches the scene only by hatching from a later egg.
 - Eggs begin the day a board first loads with them (`game_state/eggs.started`); earlier days get none.
 
-**Residents** (**Status:** Built; names and the Collection list are planned). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source). Residents must be fed by your rings, or they leave.
+**Residents** (**Status:** Built; names and the Collection list are planned). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source: if two open pages both store a hatch, the record with the smaller id counts). Residents must be fed by your rings, or they leave.
 
 | Day | Effect on every resident living in the current biome |
 | --- | --- |

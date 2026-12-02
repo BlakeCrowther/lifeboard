@@ -370,5 +370,12 @@ describe('daily egg (SPEC.md Daily egg)', () => {
     expect([hatched.eggs.yesterday?.rarity, hatched.eggs.yesterday?.outcome, hatched.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
     const lost = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third, { ...third, done: false, doneDate: null }], eggsFrom: date(1) });
     expect([lost.eggs.yesterday?.rarity, lost.eggs.yesterday?.outcome, lost.arrival]).toEqual(['exotic', 'lost', 'common']);
+    /* the week's arrival counts the week's first day (Monday, date(2)) and nothing from the Sunday before it */
+    const finishOld = (day: string) => ({ eff: day, done: true, doneDate: day, days: ['2026-10-01'] });
+    const doneOn = (day: number) => ({ eff: date(day), done: true, doneDate: date(day), days: [date(day)] });
+    const monday = deriveGame({ today: date(3), start: '2026-10-01', tasks: [finishOld(date(1)), doneOn(2)], eggsFrom: '2026-10-31' });
+    expect([monday.eggs.yesterday?.rarity, monday.eggs.yesterday?.outcome, monday.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const sunday = deriveGame({ today: date(2), start: '2026-10-01', tasks: [finishOld('2026-10-31'), doneOn(1)], eggsFrom: '2026-10-31' });
+    expect([sunday.eggs.yesterday?.rarity, sunday.eggs.yesterday?.outcome, sunday.arrival]).toEqual(['exotic', 'hatched', 'common']);
   });
 });
