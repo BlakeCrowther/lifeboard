@@ -57,6 +57,15 @@ try {
     let empty = 0;
     let unpainted = 0;
     let done = false;
+    /* The look below relies on the board adding plant canvases only from tasks, never from a rAF callback (one added
+       there after the garden's draw would be painted blank and missed). Count any frame callback that adds one. */
+    let addedInFrame = 0;
+    const nativeFrame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback: FrameRequestCallback): number => nativeFrame((time) => {
+      const before = new Set(document.querySelectorAll('canvas.gp3'));
+      callback(time);
+      if ([...document.querySelectorAll('canvas.gp3')].some((canvas) => !before.has(canvas))) addedInFrame++;
+    });
     /* Look once every rAF callback of the frame has run (a task queued from the frame), i.e. what got painted. A click
        task can land between the frame and that look and re-render the tiles: its new canvases are blank but have not
        been painted yet (the garden draws them in the next frame's rAF). Skip those here; the next frame's look checks them. */
@@ -78,9 +87,11 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
     done = true;
-    return { frames, empty, unpainted };
+    window.requestAnimationFrame = nativeFrame;
+    return { frames, empty, unpainted, addedInFrame };
   });
   if (result.frames < 20) failure = `only ${String(result.frames)} frames ran`;
+  else if (result.addedInFrame) failure = `${String(result.addedInFrame)} rAF callbacks added a plant canvas; the look assumes re-renders run from tasks`;
   else if (result.empty) failure = `${String(result.empty)} of ${String(result.frames)} frames showed an empty plant canvas after logging`;
   else console.log(`garden-flicker: ${String(result.frames)} frames, no empty plant (${String(result.unpainted)} looks skipped: re-rendered after the frame, not painted yet)`);
 } catch (error) {

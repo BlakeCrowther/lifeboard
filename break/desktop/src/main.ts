@@ -160,26 +160,30 @@ function coverDisplay(bounds: Electron.Rectangle, preload?: string): BrowserWind
   win.webContents.on('before-input-event', onKey);
   // Alt+F4 and the like must not end a break; only the timer, the buttons, the page or the escape shortcut do.
   win.on('close', (e) => { if (!quitting && overlay?.windows.includes(win)) e.preventDefault(); });
-  holdCover(win, bounds);
+  holdCover(win);
   return win;
 }
 
 /** On X11 the window manager may start (or finish mapping) after the window shows: it ignores the fullscreen and
     always-on-top requests made before it, or undoes a cover the window got without it. Watch the window while it
-    is part of the overlay and ask again whenever it stops covering its display. Bounds must match the display exactly:
-    a window the window manager left 1px short shows the desktop along two edges. COVER_RETRIES caps the attempts in a
-    row, not over the break, so a cover lost late in a long break is still won back. */
-function holdCover(win: BrowserWindow, display: Electron.Rectangle): void {
-  let retries = 0;
+    is part of the overlay and ask again whenever it stops covering its display (the one it is on now, so a resolution
+    change mid-break is followed). Bounds must match exactly: a window left 1px short shows the desktop along two edges.
+    Always-on-top is re-asked whenever it is lost (that does not flash); a fullscreen re-ask drops the cover for a
+    moment, so those are capped at COVER_RETRIES per break. */
+function holdCover(win: BrowserWindow): void {
+  let fullScreenAsks = 0;
+  let reportedLost = false;
   const timer = setInterval(() => {
     if (win.isDestroyed() || !overlay?.windows.includes(win)) { clearInterval(timer); return; }
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'screen-saver');
     const b = win.getBounds();
-    const covered = b.x === display.x && b.y === display.y && b.width === display.width && b.height === display.height && win.isAlwaysOnTop();
-    if (covered) { retries = 0; return; }
-    if (retries >= COVER_RETRIES) return;
-    retries += 1;
-    if (retries === COVER_RETRIES) log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`);
-    win.setAlwaysOnTop(true, 'screen-saver');
+    const display = screen.getDisplayMatching(b).bounds;
+    if (b.x === display.x && b.y === display.y && b.width === display.width && b.height === display.height) return;
+    if (fullScreenAsks >= COVER_RETRIES) {
+      if (!reportedLost) { reportedLost = true; log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`); }
+      return;
+    }
+    fullScreenAsks += 1;
     if (process.platform !== 'darwin') { win.setFullScreen(false); win.setFullScreen(true); }
   }, COVER_RETRY_MS);
 }
