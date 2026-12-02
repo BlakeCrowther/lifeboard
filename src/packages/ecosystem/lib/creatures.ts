@@ -325,7 +325,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
   function stepRest(creature: Creature, seconds: number, dt: number, motion: number, hiding: boolean): Three.Vector3 | null {
     const rest = creature.rest;
     if (!rest) return null;
-    if (creature.nextRest == null) creature.nextRest = seconds + restGap(rest); /* a visitor never rests the moment it arrives */
+    if (creature.nextRest == null) creature.nextRest = seconds + restGap(rest); /* a resident never rests the moment it arrives */
     if ((creature.state === 'roam' || (creature.snap && creature.state === 'enter')) && (creature.snap || (motion && seconds >= creature.nextRest && !food.length && !hiding))) {
       const site = findSite(creature, rest);
       if (!site) {

@@ -121,7 +121,7 @@ if [[ $MODE != --check ]]; then
   [[ -e "$hooks/pre-commit" ]] || ln -s "$REPO/tools/hooks/pre-commit" "$hooks/pre-commit"
 fi
 
-# ---- checks (also the weekly run's preflight: any FAIL means no visitor this week) ----
+# ---- checks (also the weekly run's preflight: any FAIL means no arrival this week) ----
 set +e
 ok=0; bad=0
 pass() { echo "  ok    $1"; ok=$((ok+1)); }

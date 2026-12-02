@@ -96,8 +96,8 @@ Part names survive to `build_meta.json` (name, type, box, parent, thickness); to
 | Topic | Change |
 |---|---|
 | Retry routing | Failing check maps to the step to re-enter (trait fail to model with the named part; clip fail to animate only; card-size fail to spec display scale). Same check failing twice with the same measure: fall back |
-| Session cap and order | One cap for the session; visitor, then plants, then scenery last; unspent share rolls forward |
-| Fallback order | Drop the novel part, then a backup species chosen at brief time (different template), then the bench, then no visitor with a loud report |
+| Session cap and order | One cap for the session; resident, then plants, then scenery last; unspent share rolls forward |
+| Fallback order | Drop the novel part, then a backup species chosen at brief time (different template), then the bench, then no arrival with a loud report |
 | Bench | 1-2 verified, unshipped models; a failed week ships from it and says so |
 | Failure report | Failing check with measure, judges' agreed fix list, builds and minutes used, next attempt, and a resume file |
 | Polish | One round, minor defects only, kept on a pairwise win |

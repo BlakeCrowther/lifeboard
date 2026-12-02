@@ -21,7 +21,7 @@ Biome B = the current biome (and B + 1 if biome-brief just added it). Missing = 
 5. Still failing after the budget → quarantine `out/quarantine/<id>/` and move the spec to `scenery/specs/quarantined/<id>.json`, leave the id in the biome's `scenery` (the placer skips ids not in the roster) and report the set as **incomplete**: every `look.owns` motif needs a shipped piece. The next weekly run retries the missing piece (it's still "missing" in step 1). Never drop an owned motif or the blight prop to make the set pass.
 
 ## 3. Check
-`python3 shared/tools/check_biome.py B` PASS; Ecosystem preview (`?visitor=<id>&phase=1`, then `phase=5`): props visible, sway plays, no console errors. Commit with the visitor; one republish covers both.
+`python3 shared/tools/check_biome.py B` PASS; Ecosystem preview (`?resident=<id>&phase=1`, then `phase=5`): props visible, sway plays, no console errors. Commit with the resident; one republish covers both.
 
 ## 4. Report
 Pieces built (gate results, judge-panel medians), quarantined pieces and why, ledger status per piece.

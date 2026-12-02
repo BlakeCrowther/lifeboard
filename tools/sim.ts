@@ -1,6 +1,6 @@
 /* Balance simulation: runs the game package against made-up personas for WEEKS weeks over SEEDS seeds and prints averages.
    node tools/sim.ts [seeds] [weeks]      No Claude in the loop: Claude's jobs never change numbers.
-   node tools/sim.ts --visitors[=persona[:seed]]   also print one run's week-by-week visitor events as JSON
+   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrival events as JSON
    (the weekly-visitor skill's --dry-run picks an event from this list).
    Overrides: node tools/sim.ts garden.bloomWeeks=1 lessons.intervals=[3,7,21] */
 import {
@@ -18,7 +18,7 @@ import {
   reefDay,
   sourceDone,
   weekResult,
-  weekVisitor,
+  weekArrival,
   type DayTide,
   type Lesson,
   type LessonAction,
@@ -26,7 +26,7 @@ import {
 } from '../src/packages/game/index.ts';
 
 const cliArgs = process.argv.slice(2);
-const visitorsArg = cliArgs.find((arg) => arg.startsWith('--visitors'));
+const arrivalsArg = cliArgs.find((arg) => arg.startsWith('--arrivals'));
 const positional = cliArgs.filter((arg) => !arg.startsWith('--'));
 const overrides = positional.filter((arg) => arg.includes('='));
 const numbers = positional.filter((arg) => !arg.includes('='));
@@ -146,7 +146,7 @@ function habitMood(random: Random, weekMood: Mood): Mood {
 
 const RANK: Record<Rarity | 'none', number> = { none: 0, common: 1, rare: 2, exotic: 3 };
 
-interface VisitorEvent {
+interface ArrivalEvent {
   week: number;
   biome: number;
   rarity: Rarity | null;
@@ -162,7 +162,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   const moodState = { off: 0 };
   const metrics = {
     deaths: 0, blooms: 0, finished: 0, deadPlotWeeks: 0, plotWeeks: 0, rarity: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
-    visitors: [] as VisitorEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0,
+    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0,
     ringSum: 0, ringDays: 0, fullDays: 0, neutral: 0, lessonsShown: 0, backlogEnd: 0, backlogMax: 0, bookDays: [] as number[], booksStarted: 0, booksDone: 0,
   };
   const plots = persona.habits.map(() => newPlot());
@@ -262,14 +262,14 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
       metrics.backlogMax = Math.max(metrics.backlogMax, backlog);
       metrics.backlogEnd = backlog;
     }
-    if (weekVisitor(tides) === 'rare') metrics.rare++;
-    /* visitor event for this week: best of tide streak (rare) and overdue drop (rare/exotic); common otherwise; none while bleached.
-       ASSUMPTION: a common visitor arrives every non-bleached week. The rules only define rare/exotic triggers. */
-    const tideVisitor = weekVisitor(tides);
-    const best = [tideVisitor, weekDrop].filter((rarity): rarity is Rarity => rarity !== null).sort((a, b) => RANK[b] - RANK[a])[0];
-    metrics.visitors.push({
+    if (weekArrival(tides) === 'rare') metrics.rare++;
+    /* arrival for this week: best of tide streak (rare) and overdue drop (rare/exotic); common otherwise; none while bleached.
+       ASSUMPTION: a common arrival happens every non-bleached week. The rules only define rare/exotic triggers. */
+    const tideArrival = weekArrival(tides);
+    const best = [tideArrival, weekDrop].filter((rarity): rarity is Rarity => rarity !== null).sort((a, b) => RANK[b] - RANK[a])[0];
+    metrics.arrivals.push({
       week, biome: reef.biome, rarity: reef.bleached ? null : (best ?? 'common'),
-      reason: reef.bleached ? 'bleached' : best === weekDrop ? 'overdue task finished' : tideVisitor ? 'full-tide streak' : 'weekly',
+      reason: reef.bleached ? 'bleached' : best === weekDrop ? 'overdue task finished' : tideArrival ? 'full-tide streak' : 'weekly',
     });
     persona.habits.forEach((habit, index) => {
       const result = weekResult(habitCount(random, habitMood(random, weekMood), habit), habit.floor, habit.target);
@@ -321,7 +321,7 @@ function summarize(name: string, persona: Persona, options?: RunOptions): Record
     'rare od/mo': (average((run) => run.rareOverdue) / months).toFixed(2),
     'pile end': average((run) => run.pileEnd).toFixed(0),
     'exotic/mo': (average((run) => run.exotic) / months).toFixed(2),
-    'visitors c/r/e per mo': (['common', 'rare', 'exotic'] as const).map((kind) => (average((run) => run.visitors.filter((visitor) => visitor.rarity === kind).length) / months).toFixed(1)).join('/'),
+    'arrivals c/r/e per mo': (['common', 'rare', 'exotic'] as const).map((kind) => (average((run) => run.arrivals.filter((arrival) => arrival.rarity === kind).length) / months).toFixed(1)).join('/'),
     bleach: average((run) => run.bleach).toFixed(2),
     'murk50 %': ((100 * average((run) => run.cloudyDays)) / (WEEKS * 7)).toFixed(0),
     'blight50 %': ((100 * average((run) => run.blightDays)) / (WEEKS * 7)).toFixed(0),
@@ -343,12 +343,12 @@ console.table(
   }),
 );
 
-if (visitorsArg) {
-  const [personaName = 'steady', seedText] = (visitorsArg.split('=')[1] ?? 'steady').split(':');
+if (arrivalsArg) {
+  const [personaName = 'steady', seedText] = (arrivalsArg.split('=')[1] ?? 'steady').split(':');
   const persona = PERSONAS[personaName];
   if (!persona) throw new Error(`unknown persona ${personaName}; one of ${Object.keys(PERSONAS).join(', ')}`);
   const seed = Number(seedText) || 1000;
   const run = runOne(persona, seed);
-  console.log(`\nVisitor events (${personaName}, seed ${String(seed)}):`);
-  console.log(JSON.stringify(run.visitors));
+  console.log(`\nArrival events (${personaName}, seed ${String(seed)}):`);
+  console.log(JSON.stringify(run.arrivals));
 }

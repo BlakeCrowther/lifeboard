@@ -7,7 +7,7 @@ import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
 import { piece, type Three, type ThreeKit } from './kit.ts';
 import { sceneKeyOf, type Biome, type Roster, type RosterEntry } from './manifests.ts';
 import { readSpec } from './manifests.ts';
-import { createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, smoothstep, type SceneView, type VisitorInfo } from './rules.ts';
+import { createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, smoothstep, type SceneView, type ResidentInfo } from './rules.ts';
 import { createShading, FUNCS } from './shading.ts';
 import type { SceneHooks } from './url-hooks.ts';
 import { seasonValue, weatherAmounts, type WeatherReading } from './weather.ts';
@@ -85,8 +85,8 @@ export interface Engine {
   loadCreatures(): Promise<void>;
   dropFood(count: number): void;
   readonly inspect: EcosystemInspect;
-  readonly visitorName: string | null;
-  readonly visitorInfo: VisitorInfo;
+  readonly residentName: string | null;
+  readonly residentInfo: ResidentInfo;
   readonly newToday: string[];
   readonly nextUp: string | null;
   debug(): EcosystemDebug;
@@ -256,11 +256,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     return out;
   }
-  let visitorName: string | null = null;
-  let visitorInfo: VisitorInfo = { count: 0, rarity: null };
+  let residentName: string | null = null;
+  let residentInfo: ResidentInfo = { count: 0, rarity: null };
   async function loadCreatures(): Promise<void> {
     creatures.clear();
-    visitorName = null;
+    residentName = null;
     const biomeId = host.sceneBiomeId();
     const biome = host.biome(biomeId);
     const medium = biome.medium || 'water';
@@ -271,20 +271,20 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       buildWorld(ctx, medium, sceneKey, biome, props);
       world.key = worldKey;
     }
-    const forced = hooks.forcedVisitor;
+    const forced = hooks.forcedResident;
     const list = manifests.roster.creatures.filter((entry) => (forced ? entry.id === forced : entry.biome === biomeId || (entry.biome == null && medium === 'water')));
-    if (forced && !list.length) console.warn('[ecosystem] visitor not in roster:', forced);
+    if (forced && !list.length) console.warn('[ecosystem] resident not in roster:', forced);
     const stored = readJsonStore(SEEN_KEY);
     const seen = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
-    visitorInfo = { count: 0, rarity: null };
+    residentInfo = { count: 0, rarity: null };
     for (const entry of list.slice(-6)) {
       try {
         const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
         const copies = forced ? 2 : entry.rarity === 'common' ? 2 : 1;
         const isNew = !!forced || !seen.includes(entry.id);
         for (let copy = 0; copy < copies; copy++) creatures.spawn(gltf, entry, spec, copy, isNew);
-        visitorName = spec.name || entry.id;
-        visitorInfo = { count: visitorInfo.count + 1, rarity: entry.rarity || 'common' };
+        residentName = spec.name || entry.id;
+        residentInfo = { count: residentInfo.count + 1, rarity: entry.rarity || 'common' };
         if (!forced && isNew) {
           seen.push(entry.id);
           writeJsonStore(SEEN_KEY, seen);
@@ -543,11 +543,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       creatures.dropFood(count);
     },
     inspect,
-    get visitorName() {
-      return visitorName;
+    get residentName() {
+      return residentName;
     },
-    get visitorInfo() {
-      return visitorInfo;
+    get residentInfo() {
+      return residentInfo;
     },
     get newToday() {
       return newToday;

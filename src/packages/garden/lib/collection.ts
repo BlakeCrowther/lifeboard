@@ -5,7 +5,7 @@ import { dioramaSVG } from './diorama.ts';
 import { RARITY_LABELS, capitalize, escapeHtml, formatShortDate, lookLabel, speciesNames } from './labels.ts';
 import { plantArt } from './plant-3d.ts';
 import type { PlantLook } from './plant-svg.ts';
-import { biomeById, visitorsOf } from './roster.ts';
+import { biomeById, residentsOf } from './roster.ts';
 
 /** The owner's title and note for one keepsake (db `keepsakes`, keyed by keepsake id). */
 export interface KeepsakeNote {
@@ -110,19 +110,19 @@ function inspectModal(keepsake: Keepsake, notes: Readonly<Record<string, Keepsak
   let body: string;
   if (isDiorama(keepsake)) {
     const biome = biomeById(keepsake.biome);
-    const visitors = visitorsOf(keepsake.biome);
+    const residents = residentsOf(keepsake.biome);
     const stats: [string, string | number][] = keepsake.inProgress
-      ? [['Phase', `${String(keepsake.phase + 1)} / ${String(keepsake.phases)}`], ['Started', keepsake.from ? formatShortDate(keepsake.from) : '—'], ['Life points', Math.round(keepsake.pts)]]
-      : [['Days', keepsake.days], ['Full days', keepsake.full], ['Life points', keepsake.pts]];
+      ? [['Phase', `${String(keepsake.phase + 1)} / ${String(keepsake.phases)}`], ['Started', keepsake.from ? formatShortDate(keepsake.from) : '—'], ['Growth', Math.round(keepsake.pts)]]
+      : [['Days', keepsake.days], ['Full days', keepsake.full], ['Growth', keepsake.pts]];
     art = dioramaSVG(biome, 240);
     kicker = `${keepsake.inProgress ? 'In progress' : 'Diorama'} · ${biome.medium || 'water'}`;
     head = keepsake.inProgress ? `<p class="dio-h">${escapeHtml(biome.name)}</p>` : nameRow(keepsake, note, 'reef', biome.name, editing, 'dio-h');
     subtitle = `${note.title ? `${escapeHtml(biome.name)} · ` : ''}${escapeHtml(dateSpan(keepsake))}`;
     const owns = biome.look?.owns;
-    const visitorList = visitors.length
-      ? visitors.map((visitor) => `${escapeHtml(visitor.name)}${visitor.rarity !== 'common' ? ` <span class="chip r-${visitor.rarity === 'exotic' ? 'exotic' : 'rare'}">${visitor.rarity}</span>` : ''}`).join(', ')
+    const residentList = residents.length
+      ? residents.map((resident) => `${escapeHtml(resident.name)}${resident.rarity !== 'common' ? ` <span class="chip r-${resident.rarity === 'exotic' ? 'exotic' : 'rare'}">${resident.rarity}</span>` : ''}`).join(', ')
       : 'none yet';
-    body = `<dl class="dio-st">${stats.map(([term, value]) => `<div><dt>${term}</dt><dd class="num">${escapeHtml(String(value))}</dd></div>`).join('')}</dl>${owns ? `<p class="dio-l"><b>Signature</b> ${escapeHtml(owns.join(', '))}</p>` : ''}<p class="dio-l"><b>Visitors</b> ${visitorList}</p>`;
+    body = `<dl class="dio-st">${stats.map(([term, value]) => `<div><dt>${term}</dt><dd class="num">${escapeHtml(String(value))}</dd></div>`).join('')}</dl>${owns ? `<p class="dio-l"><b>Signature</b> ${escapeHtml(owns.join(', '))}</p>` : ''}<p class="dio-l"><b>Residents</b> ${residentList}</p>`;
   } else {
     const summary = plantSummary(keepsake);
     art = plantArt({ key: keepsake.id, look: keepsake.died ? 'dead' : keepsake.stageName, plant: plantLookOf(keepsake), size: 200, label: keepsakeTitle(keepsake) });

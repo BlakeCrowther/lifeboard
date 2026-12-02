@@ -1,4 +1,4 @@
-/* Ecosystem growth from the daily ring: Growth points, adaptive phases, biomes, bleaching, visitors, murk and blight.
+/* Ecosystem growth from the daily ring: Growth points, adaptive phases, biomes, bleaching, arrivals, murk and blight.
    Days are plain integers. SPEC.md (the Ecosystem growth section). */
 import { RULES, type Rarity } from './rules.ts';
 
@@ -88,18 +88,18 @@ export function reefDay(reef: Reef, day: number, tide: DayTide | null): ReefEven
   return events;
 }
 
-/** A rare visitor when the week had fullDaysForRare full rings. */
-export const weekVisitor = (tides: (DayTide | null)[]): Rarity | null => (tides.filter((tide) => tide?.full).length >= RULES.visitor.fullDaysForRare ? 'rare' : null);
+/** A rare arrival when the week had fullDaysForRare full rings. */
+export const weekArrival = (tides: (DayTide | null)[]): Rarity | null => (tides.filter((tide) => tide?.full).length >= RULES.arrival.fullDaysForRare ? 'rare' : null);
 
-/** Visitor earned by finishing a task `age` days after it was first committed. */
-export const overdueDrop = (age: number): Rarity | null => (age >= RULES.visitor.exoticOverdue ? 'exotic' : age >= RULES.visitor.rareOverdue ? 'rare' : null);
+/** Arrival earned by finishing a task `age` days after it was first committed. */
+export const overdueDrop = (age: number): Rarity | null => (age >= RULES.arrival.exoticOverdue ? 'exotic' : age >= RULES.arrival.rareOverdue ? 'rare' : null);
 
 /** overdueDrop, capped per week (caller resets counter.weekDrops each week) and exotic per biome. Mutates the counter. */
 export function overdueReward(counter: { weekDrops: number; exotics: number }, age: number): Rarity | null {
-  const visitor = RULES.visitor;
-  if (visitor.overdueDropsPerWeek != null && counter.weekDrops >= visitor.overdueDropsPerWeek) return null;
+  const arrival = RULES.arrival;
+  if (arrival.overdueDropsPerWeek != null && counter.weekDrops >= arrival.overdueDropsPerWeek) return null;
   let drop = overdueDrop(age);
-  if (drop === 'exotic' && counter.exotics >= visitor.exoticPerBiome) drop = 'rare';
+  if (drop === 'exotic' && counter.exotics >= arrival.exoticPerBiome) drop = 'rare';
   if (drop) {
     counter.weekDrops++;
     if (drop === 'exotic') counter.exotics++;

@@ -21,7 +21,7 @@ export const gameRun = {
   derivedFrom: null as { revision: number; poolVersion: number } | null,
   /** game_state/game.started; undefined until read */
   start: undefined as string | undefined,
-  /** the visitor week already recorded as met */
+  /** the arrival week already recorded as met */
   metSeenWeek: null as string | null,
   /** checks/game_status as last written */
   statusKey: null as string | null,
@@ -29,11 +29,11 @@ export const gameRun = {
   keepsakes: {} as Record<string, CollectionDoc<'keepsakes'>>,
 };
 
-/** True when a URL is a visitor test link or #eco (the ecosystem reads the same hooks). */
+/** True when a URL is a resident test link or #eco (the ecosystem reads the same hooks). */
 export function isGameLink(href: string): boolean {
   try {
     const u = new URL(href), h = u.hash.slice(1);
-    return h === 'eco' || h === 'labs' || /^(?:labs-)?visitor-[\w-]+$/.test(h) || /(^|[&/])visitor=/.test(h) || u.searchParams.has('visitor');
+    return h === 'eco' || h === 'labs' || /^(?:labs-)?resident-[\w-]+$/.test(h) || /(^|[&/])resident=/.test(h) || u.searchParams.has('resident');
   } catch { return false; }
 }
 
@@ -113,7 +113,7 @@ export async function saveKeepsake(id: string, kind: string, title: string, note
   } catch { toast('Could not save that note'); }
 }
 
-/** After each render: mount the Ecosystem card, hand it the state, record visitors and the status for Claude's weekly run. */
+/** After each render: mount the Ecosystem card, hand it the state, record arrivals and the status for Claude's weekly run. */
 export function afterRenderGame(): void {
   if (!gameOn() || !gameRun.ready) return;
   const ecosystem = loadedEcosystem();
@@ -122,7 +122,7 @@ export function afterRenderGame(): void {
   if (slot) ecosystem.mount(slot);
   const g = currentGame();
   ecosystem.setWeather(model.conditions?.weather ? { condition: model.conditions.weather['condition'], at: model.conditions.fetchedAt } : null);
-  if (g) { ecosystem.setState(g); void recordVisitor(g); writeGameStatus(g); }
+  if (g) { ecosystem.setState(g); void recordArrival(g); writeGameStatus(g); }
 }
 
 /* checks/game_status: the ecosystem's biome/phase for Claude's weekly run (weekly-visitor reads it to know when a
@@ -135,7 +135,7 @@ function writeGameStatus(g: GameState): void {
     : p.made ? [] : [{ plot: p.key, habit: p.name, gen: p.gen, rarity: p.rarity, mutated: p.mutated, biome: p.biome, sown: p.sown }]);
   const garden = { season: season.name, from: season.from, ends: season.ends, opens: season.opens || null, biome: season.biome, plots: g.plots.length, needs,
     pressed: last.map((h) => ({ plot: h.key, gen: h.gen, species: h.species, bloomed: h.bloomed, earned: h.earned.rarity, to: h.to })) };
-  const v = { biome: r.biome, phase: r.phase, phases: r.phases, bleached: r.bleached, dioramas: r.dioramas.length, visitor: g.visitor || null, visitorWeek: g.visitorWeek || null, garden };
+  const v = { biome: r.biome, phase: r.phase, phases: r.phases, bleached: r.bleached, dioramas: r.dioramas.length, arrival: g.arrival || null, arrivalWeek: g.arrivalWeek || null, garden };
   const cur = store.get('checks', 'game_status'), key = JSON.stringify(v);
   if (!store.ready || (cur && JSON.stringify(cur.value) === key) || gameRun.statusKey === key) return;
   gameRun.statusKey = key;
@@ -153,22 +153,22 @@ export function lessonAnswered(): void {
   feedEcosystem();
 }
 
-/* "A visitor arrived": one visitors_met doc per creature per week, written only with the Ecosystem on.
+/* "A new resident arrived": one visitors_met doc per creature per week, written only with the Ecosystem on.
    Talks to the db directly so the collection stays out of the store's always-on listeners. */
-async function recordVisitor(g: GameState): Promise<void> {
-  if (!g.visitor || gameRun.metSeenWeek === g.visitorWeek) return;
-  const who = loadedEcosystem()?.visitor;
+async function recordArrival(g: GameState): Promise<void> {
+  if (!g.arrival || gameRun.metSeenWeek === g.arrivalWeek) return;
+  const who = loadedEcosystem()?.newestResident;
   if (!who) return;
-  gameRun.metSeenWeek = g.visitorWeek;
+  gameRun.metSeenWeek = g.arrivalWeek;
   try {
     const db = await useDb(); if (!db) return;
-    const id = (who + '-' + g.visitorWeek).replace(/[^\w-]/g, '_'), body = { creature: who, met_at: Date.now(), biome: g.reef.biome, week: g.visitorWeek, rarity: g.visitor };
+    const id = (who + '-' + g.arrivalWeek).replace(/[^\w-]/g, '_'), body = { creature: who, met_at: Date.now(), biome: g.reef.biome, week: g.arrivalWeek, rarity: g.arrival };
     if (validate('visitors_met', body)) return;
     const col = db.collection('visitors_met');
     const seen = await new Promise<boolean>((resolve) => {
       let off: unknown = null;
       off = col.onSnapshot((snap) => { resolve(snap.docs.some((d) => d.id === id)); if (typeof off === 'function') (off as () => void)(); }, () => { resolve(true); });
     });
-    if (!seen) { await col.doc(id).set(body); toast(`A visitor arrived in your ecosystem: ${who}`); }
+    if (!seen) { await col.doc(id).set(body); toast(`A new resident arrived in your Ecosystem: ${who}`); }
   } catch { /* preview only: never block the board */ }
 }

@@ -78,7 +78,7 @@ The blocker everywhere else is the agent reading and writing the board's data: t
 | [AGENTS.md](AGENTS.md) | How the code is laid out and the rules for changing it |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Sending a change to this repo, opening an issue |
 | [SPEC.md](SPEC.md) | Game rules: what earns what. The source of truth |
-| [GLOSSARY.md](GLOSSARY.md) | Project terms (ring, plot, biome, visitor, board copy, …) |
+| [GLOSSARY.md](GLOSSARY.md) | Project terms (ring, plot, biome, resident, board copy, …) |
 | [models/README.md](models/README.md) | The 3D model pipelines |
 | [LESSONS.md](LESSONS.md) | Mistakes made so far and what changed because of them |
 

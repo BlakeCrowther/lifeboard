@@ -21,11 +21,11 @@ Each input drives exactly one thing, so no system can game another.
 | --- | --- | --- |
 | Habit sessions vs floor and target | Garden: plant growth, health, seeds | Ecosystem, lessons |
 | Daily ring % (tasks) | Ecosystem: growth, phases, biomes | Garden, lessons |
-| Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare visitor | Growth, health, ring % |
+| Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare arrival | Growth, health, ring % |
 
 - **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the weekly run happens the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
-- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, visitors due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), and visitors met (`visitors_met`). Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
+- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), and residents met (`visitors_met`). Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
 - **Claude suggests, never changes.** Weekly-run suggestions need a tap to apply.
 - **Display:** (Ecosystem and Garden each have an on/off toggle in the display menu, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources).
@@ -77,11 +77,11 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly visitor, aged-task visitor drops, murk, blight from task age (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk, blight from task age (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
-**Ring % = done ÷ committed** (built: `ringTally` / `ringPercent` in `src/packages/tasks/`, used by the rings, ring history and Life points; no fixed goal).
+**Ring % = done ÷ committed** (built: `ringTally` / `ringPercent` in `src/packages/tasks/`, used by the rings, ring history and Growth; no fixed goal).
 
 - **Commitment.** A task is committed to a day when that day arrives with the task due on it (its due date, or its deadline if that's earlier), or when it's put on today. The board records each such date in `tasks.committed_days`, so moving a task later never erases the day it was committed to. Putting a task on a day in the future commits nothing until that day comes (moving it from next month to next week changes nothing).
 - **Commit lock** (`checks/ui_prefs.commitLock`, asked by `lifeboard-setup`): how long after a task lands on today you can still move it off without it counting as missed: minutes (`0` = locked at once, the default; e.g. `5`, `180`), or `"end"` (never locks during the day). A task already due when the day begins lands at midnight; one put on today lands when you put it there. Today's tasks inside the window show "Locks in 2h 10m".
@@ -93,9 +93,9 @@ Every day earns **Growth** from the day's ring %, and Growth moves the current b
 - A day with nothing due where you finish anything is a full ring.
 - A day with nothing committed is neutral: no Growth, no penalty, ignored by bleaching.
 
-**Life points per day:** ring % × `tide.perPct = 10`, plus `tide.fullBonus = 5` for a full ring.
+**Growth per day:** ring % × `tide.perPct = 10`, plus `tide.fullBonus = 5` for a full ring.
 
-**Phase pacing is adaptive.** Each biome has `tide.phases = 5` phases. Thresholds come from your average life points over the last `tide.trailingDays = 28` days, set so a biome takes `tide.targetWeeks = 4.5` weeks at your usual pace. Before there's history, the pace is `tide.defaultDaily = 9` life points a day.
+**Phase pacing is adaptive.** Each biome has `tide.phases = 5` phases. Thresholds come from your average Growth over the last `tide.trailingDays = 28` days, set so a biome takes `tide.targetWeeks = 4.5` weeks at your usual pace. Before there's history, the pace is `tide.defaultDaily = 9` Growth a day.
 
 **Biomes** (`models/biomes.json`, in order; after the last, they repeat):
 
@@ -114,24 +114,24 @@ Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.jso
 
 Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. *Planned:* Claude names the run and sums it up.
 
-**Visitors** (species come from the current biome's pool in `models/roster.json`; each week's visitor is logged to `visitors_met`):
+**Arrivals** (species come from the current biome's pool in `models/roster.json`; each week's arrival is logged to `visitors_met`):
 
 | Tier | Earned by | Status |
 | --- | --- | --- |
 | Common | Any week the ecosystem isn't bleached | Built |
-| Rare | `visitor.fullDaysForRare = 6` full rings in a Mon–Sun week | Built |
+| Rare | `arrival.fullDaysForRare = 6` full rings in a Mon–Sun week | Built |
 | Rare | A perfect lesson week (see Lessons) | Planned |
-| Rare | Finishing a task `visitor.rareOverdue = 7`+ days after it was first committed (age; pushes don't reset it) | Built |
-| Exotic | Finishing a task `visitor.exoticOverdue = 30`+ days after it was first committed | Built |
+| Rare | Finishing a task `arrival.rareOverdue = 7`+ days after it was first committed (age; pushes don't reset it) | Built |
+| Exotic | Finishing a task `arrival.exoticOverdue = 30`+ days after it was first committed | Built |
 
-Aged-task drops are capped: `visitor.overdueDropsPerWeek = 1` a week and `visitor.exoticPerBiome = 1` exotic per biome.
+Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arrival.exoticPerBiome = 1` exotic per biome.
 
 **Murk and blight** (both gradual, both reverse as you clear tasks):
 
 - **Murk** = how many tasks are overdue: each fouls the water or air, fully murky at `tide.cloudyAt = 10` (1 task 10%, 5 tasks 50%).
 - **Blight** = how long tasks have been neglected: open tasks first committed `tide.blightAfter = 4`+ days ago grow blight, whether they sit overdue or keep getting pushed (the task's "Missed Nd" chip turns red at that age); `tide.blightAt = 10` such tasks cover it.
 - **Each biome shows them its own way** (`biomes.json` `neglect`): murk is the biome's own fouling (silt, dust haze, spore fog, tannin) in its own colour, and blight is a scenery prop made for that biome (hair algae on a reef, weeds in a meadow, mold in a cave, sand drifts in a desert, ash fall on a volcano). More copies appear and grow as blight rises; clearing old tasks makes them recede. Biomes without a `neglect` entry fall back to generic green tufts and a green tint.
-- **Bleaching** (separate) = your rings, not your backlog. An average ring below `bleach.below = 0.25` over `bleach.days = 14` days bleaches the scene grey; it recovers when the average over `bleach.recoverDays = 7` days reaches `bleach.recoverAt = 0.5`. No visitors while bleached. It never dies.
+- **Bleaching** (separate) = your rings, not your backlog. An average ring below `bleach.below = 0.25` over `bleach.days = 14` days bleaches the scene grey; it recovers when the average over `bleach.recoverDays = 7` days reaches `bleach.recoverAt = 0.5`. No arrivals while bleached. It never dies.
 
 ## Lessons
 
@@ -157,7 +157,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Where it shows:** a "N lessons ▾" chip on the ecosystem while any are due. Tapping it drops the deck over the water, one card at a time, about 2 minutes for 5 cards (a full-screen modal on phones). Each answered card feeds the scene. Nothing due: no chip.
 
-**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees next week's visitor is rare or better. It adds to the full-ring rule, so a week can earn it either way.
+**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees next week's arrival is rare or better. It adds to the full-ring rule, so a week can earn it either way.
 
 **Card actions** (no need to message Claude):
 
@@ -197,7 +197,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Status:** Partly built. Built: mutations. Planned: everything else.
 
-Random, decorative, and never change numbers. Rare visitors are earned, so they're not in this list; lesson animations (Lessons) cover everyday critters like bees and hummingbirds.
+Random, decorative, and never change numbers. Rare arrivals are earned, so they're not in this list; lesson animations (Lessons) cover everyday critters like bees and hummingbirds.
 
 | Surprise | What it is | Status |
 | --- | --- | --- |
@@ -221,7 +221,7 @@ One Claude routine runs once a week, the night before the week starts (default S
 
 **Every week:**
 
-1. Makes this week's visitor (`weekly-visitor`).
+1. Makes this week's arrival (`weekly-visitor`).
 2. Makes 3D plants for the plots that need one (`season-seeds`, from `checks/game_status.garden.needs`); plants still growing are left alone.
 3. Writes 1–2 notes from Claude for the scenes.
 4. Suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
@@ -278,11 +278,11 @@ Before building UI, the rules became one pure module (now the game package, no D
 **What each run reports:**
 
 - Garden: deaths and blooms per plot per month, new plants a week (the weekly run's build load), seed rarity mix, dead plot-weeks.
-- Ecosystem: weeks per biome (target 3–6), rare and exotic visitors per month, days of cloudy water, bleaching events.
+- Ecosystem: weeks per biome (target 3–6), rare and exotic arrivals per month, days of cloudy water, bleaching events.
 - Lessons: deck backlog over time at 1, 2 and 4 books a month; days to finish a book; graduation rate.
 - Exploits: e.g. does adding and finishing tiny tasks inflate rings? Does a low floor make death impossible?
 
-**Pass criteria:** every persona sees at least one bloom a month across its plots and one rare visitor per month; bursty and slump personas can die but bloom again within two months; no persona maxes everything without effort; the lesson backlog stays flat at the expected ingest rate.
+**Pass criteria:** every persona sees at least one bloom a month across its plots and one rare arrival per month; bursty and slump personas can die but bloom again within two months; no persona maxes everything without effort; the lesson backlog stays flat at the expected ingest rate.
 
 **Two passes:**
 
@@ -295,7 +295,7 @@ Before building UI, the rules became one pure module (now the game package, no D
 | --- | --- | --- |
 | A 4-week season leaves zero slack: one missed floor week anywhere means no bloom | Steady persona blooms 1.7 of 4 plants a season | Add a wilt step and 5-week seasons → 3.0 of 4 |
 | A plot sits dead for the rest of the season after a death | 30% of plot-weeks dead (steady) | Replant a common seed the next week → 12% (2% with wilt) |
-| Clearing very old tasks farms visitors | Steady: 4.3 rare + 2.9 exotic a month from overdue clears; perfect weeks give only 0.7 | Cap overdue drops at 1 a week, exotic at 1 per biome |
+| Clearing very old tasks farms arrivals | Steady: 4.3 rare + 2.9 exotic a month from overdue clears; perfect weeks give only 0.7 | Cap overdue drops at 1 a week, exotic at 1 per biome |
 | Lesson deck can't keep up | 3 a day + 1 book a month: backlog grows to ~90; a book takes ~106 days | Deck of 5 and intervals 3-7-21 → backlog ~8, a book in ~80 days. 2 books a month still backs up |
 | First biome is too fast | Default pace 6 pts/day; real pace ~11 → first biome 2.6 weeks | Default 9 pts/day; later biomes already land at 4.6 weeks |
 | Tiny same-day tasks | No real gain: adaptive pacing absorbs it | None needed |
@@ -303,7 +303,7 @@ Before building UI, the rules became one pure module (now the game package, no D
 
 **Update (Nov 18, feedings):** two feedings of 5 a day → at 1 book a month the backlog stays ~0 and a book takes ~71 days (was ~14 and ~82 with one deck); 2 books a month backlog ~6.
 
-**Decision (Nov 18):** strict death kept, 4-week seasons kept, no wilt. Everything else adopted as defaults in `RULES`: dead plots stay dead until next season, overdue rewards capped at 1 a week and exotic at 1 per biome, deck of 5 on a 3-7-21 schedule, starting pace 9 a day, water murk and blight scaled gradually. Re-run: steady still blooms 1.7 of 4 (by design), dead plot-weeks ~30%, about 3 rare and 0.5 exotic visitors a month, first biome 3.9 weeks, lesson backlog flat at 1 book a month.
+**Decision (Nov 18):** strict death kept, 4-week seasons kept, no wilt. Everything else adopted as defaults in `RULES`: dead plots stay dead until next season, overdue rewards capped at 1 a week and exotic at 1 per biome, deck of 5 on a 3-7-21 schedule, starting pace 9 a day, water murk and blight scaled gradually. Re-run: steady still blooms 1.7 of 4 (by design), dead plot-weeks ~30%, about 3 rare and 0.5 exotic arrivals a month, first biome 3.9 weeks, lesson backlog flat at 1 book a month.
 
 **Run 2 (task cleanup added):** personas now reschedule or delete overdue tasks at their own rate. Murk = 1 task 10%, 5 tasks 50%.
 
@@ -324,7 +324,7 @@ A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk wit
 ## Open questions
 
 - [ ] Grace token: decide after a few months of real data.
-- [ ] Rare-visitor threshold: 6 full rings; check after 4 weeks of real data.
+- [ ] Rare-arrival threshold: 6 full rings; check after 4 weeks of real data.
 - [ ] Seed placement: random now; add a pick menu later?
 - [ ] Biweekly cadence for hard habits (ones done less than weekly fail even a floor of 1).
 - [ ] Freeze closed weeks (`week_results`) before anyone edits a floor or target, or accept that edits re-score the past.

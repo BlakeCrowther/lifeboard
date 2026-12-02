@@ -1,6 +1,6 @@
 ---
 name: game-reset
-description: Restart the game (garden, ecosystem, visitors) from zero on the user's live lifeboard, after a backup. Optionally archives every designed biome and creature so Claude designs each new one (biome-brief) as the Ecosystem reaches it. Never touches tasks, habits, sessions, lessons or other board data. Use when the user wants to restart, reset or start the game over.
+description: Restart the game (garden, ecosystem, residents) from zero on the user's live lifeboard, after a backup. Optionally archives every designed biome and creature so Claude designs each new one (biome-brief) as the Ecosystem reaches it. Never touches tasks, habits, sessions, lessons or other board data. Use when the user wants to restart, reset or start the game over.
 ---
 
 # Game reset
@@ -13,9 +13,9 @@ The game is derived from history counted from `game_state/game.started` (see `SP
 The user's live lifeboard artifact (never a mock/test build; see break-setup for how to pick it). Never hardcode its URL in the repo.
 
 ## 2. Ask (one message)
-- **Visitors met:** clear `visitors_met` (default yes; the shelf starts empty).
+- **Residents met:** clear `visitors_met` (default yes; the shelf starts empty).
 - **Shelf notes:** clear `keepsakes` titles/notes (default yes: they name dioramas and plants that no longer exist).
-- **Biomes:** keep the shipped list and its creatures and plants (default; no Blender needed), or **fresh**: archive every biome and every roster model (creatures and plants: plants belong to a biome by index, so they go with it), so the fill pass (step 4b) designs biome 0 (`biome-brief`) and builds its first creature, then later runs design each biome as the Ecosystem reaches it. Fresh needs Blender: without it the new biomes get no visitors. Until that run the Ecosystem shows a plain "Uncharted" water scene. Plots show the 2D SVG species until `season-seeds` makes each plot's plant (the weekly task runs it for `garden.needs`).
+- **Biomes:** keep the shipped list and its creatures and plants (default; no Blender needed), or **fresh**: archive every biome and every roster model (creatures and plants: plants belong to a biome by index, so they go with it), so the fill pass (step 4b) designs biome 0 (`biome-brief`) and builds its first creature, then later runs design each biome as the Ecosystem reaches it. Fresh needs Blender: without it the new biomes get no residents. Until that run the Ecosystem shows a plain "Uncharted" water scene. Plots show the 2D SVG species until `season-seeds` makes each plot's plant (the weekly task runs it for `garden.needs`).
 - **Break skips / lesson days** in `logs`: keep (default). Skips before the new start don't cost growth anyway; lesson days keep hiding accurate.
 
 ## 3. Back up
@@ -28,10 +28,10 @@ ArtifactData `list` (page through with `cursor`) with `out_dir` = `~/lifeboard-b
 - Fresh biomes: move every entry of `models/board/biomes.json` `biomes` into `models/board/biomes.archive.json` and every `models/board/roster.json` `models` entry (creatures and `kind: "plant"` alike) into `models/board/roster.archive.json` (append under the same key with an `archived: "<date>"` field; keep `note`/`identity_rules`/`version` in the live files, leaving `"biomes": []` and `"models": []`; the board's `assets/` files stay, and so do `*/qa_calibration.json` goldens: judge-panel still compares new creatures and plants against them). Run `python3 models/shared/tools/check_biome.py`, commit `models/board/`, push, and publish the model files only: `models/roster.json` and `models/biomes.json` from `pnpm -s board publish-set --biomes` (lifeboard-setup "Publishing"; model-ship's merge-roster step does not apply: the live roster is being replaced on purpose).
 
 ## 4b. Fill the new game
-End the reset by running **weekly-visitor** now (run_id `reset-<YYYY-MM-DD>`), not at the next scheduled run. It is the check-and-fill pass: it reads `checks/game_status` (missing after the reset → biome 0, common), designs any biome that has no entry (biome-brief, which reviews the archive and avoids replaying it), builds this week's visitor, and makes plants for any garden plot in `garden.needs` (season-seeds). If `./setup.sh --check` fails (no Blender), skip this step and say the board stays "Uncharted" until a run with Blender. The weekly scheduled run is the same pass, so a fresh board and an ongoing one go through one path.
+End the reset by running **weekly-visitor** now (run_id `reset-<YYYY-MM-DD>`), not at the next scheduled run. It is the check-and-fill pass: it reads `checks/game_status` (missing after the reset → biome 0, common), designs any biome that has no entry (biome-brief, which reviews the archive and avoids replaying it), builds this week's arrival, and makes plants for any garden plot in `garden.needs` (season-seeds). If `./setup.sh --check` fails (no Blender), skip this step and say the board stays "Uncharted" until a run with Blender. The weekly scheduled run is the same pass, so a fresh board and an ongoing one go through one path.
 
 ## 5. After
-Tell the user to reload the board (open devices too). Each viewer's browser remembers "new today" progress (`lb-hab-*` local storage); it settles after a day and needs no action. Report: backup folder, what was cleared, the new start date, and the fill pass's report (biome designed, visitor or why none, plants made).
+Tell the user to reload the board (open devices too). Each viewer's browser remembers "new today" progress (`lb-hab-*` local storage); it settles after a day and needs no action. Report: backup folder, what was cleared, the new start date, and the fill pass's report (biome designed, resident or why none, plants made).
 
 ## Restore
 Put the backed-up docs back with ArtifactData `set` (same ids), and `models/board/biomes.json` / `models/board/roster.json` from the archive files, the backup or git history.

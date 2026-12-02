@@ -7,7 +7,7 @@ export interface Card {
   element: HTMLElement;
   canvas: HTMLCanvasElement;
   look: LookState;
-  field(name: 'phase' | 'fs' | 'biome' | 'visitor' | 'bar' | 'line' | 'msg'): HTMLElement;
+  field(name: 'phase' | 'fs' | 'biome' | 'resident' | 'bar' | 'line' | 'msg'): HTMLElement;
   isOpen: () => boolean;
 }
 
@@ -17,7 +17,7 @@ export function createCard(onLookChange: () => void): Card {
   element.className = 'sec eco-card';
   element.setAttribute('aria-label', 'Ecosystem');
   element.innerHTML = `<div class="sec-h"><h3 class="sec-t">Ecosystem</h3><span class="hab-ph" data-h="phase"></span></div>
-    <div class="hab"><canvas aria-hidden="true"></canvas><button type="button" class="hab-fs" data-h="fs" aria-label="Open ecosystem full screen"></button><div class="hab-chips"><span class="hab-chip" data-h="biome"></span><span class="hab-chip" data-h="visitor" hidden></span></div>
+    <div class="hab"><canvas aria-hidden="true"></canvas><button type="button" class="hab-fs" data-h="fs" aria-label="Open ecosystem full screen"></button><div class="hab-chips"><span class="hab-chip" data-h="biome"></span><span class="hab-chip" data-h="resident" hidden></span></div>
     <div class="hab-info"><div class="hab-bar"><div data-h="bar"></div></div><p data-h="line"></p></div><p class="hab-msg" data-h="msg">Ecosystem loads when you scroll here.</p></div>`;
   const field: Card['field'] = (name) => {
     const found = element.querySelector<HTMLElement>(`[data-h="${name}"]`);

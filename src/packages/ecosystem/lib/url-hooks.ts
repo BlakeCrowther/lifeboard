@@ -1,13 +1,13 @@
 /* Test hooks read from the page URL. The artifact host passes only plain #name hashes, so every hook also works as
    #<name>-<value> in the hash. These names are a contract with the model pipeline's page-test and capture tools. */
 
-/** Visitor test hook: force a roster creature into the scene, in its own biome. ?visitor=<id>, #visitor=<id> or #visitor-<id>. */
-export function visitorFromUrl(href: string): string | null {
+/** Resident test hook: force a roster creature into the scene, in its own biome. ?resident=<id>, #resident=<id> or #resident-<id>. */
+export function residentFromUrl(href: string): string | null {
   const url = new URL(href);
-  const query = url.searchParams.get('visitor');
+  const query = url.searchParams.get('resident');
   if (query) return query;
   const hash = decodeURIComponent(url.hash.slice(1));
-  const match = /(?:^|[&/])visitor=([\w-]+)/.exec(hash) ?? /^(?:labs-)?visitor-([\w-]+)$/.exec(hash);
+  const match = /(?:^|[&/])resident=([\w-]+)/.exec(hash) ?? /^(?:labs-)?resident-([\w-]+)$/.exec(hash);
   return match?.[1] ?? null;
 }
 
@@ -41,7 +41,7 @@ export interface SceneHooks {
   forcedRest: string | null;
   /** ?perch=1 starts every resting creature on its perch */
   forcedPerch: boolean;
-  forcedVisitor: string | null;
+  forcedResident: string | null;
 }
 
 export function readSceneHooks(href: string): SceneHooks {
@@ -57,6 +57,6 @@ export function readSceneHooks(href: string): SceneHooks {
     forcedHour: hook('hour'),
     forcedRest: hook('rest'),
     forcedPerch: !!hook('perch'),
-    forcedVisitor: visitorFromUrl(href),
+    forcedResident: residentFromUrl(href),
   };
 }

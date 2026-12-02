@@ -36,7 +36,7 @@ A missing key or a bad value falls back to its default (`src/settings.ts`). The 
 Finding the url: never hardcode one in this repo. Run Artifact `list` and pick the user's live lifeboard (usually the pinned one titled "lifeboard"); confirm with the user. Before choosing, check it is not a mock/test build: read its `index.html` and reject it if it loads `dist/fake-db.js`/`mockdata.js` (those have no live db, so skips would not be saved).
 
 ### Skip penalty (lives in the lifeboard db, not on this computer)
-The page logs every break end to `logs` (`kind: 'break'`, `label: skip|done|postpone`). Each skip costs life points in the Ecosystem (never below the current phase) and the fish sulk for the rest of that day. Ask what a skip should cost; suggest these:
+The page logs every break end to `logs` (`kind: 'break'`, `label: skip|done|postpone`). Each skip costs Growth in the Ecosystem (never below the current phase) and the fish sulk for the rest of that day. Ask what a skip should cost; suggest these:
 
 - 0: free, the fish still sulk
 - 5 (default): about half a good day's growth
