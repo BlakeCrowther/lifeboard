@@ -51,7 +51,7 @@ The walk writes a contact sheet of every theme in both modes to `.artifacts/them
 
 1. Copy the theme closest to what you want: `cp -r themes/ember themes/<id>`; set `id` (must equal the folder name), `name`, `tag`, `vibe`.
 2. Edit the nine decisions above. Pick slot values from the lists in `src/packages/themes/lib/slots.ts`.
-3. `pnpm themes`, fix what it reports, then `pnpm dev` and pick the theme in the display menu (sliders icon) on `/test.html`.
+3. `pnpm themes`, fix what it reports, then `pnpm dev` and pick the theme in Settings (sliders icon) on `/test.html`.
 4. `pnpm verify`.
 
 A board's own themes live in its board copy like any other change; send one upstream with `lifeboard-contribute` if others would want it.

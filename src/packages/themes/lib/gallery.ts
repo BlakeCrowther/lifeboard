@@ -32,7 +32,7 @@ function card(theme: Theme): string {
 <div class="panel habits"><p><b>Read</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.daily), 4, 7, '--daily')}</span></p><p><b>Run</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.weekly), 2, 3, '--weekly')}</span></p></div>
 <div class="foot"><span class="cta">+ ${esc(v.addTask)}</span><span class="empty">${esc(v.empty)}</span></div>
 <p class="tone"><span>Voice</span> ${esc(v.tone)}</p>
-<p class="id">Pick it at setup, or in the display menu: <code>${theme.id}</code></p>
+<p class="id">Pick it at setup, or in Settings: <code>${theme.id}</code></p>
 </article>`;
 }
 

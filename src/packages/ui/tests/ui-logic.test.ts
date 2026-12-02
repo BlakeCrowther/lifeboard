@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LAST_CALL_HOUR, habitRisk } from '../habit-risk.ts';
-import { buildBoardModel, readProfile, type BoardReader } from '../board-model.ts';
+import { TASK_TITLE_MAX, buildBoardModel, readProfile, taskVoicePrompt, voicedTitle, type BoardReader } from '../board-model.ts';
 import { VOICE_MAX } from '../../themes/index.ts';
 import { dropDates } from '../drop-target.ts';
 import { amazonAsin, groceryListText, guessAisle, notesHtml, researchLinks } from '../list-kinds.ts';
@@ -62,6 +62,23 @@ describe('readProfile demo flag', () => {
   it('is a demo only when demo is exactly true', () => {
     expect(readProfile({ name: 'Sam', demo: true }).demo).toBe(true);
     for (const value of [{ demo: 'true' }, { demo: 1 }, { demo: false }, {}, undefined, null]) expect(readProfile(value).demo).toBe(false);
+  });
+});
+
+describe('task voice', () => {
+  it('keeps a usable rewording and refuses one that drops a number, runs long or says nothing new', () => {
+    expect(voicedTitle('pay rent 1200', '“Surrender 1200 to the landlord”')).toBe('Surrender 1200 to the landlord');
+    expect(voicedTitle('pay rent 1200', 'Pay the landlord')).toBeNull();
+    expect(voicedTitle('dentist 3:30', 'Teeth, 3:30. Unavoidable')).toBe('Teeth, 3:30. Unavoidable');
+    expect(voicedTitle('dentist', 'dentist')).toBeNull();
+    expect(voicedTitle('dentist', 'x'.repeat(TASK_TITLE_MAX + 1))).toBeNull();
+    expect(voicedTitle('dentist', null)).toBeNull();
+  });
+  it('asks to keep the typed title recognizable and carries the voice', () => {
+    const p = taskVoicePrompt('call mom', 'Deadpan.');
+    expect(p).toContain('"call mom"');
+    expect(p).toContain('Deadpan.');
+    expect(p).toContain('key words a person would search for');
   });
 });
 

@@ -432,14 +432,13 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .hl li.met .logbtn span{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .hl li.low .logbtn span{box-shadow:inset 0 0 0 1.5px var(--accent)}
 
-/* ---------- display popover: mode and the on/off switches ---------- */
-.pop{position:fixed;z-index:66;width:264px;max-width:calc(100vw - 24px);background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--pop);padding:6px 12px 12px}
-.pop[hidden]{display:none}
-.pop-l{margin:8px 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
-.pop .kinds{margin:4px 0 0}
-.pop .kinds button{font-size:14px}
-.pop-n{margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
-.pop-voice{width:100%;margin:6px 0 0;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--raise);color:var(--text);font:inherit;font-size:14px}
+/* ---------- Settings sheet ---------- */
+.set-sec{margin:6px 0 18px}
+.set-h{margin:14px 2px 4px;font-size:17px;font-weight:700}
+.set-row{margin:8px 0 10px}
+.set-l{margin:0 2px 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.set-sec .kinds button{font-size:14px}
+.set-sec .fld{margin-top:8px}
 /* tips: an info button per explanation, the note opens under the row */
 .tip-row{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin:4px 0 0}
 .tip-b{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;color:var(--soft);font-size:13px;font-weight:600}
@@ -534,8 +533,6 @@ body{font:400 16.5px/1.5 var(--sans)}
 .tabbar{box-shadow:0 -1px 0 var(--line)}
 .sheet{border:0}
 .sh-f{box-shadow:none}
-.pop{border:0}
-.pop .kinds{margin-top:6px}
 /* grip stays visible and tinted on phones */
 .act.grip{color:var(--muted)}
 /* ================= final5: v1 only, wider and about 15% tighter. Tap targets stay 44px. ================= */
@@ -1023,9 +1020,8 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 #themeFlourish{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #themeFlourish svg{position:absolute}
 .card{border:var(--bw) solid var(--edge)}
-.sec-t,.pop-l{font-family:var(--lab)}
+.sec-t,.set-l{font-family:var(--lab)}
 .tick .ring{border-radius:var(--chk-r);transform:rotate(var(--chk-rot))}
-.pop{width:324px;max-height:calc(100dvh - 84px);overflow:hidden auto}
 .th-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .th-list button{flex:1 1 40%;min-width:max-content;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 8px;border-radius:var(--r-s);background:var(--sunk);color:var(--soft);font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;text-align:left;white-space:nowrap;overflow:hidden}
 .th-list button[aria-pressed="true"]{background:var(--raise);color:var(--text);box-shadow:inset 0 0 0 2px var(--ink)}
@@ -1091,12 +1087,12 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 </style>
 </head>
 <body>
-<div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings" id="barDisplay"></button></div></div>
+<div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-label="Settings" id="barDisplay"></button></div></div>
 <div class="app">
   <header class="top" id="top">
     <h1 class="wordmark">lifeboard</h1>
     <span class="demo-badge" id="demoBadge" hidden>Demo</span>
-    <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings" id="displayBtn"></button>
+    <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-label="Settings" id="displayBtn"></button>
   </header>
   <main id="main" tabindex="-1"></main>
 </div>
@@ -1105,7 +1101,6 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 <div class="scrim" id="scrim" data-act="sheet-close"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="pop" id="pop" role="dialog" aria-label="Display settings" hidden></div>
 <!-- Ecosystem only: maps bare 'three' for the ecosystem and garden chunks' dynamic imports. Inert (no download) until the Ecosystem is on and its card is visible. -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <script type="module" src="dist/app.js"></script>

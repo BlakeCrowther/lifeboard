@@ -26,11 +26,12 @@ import { chatTranscript } from '../sheet/chat.ts';
 import { quickSync, readRule, syncRepeatFields } from '../sheet/repeat-fields.ts';
 import { ruleForPreset } from '../repeat-presets.ts';
 import { closeSheet, fabConfig, openSheet, renderSheet, submitSheet } from '../sheet/sheet.ts';
+import { storedProfile } from '../sheet/settings.ts';
 import { toggleTip } from '../shared/tips.ts';
 import { collapseRingTasks, ringTasksOpen } from '../today/week-rings.ts';
 import { isDragging, listenForDrags } from './drag.ts';
 import { go, readHash } from './navigation.ts';
-import { onScroll, popoverOpen, popoverOpenedBy, setPopover } from './render.ts';
+import { onScroll } from './render.ts';
 
 const SHEET_KINDS: readonly string[] = ['task', 'item', 'goal', 'habit', 'log', 'chat'];
 const isSheetKind = (k: string): k is Sheet['kind'] => SHEET_KINDS.includes(k);
@@ -40,7 +41,6 @@ const focusFirst = (selector: string): void => { document.querySelector<HTMLElem
 
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
-  if (popoverOpen() && !target?.closest('#pop') && !target?.closest('[data-act="menu"]')) setPopover(false);
   const b = target?.closest<HTMLElement>('[data-act]');
   if (!b) return;
   const act = b.dataset['act'] ?? '', id = b.dataset['id'] ?? '', val = b.dataset['val'] ?? '';
@@ -56,7 +56,7 @@ function onClick(e: MouseEvent): void {
       break;
     }
     case 'claudecopy': { const t = task(); if (t) void copyText(taskPrompt(t, false)).then((ok) => { toast(ok ? 'Task prompt copied. Paste it into a new chat (⌘N).' : 'Couldn’t copy the prompt here.'); }); break; }
-    case 'menu': setPopover(!popoverOpen() || !popoverOpenedBy(b), b); break;
+    case 'menu': openSheet({ kind: 'settings' }); break;
     case 'set-mode': setMode(val); saveBoardPrefs({ theme: val }); render(); break;
     case 'set-eco': devicePrefs.eco = val === 'on'; ecosystemLink.forced = false; saveDevicePrefs(); saveBoardPrefs({ eco: devicePrefs.eco }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-garden': devicePrefs.garden = val === 'on'; saveDevicePrefs(); saveBoardPrefs({ garden: devicePrefs.garden }); if (gameOn()) void loadGameModulesOnce(); render(); break;
@@ -65,6 +65,10 @@ function onClick(e: MouseEvent): void {
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
     case 'set-voice': { if (val === 'theme') { saveVoice(null); break; } const p = VOICE_PRESETS.find((x) => x.key === val); if (p) saveVoice(p.tone); break; }
+    case 'set-task-voice': saveBoardPrefs({ taskVoice: val === 'on' }); render(); break;
+    case 'set-speed-quick': saveBoardPrefs({ assistantQuick: val }); render(); break;
+    case 'set-speed-chat': saveBoardPrefs({ assistantChat: val }); render(); break;
+    case 'set-commit-lock': saveBoardPrefs({ commitLock: val === 'end' ? 'end' : Number(val) }); render(); break;
     case 'tip': toggleTip(id); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
@@ -237,17 +241,13 @@ function onInput(e: Event): void {
   }
 }
 
-const profileValue = (): Record<string, unknown> => {
-  const cur = store.get('checks', 'profile')?.value;
-  return cur && typeof cur === 'object' && !Array.isArray(cur) ? cur as Record<string, unknown> : {};
-};
 /** Writes the board's voice into checks/profile, keeping the profile's other fields: null follows the theme. A sentence
     of the owner's own then has Claude write the board's labels in it. */
 function saveVoice(choice: string | null): void {
   const v = choice == null ? null : choice.trim().slice(0, VOICE_MAX);
   if (v === profile.voice) return;
   const own = v != null && !VOICE_PRESETS.some((p) => p.tone === v) && v !== currentTheme().voice.tone;
-  void runWrite((rec) => store.put('checks', 'profile', { value: { ...profileValue(), voice: v, voice_strings: null }, updated_at: Date.now() }, rec),
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...storedProfile(), voice: v, voice_strings: null }, updated_at: Date.now() }, rec),
     v == null ? 'Voice follows the theme.' : v ? 'Voice saved.' : 'Voice set to plain.');
   if (own && v) void writeVoiceStrings(v);
 }
@@ -261,12 +261,25 @@ async function writeVoiceStrings(tone: string): Promise<void> {
     if (voiceStringProblems(o).length) throw new Error('bad labels');
     if (profile.voice !== tone) return;
     const strings = { empty: o['empty'], ringOpen: o['ringOpen'], ringClosed: o['ringClosed'], addTask: o['addTask'], stamp: o['stamp'] };
-    void runWrite((rec) => store.put('checks', 'profile', { value: { ...profileValue(), voice_strings: strings }, updated_at: Date.now() }, rec), 'Labels rewritten in your voice.');
+    void runWrite((rec) => store.put('checks', 'profile', { value: { ...storedProfile(), voice_strings: strings }, updated_at: Date.now() }, rec), 'Labels rewritten in your voice.');
   } catch { toast('Voice saved for Claude. Couldn’t write the labels in it, so the theme’s stay.'); }
+}
+/* voice has its own save (saveVoice): it can follow the theme and has Claude rewrite the labels */
+const PROFILE_TEXT_KEYS = ['name', 'place', 'tz'] as const;
+type ProfileTextKey = (typeof PROFILE_TEXT_KEYS)[number];
+const isProfileTextKey = (k: string): k is ProfileTextKey => (PROFILE_TEXT_KEYS as readonly string[]).includes(k);
+const validTimeZone = (tz: string): boolean => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
+/** Writes one text field of checks/profile from Settings, keeping the profile's other fields. */
+function saveProfile(key: ProfileTextKey, raw: string): void {
+  const v = raw.trim().slice(0, 80), base = storedProfile();
+  if ((typeof base[key] === 'string' ? base[key] : '') === v) return;
+  if (key === 'tz' && v && !validTimeZone(v)) { toast('That time zone isn’t recognized. Try one like America/Los_Angeles.'); return; }
+  const said = key === 'tz' ? 'Time zone saved.' : 'Saved.';
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, [key]: v }, updated_at: Date.now() }, rec), said);
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
-  if (target.matches('#pop [data-voice]')) { saveVoice(target.value); target.blur(); render(); return; }
+  if (target.matches('#sheet [data-profile]')) { const k = target.dataset['profile'] ?? ''; if (k === 'voice') saveVoice(target.value); else if (isProfileTextKey(k)) saveProfile(k, target.value); target.blur(); render(); return; }
   if (target.id === 'logDate') { const x = document.getElementById('logEx'); if (x) x.hidden = !(isDateString(target.value) && target.value < habitWeekOf(clock.today)); }
   if (target.matches('select[data-sort]')) {
     const k = target.dataset['sort'] ?? '';
@@ -293,7 +306,6 @@ function onChange(e: Event): void {
 
 function onKeydown(e: KeyboardEvent): void {
   const target = e.target as Element | null;
-  if (e.key === 'Escape' && popoverOpen()) { setPopover(false); return; }
   if (e.key === 'Escape' && viewState.sheet) { closeSheet(); return; }
   if (e.key === 'Escape' && viewState.tab === 'today' && !lessonRun.deck && !viewState.inspectedKeepsake && !viewState.viewingHabit && ringTasksOpen() && !target?.closest('input, textarea, select')) { collapseRingTasks(); return; }
   if (viewState.sheet && e.key === 'Tab') {
@@ -344,8 +356,6 @@ export function listenForEvents(): void {
   addEventListener('hashchange', () => { readHash(); render(); });
   matchMedia('(min-width:1280px)').addEventListener('change', () => { render(); });
   phoneLayout.addEventListener('change', () => { render(); });
-  addEventListener('scroll', () => { const opener = document.getElementById('displayBtn'); if (popoverOpen() && opener && popoverOpenedBy(opener)) setPopover(false); }, { passive: true });
-  addEventListener('resize', () => { setPopover(false); });
   setInterval(() => {
     const a = document.activeElement;
     if (!viewState.sheet && !isDragging() && document.visibilityState === 'visible' && viewState.tab === 'today' && !a?.matches('input,textarea')) render();

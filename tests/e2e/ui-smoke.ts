@@ -73,6 +73,8 @@ async function main(): Promise<void> {
         async () => (await docs('checks')).length > 1],
       ['grow: finish a goal', async () => { await click('[data-act="tab"][data-val="grow"]'); await click('[data-act="grow"][data-val="goals"]'); await click('[data-act="goal-done"]'); },
         async () => (await docs('goals')).some((g) => g['status'] === 'completed')],
+      ['settings: set the commit lock', async () => { await click('#displayBtn'); await click('#sheet [data-act="set-commit-lock"][data-val="180"]'); await click('#sheet [data-act="sheet-close"]'); },
+        async () => (await docs('checks')).some((c) => (c['value'] as { commitLock?: unknown } | undefined)?.commitLock === 180)],
     ];
     for (const [name, act, landed] of tabActions) {
       try {

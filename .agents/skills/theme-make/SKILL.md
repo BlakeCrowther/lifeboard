@@ -31,7 +31,7 @@ Fix every reported problem in the theme file (a contrast failure means change th
 
 ## 4. Show it
 
-`pnpm dev`, open `/test.html` (synthetic data), pick the theme in the display menu (sliders icon). Check Today, Plan, Lists, Life and Grow, both modes, Compact density, and close today's ring once. Tell the owner what to click.
+`pnpm dev`, open `/test.html` (synthetic data), pick the theme in Settings (sliders icon). Check Today, Plan, Lists, Life and Grow, both modes, Compact density, and close today's ring once. Tell the owner what to click.
 
 ## 5. Land it
 

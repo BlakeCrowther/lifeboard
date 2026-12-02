@@ -2,7 +2,7 @@
    a theme does not show as its file says (paper color), overflows sideways, leaves text unreadable on its card, draws
    daily and weekly sessions alike, throws, or skips its ring-close celebration (a stamp alone under reduced motion).
    The Ecosystem and Garden are switched off: they are 3D scenes no theme touches, and slow to draw headless.
-   Also drives the display menu's theme picker. Screenshots and a one-page contact sheet land in .artifacts/theme-walk/.
+   Also drives the theme picker in Settings. Screenshots and a one-page contact sheet land in .artifacts/theme-walk/.
    Run after `pnpm build`: node tests/e2e/theme-walk.ts. Exit 0 pass, 1 fail. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -118,9 +118,9 @@ async function main(): Promise<void> {
         await page.click(`[data-act="set-theme"][data-val="${theme.id}"]`);
         await page.waitForTimeout(150);
         const cut = await page.evaluate(() => {
-          const menu = document.querySelector('.pop');
+          const menu = document.querySelector('#sheet form') ?? document.querySelector('#sheet');
           const names = [...document.querySelectorAll<HTMLElement>('.th-list button')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent.trim());
-          return menu && menu.scrollWidth > menu.clientWidth ? [...names, 'the menu scrolls sideways'] : names;
+          return menu && menu.scrollWidth > menu.clientWidth ? [...names, 'Settings scrolls sideways'] : names;
         });
         if (cut.length) failures.push(`theme picker in ${theme.id}: cut off: ${cut.join(', ')}`);
       }

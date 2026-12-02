@@ -6,6 +6,7 @@ import { errorCode, useSample } from '../shared/artifact-runtime.ts';
 import type { BoardTask } from '../board-model.ts';
 import { voicePromptLine } from '../../themes/index.ts';
 import { boardVoice } from '../shared/voice.ts';
+import { assistantSpeed } from '../shared/prefs.ts';
 import { liveCalendar } from '../shared/calendar-feed.ts';
 import { clock, mondayOf, relativeDay, weekdayName } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
@@ -178,7 +179,7 @@ The person wrote: ${JSON.stringify(ask)}
 First decide the intent. "dismiss" if they reject the suggestion outright (e.g. "no", "dismiss", "already done", "not relevant", "don't suggest this"). Otherwise "edit".
 If "edit": apply only that change and keep everything else. Keep the title short and plain; notes are one or two plain sentences.
 If "dismiss": give the reason in a few words, and a one-sentence rule the suggestion assistant could follow to avoid suggestions like this (or null if it's a one-off, like "already done").
-Reply with JSON only: {"intent": "edit" | "dismiss", "title": string, "notes": string, "due_date": "YYYY-MM-DD" or null, "deadline_date": "YYYY-MM-DD" or null, "category": one of ${JSON.stringify(TASK_GROUPS)}, "reason": string or null, "rule": string or null}${boardVoice().tone ? '\n' + voicePromptLine(boardVoice().tone) : ''}`, { modelTier: 'quick' })) as AdjustReply | null;
+Reply with JSON only: {"intent": "edit" | "dismiss", "title": string, "notes": string, "due_date": "YYYY-MM-DD" or null, "deadline_date": "YYYY-MM-DD" or null, "category": one of ${JSON.stringify(TASK_GROUPS)}, "reason": string or null, "rule": string or null}${boardVoice().tone ? '\n' + voicePromptLine(boardVoice().tone) : ''}`, { modelTier: assistantSpeed('quick') })) as AdjustReply | null;
     if (reply?.intent === 'dismiss') {
       const reason = trimmedText(reply.reason) ? trimmedText(reply.reason).slice(0, 200) : ask.slice(0, 200);
       const rule = trimmedText(reply.rule) ? trimmedText(reply.rule).slice(0, 300) : null;
