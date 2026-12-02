@@ -1,0 +1,11 @@
+# Generated or vendored: never hand-formatted.
+pnpm-lock.yaml
+uv.lock
+dist/
+evals/out/
+models/out/
+models/**/*-glb.js
+openwiki/
+# Has a generated data block (render_pipeline_map.py --check compares bytes).
+models/pipeline.html
+.venv/
