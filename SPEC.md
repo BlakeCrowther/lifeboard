@@ -25,7 +25,7 @@ Each input drives exactly one thing, so no system can game another.
 
 - **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the weekly run happens the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
-- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), and residents met (`visitors_met`). Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
+- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, and whether its leaving has been shown). Whether a resident is hungry or has moved on is derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
 - **Claude suggests, never changes.** Weekly-run suggestions need a tap to apply.
 - **Display:** (Ecosystem and Garden each have an on/off toggle in the display menu, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources).
@@ -138,6 +138,23 @@ Finishing the last phase saves the biome as a **diorama** (biome, days taken, fu
 | Exotic | Finishing a task `arrival.exoticOverdue = 30`+ days after it was first committed | Built |
 
 Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arrival.exoticPerBiome = 1` exotic per biome.
+
+**Residents** (**Status:** Built; names and the Collection list are planned). An arrival settles as a **resident** of the current biome: a stored record (`residents`) with its own id, its species, the day it settled and how it came (`source`: `arrival:<week>`; one resident per source). Residents must be fed by your rings, or they leave.
+
+| Day | Effect on every resident living in the current biome |
+| --- | --- |
+| Ring at or over `resident.fedAt = 0.5` | Fed: hunger back to 0, as soon as the ring gets there |
+| A finished day with something committed and the ring under `resident.fedAt` | Hunger +1 |
+| Nothing committed | No change |
+| Hunger at `resident.sulkAt = 2` | They sulk and gather at the front of the scene |
+| Hunger at `resident.leaveAt = 4`, and each hungry day after | The newest resident **moves on** (never on the day it arrived), so the ones with you longest stay longest |
+
+- Hunger is one number shared by all residents, derived from the ring history; with no resident living in the current biome there is none.
+- **Moving on** is derived (the day comes from the ring history) and final: the resident never comes back. Its record is kept. The scene plays its leaving the next time the board is open, once (`residents.left_seen`).
+- **Cap.** At most `resident.cap = 8` residents live in a biome. With no room, the week's arrival passes through: it is logged as met and does not settle.
+- **Biome end.** Residents stay with the biome they settled in ("lived here"); the next biome starts with none, and hunger starts from 0.
+- A board from before residents were stored gets its current biome's newest arrivals as residents on the first load, settled that day, so earlier hungry days don't count against them.
+- The scene shows the mood and its cause, apart from the other two: a skipped break (slower, no gathering) and no lesson answered (hiding by their shelter).
 
 **Murk and blight** (both gradual, both reverse as you clear tasks):
 
@@ -259,6 +276,7 @@ Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude 
 | `tasks.committed_days` | Dates each task was committed to (Ring %); its first date is the task's age start |
 | `keepsakes` | Your title and note per diorama or pressed plant |
 | `visitors_met` | One doc per creature per week: creature, biome, week, rarity |
+| `residents` | One doc per resident (id is a ULID): species, biome, arrived, source, rarity, names, left_seen. Store-tracked: the game derives hunger and leavings from it |
 | `sources` | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished) |
 | `lessons` | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged |
 | `lesson_answers` | Each answer and action, incl. Apply and typed Recall text |
@@ -347,10 +365,24 @@ A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk wit
 
 Someone who keeps up loses almost nothing. A pile of 20 old tasks is at full blight nearly every day, so it drains about as much as a half-full ring earns and the biome stalls until the pile is cleared (finished or deleted). That is the intended stake, and it is harsh: bursty and light now sit outside the 3–6 week target. The numbers are the owner's (accepted Dec 1); first to tune if it stalls real boards: `tide.blightDrain`, then `tide.blightDrainAt`.
 
+**Run 5 (Dec 1, residents and hunger; 200 seeds × 28 weeks, one arrival a week):**
+
+| Persona | Residents that moved on | Living at the end | Days sulking |
+| --- | --- | --- | --- |
+| Steady | 0.4 | 2.4 | 2% |
+| Slump | 2.5 | 2.1 | 4% |
+| Bursty | 9.0 | 2.8 | 11% |
+| Light | 6.0 | 7.4 | 17% |
+| Overachiever | 0 | 1.8 | 0% |
+| Gamer (few commitments) | 0 | 3.0 | 0% |
+
+Someone who keeps up almost never loses a resident; a bursty board loses about one in three arrivals. The gamer loses none: committing little and finishing it keeps the ring over half, the same gap as the ring itself (the murk and blight from the pile are what catch that). Light keeps the most residents because its biome never ends, so they pile up toward the cap.
+
 ## Open questions
 
 - [ ] Grace token: decide after a few months of real data.
 - [ ] Growth loss: do `tide.blightDrain = 5` and `tide.lossPts = 5` stall a real board with a long backlog (Simulation, Run 4)? Check after 4 weeks.
+- [ ] Hunger: is `resident.leaveAt = 4` too fast or too slow on a real board (Simulation, Run 5)? Check after 4 weeks.
 - [ ] Rare-arrival threshold: 6 full rings; check after 4 weeks of real data.
 - [ ] Seed placement: random now; add a pick menu later?
 - [ ] Biweekly cadence for hard habits (ones done less than weekly fail even a floor of 1).

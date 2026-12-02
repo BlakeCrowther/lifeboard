@@ -18,4 +18,5 @@ export {
   type Reef,
   type ReefEvent,
 } from './lib/reef.ts';
+export { residentFates, residentMood, type ResidentDay, type ResidentFate, type ResidentMood, type ResidentRecord, type ResidentStatus, type Residents } from './lib/residents.ts';
 export { answerLesson, buildDeck, feedingOf, newLesson, rungOf, sourceDone, type Lesson, type LessonAction } from './lib/lessons.ts';

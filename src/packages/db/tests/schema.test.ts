@@ -64,6 +64,15 @@ describe('validate: game_state', () => {
   });
 });
 
+describe('validate: residents', () => {
+  it('accepts a resident with and without names, and rejects one without a source', () => {
+    const resident = { species: 'reef-goby', biome: 0, arrived: '2026-11-02', source: 'arrival:2026-11-02', rarity: 'common', created_at: 1762000000000 };
+    expect(validate('residents', resident)).toBeNull();
+    expect(validate('residents', { ...resident, names: [{ name: 'Pip', at: 1762000000000 }], left_seen: '2026-11-09' })).toBeNull();
+    expect(validate('residents', { ...resident, source: undefined })).toBe('missing source');
+  });
+});
+
 describe('validate: lessons and the edges', () => {
   it('needs an answer on a recall rung only', () => {
     const base = { source_id: 's1', level: 0, due: '2026-11-21', state: 'active' };

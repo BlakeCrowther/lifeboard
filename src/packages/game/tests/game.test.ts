@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, overdueReward, plotWeek, rarityOf, weekResult, type FinishedPlant, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, overdueReward, plotWeek, rarityOf, residentFates, weekResult, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { deriveGame, type GameHabit } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -205,5 +205,62 @@ describe('deriveGame: the garden opens on the game start day (SPEC.md Game start
   it('does not count days before the start as misses for a daily habit', () => {
     const daily: GameHabit = { key: 'read', name: 'Read', floor: 1, target: 1, daily: true };
     expect(plotOf(daily, ['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'])?.stageName).toBe('sprout');
+  });
+});
+
+describe('residents (SPEC.md Residents)', () => {
+  const fed = dayTide(2, 2);
+  const starved = dayTide(4, 1);
+  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
+  /** one tide per day from Nov 1, all in biome 0 unless `biomes` says otherwise; the last day is today */
+  const daysOf = (tides: (ReturnType<typeof dayTide>)[], biomes: number[] = []): ResidentDay[] => tides.map((tide, index) => ({ date: date(index + 1), tide, biome: biomes[index] ?? 0 }));
+  const resident = (id: string, arrived: number, biome = 0): ResidentRecord => ({ id, species: id, biome, arrived: date(arrived) });
+
+  it('counts finished days under half a ring, skips days with nothing committed, and clears on a fed ring', () => {
+    expect(residentFates([resident('a', 1)], daysOf([starved, null, starved, null])).hunger).toBe(2);
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, starved, null])).mood).toBe('sulking');
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed, null])).hunger).toBe(0);
+  });
+
+  it('today feeds as soon as the ring reaches half, and never starves before it ends', () => {
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed])).hunger).toBe(0);
+    const open = residentFates([resident('a', 1)], daysOf([starved, starved, starved, starved]));
+    expect(open.hunger).toBe(3);
+    expect(open.list[0]?.status).toBe('living');
+    expect(open.atRisk).toEqual({ hunger: 4, leaves: 'a' });
+  });
+
+  it('sends the newest resident away on the fourth hungry day, then one more each hungry day', () => {
+    const records = [resident('old', 1), resident('mid', 1), resident('new', 2)];
+    const four = residentFates(records, daysOf([starved, starved, starved, starved, null]));
+    expect(four.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['mid', 'living', undefined], ['old', 'living', undefined], ['new', 'movedOn', date(4)]]);
+    const six = residentFates(records, daysOf([starved, starved, starved, starved, starved, starved, null]));
+    expect(six.list.filter((entry) => entry.status === 'movedOn').map((entry) => entry.id)).toEqual(['mid', 'old', 'new']);
+    expect(six.hunger).toBe(0);
+  });
+
+  it('never sends a resident away on the day it arrived', () => {
+    const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
+    expect(fates.list[0]?.status).toBe('living');
+  });
+
+  it('keeps residents with a finished biome, and the next biome starts without hunger', () => {
+    const fates = residentFates([resident('a', 1)], daysOf([starved, starved, starved, starved, starved], [0, 0, 0, 1, 1]));
+    expect(fates.list[0]?.status).toBe('livedHere');
+    expect(fates.hunger).toBe(0);
+  });
+
+  it('has room until the biome holds resident.cap living residents', () => {
+    const full = Array.from({ length: RULES.resident.cap }, (_, index) => resident(`r${String(index)}`, 1));
+    expect(residentFates(full, daysOf([fed, null])).room).toBe(false);
+    expect(residentFates(full.slice(1), daysOf([fed, null])).room).toBe(true);
+    expect(residentFates([...full, resident('elsewhere', 1, 1)].slice(1), daysOf([fed, null])).room).toBe(true);
+  });
+
+  it('deriveGame logs the day a resident moved on', () => {
+    const tasks = [1, 2, 3, 4].map((day) => ({ eff: date(day), done: false, days: [date(day)] }));
+    const game = deriveGame({ today: date(6), start: date(1), tasks, residents: [resident('old', 1), resident('new', 1)] });
+    expect(game.residents.list.find((entry) => entry.status === 'movedOn')?.left).toBe(date(4));
+    expect(game.events.find((entry) => entry.date === date(4))?.ev).toContain('residentLeft');
   });
 });

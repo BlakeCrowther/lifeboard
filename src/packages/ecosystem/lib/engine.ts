@@ -5,9 +5,12 @@ import type { EngineContext, LoadedProps, WorldState } from './context.ts';
 import { createCreatureSim, type CreatureDebug } from './creatures.ts';
 import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
 import { piece, type Three, type ThreeKit } from './kit.ts';
-import { sceneKeyOf, type Biome, type Roster, type RosterEntry } from './manifests.ts';
+import { sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
 import { readSpec } from './manifests.ts';
-import { createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, smoothstep, type SceneView, type ResidentInfo } from './rules.ts';
+import {
+  createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
+  type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
+} from './rules.ts';
 import { createShading, FUNCS } from './shading.ts';
 import type { SceneHooks } from './url-hooks.ts';
 import { seasonValue, weatherAmounts, type WeatherReading } from './weather.ts';
@@ -77,6 +80,17 @@ export interface EngineHost {
   sceneBiomeId(): number;
   biome(id: number): Biome;
   weather(): WeatherReading | null;
+  /** the viewer can see the scene: most of it in the viewport, or full screen, on a visible page */
+  onScreen(): boolean;
+  /** a resident's leaving has played (or, with no travel to show, it is just gone) */
+  departed(resident: SceneResident): void;
+}
+
+export interface SpeciesInfo {
+  /** its spec name, else the roster name, else the id as words */
+  name: string;
+  /** null = not in the roster */
+  rarity: string | null;
 }
 
 export interface Engine {
@@ -85,8 +99,13 @@ export interface Engine {
   loadCreatures(): Promise<void>;
   dropFood(count: number): void;
   readonly inspect: EcosystemInspect;
+  /** the newest roster creature of the scene's biome: its spec name, else its roster id */
   readonly residentName: string | null;
+  /** that creature's roster id */
+  readonly newestSpecies: string | null;
+  /** with no residents view: the roster creatures shown */
   readonly residentInfo: ResidentInfo;
+  readonly describeSpecies: (species: string) => SpeciesInfo;
   readonly newToday: string[];
   readonly nextUp: string | null;
   debug(): EcosystemDebug;
@@ -217,21 +236,47 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     kick: () => {
       kick();
     },
+    departed: (resident) => {
+      finishLeaving(resident);
+    },
   });
-  async function decode(entry: RosterEntry): Promise<GLTF> {
-    if (!window.LB_CREATURES?.[entry.id]) await loadScript((manifests.base ?? '') + entry.js);
-    const base64 = window.LB_CREATURES?.[entry.id];
-    if (!base64) throw new Error('no glb for ' + entry.id);
-    return new kit.GLTFLoader().parseAsync(base64Buffer(base64), '');
-  }
-  async function specOf(entry: RosterEntry): Promise<ReturnType<typeof readSpec>> {
-    if (!entry.spec) return {};
-    try {
-      const response = await fetch((manifests.base ?? '') + entry.spec);
-      return response.ok ? readSpec(await response.json()) : {};
-    } catch {
-      return {};
+  /* decoded once per page: two residents of one species share it (spawn clones the scene) */
+  const gltfs = new Map<string, Promise<GLTF>>();
+  function decode(entry: RosterEntry): Promise<GLTF> {
+    let gltf = gltfs.get(entry.id);
+    if (!gltf) {
+      gltf = (async () => {
+        if (!window.LB_CREATURES?.[entry.id]) await loadScript((manifests.base ?? '') + entry.js);
+        const base64 = window.LB_CREATURES?.[entry.id];
+        if (!base64) throw new Error('no glb for ' + entry.id);
+        return new kit.GLTFLoader().parseAsync(base64Buffer(base64), '');
+      })();
+      gltfs.set(entry.id, gltf);
+      void gltf.catch(() => gltfs.delete(entry.id)); /* a failed load is tried again next time */
     }
+    return gltf;
+  }
+  const specs = new Map<string, Promise<CreatureSpec>>();
+  /** spec names by roster id, once loaded */
+  const specNames = new Map<string, string>();
+  function specOf(entry: RosterEntry): Promise<CreatureSpec> {
+    let spec = specs.get(entry.id);
+    if (!spec) {
+      spec = (async (): Promise<CreatureSpec> => {
+        if (!entry.spec) return {};
+        try {
+          const response = await fetch((manifests.base ?? '') + entry.spec);
+          return response.ok ? readSpec(await response.json()) : {};
+        } catch {
+          return {};
+        }
+      })().then((loaded) => {
+        if (loaded.name) specNames.set(entry.id, loaded.name);
+        return loaded;
+      });
+      specs.set(entry.id, spec);
+    }
+    return spec;
   }
   /* biome scenery (biomes.json `scenery`): roster glbs of kind scenery, decoded before the world is built */
   const useProps = (biome: Biome): boolean => !hooks.forcedScene && Array.isArray(biome.scenery) && biome.scenery.length > 0;
@@ -256,14 +301,67 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     return out;
   }
-  let residentName: string | null = null;
-  let residentInfo: ResidentInfo = { count: 0, rarity: null };
-  async function loadCreatures(): Promise<void> {
-    creatures.clear();
-    residentName = null;
+  const biomeCreatures = (biomeId: number, medium: string): RosterEntry[] =>
+    manifests.roster.creatures.filter((entry) => entry.biome === biomeId || (entry.biome == null && medium === 'water'));
+  const sceneMedium = (): { biomeId: number; medium: string } => {
     const biomeId = host.sceneBiomeId();
+    return { biomeId, medium: host.biome(biomeId).medium || 'water' };
+  };
+  const speciesCandidates = (): { id: string; names: string[] }[] =>
+    manifests.roster.creatures.map((entry) => ({ id: entry.id, names: [entry.name, specNames.get(entry.id)].filter((name): name is string => !!name) }));
+  /* a species stored by its spec name ("Gulf Pipefish") is matched once the biome's specs are in */
+  async function rosterEntryFor(species: string): Promise<RosterEntry | null> {
+    let id = rosterIdFor(species, speciesCandidates());
+    if (!id) {
+      const { biomeId, medium } = sceneMedium();
+      await Promise.all(biomeCreatures(biomeId, medium).map(specOf));
+      id = rosterIdFor(species, speciesCandidates());
+    }
+    return manifests.roster.creatures.find((entry) => entry.id === id) ?? null;
+  }
+  function describeSpecies(species: string): SpeciesInfo {
+    const id = rosterIdFor(species, speciesCandidates());
+    const entry = id ? manifests.roster.creatures.find((candidate) => candidate.id === id) : undefined;
+    if (!entry) return { name: speciesWords(species), rarity: null };
+    return { name: specNames.get(entry.id) || entry.name || speciesWords(entry.id), rarity: entry.rarity || 'common' };
+  }
+  const seenList = (): string[] => {
+    const stored = readJsonStore(SEEN_KEY);
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+  };
+
+  let residentName: string | null = null;
+  let newestSpecies: string | null = null;
+  let residentInfo: ResidentInfo = { count: 0, rarity: null };
+  /* leavings: played on this page (never replayed here, even before the board records them), waiting for the viewer, and
+     every resident seen so far, for the notice's name */
+  const played = new Set<string>();
+  const waitingToLeave = new Set<string>();
+  const known = new Map<string, SceneResident>();
+  /* who is on screen: the residents view's spawns, or (with none) the biome's newest roster creatures */
+  let shownKey: string | null = null;
+  let shownMode: 'roster' | 'residents' | null = null;
+  const residentSpawnsNow = (): ResidentSpawn[] | null => residentSpawns(host.view()?.residents, hooks.forcedResident, played);
+  /* creature loads run one at a time, so a reload and a resident change never spawn the same creature twice; a failed one
+     rejects for its caller and the next still runs */
+  let creatureWork: Promise<void> = Promise.resolve();
+  let queuedWork = 0;
+  function queue(task: () => Promise<void>): Promise<void> {
+    queuedWork++;
+    const run = creatureWork.then(task).finally(() => {
+      queuedWork--;
+    });
+    creatureWork = run.catch(() => undefined);
+    return run;
+  }
+
+  async function loadAll(): Promise<void> {
+    creatures.clear();
+    waitingToLeave.clear();
+    residentName = null;
+    newestSpecies = null;
+    const { biomeId, medium } = sceneMedium();
     const biome = host.biome(biomeId);
-    const medium = biome.medium || 'water';
     const props = useProps(biome) ? await loadProps(biome) : null;
     const sceneKey = sceneKeyOf(biome, hooks.forcedScene);
     const worldKey = sceneKey + (props ? '#' + String(biomeId) : '');
@@ -271,19 +369,38 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       buildWorld(ctx, medium, sceneKey, biome, props);
       world.key = worldKey;
     }
+    const spawns = residentSpawnsNow();
+    shownKey = spawnsKey(spawns);
+    if (spawns) {
+      shownMode = 'residents';
+      /* the week's arrival is the biome's newest roster creature, whoever lives here */
+      const newest = biomeCreatures(biomeId, medium).at(-1);
+      if (newest) {
+        residentName = (await specOf(newest)).name || newest.id;
+        newestSpecies = newest.id;
+      }
+      await spawnResidents(spawns);
+    } else {
+      shownMode = 'roster';
+      await loadRosterCreatures(biomeId, medium);
+    }
+    stats.creatures = creatures.count;
+  }
+  /* no residents view (capture.html, preview hooks, tests): the biome's newest 6 roster creatures, commons doubled, or a forced test resident twice */
+  async function loadRosterCreatures(biomeId: number, medium: string): Promise<void> {
     const forced = hooks.forcedResident;
-    const list = manifests.roster.creatures.filter((entry) => (forced ? entry.id === forced : entry.biome === biomeId || (entry.biome == null && medium === 'water')));
+    const list = forced ? manifests.roster.creatures.filter((entry) => entry.id === forced) : biomeCreatures(biomeId, medium);
     if (forced && !list.length) console.warn('[ecosystem] resident not in roster:', forced);
-    const stored = readJsonStore(SEEN_KEY);
-    const seen = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+    const seen = seenList();
     residentInfo = { count: 0, rarity: null };
     for (const entry of list.slice(-6)) {
       try {
         const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
         const copies = forced ? 2 : entry.rarity === 'common' ? 2 : 1;
         const isNew = !!forced || !seen.includes(entry.id);
-        for (let copy = 0; copy < copies; copy++) creatures.spawn(gltf, entry, spec, copy, isNew);
+        for (let copy = 0; copy < copies; copy++) creatures.spawn(gltf, entry, spec, copy, isNew, null);
         residentName = spec.name || entry.id;
+        newestSpecies = entry.id;
         residentInfo = { count: residentInfo.count + 1, rarity: entry.rarity || 'common' };
         if (!forced && isNew) {
           seen.push(entry.id);
@@ -293,7 +410,85 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
         console.warn('[ecosystem] creature failed', entry.id, error);
       }
     }
+  }
+  /* make the creatures match the residents: take out the unlisted ones (a leaving under way finishes), spawn the missing
+     ones (one this viewer hasn't seen swims in), and line up the leavings */
+  async function spawnResidents(spawns: ResidentSpawn[]): Promise<void> {
+    const wanted = new Map(spawns.map((spawn) => [spawn.id, spawn]));
+    creatures.removeWhere((resident, leaving) => !leaving && (resident === null || !wanted.has(resident)));
+    const present = creatures.residents();
+    const seen = seenList();
+    for (const [copy, spawn] of spawns.entries()) {
+      known.set(spawn.id, spawn);
+      if (spawn.leaving && !present.get(spawn.id)) waitingToLeave.add(spawn.id);
+      if (present.has(spawn.id)) continue;
+      const entry = await rosterEntryFor(spawn.species);
+      if (!entry) {
+        console.warn('[ecosystem] resident species not in roster:', spawn.species);
+        continue;
+      }
+      try {
+        const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
+        const isNew = !spawn.leaving && !seen.includes(spawn.id);
+        creatures.spawn(gltf, entry, spec, copy, isNew, spawn.id);
+        if (isNew) {
+          seen.push(spawn.id);
+          writeJsonStore(SEEN_KEY, seen);
+        }
+      } catch (error) {
+        console.warn('[ecosystem] creature failed', entry.id, error);
+      }
+    }
+    for (const id of waitingToLeave) if (!wanted.get(id)?.leaving) waitingToLeave.delete(id);
+  }
+  async function syncNow(): Promise<void> {
+    const spawns = residentSpawnsNow();
+    if (!spawns) {
+      if (shownMode !== 'roster') await loadAll();
+      return;
+    }
+    shownMode = 'residents';
+    await spawnResidents(spawns);
     stats.creatures = creatures.count;
+    kick();
+  }
+  /* on every state change: reload only when who is on screen changed (a resident settled, moved on, or the view arrived) */
+  function syncResidents(): void {
+    const key = spawnsKey(residentSpawnsNow());
+    if (shownMode === null || key === shownKey) return; /* null: the first load is queued and reads the view itself */
+    shownKey = key;
+    queue(syncNow).catch((error: unknown) => {
+      console.warn('[ecosystem] residents', error);
+    });
+  }
+
+  /* A leaving plays once the scene has been on screen a moment, one at a time. With reduced motion, or when its creature
+     couldn't load, there is no travel to show: it is just gone, and the card says so. */
+  let onScreenSince = 0;
+  let nextLeavingAt = 0;
+  function stepLeavings(time: number, reduce: boolean): void {
+    if (!waitingToLeave.size || queuedWork) return;
+    if (!host.onScreen()) {
+      onScreenSince = 0;
+      return;
+    }
+    if (!onScreenSince) onScreenSince = time;
+    if (!reduce && (time - onScreenSince < 1500 || time < nextLeavingAt)) return;
+    for (const id of waitingToLeave) {
+      waitingToLeave.delete(id);
+      if (!reduce && creatures.depart(id)) {
+        nextLeavingAt = time + 2500;
+        return;
+      }
+      creatures.removeWhere((resident) => resident === id);
+      finishLeaving(id);
+    }
+  }
+  function finishLeaving(id: string): void {
+    played.add(id);
+    stats.creatures = creatures.count;
+    const resident = known.get(id);
+    if (resident) host.departed(resident);
   }
 
   /* ===== state -> look ===== */
@@ -323,6 +518,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: null },
   };
   function apply(): void {
+    syncResidents();
     const view = host.view() ?? DEFAULT_VIEW;
     const water = world.medium === 'water';
     const cloudiness = view.cloudiness;
@@ -493,8 +689,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       shaft.lookAt(camera.position.x, shaft.position.y, camera.position.z);
       shaft.rotateZ((piece(shaft).slant ?? 0) + motion * Math.sin(seconds * 0.2 + i) * 0.04);
     });
-    const sulk = host.view()?.breaks.sad ? 0.45 : 1; /* skipped a break today: the fish mope */
-    creatures.step((pose ? 0 : reduce ? 0.016 : dt) * sulk, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
+    stepLeavings(time, reduce);
+    creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
     composer.render(dt);
     /* fps over ~2 s after a warm-up; below 40 drops bloom for good */
     if (!fpsChecked && !reduce && !hooks.inspectId && ++warmUpFrames > 45) {
@@ -538,7 +734,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   return {
     apply,
     kick,
-    loadCreatures,
+    loadCreatures: () => queue(loadAll),
     dropFood: (count) => {
       creatures.dropFood(count);
     },
@@ -546,6 +742,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     get residentName() {
       return residentName;
     },
+    get newestSpecies() {
+      return newestSpecies;
+    },
+    describeSpecies,
     get residentInfo() {
       return residentInfo;
     },

@@ -4,4 +4,4 @@ export type { EcosystemDebug, EcosystemInspect, EcosystemStats, InspectPoseInput
 export type { CreatureDebug } from './lib/creatures.ts';
 export type { WeatherReading } from './lib/weather.ts';
 export { residentFromUrl } from './lib/url-hooks.ts';
-export type { SceneView } from './lib/rules.ts';
+export type { ResidentsView, SceneResident, SceneView } from './lib/rules.ts';

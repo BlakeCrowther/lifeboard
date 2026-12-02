@@ -6,7 +6,7 @@ import { createCard } from './card.ts';
 import { buildEngine, type EcosystemDebug, type EcosystemInspect, type EcosystemStats, type Engine, type Manifests } from './engine.ts';
 import { loadThreeKit } from './kit.ts';
 import { biomeFor, readBiomes, readRoster, type Biome } from './manifests.ts';
-import { infoLine, phaseFill, phaseLabel, pinPhase, residentChip, type SceneView } from './rules.ts';
+import { infoLine, livingResidentChip, movedOnNotice, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
 
@@ -16,8 +16,14 @@ const MODEL_BASES = ['models/'];
 export interface Ecosystem {
   readonly element: HTMLElement;
   readonly stats: EcosystemStats;
-  /** the newest resident creature on screen now (null for a forced test resident) */
+  /** the newest roster creature of the current biome, by name (its spec name, else its roster id): the week's arrival,
+      whoever lives here. null for a forced test resident, or until the scene loads. */
   readonly newestResident: string | null;
+  /** that creature's roster id: the species a resident of it records */
+  readonly newestSpecies: string | null;
+  /** called once per departing resident (SceneView.residents.departing), after its leaving has been shown on screen; a
+      leaving the viewer didn't see plays again on a later open */
+  onResidentLeft(handler: (id: string) => void): void;
   /** move the persistent card into a placeholder after each app render */
   mount(slot: Element): void;
   setState(game: SceneView): void;
@@ -70,6 +76,34 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   const manifests: Manifests = { roster: { creatures: [], plants: [], scenery: [] }, biomes: [], biomesLoaded: false, base: null };
   const card = createCard(() => engine?.kick());
   const forcedResident = hooks.forcedResident;
+  /* most of the scene in the viewport (inView's margin also counts the scene just off screen, to start loading early) */
+  let mostlyInView = false;
+  const onScreen = (): boolean => document.visibilityState === 'visible' && (card.isOpen() || mostlyInView);
+  const speciesName = (species: string): string => (engine ? engine.describeSpecies(species).name : speciesWords(species));
+
+  /* "moved on" notices, one at a time while the scene is on screen; the board hears of a leaving once its notice is up */
+  const NOTICE_MS = 6000;
+  const notices: SceneResident[] = [];
+  const reportLater: string[] = [];
+  let noticeUp = false;
+  let onLeft: ((id: string) => void) | null = null;
+  function showNextNotice(): void {
+    const next = notices[0];
+    if (noticeUp || !next || !onScreen()) return;
+    notices.shift();
+    const note = card.field('note');
+    note.textContent = movedOnNotice(next, speciesName);
+    note.hidden = false;
+    noticeUp = true;
+    if (onLeft) onLeft(next.id);
+    else reportLater.push(next.id);
+    setTimeout(() => {
+      note.hidden = true;
+      noticeUp = false;
+      showNextNotice();
+    }, NOTICE_MS);
+  }
+  document.addEventListener('visibilitychange', showNextNotice);
 
   /* the state the scene draws: the real game, with preview pins on top */
   const view = (): SceneView | null => (game ? pinPhase<SceneView>(game, hooks.forcedPhase) : null);
@@ -89,10 +123,11 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     card.field('biome').textContent = shownBiome.name;
     card.field('phase').textContent = phaseLabel(current.reef);
     card.field('bar').style.width = String(Math.round(phaseFill(current.reef) * 100)) + '%';
-    card.field('line').textContent = infoLine(current, shownBiome, engine ? engine.newToday : []);
+    card.field('line').textContent = infoLine(current, shownBiome, engine ? engine.newToday : [], speciesName);
     const chip = card.field('resident');
-    const info = engine ? engine.residentInfo : null;
-    const text = residentChip(forcedResident, engine ? engine.residentName : null, info);
+    const living = current.residents && !forcedResident && engine ? livingResidentChip(current.residents, engine.describeSpecies) : null;
+    const info = living ? living.info : engine ? engine.residentInfo : null;
+    const text = residentChip(forcedResident, living ? living.name : engine ? engine.residentName : null, info);
     chip.hidden = !text;
     if (text) chip.textContent = text;
     chip.dataset['rarity'] = info?.rarity ?? '';
@@ -108,7 +143,11 @@ export function createEcosystem(pageUrl: string): Ecosystem {
       const [kit] = await Promise.all([loadThreeKit(), loadManifests(manifests, stats)]);
       const built = buildEngine(kit, {
         canvas: card.canvas, stats, hooks, look: card.look, manifests, isPhone, reducedMotion,
-        isOpen: card.isOpen, inView: () => inView, view, sceneBiomeId, biome, weather: () => weather,
+        isOpen: card.isOpen, inView: () => inView, view, sceneBiomeId, biome, weather: () => weather, onScreen,
+        departed: (resident) => {
+          notices.push(resident);
+          showNextNotice();
+        },
       });
       engine = built;
       await built.loadCreatures();
@@ -141,6 +180,17 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     { rootMargin: '200px 0px' },
   );
   observer.observe(card.element);
+  const onScreenObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) mostlyInView = entry.isIntersecting && entry.intersectionRatio >= 0.49;
+      if (mostlyInView) {
+        engine?.kick();
+        showNextNotice();
+      }
+    },
+    { threshold: [0, 0.5, 1] },
+  );
+  onScreenObserver.observe(card.canvas);
 
   const weatherKey = (reading: WeatherReading | null): string => (reading?.condition ? `${conditionText(reading.condition)}|${String(reading.at)}` : '');
   return {
@@ -148,6 +198,13 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     stats,
     get newestResident() {
       return forcedResident ? null : engine ? engine.residentName : null;
+    },
+    get newestSpecies() {
+      return forcedResident ? null : engine ? engine.newestSpecies : null;
+    },
+    onResidentLeft(handler) {
+      onLeft = handler;
+      for (const id of reportLater.splice(0)) handler(id);
     },
     mount(slot) {
       if (card.element.parentNode !== slot) slot.appendChild(card.element);
