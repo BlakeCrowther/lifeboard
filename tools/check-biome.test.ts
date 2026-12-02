@@ -1,5 +1,5 @@
-/* models/shared/tools/check_biome.py on the starter biome and planted faults, in a sandbox shaped like the repo (the checker
-   finds its files relative to itself). */
+/* The biomes.json readers in models/shared/tools: check_biome.py on the starter biome and planted faults, and card_view.py
+   (the contact sheet's card-size scale), in a sandbox shaped like the repo (each finds its files relative to itself). */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,10 @@ interface Biome extends Json { phases?: Phase[]; scenery?: Json[]; space?: numbe
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sandbox = mkdtempSync(join(tmpdir(), 'check-biome-'));
-for (const rel of ['models/shared/tools/check_biome.py', 'models/shared/tools/model_files.py', 'src/packages/ecosystem/lib/frames.ts', 'src/packages/ecosystem/lib/phases.ts']) {
+for (const rel of [
+  'models/shared/tools/check_biome.py', 'models/shared/tools/card_view.py', 'models/shared/tools/model_files.py', 'models/shared/card_view.json',
+  'src/packages/ecosystem/lib/frames.ts', 'src/packages/ecosystem/lib/phases.ts',
+]) {
   mkdirSync(dirname(join(sandbox, rel)), { recursive: true });
   cpSync(join(REPO, rel), join(sandbox, rel));
 }
@@ -63,5 +66,30 @@ describe('check_biome.py', () => {
     const result = check(change);
     expect(result.out).toContain(message);
     expect(result.pass).toBe(false);
+  });
+});
+
+describe('card_view.py', () => {
+  /** the card-size scale card_view.py gives scenery piece `id` of biome 0, with `change` applied to the starter's first biome */
+  function cardScale(id: string, change: (biome: Biome) => void = () => undefined): string {
+    const file = structuredClone(starter);
+    const first = file.biomes[0];
+    if (first) change(first);
+    writeFileSync(join(sandbox, 'models/board/biomes.json'), JSON.stringify(file));
+    const spec = join(sandbox, 'spec.json');
+    writeFileSync(spec, JSON.stringify({ id, kind: 'scenery', biome: 0 }));
+    const run = spawnSync('python3', ['-I', join(sandbox, 'models/shared/tools/card_view.py'), join(sandbox, 'models'), spec], { encoding: 'utf8' });
+    return run.stdout.trim().split(' ').slice(1).join(' ');
+  }
+  it("reads a piece's smallest placement from the phases format (a field at its grown scale, a phase landmark at 1)", () => {
+    expect(cardScale('sand_dollar')).toBe('1.5 smallest biome placement, scale 1.5');
+    expect(cardScale('turtle_grass_blades')).toBe('0.9 smallest biome placement, scale 0.9');
+    expect(cardScale('sand_dollar', (biome) => { phase(biome, 3).landmark = 'sand_dollar'; })).toBe('1.0 smallest biome placement, scale 1');
+  });
+  it('and from an older flat scenery list', () => {
+    expect(cardScale('sand_dollar', (biome) => {
+      delete biome.phases;
+      biome.scenery = [{ id: 'sand_dollar', count: 6, spread: 'scatter', scale: [1.2, 2], phase: 0 }];
+    })).toBe('1.2 smallest biome placement, scale 1.2');
   });
 });
