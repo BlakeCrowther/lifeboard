@@ -317,9 +317,13 @@ describe('residents (SPEC.md Residents)', () => {
       { id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: 'named on the phone' },
       { id: '01C', source: 'egg:2026-11-03' },
     ]);
-    /* once the counted copy holds the merged names and its note was cleared, nothing comes back */
-    const settled = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null }, { id: '01B', source: 'egg:2026-11-02', note: 'named on the phone' }];
+    /* once the counted copy holds the merged names and its note was cleared, nothing comes back; the copy keeps its own
+       name, which is not listed twice */
+    const settled = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null }, { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }], note: 'named on the phone' }];
     expect(oneResidentPerSource(settled)[0]).toMatchObject({ names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null });
+    /* a name given to the counted copy after the other copy's is the newest (the scene label reads the last one) */
+    const later = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 30 }] }, { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }] }];
+    expect(oneResidentPerSource(later)[0]?.names.map((entry) => entry.name)).toEqual(['Jeff', 'Pip']);
   });
 
   it('counts each resident\'s days with you, fed days and sulks (one per run of hungry days at resident.sulkAt)', () => {
