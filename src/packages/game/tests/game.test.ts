@@ -236,6 +236,7 @@ describe('residents (SPEC.md Residents)', () => {
     expect(residentFates([resident('a', 1)], daysOf([starved, null, starved, null])).hunger).toBe(2);
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, starved, null])).mood).toBe('sulking');
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed, null])).hunger).toBe(0);
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, dayTide(2, 1), null])).hunger).toBe(0);
   });
 
   it('today feeds as soon as the ring reaches half, and never starves before it ends', () => {
@@ -255,9 +256,9 @@ describe('residents (SPEC.md Residents)', () => {
     expect(six.hunger).toBe(0);
   });
 
-  it('never sends a resident away on the day it arrived', () => {
-    const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
-    expect(fates.list[0]?.status).toBe('living');
+  it('never sends a resident away on the day it arrived: the next newest goes instead', () => {
+    const fates = residentFates([resident('old', 1), resident('new', 4)], daysOf([starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['old', 'movedOn', date(4)], ['new', 'living', undefined]]);
   });
 
   it('a resident settling into a biome its last resident just left starts without that hunger', () => {
