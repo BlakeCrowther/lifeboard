@@ -2,17 +2,20 @@
    Choices where the rules leave the mapping open:
    - Tide day = the Today ring: dayTide(committed, done) from ringTally. A day with nothing committed is neutral (null).
      Days run from the first task/session date (max 365 back) to today.
-   - Overdue = open tasks whose effective date < today; cloudiness counts them. Blight uses each open task's age since it
-     was first committed (rescheduling doesn't reset it); tasks without committed days use their current date.
+   - Overdue = open tasks whose effective date < today. Murk adds each open task's weight: 1 when overdue, else a share
+     per push (pushCount, counted from the game start). Blight uses each open task's age since it was first committed
+     (rescheduling doesn't reset it); tasks without committed days use their current date. A past day's blight counts the
+     tasks still on the board that were open at the end of that day.
+   - Growth loss applies when a day closes, so today never loses anything while it is still in progress.
    - Arrival this week = the better of weekArrival(week start..today tides) and an aged-task drop this week, else 'common';
      none while bleached.
    - Garden: weeks run from the garden start; each habit's plot runs plotWeek on finished weeks only (the current week is
      still open). "Thirsty" = this week below floor with <= need+2 days left (the habit rings' rule).
    - plotWeek's random rolls are seeded from the habit key, so reloads agree. */
-import { firstCommittedDay, ringTally } from '../../tasks/index.ts';
+import { firstCommittedDay, pushCount, ringTally } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
-import { blight, cloudiness, dayTide, newReef, overdueReward, reefDay, weekArrival, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
+import { blight, cloudiness, dayTide, growthLoss, murkWeight, newReef, overdueReward, reefDay, weekArrival, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 
 type DateString = string;
 
@@ -173,6 +176,17 @@ export function deriveGame(input: GameInput) {
       skipsOn[day] = (skipsOn[day] ?? 0) + 1;
     }
   }
+  /* age = days since first committed, counted from the game start at the earliest */
+  const ageAt = (task: GameTask, day: number): number => {
+    const firstCommitted = firstCommittedDay({ eff: task.eff ?? null, days: task.days });
+    return firstCommitted && dayNumber(firstCommitted) < day ? day - notBeforeStart(dayNumber(firstCommitted)) : 0;
+  };
+  /* blight at the end of a day: tasks open then, by their age that day */
+  const neglect = tasks.map((task) => {
+    const firstCommitted = firstCommittedDay({ eff: task.eff ?? null, days: task.days });
+    return { first: firstCommitted ? notBeforeStart(dayNumber(firstCommitted)) : null, closed: task.done ? (task.doneDate ? dayNumber(task.doneDate) : -Infinity) : Infinity };
+  });
+  const blightOn = (day: number): number => blight(neglect.filter((task) => task.first != null && task.first < day && task.closed > day).map((task) => day - (task.first as number)));
   let lost = 0;
   const reef = newReef();
   const events: { date: DateString; ev: ReefEvent[] }[] = [];
@@ -182,7 +196,7 @@ export function deriveGame(input: GameInput) {
     const ring = tally[dateOfDayNumber(day)];
     const tide = ring?.committed ? dayTide(ring.committed, ring.done) : null;
     tides.push(tide);
-    const dayEvents = reefDay(reef, day - first, tide);
+    const dayEvents = reefDay(reef, day - first, tide, blightOn(day), day < today);
     const skips = skipsOn[day] ?? 0;
     if (skips && skipCost > 0) {
       const phaseFloor = reef.phase ? (reef.th[reef.phase - 1] ?? 0) : 0;
@@ -195,13 +209,11 @@ export function deriveGame(input: GameInput) {
   }
   const thisWeek = weekStartDay(today);
   const weekTides = tides.slice(Math.max(0, tides.length - (today - thisWeek + 1)));
-  const overdueAges = tasks.filter((task) => !task.done && task.eff && dayNumber(task.eff) < today).map((task) => today - dayNumber(task.eff as string));
-  /* age = days since first committed, counted from the game start at the earliest */
-  const ageAt = (task: GameTask, day: number): number => {
-    const firstCommitted = firstCommittedDay({ eff: task.eff ?? null, days: task.days });
-    return firstCommitted && dayNumber(firstCommitted) < day ? day - notBeforeStart(dayNumber(firstCommitted)) : 0;
-  };
-  const neglectAges = tasks.filter((task) => !task.done).map((task) => ageAt(task, today)).filter((age) => age > 0);
+  const open = tasks.filter((task) => !task.done);
+  const overdueCount = open.filter((task) => task.eff && dayNumber(task.eff) < today).length;
+  const startDate = start != null ? dateOfDayNumber(start) : '';
+  const murkWeights = open.map((task) => murkWeight(!!task.eff && dayNumber(task.eff) < today, pushCount({ eff: task.eff ?? null, days: task.days?.filter((date) => date >= startDate) })));
+  const pushedCount = open.filter((task, index) => !(task.eff && dayNumber(task.eff) < today) && (murkWeights[index] ?? 0) > 0).length;
   /* finishing a long-pushed task brings a rare/exotic arrival (capped per week, exotic per biome) */
   const biomeStart = first + reef.startDay;
   const drops = { weekDrops: 0, exotics: 0 };
@@ -334,7 +346,9 @@ export function deriveGame(input: GameInput) {
     todayTide, weekTides, events,
     lessons: lessonState(input.lessonDates, today),
     breaks: { skipsToday: skipsOn[today] ?? 0, skipCost, lost: Math.round(lost), sad: (skipsOn[today] ?? 0) > 0 },
-    overdue: overdueAges.length, cloudiness: cloudiness(overdueAges.length), blight: blight(neglectAges), agedDrop: weekDrop,
+    overdue: overdueCount, pushed: pushedCount, cloudiness: cloudiness(murkWeights), blight: blightOn(today), agedDrop: weekDrop,
+    /* Growth taken back when yesterday closed, and what today would take if it ended as it stands */
+    growth: { lostYesterday: Math.round(reef.lost[reef.lost.length - 2] ?? 0), atRisk: growthLoss(todayTide, blightOn(today)) },
     arrival: reef.bleached ? null : (arrival ?? 'common'), arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,

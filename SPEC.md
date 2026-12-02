@@ -77,7 +77,7 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk, blight from task age (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
@@ -95,7 +95,20 @@ Every day earns **Growth** from the day's ring %, and Growth moves the current b
 
 **Growth per day:** ring % × `tide.perPct = 10`, plus `tide.fullBonus = 5` for a full ring.
 
-**Phase pacing is adaptive.** Each biome has `tide.phases = 5` phases. Thresholds come from your average Growth over the last `tide.trailingDays = 28` days, set so a biome takes `tide.targetWeeks = 4.5` weeks at your usual pace. Before there's history, the pace is `tide.defaultDaily = 9` Growth a day.
+**Phase pacing is adaptive.** Each biome has `tide.phases = 5` phases. Thresholds come from the Growth your committed days earned on average over the last `tide.trailingDays = 28` days (neutral days don't count, and Growth lost doesn't lower it), set so a biome takes `tide.targetWeeks = 4.5` weeks at your usual pace. Before there's history, the pace is `tide.defaultDaily = 9` Growth a day.
+
+- **Pace floor.** A slack stretch never makes the next biome cheaper: the pace used is at least the lower of `tide.minDaily = 9` and `tide.minBestShare = 0.75` of your best trailing pace so far.
+- **One phase a day.** A day reaches at most one phase; Growth past it carries, and the next phase lands the next day (a neutral day included).
+
+**Growth loss.** A bad day takes Growth back when it closes (today never loses anything while it is still going):
+
+| Cause | Loss |
+| --- | --- |
+| A committed day that ends with the ring under `tide.lossBelow = 0.25` | `tide.lossPts = 5` |
+| A day that ends with blight at or above `tide.blightDrainAt = 0.5` | blight × `tide.blightDrain = 5` |
+| Both | at most `tide.lossCap = 10` a day |
+
+Growth never drops below the start of the current biome, and a finished diorama is never lost, but a phase can be: the scene steps back to the earlier phase (its newest pieces leave) and the logbook says so. A neutral day with light blight loses nothing. Skipped breaks stay separate (Lessons, scene effects).
 
 **Biomes** (`models/biomes.json`, in order; after the last, they repeat):
 
@@ -128,7 +141,7 @@ Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arriva
 
 **Murk and blight** (both gradual, both reverse as you clear tasks):
 
-- **Murk** = how many tasks are overdue: each fouls the water or air, fully murky at `tide.cloudyAt = 10` (1 task 10%, 5 tasks 50%).
+- **Murk** = the open tasks you're behind on. Each fouls the water or air by a weight: 1 when overdue; `tide.murkPerPush = 0.34` for each time it was pushed when it isn't overdue, up to 1 (three pushes foul as much as an overdue task); 0 when it was never pushed. Fully murky when the weights add up to `tide.cloudyAt = 10` (1 overdue task 10%, 5 tasks 50%). A push is a day the task was committed to before the day it is due now, so moving an overdue task to tomorrow, or to next month, drops its weight to 0.34, not to 0. Finishing or deleting it clears its share.
 - **Blight** = how long tasks have been neglected: open tasks first committed `tide.blightAfter = 4`+ days ago grow blight, whether they sit overdue or keep getting pushed (the task's "Missed Nd" chip turns red at that age); `tide.blightAt = 10` such tasks cover it.
 - **Each biome shows them its own way** (`biomes.json` `neglect`): murk is the biome's own fouling (silt, dust haze, spore fog, tannin) in its own colour, and blight is a scenery prop made for that biome (hair algae on a reef, weeds in a meadow, mold in a cave, sand drifts in a desert, ash fall on a volcano). More copies appear and grow as blight rises; clearing old tasks makes them recede. Biomes without a `neglect` entry fall back to generic green tufts and a green tint.
 - **Bleaching** (separate) = your rings, not your backlog. An average ring below `bleach.below = 0.25` over `bleach.days = 14` days bleaches the scene grey; it recovers when the average over `bleach.recoverDays = 7` days reaches `bleach.recoverAt = 0.5`. No arrivals while bleached. It never dies.
@@ -278,7 +291,7 @@ Before building UI, the rules became one pure module (now the game package, no D
 **What each run reports:**
 
 - Garden: deaths and blooms per plot per month, new plants a week (the weekly run's build load), seed rarity mix, dead plot-weeks.
-- Ecosystem: weeks per biome (target 3–6), rare and exotic arrivals per month, days of cloudy water, bleaching events.
+- Ecosystem: weeks per biome (target 3–6), Growth lost a week and phases lost, rare and exotic arrivals per month, days of cloudy water, bleaching events.
 - Lessons: deck backlog over time at 1, 2 and 4 books a month; days to finish a book; graduation rate.
 - Exploits: e.g. does adding and finishing tiny tasks inflate rings? Does a low floor make death impossible?
 
@@ -321,9 +334,23 @@ A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk wit
 
 **Run 3 (Nov 19, per-plot plants, 200 seeds × 28 weeks):** no seasons ending plants; each plot finishes on its own and is replanted after a week on show. Dead plot-weeks fall from ~30% to 12% (steady), 16% bursty, 20% light. Blooms per plot a month: steady 0.46, overachiever 0.70, light 0.29. Seed mix after the points change (Nov 19; common/rare/exotic % of blooms): steady 30/67/3, bursty 24/68/8, overachiever 2/53/45, light 36/63/0. Rare at 7 instead would give steady 54/43/3. A composted plant (3 growing weeks, max 9) can't earn exotic. The weekly run makes ~0.9 new plants a week for 4 habits (0.5 for the light user), so one or two builds a week.
 
+**Run 4 (Dec 1, Growth loss, pushes in murk, pace floor; 200 seeds × 28 weeks):** rescheduled tasks stay open with their age and push count, so they keep fouling the water and growing blight.
+
+| Persona | Growth lost a week | Phases lost | First biome (weeks) | Later biomes (weeks) | Before (later biomes) |
+| --- | --- | --- | --- | --- | --- |
+| Steady | 4.6 | 0.5 | 3.9 | 5.1 | 4.8 |
+| Slump | 11.6 | 1.1 | 4.0 | 6.5 | 5.0 |
+| Bursty | 28 | 3.2 | 8.0 | 8.4 | 4.8 |
+| Light (pile of ~20) | 36 | 6.3 | 9.7 | none finished | 5.8 |
+| Overachiever | 0 | 0 | 3.0 | 5.0 | 5.0 |
+| Gamer (few commitments, pile of ~19) | 32 | 0 | 6.1 | 9.5 | 4.6 |
+
+Someone who keeps up loses almost nothing. A pile of 20 old tasks is at full blight nearly every day, so it drains about as much as a half-full ring earns and the biome stalls until the pile is cleared (finished or deleted). That is the intended stake, and it is harsh: bursty and light now sit outside the 3–6 week target. The numbers are the owner's (accepted Dec 1); first to tune if it stalls real boards: `tide.blightDrain`, then `tide.blightDrainAt`.
+
 ## Open questions
 
 - [ ] Grace token: decide after a few months of real data.
+- [ ] Growth loss: do `tide.blightDrain = 5` and `tide.lossPts = 5` stall a real board with a long backlog (Simulation, Run 4)? Check after 4 weeks.
 - [ ] Rare-arrival threshold: 6 full rings; check after 4 weeks of real data.
 - [ ] Seed placement: random now; add a pick menu later?
 - [ ] Biweekly cadence for hard habits (ones done less than weekly fail even a floor of 1).

@@ -5,6 +5,8 @@ export {
   blight,
   cloudiness,
   dayTide,
+  growthLoss,
+  murkWeight,
   newReef,
   overdueDrop,
   overdueReward,

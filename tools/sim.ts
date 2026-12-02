@@ -10,6 +10,7 @@ import {
   buildDeck,
   cloudiness,
   dayTide,
+  murkWeight,
   newLesson,
   newPlot,
   newReef,
@@ -162,13 +163,15 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   const moodState = { off: 0 };
   const metrics = {
     deaths: 0, blooms: 0, finished: 0, deadPlotWeeks: 0, plotWeeks: 0, rarity: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
-    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0,
+    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0, phasesLost: 0, growthLost: 0,
     ringSum: 0, ringDays: 0, fullDays: 0, neutral: 0, lessonsShown: 0, backlogEnd: 0, backlogMax: 0, bookDays: [] as number[], booksStarted: 0, booksDone: 0,
   };
   const plots = persona.habits.map(() => newPlot());
   const reef = newReef();
-  let pile: { since: number }[] = [];
-  const rescheduled: Record<number, number> = {};
+  /* open tasks: `pile` is overdue; `moved` were pushed to a later day (they still foul the water and age) */
+  interface OpenTask { since: number; pushes: number }
+  let pile: OpenTask[] = [];
+  let moved: (OpenTask & { due: number })[] = [];
   const lessons: Lesson[] = [];
   const sources: { kind: 'book' | 'post'; day: number; done: number | null }[] = [];
   let lessonId = 0;
@@ -194,21 +197,25 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
       const dayMood = random() < 0.7 ? weekMood : pick(random, weekWeights);
       const finishChance = persona.finishChance[dayMood];
       /* cleanup: each overdue task may get rescheduled (60%, due again in 2-7 days) or deleted (40%); less on gap days */
-      pile = pile.filter(() => {
+      pile = pile.filter((task) => {
         if (random() >= persona.tidy * (dayMood === 'gap' ? 0.3 : 1)) return true;
-        if (random() < 0.6) {
-          const dueAgain = day + randomInt(random, 2, 7);
-          rescheduled[dueAgain] = (rescheduled[dueAgain] ?? 0) + 1;
-        }
+        if (random() < 0.6) moved.push({ since: task.since, pushes: task.pushes + 1, due: day + randomInt(random, 2, 7) });
         return false;
       });
-      const due = poisson(random, persona.tasksPerDay) + (rescheduled[day] ?? 0);
+      const back = moved.filter((task) => task.due === day);
+      moved = moved.filter((task) => task.due !== day);
+      const fresh = poisson(random, persona.tasksPerDay);
+      const due = fresh + back.length;
       let committed = due;
-      let done = binomial(random, due, finishChance);
-      for (let index = 0; index < due - done; index++) pile.push({ since: day });
+      let done = binomial(random, fresh, finishChance);
+      for (let index = 0; index < fresh - done; index++) pile.push({ since: day, pushes: 0 });
+      for (const task of back) {
+        if (random() < finishChance) done++;
+        else pile.push({ since: task.since, pushes: task.pushes });
+      }
       if (pile.length && random() < persona.pull) {
         const pickIndex = randomInt(random, 0, pile.length - 1);
-        const pulled = pile[pickIndex] as { since: number };
+        const pulled = pile[pickIndex] as OpenTask;
         committed++;
         if (random() < finishChance) {
           done++;
@@ -231,11 +238,14 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
         metrics.ringDays++;
         if (tide.full) metrics.fullDays++;
       }
-      const events = reefDay(reef, day, tide);
+      const blightToday = blight([...pile, ...moved].map((task) => day - task.since));
+      const events = reefDay(reef, day, tide, blightToday);
       if (events.includes('bleach')) metrics.bleach++;
+      if (events.includes('phaseLost')) metrics.phasesLost++;
+      metrics.growthLost += reef.lost.at(-1) ?? 0;
       if (reef.bleached) metrics.bleachDays++;
-      if (cloudiness(pile.length) >= 0.5) metrics.cloudyDays++;
-      if (blight(pile.map((task) => day - task.since)) >= 0.5) metrics.blightDays++;
+      if (cloudiness([...pile.map(() => 1), ...moved.map((task) => murkWeight(false, task.pushes))]) >= 0.5) metrics.cloudyDays++;
+      if (blightToday >= 0.5) metrics.blightDays++;
       metrics.pileSum += pile.length;
       for (let feeding = 0; feeding < RULES.lessons.feedings; feeding++) {
         if (random() >= persona.deck * (dayMood === 'gap' ? 0.4 : 1)) continue;
@@ -323,6 +333,8 @@ function summarize(name: string, persona: Persona, options?: RunOptions): Record
     'exotic/mo': (average((run) => run.exotic) / months).toFixed(2),
     'arrivals c/r/e per mo': (['common', 'rare', 'exotic'] as const).map((kind) => (average((run) => run.arrivals.filter((arrival) => arrival.rarity === kind).length) / months).toFixed(1)).join('/'),
     bleach: average((run) => run.bleach).toFixed(2),
+    'growth lost/wk': (average((run) => run.growthLost) / WEEKS).toFixed(1),
+    'phases lost': average((run) => run.phasesLost).toFixed(1),
     'murk50 %': ((100 * average((run) => run.cloudyDays)) / (WEEKS * 7)).toFixed(0),
     'blight50 %': ((100 * average((run) => run.blightDays)) / (WEEKS * 7)).toFixed(0),
     'pile avg': average((run) => run.pileSum / (WEEKS * 7)).toFixed(1),

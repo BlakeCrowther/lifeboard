@@ -20,7 +20,7 @@ export function logbookItems(game: GameState): LogbookItem[] {
     log.push({ d: plant.to, t: text, c: plant.bloomed ? 'good' : plant.died ? 'bad' : '' });
   }
   for (const day of game.events) {
-    for (const event of day.ev) log.push({ d: day.date, t: REEF_EVENT_LABELS[event], c: event === 'bleach' ? 'bad' : event === 'phase' || event === 'biome' ? 'good' : '' });
+    for (const event of day.ev) log.push({ d: day.date, t: REEF_EVENT_LABELS[event], c: event === 'bleach' || event === 'phaseLost' ? 'bad' : event === 'phase' || event === 'biome' ? 'good' : '' });
   }
   if (game.season.opens) log.push({ d: game.season.opens, t: 'Garden opens: seeds go in', c: '' });
   if (game.start) log.push({ d: game.start, t: 'Game started: everything at zero', c: '' });

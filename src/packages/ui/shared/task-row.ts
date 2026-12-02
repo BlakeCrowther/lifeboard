@@ -1,6 +1,7 @@
 /* A task as a list row (tick, title, meta chips, and its tray of actions when expanded), and a group's task list. */
 import { daysBetween } from '../../dates/index.ts';
 import { RULES } from '../../game/index.ts';
+import { pushCount } from '../../tasks/index.ts';
 import { gameRun } from '../game/game.ts';
 import type { BoardTask } from '../board-model.ts';
 import { clock, relativeDay } from './clock.ts';
@@ -35,7 +36,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
   if (t.rule) bits.push(`<span class="m">${icon('repeat')}${escapeHtml(ruleShortLabel(t.rule))}</span>`);
   /* missed: days since first committed, whether it sat overdue or kept getting pushed (SPEC.md aged tasks) */
   if (!t.done) {
-    const first = t.days[0] || (e && e < clock.today ? e : null), age = first ? daysBetween(first, clock.today) : 0, pushes = t.days.length - 1;
+    const first = t.days[0] || (e && e < clock.today ? e : null), age = first ? daysBetween(first, clock.today) : 0, pushes = pushCount({ eff: e || null, days: t.days });
     /* red = this task grows blight; blight counts age from the game start at the earliest (the game package's ageAt) */
     const blightAge = first && gameRun.start && first < gameRun.start ? daysBetween(gameRun.start, clock.today) : age;
     if (age > 0 && first) bits.push(`<span class="chip${blightAge >= RULES.tide.blightAfter ? ' bad' : ''}" title="First committed ${relativeDay(first)}; it hasn't been done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ''}</span>`);

@@ -111,7 +111,7 @@ describe('resting', () => {
 
 describe('card text', () => {
   const view: SceneView = {
-    reef: { biome: 0, phase: 1, phases: 5, pts: 30.4, next: 40, prev: 20, bleached: true }, cloudiness: 0, blight: 0, todayTide: { pct: 0.8, full: false }, overdue: 2,
+    reef: { biome: 0, phase: 1, phases: 5, pts: 30.4, next: 40, prev: 20, bleached: true }, cloudiness: 0, blight: 0, todayTide: { pct: 0.8, full: false }, overdue: 2, pushed: 1, growth: { lostYesterday: 5, atRisk: 0 },
     breaks: { sad: true, skipsToday: 2, lost: 3 }, lessons: { hide: true, daysSince: 4 },
   };
   it('labels the phase and fills the bar', () => {
@@ -120,7 +120,7 @@ describe('card text', () => {
   });
   it('writes the info line', () => {
     expect(infoLine(view, { medium: 'land', neglect: { murk_name: 'mold' } }, ['kelp'])).toBe(
-      '30 / 40 Growth · today 80% · new today: kelp · 2 overdue: mold clouding the air · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding',
+      '30 / 40 Growth · today 80% · new today: kelp · 2 overdue, 1 pushed: mold clouding the air · lost 5 Growth yesterday · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding',
     );
   });
   it('names the resident', () => {

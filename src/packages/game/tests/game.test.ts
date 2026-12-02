@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blight, cloudiness, dayTide, newPlot, overdueReward, plotWeek, rarityOf, weekResult, type FinishedPlant, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, overdueReward, plotWeek, rarityOf, weekResult, type FinishedPlant, type WeekResult } from '../index.ts';
 import { deriveGame, type GameHabit } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -64,7 +64,60 @@ describe('ecosystem growth', () => {
     expect(blight([1, 3])).toBe(0);
     expect(blight([3, 4, 12])).toBe(0.2);
     expect(blight(Array.from({ length: 12 }, () => 5))).toBe(1);
-    expect(cloudiness(5)).toBe(0.5);
+  });
+
+  it('fouls the water by 1 per overdue task and about a third per push, up to an overdue task', () => {
+    expect(cloudiness([1, 1, 1, 1, 1])).toBe(0.5);
+    expect(murkWeight(true, 0)).toBe(1);
+    expect(murkWeight(false, 0)).toBe(0);
+    expect(murkWeight(false, 1)).toBe(0.34);
+    expect(murkWeight(false, 3)).toBe(1);
+  });
+
+  it('takes Growth back for a day under 25% and for heavy blight, at most 10 a day', () => {
+    expect(growthLoss(dayTide(4, 1), 0)).toBe(0);
+    expect(growthLoss(dayTide(5, 1), 0)).toBe(5);
+    expect(growthLoss(null, 0.4)).toBe(0);
+    expect(growthLoss(null, 0.6)).toBe(3);
+    expect(growthLoss(dayTide(5, 0), 1)).toBe(10);
+  });
+
+  it('reaches one phase a day and carries the rest', () => {
+    const reef = newReef();
+    reef.th = [10, 20, 30, 40, 50];
+    expect(reefDay(reef, 0, { pct: 1, full: true, pts: 25 })).toEqual(['phase']);
+    expect(reef).toMatchObject({ phase: 1, pts: 25 });
+    expect(reefDay(reef, 1, null)).toEqual(['phase']);
+    expect(reef.phase).toBe(2);
+  });
+
+  it('loses a phase when Growth falls under it, never the biome start, and nothing while the day is open', () => {
+    const reef = newReef();
+    reef.th = [10, 20, 30, 40, 50];
+    reefDay(reef, 0, { pct: 1, full: true, pts: 12 });
+    expect(reefDay(reef, 1, dayTide(5, 0), 0, false)).toEqual([]);
+    expect(reef.pts).toBe(12);
+    expect(reefDay(reef, 2, dayTide(5, 0))).toEqual(['phaseLost']);
+    expect(reef).toMatchObject({ phase: 0, pts: 7 });
+    reefDay(reef, 3, dayTide(5, 0), 1);
+    expect(reef.pts).toBe(0);
+  });
+
+  it('sizes the next biome from committed days only, never under the pace floor', () => {
+    const finish = (tides: ({ pct: number; full: boolean; pts: number } | null)[]): number[] => {
+      const reef = newReef();
+      reef.th = [1, 2, 3, 4, 5];
+      tides.forEach((tide, day) => reefDay(reef, day, tide));
+      expect(reef.biome).toBe(1);
+      return reef.th;
+    };
+    const full = dayTide(1, 1);
+    // neutral days between full rings don't lower the pace
+    expect(finish([full, null, full, null, full, null, full, null, full])).toEqual(phaseThresholds(15));
+    // a slack run after a strong start is held at the floor: the lower of minDaily and 75% of the best pace
+    const slack = { pct: 0.3, full: false, pts: 3 };
+    const th = finish([full, ...Array.from({ length: 30 }, () => slack)]);
+    expect(th).toEqual(phaseThresholds(RULES.tide.minDaily));
   });
 
   it('caps overdue arrival drops at one a week and one exotic a biome', () => {
@@ -92,6 +145,27 @@ describe('deriveGame', () => {
     const game = deriveGame({ today: '2026-11-21', tasks: [{ eff: '2026-11-25', done: false, days: ['2026-11-10', '2026-11-18'] }] });
     expect(game.blight).toBe(0.1);
     expect(game.overdue).toBe(0);
+  });
+
+  it('keeps murk from a task pushed off its day, whether to today or a day still ahead', () => {
+    const murkOf = (task: { eff: string; days: string[] }): number => deriveGame({ today: '2026-11-21', tasks: [{ ...task, done: false }] }).cloudiness;
+    expect(murkOf({ eff: '2026-11-20', days: ['2026-11-20'] })).toBe(0.1);
+    expect(murkOf({ eff: '2026-11-25', days: ['2026-11-20'] })).toBeCloseTo(0.034);
+    expect(murkOf({ eff: '2026-11-21', days: ['2026-11-19', '2026-11-20', '2026-11-21'] })).toBeCloseTo(0.068);
+    expect(murkOf({ eff: '2026-11-25', days: [] })).toBe(0);
+  });
+
+  it('takes Growth back when a low day closes, not while it is today', () => {
+    const tasks = [
+      { eff: '2026-11-19', done: true, doneDate: '2026-11-19', days: ['2026-11-19'] },
+      ...Array.from({ length: 5 }, () => ({ eff: '2026-11-20', done: false, days: ['2026-11-20'] })),
+    ];
+    const during = deriveGame({ today: '2026-11-20', tasks });
+    expect(during.reef.pts).toBe(15);
+    expect(during.growth).toMatchObject({ lostYesterday: 0, atRisk: 5 });
+    const after = deriveGame({ today: '2026-11-21', tasks });
+    expect(after.reef.pts).toBe(10);
+    expect(after.growth.lostYesterday).toBe(5);
   });
 });
 

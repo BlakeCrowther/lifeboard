@@ -18,7 +18,15 @@ export const RULES = {
     wilt: false,
     hemisphere: 'north' as 'north' | 'south',
   },
-  tide: { perPct: 10, fullBonus: 5, phases: 5, targetWeeks: 4.5, defaultDaily: 9, trailingDays: 28, cloudyAt: 10, blightAfter: 4, blightAt: 10 },
+  /* murkPerPush: murk weight of each push of a task that isn't overdue (an overdue one weighs 1).
+     lossBelow/lossPts: a committed day under this ring % takes Growth back; blightDrainAt/blightDrain: so does a day with
+     blight at or above this share (blight x blightDrain); lossCap: the most one day can take.
+     minDaily/minBestShare: the pace that sizes a biome's phases never falls under the lower of minDaily and this share of
+     your best trailing pace, so slack doesn't make the next biome cheaper. */
+  tide: {
+    perPct: 10, fullBonus: 5, phases: 5, targetWeeks: 4.5, defaultDaily: 9, trailingDays: 28, cloudyAt: 10, murkPerPush: 0.34, blightAfter: 4, blightAt: 10,
+    lossBelow: 0.25, lossPts: 5, blightDrainAt: 0.5, blightDrain: 5, lossCap: 10, minDaily: 9, minBestShare: 0.75,
+  },
   arrival: { fullDaysForRare: 6, rareOverdue: 7, exoticOverdue: 30, overdueDropsPerWeek: 1 as number | null, exoticPerBiome: 1 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },
   /* feedings: decks a day, perFeeding cards each; the waking day dayStart..dayEnd (hours) splits evenly between them.

@@ -27,6 +27,10 @@ export interface Reef {
   /** cumulative points to reach each phase */
   th: number[];
   log: (DayTide | null)[];
+  /** Growth taken back each day (same index as log) */
+  lost: number[];
+  /** best trailing daily pace seen so far (Growth a committed day) */
+  bestDaily: number;
   bleached: boolean;
   dioramas: Diorama[];
   /** overdue drops this week (reset each week) */
@@ -35,7 +39,7 @@ export interface Reef {
   exotics: number;
 }
 
-export type ReefEvent = 'phase' | 'biome' | 'bleach' | 'recover';
+export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover';
 
 /** null = nothing committed: a neutral day, no points, ignored by bleaching. */
 export function dayTide(committed: number, done: number): DayTide | null {
@@ -52,27 +56,50 @@ export function phaseThresholds(dailyAverage: number): number[] {
   return Array.from({ length: tide.phases }, (_, index) => Math.round(perPhase * (index + 1)));
 }
 
-export const newReef = (): Reef => ({ biome: 0, startDay: 0, pts: 0, phase: 0, th: phaseThresholds(RULES.tide.defaultDaily), log: [], bleached: false, dioramas: [], weekDrops: 0, exotics: 0 });
+export const newReef = (): Reef => ({ biome: 0, startDay: 0, pts: 0, phase: 0, th: phaseThresholds(RULES.tide.defaultDaily), log: [], lost: [], bestDaily: 0, bleached: false, dioramas: [], weekDrops: 0, exotics: 0 });
 
 const averagePct = (tides: DayTide[]): number => (tides.length ? tides.reduce((sum, tide) => sum + tide.pct, 0) / tides.length : 1);
 
-/** One day (mutates the reef). Returns what happened: 'phase', 'biome', 'bleach', 'recover'. */
-export function reefDay(reef: Reef, day: number, tide: DayTide | null): ReefEvent[] {
+/** Growth a committed day earned on average over the last trailingDays (neutral days don't count); null with none. */
+function trailingDaily(log: (DayTide | null)[]): number | null {
+  const scored = log.slice(-RULES.tide.trailingDays).filter((entry): entry is DayTide => entry !== null);
+  return scored.length ? scored.reduce((sum, entry) => sum + entry.pts, 0) / scored.length : null;
+}
+
+/** Growth a day takes back: a committed day under lossBelow, plus blight at or above blightDrainAt, capped at lossCap. */
+export function growthLoss(tide: DayTide | null, blightShare: number): number {
+  const rules = RULES.tide;
+  const lowRing = tide && tide.pct < rules.lossBelow ? rules.lossPts : 0;
+  const drain = blightShare >= rules.blightDrainAt ? blightShare * rules.blightDrain : 0;
+  return Math.min(rules.lossCap, lowRing + drain);
+}
+
+/** One day (mutates the reef). `blightShare` is that day's blight, 0..1. Returns what happened: 'phase', 'phaseLost',
+    'biome', 'bleach', 'recover'. At most one phase is reached a day; Growth past it carries to the next day. Growth lost
+    never takes the biome below its start, but can take back a phase. `closed: false` is a day still in progress: it
+    earns as it goes and loses nothing until it ends. */
+export function reefDay(reef: Reef, day: number, tide: DayTide | null, blightShare = 0, closed = true): ReefEvent[] {
   const events: ReefEvent[] = [];
   reef.log.push(tide);
-  if (tide) {
-    reef.pts += tide.pts;
-    while (reef.phase < reef.th.length && reef.pts >= (reef.th[reef.phase] ?? Infinity)) {
-      reef.phase++;
-      events.push('phase');
-    }
+  const pace = trailingDaily(reef.log);
+  if (pace != null) reef.bestDaily = Math.max(reef.bestDaily, pace);
+  if (tide) reef.pts += tide.pts;
+  const before = reef.pts;
+  reef.pts = Math.max(0, reef.pts - (closed ? growthLoss(tide, blightShare) : 0));
+  reef.lost.push(before - reef.pts);
+  while (reef.phase > 0 && reef.pts < (reef.th[reef.phase - 1] ?? 0)) {
+    reef.phase--;
+    events.push('phaseLost');
+  }
+  if (reef.phase < reef.th.length && reef.pts >= (reef.th[reef.phase] ?? Infinity)) {
+    reef.phase++;
+    events.push('phase');
     if (reef.phase >= reef.th.length) {
       const days = day + 1 - reef.startDay;
       const span = reef.log.slice(-days);
       reef.dioramas.push({ biome: reef.biome, days, start: reef.startDay, end: day, full: span.filter((entry) => entry?.full).length, pts: Math.round(reef.pts) });
-      const recent = reef.log.slice(-RULES.tide.trailingDays);
-      const average = recent.reduce((sum, entry) => sum + (entry ? entry.pts : 0), 0) / recent.length;
-      Object.assign(reef, { biome: reef.biome + 1, startDay: day + 1, pts: 0, phase: 0, th: phaseThresholds(average), exotics: 0 });
+      const floor = Math.min(RULES.tide.minDaily, reef.bestDaily * RULES.tide.minBestShare);
+      Object.assign(reef, { biome: reef.biome + 1, startDay: day + 1, pts: 0, phase: 0, th: phaseThresholds(Math.max(pace ?? 0, floor)), exotics: 0 });
       events.push('biome');
     }
   }
@@ -107,8 +134,11 @@ export function overdueReward(counter: { weekDrops: number; exotics: number }, a
   return drop;
 }
 
-/** Murk: 0 clear .. 1 at cloudyAt overdue tasks. */
-export const cloudiness = (overdueCount: number): number => Math.min(1, overdueCount / RULES.tide.cloudyAt);
+/** How much one open task fouls the water: 1 when overdue, else murkPerPush for each time it was pushed, up to 1. */
+export const murkWeight = (overdue: boolean, pushes: number): number => (overdue ? 1 : Math.min(1, pushes * RULES.tide.murkPerPush));
+
+/** Murk: 0 clear .. 1 when the open tasks' weights add up to cloudyAt. */
+export const cloudiness = (weights: number[]): number => Math.min(1, weights.reduce((sum, weight) => sum + weight, 0) / RULES.tide.cloudyAt);
 
 /** Blight: open tasks first committed blightAfter+ days ago, pushed or not; 1 at blightAt such tasks. */
 export const blight = (ages: number[]): number => Math.min(1, ages.filter((age) => age >= RULES.tide.blightAfter).length / RULES.tide.blightAt);
