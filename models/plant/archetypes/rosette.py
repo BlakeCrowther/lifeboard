@@ -89,7 +89,14 @@ def model(spec):
             pts, ln = _leaf_path(spec, n, yaw, ring, lf)
             w = ln * wr * (1.4 if n == 1 else 1.0)
             prof = [
-                w * (0.25 + 0.75 * math.sin(math.pi * min(0.12 + 0.88 * k / 6, 0.97) ** (1 - 0.5 * rnd)))
+                w
+                * (
+                    0.25
+                    + 0.75
+                    * math.sin(
+                        math.pi * min(0.12 + 0.88 * k / 6, 0.97) ** (1 - 0.5 * rnd)
+                    )
+                )
                 for k in range(7)
             ]
             prof[-1] *= 0.35 + 0.5 * rnd
@@ -98,16 +105,22 @@ def model(spec):
         if n >= 3 and ck == "stalk":
             path, hr = _stalk(spec, n)
             sr = kit.g(spec, "center", "radius_ratio", 0.02) * H
-            parts[f"s{n}_stem"] = lib.tube(f"s{n}_stem", path, [sr * (1 - 0.3 * k / 6) for k in range(7)], segs=6)
+            parts[f"s{n}_stem"] = lib.tube(
+                f"s{n}_stem", path, [sr * (1 - 0.3 * k / 6) for k in range(7)], segs=6
+            )
             _PATHS[f"s{n}_stem"] = path
             top = path[-1]
             hn = f"s{n}_head0"
             if n == 3:  # closed bud
                 bp = [top + Vector((0, 0, hr * 1.6 * k / 5)) for k in range(6)]
-                parts[hn] = lib.tube(hn, bp, [hr * f for f in (0.4, 0.7, 0.85, 0.8, 0.55, 0.2)], segs=10)
+                parts[hn] = lib.tube(
+                    hn, bp, [hr * f for f in (0.4, 0.7, 0.85, 0.8, 0.55, 0.2)], segs=10
+                )
                 _PATHS[hn] = bp
             else:
-                d = lib.sphere(f"{hn}_disc", hr * 0.5, tuple(top + Vector((0, 0, hr * 0.25))), 10)
+                d = lib.sphere(
+                    f"{hn}_disc", hr * 0.5, tuple(top + Vector((0, 0, hr * 0.25))), 10
+                )
                 d.scale = (1, 1, 0.6)
                 parts[f"{hn}_disc"] = d
                 pc = kit.gi(spec, "center", "petals", 7, 0, 16)
@@ -115,10 +128,20 @@ def model(spec):
                     yaw = 2 * math.pi * i / pc
                     pn = f"{hn}_petal{i}"
                     pl = hr * 1.5  # open petals reach past the bud's radius
-                    outline = [(0, 0)] + [(pl * u, pl * 0.3 * math.sin(math.pi * u)) for u in (0.2, 0.4, 0.6, 0.8)]
-                    outline += [(pl, 0)] + [(pl * u, -pl * 0.3 * math.sin(math.pi * u)) for u in (0.8, 0.6, 0.4, 0.2)]
+                    outline = [(0, 0)] + [
+                        (pl * u, pl * 0.3 * math.sin(math.pi * u))
+                        for u in (0.2, 0.4, 0.6, 0.8)
+                    ]
+                    outline += [(pl, 0)] + [
+                        (pl * u, -pl * 0.3 * math.sin(math.pi * u))
+                        for u in (0.8, 0.6, 0.4, 0.2)
+                    ]
                     parts[pn] = lib.flat_part(
-                        pn, outline, kit.thickness(spec), at=tuple(top), rot=(math.pi / 2, -0.4, yaw)
+                        pn,
+                        outline,
+                        kit.thickness(spec),
+                        at=tuple(top),
+                        rot=(math.pi / 2, -0.4, yaw),
                     )
                 _PATHS[hn] = [top, top + Vector((0, 0, hr))]
         elif n >= 3 and ck == "cluster":
@@ -132,7 +155,16 @@ def model(spec):
                 parts[fn] = lib.sphere(
                     fn,
                     hr * (0.28 if n == 4 else 0.2),
-                    tuple(c0 + Vector((math.cos(a) * rr, math.sin(a) * rr, hr * 0.3 * (1 - rr / hr)))),
+                    tuple(
+                        c0
+                        + Vector(
+                            (
+                                math.cos(a) * rr,
+                                math.sin(a) * rr,
+                                hr * 0.3 * (1 - rr / hr),
+                            )
+                        )
+                    ),
                     6,
                 )
             _PATHS[f"s{n}_head0"] = [c0, c0 + Vector((0, 0, hr))]

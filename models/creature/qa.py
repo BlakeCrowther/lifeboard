@@ -6,9 +6,15 @@ motion-check (actions): idle loop + feed (start/end on idle, speed caps, visible
 
 def shape_check() -> None:
     global L, RADIAL, MOUTH_SIDE, ctr, mouth
-    RADIAL = spec.get("symmetry", "bilateral") == "radial"  # CONTRACT.md "Body plans": radial bodies have no long axis
-    MOUTH_SIDE = spec.get("mouth", "front")  # front (+X) | underside (-Z, near the vertical axis)
-    L = max(dim.x, dim.y) if RADIAL else dim.x  # "length" = X extent (bilateral) / max horizontal extent (radial)
+    RADIAL = (
+        spec.get("symmetry", "bilateral") == "radial"
+    )  # CONTRACT.md "Body plans": radial bodies have no long axis
+    MOUTH_SIDE = spec.get(
+        "mouth", "front"
+    )  # front (+X) | underside (-Z, near the vertical axis)
+    L = (
+        max(dim.x, dim.y) if RADIAL else dim.x
+    )  # "length" = X extent (bilateral) / max horizontal extent (radial)
     want = spec["size"]["length_m"]
     check(
         "shape-check",
@@ -30,7 +36,9 @@ def shape_check() -> None:
         (ctr.length <= 0.2 * L),
         f"bbox center {tuple(round(c, 3) for c in ctr)}",
     )
-    if RADIAL:  # symmetric about the vertical axis: centred in X and Y, footprint not elongated
+    if (
+        RADIAL
+    ):  # symmetric about the vertical axis: centred in X and Y, footprint not elongated
         sym = (
             abs(mx.y + mn.y) <= 0.1 * dim.y
             and abs(mx.x + mn.x) <= 0.1 * dim.x
@@ -44,7 +52,9 @@ def shape_check() -> None:
         )
     else:
         sym = abs(mx.y + mn.y) <= 0.1 * max(dim.y, 1e-6)
-        check("shape-check", "symmetric about XZ plane", sym, f"y {mn.y:.3f}..{mx.y:.3f}")
+        check(
+            "shape-check", "symmetric about XZ plane", sym, f"y {mn.y:.3f}..{mx.y:.3f}"
+        )
     mouth = empties.get("mouth")
     check("shape-check", "has 'mouth' empty", mouth is not None)
     if mouth:
@@ -75,9 +85,14 @@ def shape_check() -> None:
         else "no mouth_parts in build_meta.json (archetype must call lib.mouth)",
     )
     if mps and mouth:
-        dist = min((Vector(m["tip"]) - mouth.matrix_world.translation).length for m in mps)
+        dist = min(
+            (Vector(m["tip"]) - mouth.matrix_world.translation).length for m in mps
+        )
         check(
-            "shape-check", "mouth empty at the mouth part (<= 8% length)", dist <= 0.08 * L, f"{dist / L:.3f} of length"
+            "shape-check",
+            "mouth empty at the mouth part (<= 8% length)",
+            dist <= 0.08 * L,
+            f"{dist / L:.3f} of length",
         )
     fin_taper_check()
 
@@ -91,7 +106,10 @@ def fin_taper_check():
     fins = meta.get("flat_parts")
     if fins is None:
         check(
-            "shape-check", "build_meta.json records fin thickness (flat_parts)", False, "rebuild with blender/build.py"
+            "shape-check",
+            "build_meta.json records fin thickness (flat_parts)",
+            False,
+            "rebuild with blender/build.py",
         )
         return
     if not fins:
@@ -106,9 +124,19 @@ def fin_taper_check():
         r, e = p.get("root_thickness_m"), p.get("edge_thickness_m")
         name = f"fin {p['name']} tapers (edge thickness <= {FIN_TAPER_MAX:.0%} of root)"
         if not p.get("tapered"):
-            check("shape-check", name, False, "uniform plate: build it with lib.flat_part(..., root=n)")
+            check(
+                "shape-check",
+                name,
+                False,
+                "uniform plate: build it with lib.flat_part(..., root=n)",
+            )
         elif not r or e is None:
-            check("shape-check", name, False, f"not measured (root {r}, edge {e}): sample rays missed the part")
+            check(
+                "shape-check",
+                name,
+                False,
+                f"not measured (root {r}, edge {e}): sample rays missed the part",
+            )
         else:
             check(
                 "shape-check",
@@ -118,7 +146,9 @@ def fin_taper_check():
             )
 
 
-CARD_PX_PER_M = json.load(open(os.path.join(root, "shared", "card_view.json")))["px_per_m"]
+CARD_PX_PER_M = json.load(open(os.path.join(root, "shared", "card_view.json")))[
+    "px_per_m"
+]
 CELLS_PER_PX = 4  # raster cells per card pixel side: sub-pixel changes still count, as they do on an antialiased screen
 SULK_SILHOUETTE_CHANGE_MIN = 0.25  # changed cells / silhouette cells; sulks judges called idle-like measured ~0.1, one
 # they called distinct ~0.5. A share, not px, so small and large bodies are held alike
@@ -145,9 +175,14 @@ def side_silhouette(f):
             if area == 0:
                 continue
             sg = 1 if area > 0 else -1
-            for i in range(math.ceil(min(ax, bx, cx) - 0.5), math.floor(max(ax, bx, cx) - 0.5) + 1):
+            for i in range(
+                math.ceil(min(ax, bx, cx) - 0.5), math.floor(max(ax, bx, cx) - 0.5) + 1
+            ):
                 px = i + 0.5
-                for j in range(math.ceil(min(az, bz, cz) - 0.5), math.floor(max(az, bz, cz) - 0.5) + 1):
+                for j in range(
+                    math.ceil(min(az, bz, cz) - 0.5),
+                    math.floor(max(az, bz, cz) - 0.5) + 1,
+                ):
                     if (i, j) in cells:
                         continue
                     pz = j + 0.5
@@ -173,7 +208,9 @@ def sulk_card_difference(idle, sulk):
     s, e = map(int, sulk.frame_range)
     sulk_sils = [side_silhouette(f) for f in range(s, e, 4)]
     near = min(min(len(a ^ b) for b in idle_sils) for a in sulk_sils)
-    return near / CELLS_PER_PX**2, sum(len(a) for a in sulk_sils) / len(sulk_sils) / CELLS_PER_PX**2
+    return near / CELLS_PER_PX**2, sum(len(a) for a in sulk_sils) / len(
+        sulk_sils
+    ) / CELLS_PER_PX**2
 
 
 def motion_check() -> None:
@@ -181,11 +218,21 @@ def motion_check() -> None:
 
     def find(name):
         return next(
-            (v for k, v in acts.items() if k == name or k.startswith(name + "_") or k.startswith(name + ".")), None
+            (
+                v
+                for k, v in acts.items()
+                if k == name or k.startswith(name + "_") or k.startswith(name + ".")
+            ),
+            None,
         )
 
     idle, feed, sulk = find("idle"), find("feed"), find("sulk")
-    check("motion-check", "has 'idle' animation", idle is not None, f"actions: {sorted(acts)}")
+    check(
+        "motion-check",
+        "has 'idle' animation",
+        idle is not None,
+        f"actions: {sorted(acts)}",
+    )
     check("motion-check", "has 'feed' animation", feed is not None)
     IDLE_MIN, FEED_MIN = 0.04, 0.12  # STYLE "gentle but readable": visible at card size
     if idle:
@@ -200,17 +247,29 @@ def motion_check() -> None:
             f"{n} vs {spec['motion']['idle']['frames']}",
         )
         d = delta(pose(s), pose(e))
-        check("motion-check", "idle loops seamlessly", d < 1e-3, f"max bone delta {d:.2e}")
+        check(
+            "motion-check", "idle loops seamlessly", d < 1e-3, f"max bone delta {d:.2e}"
+        )
         sp, pk, am = motion(idle)
         idle_sp = sp
-        check("motion-check", "idle gentle (max speed <= 8% length/frame)", sp <= 0.08, f"{sp:.3f}")
+        check(
+            "motion-check",
+            "idle gentle (max speed <= 8% length/frame)",
+            sp <= 0.08,
+            f"{sp:.3f}",
+        )
         check(
             "motion-check",
             f"idle visible (max vertex displacement from frame 0 >= {IDLE_MIN:.0%} length)",
             am >= IDLE_MIN,
             f"{am:.3f}",
         )
-        check("motion-check", "idle has no pops (no acceleration spikes)", pk == 0, f"spike {pk:.3f}")
+        check(
+            "motion-check",
+            "idle has no pops (no acceleration spikes)",
+            pk == 0,
+            f"spike {pk:.3f}",
+        )
         idle0 = pose(s)
     if feed:
         use(feed)
@@ -219,24 +278,45 @@ def motion_check() -> None:
         check("motion-check", "feed length 36-96 frames", 36 <= n <= 96, f"{n}")
         if idle:
             check(
-                "motion-check", "feed starts on idle pose", delta(pose(s), idle0) < 1e-2, f"{delta(pose(s), idle0):.2e}"
+                "motion-check",
+                "feed starts on idle pose",
+                delta(pose(s), idle0) < 1e-2,
+                f"{delta(pose(s), idle0):.2e}",
             )
             check(
-                "motion-check", "feed ends on idle pose", delta(pose(e), idle0) < 1e-2, f"{delta(pose(e), idle0):.2e}"
+                "motion-check",
+                "feed ends on idle pose",
+                delta(pose(e), idle0) < 1e-2,
+                f"{delta(pose(e), idle0):.2e}",
             )
         sp, pk, am = motion(feed)
-        check("motion-check", "feed not flailing (max speed <= 25% length/frame)", sp <= 0.25, f"{sp:.3f}")
+        check(
+            "motion-check",
+            "feed not flailing (max speed <= 25% length/frame)",
+            sp <= 0.25,
+            f"{sp:.3f}",
+        )
         check(
             "motion-check",
             f"feed visible (max vertex displacement from frame 0 >= {FEED_MIN:.0%} length)",
             am >= FEED_MIN,
             f"{am:.3f}",
         )
-        check("motion-check", "feed has no pops (no acceleration spikes)", pk == 0, f"spike {pk:.3f}")
+        check(
+            "motion-check",
+            "feed has no pops (no acceleration spikes)",
+            pk == 0,
+            f"spike {pk:.3f}",
+        )
         if mouth:
             m0 = (sc.frame_set(s), mouth.matrix_world.translation.copy())[1]
-            if MOUTH_SIDE == "underside":  # radial/underside mouths reach toward food in any direction (often down)
-                reach = max((sc.frame_set(f), (mouth.matrix_world.translation - m0).length)[1] for f in range(s, e + 1))
+            if (
+                MOUTH_SIDE == "underside"
+            ):  # radial/underside mouths reach toward food in any direction (often down)
+                reach = max(
+                    (sc.frame_set(f), (mouth.matrix_world.translation - m0).length)[1]
+                    for f in range(s, e + 1)
+                )
                 check(
                     "motion-check",
                     "feed visibly moves the mouth (>= 5% length, any direction)",
@@ -244,7 +324,13 @@ def motion_check() -> None:
                     f"{reach / L:.2f} of length",
                 )
             else:
-                reach = max((sc.frame_set(f), mouth.matrix_world.translation.x)[1] for f in range(s, e + 1)) - m0.x
+                reach = (
+                    max(
+                        (sc.frame_set(f), mouth.matrix_world.translation.x)[1]
+                        for f in range(s, e + 1)
+                    )
+                    - m0.x
+                )
                 check(
                     "motion-check",
                     "feed visibly reaches forward (mouth +X >= 5% length)",
@@ -258,9 +344,16 @@ def motion_check() -> None:
         n = e - s
         check("motion-check", "sulk length 48-144 frames", 48 <= n <= 144, f"{n}")
         d = delta(pose(s), pose(e))
-        check("motion-check", "sulk loops seamlessly", d < 1e-3, f"max bone delta {d:.2e}")
+        check(
+            "motion-check", "sulk loops seamlessly", d < 1e-3, f"max bone delta {d:.2e}"
+        )
         sp, pk, am = motion(sulk)
-        check("motion-check", "sulk has no pops (no acceleration spikes)", pk == 0, f"spike {pk:.3f}")
+        check(
+            "motion-check",
+            "sulk has no pops (no acceleration spikes)",
+            pk == 0,
+            f"spike {pk:.3f}",
+        )
         if idle:
             check(
                 "motion-check",
@@ -284,7 +377,9 @@ def motion_check() -> None:
 
                 def corner(f):
                     sc.frame_set(f)
-                    return (pb["jaw"].matrix.inverted() @ pb["cornerL"].matrix).translation
+                    return (
+                        pb["jaw"].matrix.inverted() @ pb["cornerL"].matrix
+                    ).translation
 
                 use(idle)
                 c0 = corner(int(idle.frame_range[0]))
@@ -314,16 +409,30 @@ def motion_check() -> None:
     # perch (CONTRACT "Resting"): the resting loop; required when the spec has motion.perch (check_spec decides when), checked when present
     perch = find("perch")
     if spec.get("motion", {}).get("perch"):
-        check("motion-check", "has 'perch' animation (spec motion.perch)", perch is not None)
+        check(
+            "motion-check",
+            "has 'perch' animation (spec motion.perch)",
+            perch is not None,
+        )
     if perch:
         use(perch)
         s, e = map(int, perch.frame_range)
         n = e - s
         check("motion-check", "perch length 48-144 frames", 48 <= n <= 144, f"{n}")
         d = delta(pose(s), pose(e))
-        check("motion-check", "perch loops seamlessly", d < 1e-3, f"max bone delta {d:.2e}")
+        check(
+            "motion-check",
+            "perch loops seamlessly",
+            d < 1e-3,
+            f"max bone delta {d:.2e}",
+        )
         sp, pk, am = motion(perch)
-        check("motion-check", "perch has no pops (no acceleration spikes)", pk == 0, f"spike {pk:.3f}")
+        check(
+            "motion-check",
+            "perch has no pops (no acceleration spikes)",
+            pk == 0,
+            f"spike {pk:.3f}",
+        )
         if idle:
             check(
                 "motion-check",

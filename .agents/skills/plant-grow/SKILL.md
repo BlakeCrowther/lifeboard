@@ -8,6 +8,7 @@ description: Kind: plant. After shared model-build: check the five growth stages
 Input: spec (in the board dir, `models/board/plant/specs/<id>.json`) + `models/out/<id>/` from `model-build` (one `build.py <spec> --run <run_id>` produces model, rig, actions and `<id>.glb`). Output: `models/out/<id>/<id>.glb` meeting `models/plant/CONTRACT.md`. Headless Blender only; every rebuild goes through `build.py --run <run_id>` (the ledger counts it).
 
 What the archetype does (reference `models/plant/archetypes/stem_bloom.py`), and what to check:
+
 1. **Stages**: parts `s0_*`…`s4_*` are split after the bake into meshes `stage_0`…`stage_4` (seed, sprout, leafy, bud, bloom), rooted at the soil point, +Z up, one shared texture.
 2. **Rig**: one armature; per stage its own bones `s<n>_*` (stem chain 2–3, one bone per true leaf, `s<n>_head` for bud/bloom), ≤ 32 bones common; ≤ 4 weights normalized.
 3. **sway_<n>**: whole-cycle sines (integer k over `motion.sway.frames`), each term offset so frame 0 = rest = last frame; amplitude grows with the stage; follow-through lags up the stem then leaves/head. Water medium = longer lag, leaves drift with the stem; air = shorter lag, leaves flutter at 2k.

@@ -15,19 +15,32 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import lib
 from mathutils import Vector
 
 NOSE, BASE = 0.5, -0.5  # body spans the full length along X
 HAS_FINS = False  # outgrowths are tubes, not lib.flat_part fins: shape-check expects no fin records
-DEFAULT_PROFILE = [(0, 0.0), (0.03, 0.5), (0.1, 0.82), (0.25, 1.0), (0.55, 0.95), (0.8, 0.6), (0.95, 0.22), (1.0, 0.08)]
+DEFAULT_PROFILE = [
+    (0, 0.0),
+    (0.03, 0.5),
+    (0.1, 0.82),
+    (0.25, 1.0),
+    (0.55, 0.95),
+    (0.8, 0.6),
+    (0.95, 0.22),
+    (1.0, 0.08),
+]
 
 
 def _dims(spec):
     s = spec["size"]
     L = s["length_m"]
-    hh = s.get("height_ratio", 0.2) * L / 1.5  # dome height above the foot line (foot is 0.5 hh below)
+    hh = (
+        s.get("height_ratio", 0.2) * L / 1.5
+    )  # dome height above the foot line (foot is 0.5 hh below)
     hw = s.get("width_ratio", 0.22) * L / 2
     return L, hh, hw
 
@@ -54,7 +67,9 @@ def _surf(spec, u, theta_deg, sgn=1, inset=1.0):
     L, hh, hw = _dims(spec)
     r = _r(spec, u) * inset
     th = math.radians(theta_deg)
-    return Vector((_x(u) * L, sgn * math.cos(th) * hw * r, _zc(hh) + math.sin(th) * hh * r))
+    return Vector(
+        (_x(u) * L, sgn * math.cos(th) * hw * r, _zc(hh) + math.sin(th) * hh * r)
+    )
 
 
 def _p(spec, key, field, default):
@@ -78,20 +93,39 @@ def _cerata(spec):
             for sgn, side in ((1, "L"), (-1, "R")):
                 base = _surf(spec, u, th, sgn, 0.85)
                 d = Vector(
-                    (-0.35, sgn * math.cos(math.radians(th)) * 0.7, math.sin(math.radians(th)) + 0.35)
+                    (
+                        -0.35,
+                        sgn * math.cos(math.radians(th)) * 0.7,
+                        math.sin(math.radians(th)) + 0.35,
+                    )
                 ).normalized()
-                yield f"cer{side}_{g}_{i}_{j}", f"cer{side}{g}", sgn, base, d, lr * L * (0.6 + 0.4 * _r(spec, u)), u
+                yield (
+                    f"cer{side}_{g}_{i}_{j}",
+                    f"cer{side}{g}",
+                    sgn,
+                    base,
+                    d,
+                    lr * L * (0.6 + 0.4 * _r(spec, u)),
+                    u,
+                )
 
 
 def _curve(base, d, length, back, n=4):
     """Points along d, bending gently backward (-X) toward the tip."""
-    return [base + d * length * (k / (n - 1)) + Vector((-back * length * (k / (n - 1)) ** 2, 0, 0)) for k in range(n)]
+    return [
+        base
+        + d * length * (k / (n - 1))
+        + Vector((-back * length * (k / (n - 1)) ** 2, 0, 0))
+        for k in range(n)
+    ]
 
 
 def _oral(spec, sgn):
     """Oral tentacle base + direction: set wide and swept outward so the mouth between/below them stays visible."""
     L, hh, hw = _dims(spec)
-    return Vector((_x(0.05) * L, sgn * 0.5 * hw, _zc(hh) - 0.05 * hh)), Vector((0.7, sgn * 0.7, -0.1)).normalized()
+    return Vector((_x(0.05) * L, sgn * 0.5 * hw, _zc(hh) - 0.05 * hh)), Vector(
+        (0.7, sgn * 0.7, -0.1)
+    ).normalized()
 
 
 def _mouth_at(spec):
@@ -101,7 +135,9 @@ def _mouth_at(spec):
     zc = _zc(hh)
     if spec.get("mouth", "front") == "underside":
         u = 0.12
-        return Vector((_x(u) * L, 0, zc - 0.5 * hh * _r(spec, u) * 0.98)), Vector((0, 0, -1))
+        return Vector((_x(u) * L, 0, zc - 0.5 * hh * _r(spec, u) * 0.98)), Vector(
+            (0, 0, -1)
+        )
     u = 0.025
     return Vector((_x(u) * L, 0, zc - 0.32 * hh * _r(spec, u))), Vector((1, 0, -0.5))
 
@@ -120,11 +156,18 @@ def model(spec):
             th = 2 * math.pi * k / seg
             s = math.sin(th)
             ring.append(
-                (_x(u) * L, math.cos(th) * hw * r * (1.12 if s < 0 else 1.0), zc + s * hh * r * (1.0 if s > 0 else 0.5))
+                (
+                    _x(u) * L,
+                    math.cos(th) * hw * r * (1.12 if s < 0 else 1.0),
+                    zc + s * hh * r * (1.0 if s > 0 else 0.5),
+                )
             )
         rings.append(ring)
     body = lib.loft(
-        "body", rings, cap_front=(NOSE * L * 1.01, 0, zc - 0.05 * hh), cap_back=(BASE * L * 1.01, 0, zc - 0.1 * hh)
+        "body",
+        rings,
+        cap_front=(NOSE * L * 1.01, 0, zc - 0.05 * hh),
+        cap_back=(BASE * L * 1.01, 0, zc - 0.1 * hh),
     )
     lib.subsurf(body, 1)
     parts["body"] = body
@@ -149,7 +192,10 @@ def model(spec):
             o = lib.tube(
                 "rhino" + side,
                 _curve(base, d, rl * L, 0.15),
-                [k * _p(spec, "rhinophores", "radius_ratio", 0.019) * L for k in (1, 0.9, 0.63, 0.32)],
+                [
+                    k * _p(spec, "rhinophores", "radius_ratio", 0.019) * L
+                    for k in (1, 0.9, 0.63, 0.32)
+                ],
             )
             lib.subsurf(o, 1)
             parts["rhino" + side] = o
@@ -160,15 +206,30 @@ def model(spec):
             o = lib.tube(
                 "oral" + side,
                 _curve(base, d, ol * L, 0.35),
-                [k * _p(spec, "oral_tentacles", "radius_ratio", 0.02) * L for k in (1, 0.8, 0.55, 0.3)],
+                [
+                    k * _p(spec, "oral_tentacles", "radius_ratio", 0.02) * L
+                    for k in (1, 0.8, 0.55, 0.3)
+                ],
             )
             lib.subsurf(o, 1)
             parts["oral" + side] = o
     # shared STYLE eye: glossy dark sphere ~10% of body height, just in front of the rhinophores
-    for side, sgn in (("eyeL", 1), ("eyeR", -1)):  # body height = dome (hh) + foot (0.5 hh)
-        parts[side] = lib.eye(side, 1.5 * hh, _surf(spec, 0.08, 55, sgn, 0.92), spec.get("eye", {}).get("ratio", 0.10))
-    at, d = _mouth_at(spec)  # shared STYLE mouth part (dark lip slit), sized from the head height
-    parts["mouth"] = lib.mouth(spec, at, d, 1.5 * hh * _r(spec, 0.1), width=0.4, gape=0.13)
+    for side, sgn in (
+        ("eyeL", 1),
+        ("eyeR", -1),
+    ):  # body height = dome (hh) + foot (0.5 hh)
+        parts[side] = lib.eye(
+            side,
+            1.5 * hh,
+            _surf(spec, 0.08, 55, sgn, 0.92),
+            spec.get("eye", {}).get("ratio", 0.10),
+        )
+    at, d = _mouth_at(
+        spec
+    )  # shared STYLE mouth part (dark lip slit), sized from the head height
+    parts["mouth"] = lib.mouth(
+        spec, at, d, 1.5 * hh * _r(spec, 0.1), width=0.4, gape=0.13
+    )
     return parts
 
 
@@ -177,9 +238,13 @@ def material(spec, parts):
     main = [lib.hex_rgba(c) for c in pal["main"]]
     acc = lib.hex_rgba(pal.get("accent", "#111111"))
     skin, _, _ = lib.principled("skin", main[0], 0.4, 0.35)
-    outg, nt, b = lib.principled("cerata", main[1] if len(main) > 1 else main[0], 0.35, 0.4)
+    outg, nt, b = lib.principled(
+        "cerata", main[1] if len(main) > 1 else main[0], 0.35, 0.4
+    )
     rhino, _, _ = lib.principled("rhino", acc, 0.4, 0.3)
-    oral, _, _ = lib.principled("oral", lib.hex_rgba(pal["oral"]) if pal.get("oral") else main[0], 0.4, 0.3)
+    oral, _, _ = lib.principled(
+        "oral", lib.hex_rgba(pal["oral"]) if pal.get("oral") else main[0], 0.4, 0.3
+    )
     L, hh, hw = _dims(spec)
     zc = _zc(hh)
     pat = spec.get("pattern", {})
@@ -232,7 +297,13 @@ def material(spec, parts):
         if o.data.materials:
             continue  # eyes come with the shared eye material
         o.data.materials.append(
-            outg if n.startswith("cer") else rhino if n.startswith("rhino") else oral if n.startswith("oral") else skin
+            outg
+            if n.startswith("cer")
+            else rhino
+            if n.startswith("rhino")
+            else oral
+            if n.startswith("oral")
+            else skin
         )
 
 
@@ -256,13 +327,26 @@ def _bones(spec):
         d = sum((x for _, x, *_ in items), Vector()).normalized()
         ln = sum(x for *_, x, _ in items) / n
         u = sum(x for *_, x in items) / n
-        parent = "root" if u < 0.45 else "spine1" if u < 0.65 else "spine2" if u < 0.85 else "tail"
+        parent = (
+            "root"
+            if u < 0.45
+            else "spine1"
+            if u < 0.65
+            else "spine2"
+            if u < 0.85
+            else "tail"
+        )
         bones.append((bone, tuple(base), tuple(base + d * ln), parent))
     if _p(spec, "rhinophores", "length_ratio", 0.15) > 0:
         for sgn, side in ((1, "L"), (-1, "R")):
             b = _surf(spec, 0.13, 72, sgn, 0.8)
             bones.append(
-                ("rhino" + side, tuple(b), tuple(b + Vector((-0.2, sgn * 0.3, 1)).normalized() * 0.1 * L), "head")
+                (
+                    "rhino" + side,
+                    tuple(b),
+                    tuple(b + Vector((-0.2, sgn * 0.3, 1)).normalized() * 0.1 * L),
+                    "head",
+                )
             )
     if _p(spec, "oral_tentacles", "length_ratio", 0.15) > 0:
         for sgn, side in ((1, "L"), (-1, "R")):
@@ -277,7 +361,13 @@ def rig(spec, mesh):
     bones = _bones(spec) + [lib.jaw_bone("head")] + lib.mouth_corner_bones()
     names = {b[0] for b in bones}
     arm = lib.armature(spec["id"] + "_rig", bones)
-    stations = [(X(0.08), "head"), (X(0.35), "root"), (X(0.55), "spine1"), (X(0.75), "spine2"), (X(0.92), "tail")]
+    stations = [
+        (X(0.08), "head"),
+        (X(0.35), "root"),
+        (X(0.55), "spine1"),
+        (X(0.75), "spine2"),
+        (X(0.92), "tail"),
+    ]
 
     def wf(co, parts):
         for p in parts:
@@ -292,7 +382,9 @@ def rig(spec, mesh):
         return lib.lerp_weights(co.x, stations)
 
     lib.skin(mesh, arm, wf)
-    mouth = lib.empty("mouth", lib.MOUTHS[-1]["tip"], "head", arm)  # at the mouth part's opening
+    mouth = lib.empty(
+        "mouth", lib.MOUTHS[-1]["tip"], "head", arm
+    )  # at the mouth part's opening
     return arm, mouth
 
 
@@ -316,13 +408,23 @@ def _idle_pose(spec, f, bone_names):
             bn = f"cer{side}{g}"
             if bn in bone_names:
                 rots[bn] = [
-                    (Xax, sgn * math.radians(mi.get("sway_deg", 16)) * 1.2**g * w(k, f - lag * (g + 1))),
+                    (
+                        Xax,
+                        sgn
+                        * math.radians(mi.get("sway_deg", 16))
+                        * 1.2**g
+                        * w(k, f - lag * (g + 1)),
+                    ),
                     (Y, math.radians(10) * w(k, f - lag * (g + 1), 1.0)),
                 ]
         if "rhino" + side in bone_names:
-            rots["rhino" + side] = [(Y, math.radians(12) * w(2 * k, f, 0 if sgn > 0 else 1.3))]
+            rots["rhino" + side] = [
+                (Y, math.radians(12) * w(2 * k, f, 0 if sgn > 0 else 1.3))
+            ]
         if "oral" + side in bone_names:
-            rots["oral" + side] = [(Z, sgn * math.radians(10) * w(k, f - lag, 0 if sgn > 0 else 0.8))]
+            rots["oral" + side] = [
+                (Z, sgn * math.radians(10) * w(k, f - lag, 0 if sgn > 0 else 0.8))
+            ]
     return rots
 
 
@@ -372,7 +474,17 @@ def animate(spec, arm):
     # mouth opens as the head dips toward each bite, shuts on the bite (three rasps on the dip peaks above)
     lib.key_mouth(
         arm,
-        [(0.0, 0), (0.22, 0), (0.3, 1.0), (0.36, 0), (0.5, 0.9), (0.58, 0), (0.7, 0.8), (0.77, 0), (1.0, 0)],
+        [
+            (0.0, 0),
+            (0.22, 0),
+            (0.3, 1.0),
+            (0.36, 0),
+            (0.5, 0.9),
+            (0.58, 0),
+            (0.7, 0.8),
+            (0.77, 0),
+            (1.0, 0),
+        ],
         frames=M,
     )
     lib.ease_all(feed)
@@ -397,13 +509,22 @@ def _sulk(spec, arm, names):
     w = lambda kk, f, ph=0: math.sin(2 * math.pi * kk * f / N + ph)
     act = lib.new_action(arm, "sulk")
     for f in range(0, N + 1):
-        rots = {bn: [(Z, amp * 1.3**i * w(k, f - 5 * (i + 1))), (Y, -droop * 0.25)] for i, bn in enumerate(CHAIN)}
+        rots = {
+            bn: [(Z, amp * 1.3**i * w(k, f - 5 * (i + 1))), (Y, -droop * 0.25)]
+            for i, bn in enumerate(CHAIN)
+        }
         rots["head"] = [(Y, droop)]
         rots["root"] = [(Y, math.radians(1) * w(1, f))]
         for sgn, side in ((1, "L"), (-1, "R")):
             for g in range(3):
                 if f"cer{side}{g}" in names:
-                    rots[f"cer{side}{g}"] = [(Xax, -sgn * math.radians(45) + sgn * math.radians(3) * w(k, f - 5 * g))]
+                    rots[f"cer{side}{g}"] = [
+                        (
+                            Xax,
+                            -sgn * math.radians(45)
+                            + sgn * math.radians(3) * w(k, f - 5 * g),
+                        )
+                    ]
             if "rhino" + side in names:
                 rots["rhino" + side] = [(Y, -math.radians(60))]
             if "oral" + side in names:

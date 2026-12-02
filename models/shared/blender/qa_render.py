@@ -23,8 +23,14 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1 :]
 LEGACY = "--legacy-framing" in argv
-argv = [a for a in argv if a != "--legacy-framing"]  # A/B only: old fixed L*1.5 / L*2.0 framing
-CLIPS = ["idle", "feed", "sulk"]  # creature default; plants pass --clips sway_4,tend; static scenery --clips ""
+argv = [
+    a for a in argv if a != "--legacy-framing"
+]  # A/B only: old fixed L*1.5 / L*2.0 framing
+CLIPS = [
+    "idle",
+    "feed",
+    "sulk",
+]  # creature default; plants pass --clips sway_4,tend; static scenery --clips ""
 if "--clips" in argv:
     i = argv.index("--clips")
     CLIPS = [c for c in argv[i + 1].split(",") if c]
@@ -63,11 +69,18 @@ def load(path):
 
 
 def hlen(mn, mx):
-    return max((mx - mn).x, (mx - mn).y)  # max horizontal extent (= X length for bilateral bodies)
+    return max(
+        (mx - mn).x, (mx - mn).y
+    )  # max horizontal extent (= X length for bilateral bodies)
 
 
 def bbox(objs):
-    pts = [o.matrix_world @ Vector(c) for o in objs if o.type == "MESH" and o.visible_get() for c in o.bound_box]
+    pts = [
+        o.matrix_world @ Vector(c)
+        for o in objs
+        if o.type == "MESH" and o.visible_get()
+        for c in o.bound_box
+    ]
     mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     return mn, mx
@@ -81,7 +94,10 @@ def rig(L, center):
     bg = w.node_tree.nodes["Background"]
     bg.inputs[0].default_value = (0.03, 0.2, 0.32, 1)
     bg.inputs[1].default_value = 1.0
-    for name, loc, energy, size in (("key", (0.6, -1.6, 2.0), 110, 2.5), ("rim", (-1.5, 1.2, 0.8), 55, 1.5)):
+    for name, loc, energy, size in (
+        ("key", (0.6, -1.6, 2.0), 110, 2.5),
+        ("rim", (-1.5, 1.2, 0.8), 55, 1.5),
+    ):
         ld = bpy.data.lights.new(name, "AREA")
         ld.energy = energy * L * L / 0.05
         ld.size = size * L
@@ -118,7 +134,9 @@ def silhouette_pts(objs, step_cap=4000):
         e = o.evaluated_get(d)
         m = e.to_mesh()
         st = max(1, len(m.vertices) // step_cap)
-        out += [o.matrix_world @ m.vertices[i].co for i in range(0, len(m.vertices), st)]
+        out += [
+            o.matrix_world @ m.vertices[i].co for i in range(0, len(m.vertices), st)
+        ]
         e.to_mesh_clear()
     return out
 
@@ -183,7 +201,9 @@ def play(objs, name):
         (
             a
             for a in bpy.data.actions
-            if a.name == name or a.name.startswith(name + "_") or a.name.startswith(name + ".")
+            if a.name == name
+            or a.name.startswith(name + "_")
+            or a.name.startswith(name + ".")
         ),
         None,
     )
@@ -198,7 +218,9 @@ def play(objs, name):
     return tuple(map(int, act.frame_range))
 
 
-CARD_PAD_PX = 4  # background left around the model so edge pixels are not cropped by the canvas
+CARD_PAD_PX = (
+    4  # background left around the model so edge pixels are not cropped by the canvas
+)
 CARD_PITCH = 8  # the scene camera looks slightly down on its subjects, so a flat prop shows a sliver of its top face
 
 
@@ -209,21 +231,31 @@ def card_size_views(objs, cam, C, L):
     is the held sulk pose (creature/qa.py compares the whole sulk loop with the whole idle loop). Writes card_size_<pose>.png and card_size.json."""
     ppm = CARD_PPM * CARD_SCALE
     poses = []  # (label, clip or None, first frame)
-    for clip in [CLIPS[0] if CLIPS else None] + (["sulk"] if "sulk" in CLIPS[1:] else []):
+    for clip in [CLIPS[0] if CLIPS else None] + (
+        ["sulk"] if "sulk" in CLIPS[1:] else []
+    ):
         r = play(objs, clip) if clip else None
         if r or not poses:
             poses.append((clip if r else "rest", clip if r else None, r[0] if r else 1))
     aim(cam, C, L, 0, CARD_PITCH)
     bpy.context.view_layer.update()
     q = cam.matrix_world.to_quaternion()
-    right, up, fwd = q @ Vector((1, 0, 0)), q @ Vector((0, 1, 0)), q @ Vector((0, 0, -1))
+    right, up, fwd = (
+        q @ Vector((1, 0, 0)),
+        q @ Vector((0, 1, 0)),
+        q @ Vector((0, 0, -1)),
+    )
     ext = []  # per pose: (min x, max x, min y, max y, min depth, max depth) in the view plane
     for _, clip, f in poses:
         if clip:
             play(objs, clip)
         sc.frame_set(f)
         pts = silhouette_pts(objs)
-        xs, ys, zs = [p.dot(right) for p in pts], [p.dot(up) for p in pts], [p.dot(fwd) for p in pts]
+        xs, ys, zs = (
+            [p.dot(right) for p in pts],
+            [p.dot(up) for p in pts],
+            [p.dot(fwd) for p in pts],
+        )
         ext.append((min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)))
     x0, x1, y0, y1, z0, z1 = (
         min(e[0] for e in ext),
@@ -233,9 +265,14 @@ def card_size_views(objs, cam, C, L):
         min(e[4] for e in ext),
         max(e[5] for e in ext),
     )
-    W, H = math.ceil((x1 - x0) * ppm) + 2 * CARD_PAD_PX, math.ceil((y1 - y0) * ppm) + 2 * CARD_PAD_PX
+    W, H = (
+        math.ceil((x1 - x0) * ppm) + 2 * CARD_PAD_PX,
+        math.ceil((y1 - y0) * ppm) + 2 * CARD_PAD_PX,
+    )
     cam.location = (
-        cam.location + right * ((x0 + x1) / 2 - cam.location.dot(right)) + up * ((y0 + y1) / 2 - cam.location.dot(up))
+        cam.location
+        + right * ((x0 + x1) / 2 - cam.location.dot(right))
+        + up * ((y0 + y1) / 2 - cam.location.dot(up))
     )
     cam.data.ortho_scale = max(W, H) / ppm  # ortho_scale spans the larger canvas side
     cam.data.clip_start = max(1e-4, (z0 - cam.location.dot(fwd)) * 0.5)
@@ -276,7 +313,11 @@ for i in range(8):
     shot(f"{OUT}/turn_{i}.png")
 # plants: a growth strip (each stage_<n> alone, side view, one shared framing so growth reads at true scale), then
 # the clip strips and onions show the bloom stage only (the union of five overlapping stages is unjudgeable)
-STG = {o.name.split(".")[0]: o for o in objs if o.type == "MESH" and o.name.startswith("stage_")}
+STG = {
+    o.name.split(".")[0]: o
+    for o in objs
+    if o.type == "MESH" and o.name.startswith("stage_")
+}
 
 
 def solo(keep):
@@ -351,7 +392,9 @@ if GOLDEN:
         panel(
             path,
             S,
-            f"{OUT}/panel_new.png" if path == GLB else f"{OUT}/panel_{os.path.splitext(os.path.basename(path))[0]}.png",
+            f"{OUT}/panel_new.png"
+            if path == GLB
+            else f"{OUT}/panel_{os.path.splitext(os.path.basename(path))[0]}.png",
         )
     for g in GOLDEN:
         gid = os.path.splitext(os.path.basename(g))[0]

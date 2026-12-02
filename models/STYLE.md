@@ -2,9 +2,10 @@
 
 Applies to creatures and plants. Eyes, mouth and feed items are creature rules; plants follow the form, material, palette, pattern, eased-motion and QA-lighting rules (see `plant/CONTRACT.md`).
 
-Goal: any week's surprise visitor looks like it belongs in the same world as the golden references. Lock the *rendering language and motion feel*; let *species, shape and pattern* ride.
+Goal: any week's surprise visitor looks like it belongs in the same world as the golden references. Lock the _rendering language and motion feel_; let _species, shape and pattern_ ride.
 
 ## Locked (judge fails on violations)
+
 - **Form:** stylized-real. Smooth subdivided surfaces, soft rounded silhouettes, slightly oversized heads/eyes (~1.15×), no hard-faceted low-poly, no realistic micro-detail (no scale normal maps, no pores).
 - **Eyes:** shared eye asset `lib.eye()`: glossy near-black sphere, single highlight, diameter 8–12% of body height (default 10%, `spec.eye.ratio`).
 - **Mouth:** visible at card size: real geometry from the shared `lib.mouth()` (dark recessed lip slit, or round opening; `palette.lip` else `palette.accent`, pushed dark), never hidden behind appendages, opening/closing on feed bites. An accent lip line (`lib.accent_line`) may frame it. Gives every creature the same "face".
@@ -19,10 +20,13 @@ Goal: any week's surprise visitor looks like it belongs in the same world as the
 - **QA lighting:** fixed rig (`shared/blender/qa_render.py`), so renders compare across weeks.
 
 ## Biome identity (enforced at brief time)
-The style lock keeps every model in one *world*; `biomes.json` `look` + `identity_rules` keep each *biome* unmistakable inside it: its own shape language, hue family, owned motifs and motion feel. Locked rendering, free silhouette.
+
+The style lock keeps every model in one _world_; `biomes.json` `look` + `identity_rules` keep each _biome_ unmistakable inside it: its own shape language, hue family, owned motifs and motion feel. Locked rendering, free silhouette.
 
 ## Free (let it ride)
+
 Species, body plan, proportions within anatomy, color choices inside the palette range, pattern design, idle personality (lazy hover vs. busy flicker), feed technique.
 
 ## Golden references
+
 Models marked `"golden": true` in `roster.json` are rendered next to every new model **of the same kind** in the QA side-by-side. Start: `clownfish`. Each medium (water / land / air) should get its own golden once one exists. Goldens keep their assets in `models/assets/` (the only models there), so they resolve whatever a board's roster holds. Promote a creature to golden only when a human likes it.

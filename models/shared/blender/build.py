@@ -58,7 +58,11 @@ if run_id:
 import slots  # noqa: E402  one Blender job per build slot; queued time is credited back to the run ledger
 
 _slot = slots.acquire(run_id)
-out = argv[1] if len(argv) > 1 else os.path.join(ROOT, "out", sid, *(["preview"] if preview else []))
+out = (
+    argv[1]
+    if len(argv) > 1
+    else os.path.join(ROOT, "out", sid, *(["preview"] if preview else []))
+)
 os.makedirs(out, exist_ok=True)
 
 kind = spec.get("kind", "creature")
@@ -73,9 +77,15 @@ ms.loader.exec_module(arch)
 
 L = spec["size"].get("length_m", spec["size"].get("height_m"))  # plants: height
 if kind == "scenery":
-    L = max(L, spec["size"].get("footprint_m", 0))  # flat props (a sand dollar) frame by width
-C = (0, 0, L / 2) if kind in ("plant", "scenery") else (0, 0, 0)  # plants/scenery stand on their ground point
-if hasattr(arch, "blockout"):  # optional cheap silhouette check (side + top), before any detail work
+    L = max(
+        L, spec["size"].get("footprint_m", 0)
+    )  # flat props (a sand dollar) frame by width
+C = (
+    (0, 0, L / 2) if kind in ("plant", "scenery") else (0, 0, 0)
+)  # plants/scenery stand on their ground point
+if hasattr(
+    arch, "blockout"
+):  # optional cheap silhouette check (side + top), before any detail work
     lib.reset()
     arch.blockout(spec)
     print("BUILD blockout", lib.silhouette_renders(os.path.join(out, "blockout"), L))
@@ -94,11 +104,20 @@ lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness 
 mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
 # the mouth part is joined into the skinned mesh (and its tag dropped at skinning), so record it now for shape-check
 vg = mesh.vertex_groups.get("part:mouth")
-mverts = [v for v in mesh.data.vertices if vg and any(g.group == vg.index and g.weight > 0.5 for g in v.groups)]
+mverts = [
+    v
+    for v in mesh.data.vertices
+    if vg and any(g.group == vg.index and g.weight > 0.5 for g in v.groups)
+]
 mouth_meta = [dict(m, verts=len(mverts)) for m in lib.MOUTHS]
 rough, coat = lib.gloss_from_spec(spec)
 lib.bake_to_single_material(
-    mesh, sid, spec.get("budget", {}).get("texture", 1024), rough, coat, out_png=os.path.join(out, f"{sid}_color.png")
+    mesh,
+    sid,
+    spec.get("budget", {}).get("texture", 1024),
+    rough,
+    coat,
+    out_png=os.path.join(out, f"{sid}_color.png"),
 )
 flat_meta = [{k: v for k, v in r.items() if k != "columns"} for r in lib.FLAT_PARTS]
 fin_meta = (
@@ -126,7 +145,9 @@ if stage == "model":
     sys.exit(0)
 
 lib.placement_extras(mesh, spec)
-if ((spec.get("motion") or {}).get("sway") or {}).get("mode") == "shader":  # shader sway: no bones, no clip
+if ((spec.get("motion") or {}).get("sway") or {}).get(
+    "mode"
+) == "shader":  # shader sway: no bones, no clip
     lib.shader_sway(mesh, spec, getattr(arch, "sway_weights", None))
     arm = None
 else:
@@ -137,4 +158,11 @@ if arm:
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"{sid}.blend"))
 bpy.ops.object.select_all(action="DESELECT")
 lib.export_glb(os.path.join(out, f"{sid}.glb"))
-print("BUILD done", sid, "actions", [a.name for a in acts], "->", os.path.join(out, f"{sid}.glb"))
+print(
+    "BUILD done",
+    sid,
+    "actions",
+    [a.name for a in acts],
+    "->",
+    os.path.join(out, f"{sid}.glb"),
+)

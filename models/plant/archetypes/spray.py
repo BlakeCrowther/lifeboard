@@ -49,7 +49,11 @@ def _stem_top(spec, n):
     bl = kit.g(spec, "spray", "branch_ratio", 0.18) * H * (0.55 if n == 3 else 1.0)
     ang = math.radians(kit.g(spec, "spray", "angle_deg", 40))
     lay = _layout(spec)
-    up = bl * math.cos(ang) * (1.0 if lay == "umbel" else 0.35 if lay == "panicle" else 0.15)
+    up = (
+        bl
+        * math.cos(ang)
+        * (1.0 if lay == "umbel" else 0.35 if lay == "panicle" else 0.15)
+    )
     return h - up - kit.g(spec, "spray", "floret_ratio", 0.022) * H
 
 
@@ -68,7 +72,12 @@ def _leaves(spec, n):
     k = cnt if n >= 3 else max(1, math.ceil(cnt * 0.6))
     lo, hi = kit.g(spec, "leaf", "low", 0.08), kit.g(spec, "leaf", "high", 0.5)
     return [
-        (f"s{n}_leaf{i}", lo + (hi - lo) * i / max(k - 1, 1), math.pi / 2 + kit.GOLDEN * i, 1 - 0.3 * i / max(k - 1, 1))
+        (
+            f"s{n}_leaf{i}",
+            lo + (hi - lo) * i / max(k - 1, 1),
+            math.pi / 2 + kit.GOLDEN * i,
+            1 - 0.3 * i / max(k - 1, 1),
+        )
         for i in range(k)
     ]
 
@@ -113,7 +122,9 @@ def model(spec):
     for n in range(1, kit.STAGES):
         path = [_stem_pt(spec, n, k / 6) for k in range(7)]
         r = sr * (0.55 + 0.45 * n / 4)
-        parts[f"s{n}_stem"] = lib.tube(f"s{n}_stem", path, [r * (1 - 0.35 * k / 6) for k in range(7)], segs=8)
+        parts[f"s{n}_stem"] = lib.tube(
+            f"s{n}_stem", path, [r * (1 - 0.35 * k / 6) for k in range(7)], segs=8
+        )
         _PATHS[f"s{n}_stem"] = path
         ll = kit.g(spec, "leaf", "length_ratio", 0.26) * H * (0.75 if n == 2 else 1.0)
         for name, t, yaw, ls in _leaves(spec, n):
@@ -125,21 +136,39 @@ def model(spec):
                 kit.g(spec, "leaf", "droop_deg", 30),
                 n=6,
             )
-            w = ll * ls * kit.g(spec, "leaf", "width_ratio", 0.12) * (2.0 if n == 1 else 1.0)
+            w = (
+                ll
+                * ls
+                * kit.g(spec, "leaf", "width_ratio", 0.12)
+                * (2.0 if n == 1 else 1.0)
+            )
             parts[name] = kit.ribbon(
-                name, pts, [w * (0.5 + 0.5 * math.sin(math.pi * min(0.15 + k / 5, 0.95))) for k in range(6)], th * 1.5
+                name,
+                pts,
+                [
+                    w * (0.5 + 0.5 * math.sin(math.pi * min(0.15 + k / 5, 0.95)))
+                    for k in range(6)
+                ],
+                th * 1.5,
             )
             _PATHS[name] = pts
         for name, t, yaw, ln in _branches(spec, n):
             pts = _branch_path(spec, n, t, yaw, ln)
-            parts[name] = lib.tube(name, pts, [r * 0.45 * (1 - 0.5 * k / 4) for k in range(5)], segs=5)
+            parts[name] = lib.tube(
+                name, pts, [r * 0.45 * (1 - 0.5 * k / 4) for k in range(5)], segs=5
+            )
             _PATHS[name] = pts
             k_fl = 1 if _layout(spec) == "raceme" else nfl
             for s in range(k_fl):
                 u = 1.0 if k_fl == 1 else 0.35 + 0.65 * s / (k_fl - 1)
                 i0 = min(int(u * (len(pts) - 1)), len(pts) - 2)
                 c = pts[i0].lerp(pts[i0 + 1], u * (len(pts) - 1) - i0)
-                side = Vector((math.cos(s * 2.4), math.sin(s * 2.4), 0.6)).normalized() * fr * 0.9 * (k_fl > 1)
+                side = (
+                    Vector((math.cos(s * 2.4), math.sin(s * 2.4), 0.6)).normalized()
+                    * fr
+                    * 0.9
+                    * (k_fl > 1)
+                )
                 rr = fr * (0.65 if n == 3 else 1.0) * (0.8 + 0.2 * math.sin(s * 1.7))
                 fn = f"{name}_fl{s}"
                 o = lib.sphere(fn, rr, tuple(c + side), 6)
@@ -162,11 +191,19 @@ def _bones(spec):
     for n in range(1, kit.STAGES):
         path = _PATHS[f"s{n}_stem"]
         bones += kit.chain_bones(f"s{n}_stem", path, _STEM_K)
-        for group, cap in ((_leaves(spec, n), _LEAF_BONES), (_branches(spec, n), _HEAD_BONES)):
+        for group, cap in (
+            (_leaves(spec, n), _LEAF_BONES),
+            (_branches(spec, n), _HEAD_BONES),
+        ):
             for name, t, *_ in group[:cap]:
                 p = _PATHS[name]
                 bones.append(
-                    (_bone(name, cap), tuple(p[0]), tuple(p[-1]), f"s{n}_stem{min(int(t * _STEM_K), _STEM_K - 1)}")
+                    (
+                        _bone(name, cap),
+                        tuple(p[0]),
+                        tuple(p[-1]),
+                        f"s{n}_stem{min(int(t * _STEM_K), _STEM_K - 1)}",
+                    )
                 )
     return bones
 

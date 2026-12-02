@@ -14,10 +14,7 @@
     "width_ratio": 0.62
   },
   "palette": {
-    "main": [
-      "#e0420f",
-      "#f2f2ea"
-    ],
+    "main": ["#e0420f", "#f2f2ea"],
     "accent": "#050505",
     "fins": "#e0420f"
   },

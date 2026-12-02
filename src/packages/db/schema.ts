@@ -12,5 +12,5 @@ export {
   type RecurrenceRule,
   type RuleKind,
   type StoreCollection,
-} from './lib/schemas.ts';
-export { ruleError, validate } from './lib/validate.ts';
+} from "./lib/schemas.ts";
+export { ruleError, validate } from "./lib/validate.ts";

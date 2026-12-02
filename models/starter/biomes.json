@@ -6,12 +6,7 @@
       "name": "Seagrass lagoon",
       "medium": "water",
       "light": "bright, dappled shallows",
-      "locomotion": [
-        "swim",
-        "drift",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["swim", "drift", "crawl", "rooted"],
       "examples": [
         "bucktooth parrotfish",
         "pipefish",
@@ -24,20 +19,14 @@
           "id": "sand_dollar",
           "count": 6,
           "spread": "scatter",
-          "scale": [
-            1.5,
-            2.0
-          ],
+          "scale": [1.5, 2.0],
           "phase": 0
         },
         {
           "id": "eelgrass_tuft",
           "count": 5,
           "spread": "cluster",
-          "scale": [
-            0.8,
-            1.05
-          ],
+          "scale": [0.8, 1.05],
           "phase": 0,
           "pass_through": true
         },
@@ -45,63 +34,37 @@
           "id": "turtle_grass_blades",
           "count": 12,
           "spread": "scatter",
-          "scale": [
-            0.9,
-            1.25
-          ],
-          "phases": [
-            1,
-            3
-          ],
+          "scale": [0.9, 1.25],
+          "phases": [1, 3],
           "pass_through": true
         },
         {
           "id": "eelgrass_tuft",
           "count": 14,
           "spread": "edge",
-          "scale": [
-            1.0,
-            1.35
-          ],
-          "phases": [
-            2,
-            4
-          ],
+          "scale": [1.0, 1.35],
+          "phases": [2, 4],
           "pass_through": true
         },
         {
           "id": "eelgrass_tuft",
           "count": 8,
           "spread": "back",
-          "scale": [
-            1.5,
-            1.9
-          ],
-          "phases": [
-            3,
-            4
-          ],
+          "scale": [1.5, 1.9],
+          "phases": [3, 4],
           "landmark": true,
           "pass_through": true
         }
       ],
       "frame": {
         "ground": "#d8c48a",
-        "water": [
-          "#6fd6c0",
-          "#1d6b78"
-        ],
+        "water": ["#6fd6c0", "#1d6b78"],
         "dens": 0.8,
         "light": 1.1
       },
       "look": {
         "shape": "swaying grass blades: dense low tufts of long, thin, leaning blades",
-        "palette": [
-          "#6fd6c0",
-          "#1d6b78",
-          "#d8c48a",
-          "#ff9f43"
-        ],
+        "palette": ["#6fd6c0", "#1d6b78", "#d8c48a", "#ff9f43"],
         "ground": "pale shell-flecked sand between seagrass beds",
         "owns": [
           "eelgrass tuft",
@@ -118,10 +81,7 @@
         "form": "drift algae mats",
         "grows_on": "ground",
         "count": 30,
-        "scale": [
-          0.8,
-          1.4
-        ],
+        "scale": [0.8, 1.4],
         "murk": "#c4b08a",
         "murk_name": "silt"
       }

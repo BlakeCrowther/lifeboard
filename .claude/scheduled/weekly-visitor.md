@@ -3,6 +3,7 @@
 This file is a template. Nothing runs until someone registers it; `lifeboard-setup` asks which day and registers it (see "Register" below).
 
 ## Suggested schedule
+
 - Cron: `43 22 * * <day>` in the owner's time zone: 22:43 the night before the board's week starts, day = the day before `checks/week_start` (0 = Sunday … 6 = Saturday). Default (week starts Monday): Sunday night, e.g. `CRON_TZ=America/Los_Angeles 43 22 * * 0`.
 - Which repo: the board's own copy (for the owner, the private copy), never the public lifeboard repo (AGENTS.md "Which repo publishes which board"). The run commits models and opens its PR there.
 - Where it runs:
@@ -10,6 +11,7 @@ This file is a template. Nothing runs until someone registers it; `lifeboard-set
   - **Mac**: the Claude desktop app → Scheduled, working directory = this repo. The Mac must be **awake** with the app running (System Settings → Battery/Energy → schedule wake, or `sudo pmset repeat wakeorpoweron U 05:55:00`).
 
 ## Prompt (paste as the task's prompt)
+
 ```
 Run the weekly-visitor skill for lifeboard (repo root = working directory), including step 1c garden plants (season-seeds) for checks/game_status garden.needs.
 Unattended: do not ask questions; decide, log, report.
@@ -22,7 +24,9 @@ Progress: keep the session's task list current so the owner can follow along. On
 End with the retro (AGENTS.md "Improve as you go"): fix what this run tripped on in the skill/gate that owns it, same commit.
 Final message: the weekly-visitor report (visitor or no-visitor reason, plants made by plot, gates, ledger status, retro fixes, PR link). No spoilers: never name or describe a visitor or plant; the board reveals them.
 ```
+
 ## Register (later, by a human)
+
 1. Run `./setup.sh` until it passes (see the lifeboard-setup skill).
 2. Run `lifeboard-setup` (it asks the day and where it runs), or create the scheduled task yourself with the cron and the prompt above (cloud: a fresh session per run in the lifeboard environment; Mac: desktop app → Scheduled, working directory = this repo).
 3. First time: trigger it once by hand, or do a dry run first (`weekly-visitor --dry-run <event-json>`, see that skill).

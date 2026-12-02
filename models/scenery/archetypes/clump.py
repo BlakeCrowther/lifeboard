@@ -21,7 +21,9 @@ import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import lib
 from mathutils import Vector
 
@@ -55,10 +57,20 @@ def _blades(spec):
     out = []
     for i in range(n):
         yaw = 2 * math.pi * i / n + rng.uniform(-0.4, 0.4)
-        ln = H * (1 - vary * rng.random()) if i else H  # blade 0 is the tallest (sets height_m)
+        ln = (
+            H * (1 - vary * rng.random()) if i else H
+        )  # blade 0 is the tallest (sets height_m)
         lean = math.radians(_b(spec, "lean_deg", 14) * rng.uniform(0.5, 1.3))
         r = _b(spec, "spread", 0.08) * H * (0.4 + 0.6 * rng.random())
-        out.append((f"blade{i}", yaw, ln, lean, Vector((math.cos(yaw) * r, math.sin(yaw) * r, 0.006 * H))))
+        out.append(
+            (
+                f"blade{i}",
+                yaw,
+                ln,
+                lean,
+                Vector((math.cos(yaw) * r, math.sin(yaw) * r, 0.006 * H)),
+            )
+        )
     return out
 
 
@@ -81,7 +93,11 @@ def _path(spec, yaw, ln, lean, base, segs):
 def _width(spec, t):
     tip = _b(spec, "tip", "point")
     if tip == "round":
-        return 1.0 if t < 0.85 else math.sqrt(max(0.0, 1 - ((t - 0.85) / 0.15) ** 2)) * 0.9 + 0.1
+        return (
+            1.0
+            if t < 0.85
+            else math.sqrt(max(0.0, 1 - ((t - 0.85) / 0.15) ** 2)) * 0.9 + 0.1
+        )
     return (1 - t) ** 0.7 * 0.92 + 0.08
 
 
@@ -95,9 +111,19 @@ def _ribbon(name, path, wid, th, yaw):
         nrm = side.cross(t).normalized()
         w = wid[i] / 2
         d = th / 2
-        rings.append([tuple(p + side * w), tuple(p + nrm * d), tuple(p - side * w), tuple(p - nrm * d)])
+        rings.append(
+            [
+                tuple(p + side * w),
+                tuple(p + nrm * d),
+                tuple(p - side * w),
+                tuple(p - nrm * d),
+            ]
+        )
     return lib.loft(
-        name, rings, cap_front=tuple(path[0]), cap_back=tuple(path[-1] + (path[-1] - path[-2]).normalized() * th)
+        name,
+        rings,
+        cap_front=tuple(path[0]),
+        cap_back=tuple(path[-1] + (path[-1] - path[-2]).normalized() * th),
     )
 
 
@@ -161,9 +187,17 @@ def material(spec, parts):
     H = _H(spec)
     m, nt, b = lib.principled("blade", main[0], 0.45, 0.2)
     _gradient(
-        nt, b, main[0], main[-1], H, lib.hex_rgba(pal["accent"]) if pal.get("accent") else None, _b(spec, "speckle", 0)
+        nt,
+        b,
+        main[0],
+        main[-1],
+        H,
+        lib.hex_rgba(pal["accent"]) if pal.get("accent") else None,
+        _b(spec, "speckle", 0),
     )
-    base, _, _ = lib.principled("base", lib.hex_rgba(pal.get("base", pal["main"][0])), 0.5, 0.1)
+    base, _, _ = lib.principled(
+        "base", lib.hex_rgba(pal.get("base", pal["main"][0])), 0.5, 0.1
+    )
     for n, o in parts.items():
         o.data.materials.append(base if n == "base" else m)
 
@@ -190,7 +224,9 @@ def rig(spec, mesh):
         path = PATHS[p]
         k = min(range(len(path)), key=lambda i: (path[i] - co).length)
         t = k / (len(path) - 1)
-        return lib.lerp_weights(t, [((j + 0.5) / BONES_PER, f"{p}_{j}") for j in reversed(range(BONES_PER))])
+        return lib.lerp_weights(
+            t, [((j + 0.5) / BONES_PER, f"{p}_{j}") for j in reversed(range(BONES_PER))]
+        )
 
     lib.skin(mesh, arm, wf)
     return arm, None
@@ -202,7 +238,8 @@ def animate(spec, arm):
     amp = math.radians(ms.get("amp_deg", 6))
     lag = ms.get("lag_frames", 6)
     w = lambda ff, f, ph: (
-        math.sin(2 * math.pi * k * ff / N + ph) - math.sin(2 * math.pi * k * (ff - f) / N + ph)
+        math.sin(2 * math.pi * k * ff / N + ph)
+        - math.sin(2 * math.pi * k * (ff - f) / N + ph)
     )  # frame 0 = rest = frame N
     blades = {b[0]: b for b in _blades(spec)}
     act = lib.new_action(arm, "sway")

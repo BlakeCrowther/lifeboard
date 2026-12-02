@@ -4,10 +4,12 @@
 /** Visitor test hook: force a roster creature into the scene, in its own biome. ?visitor=<id>, #visitor=<id> or #visitor-<id>. */
 export function visitorFromUrl(href: string): string | null {
   const url = new URL(href);
-  const query = url.searchParams.get('visitor');
+  const query = url.searchParams.get("visitor");
   if (query) return query;
   const hash = decodeURIComponent(url.hash.slice(1));
-  const match = /(?:^|[&/])visitor=([\w-]+)/.exec(hash) ?? /^(?:labs-)?visitor-([\w-]+)$/.exec(hash);
+  const match =
+    /(?:^|[&/])visitor=([\w-]+)/.exec(hash) ??
+    /^(?:labs-)?visitor-([\w-]+)$/.exec(hash);
   return match?.[1] ?? null;
 }
 
@@ -16,7 +18,9 @@ export function hookFromUrl(name: string, href: string): string | null {
   const url = new URL(href);
   const query = url.searchParams.get(name);
   if (query) return query;
-  const match = new RegExp('(?:^|[&/])' + name + '[=-](\\w+)').exec(decodeURIComponent(url.hash.slice(1)));
+  const match = new RegExp("(?:^|[&/])" + name + "[=-](\\w+)").exec(
+    decodeURIComponent(url.hash.slice(1)),
+  );
   return match?.[1] ?? null;
 }
 
@@ -47,16 +51,16 @@ export interface SceneHooks {
 export function readSceneHooks(href: string): SceneHooks {
   const hook = (name: string): string | null => hookFromUrl(name, href);
   return {
-    forcedScene: hook('scene'),
-    forcedPhase: Number(hook('phase')) || null,
-    forcedWeather: hook('weather'),
-    forcedMonth: Number(hook('month')) || null,
-    inspectId: hook('inspect'),
-    inspectSrc: new URL(href).searchParams.get('inspect_src'),
-    forcedBiome: hook('biome'),
-    forcedHour: hook('hour'),
-    forcedRest: hook('rest'),
-    forcedPerch: !!hook('perch'),
+    forcedScene: hook("scene"),
+    forcedPhase: Number(hook("phase")) || null,
+    forcedWeather: hook("weather"),
+    forcedMonth: Number(hook("month")) || null,
+    inspectId: hook("inspect"),
+    inspectSrc: new URL(href).searchParams.get("inspect_src"),
+    forcedBiome: hook("biome"),
+    forcedHour: hook("hour"),
+    forcedRest: hook("rest"),
+    forcedPerch: !!hook("perch"),
     forcedVisitor: visitorFromUrl(href),
   };
 }

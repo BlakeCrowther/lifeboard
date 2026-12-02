@@ -37,9 +37,13 @@ class NoVerdict(Exception):
 def load_rule(kind: str) -> dict[str, Any]:
     path = os.path.join(MODELS, kind, "qa_calibration.json")
     if not os.path.exists(path):
-        raise NoVerdict(f"no {kind}/qa_calibration.json (kind must be creature|plant|scenery)")
+        raise NoVerdict(
+            f"no {kind}/qa_calibration.json (kind must be creature|plant|scenery)"
+        )
     rule = json.load(open(path)).get("pass_rule") or {}
-    crit, floor, bar, judges = (rule.get(k) for k in ("criteria", "floor", "bar", "judges"))
+    crit, floor, bar, judges = (
+        rule.get(k) for k in ("criteria", "floor", "bar", "judges")
+    )
     if not (
         isinstance(crit, list)
         and crit
@@ -49,7 +53,9 @@ def load_rule(kind: str) -> dict[str, Any]:
         and isinstance(judges, int)
         and judges >= 1
     ):
-        raise NoVerdict(f"{path} pass_rule needs criteria (list), floor (number), bar (number or null), judges (int)")
+        raise NoVerdict(
+            f"{path} pass_rule needs criteria (list), floor (number), bar (number or null), judges (int)"
+        )
     return rule
 
 
@@ -62,7 +68,9 @@ def problems(judgement: object, rule: dict[str, Any]) -> list[str]:
         if c not in judgement:
             out.append(f"missing {c}")
         elif judgement[c] is not None and not (
-            isinstance(judgement[c], int) and not isinstance(judgement[c], bool) and 1 <= judgement[c] <= 5
+            isinstance(judgement[c], int)
+            and not isinstance(judgement[c], bool)
+            and 1 <= judgement[c] <= 5
         ):
             out.append(f"{c} must be an integer 1-5 or null, got {judgement[c]!r}")
     if not out and all(judgement[c] is None for c in rule["criteria"]):
@@ -70,19 +78,27 @@ def problems(judgement: object, rule: dict[str, Any]) -> list[str]:
     return out
 
 
-def fixes_by_criterion(judgements: list[tuple[str, dict[str, Any]]], medians: dict[str, float]) -> dict[str, list[str]]:
+def fixes_by_criterion(
+    judgements: list[tuple[str, dict[str, Any]]], medians: dict[str, float]
+) -> dict[str, list[str]]:
     """Every fix, keyed by the criterion its judge tagged (untagged: "general"), lowest median first."""
     out = {}
     for _, j in judgements:
         for f in j.get("fix") or []:
-            c, t = (f.get("criterion", "general"), f.get("fix", "")) if isinstance(f, dict) else ("general", f)
+            c, t = (
+                (f.get("criterion", "general"), f.get("fix", ""))
+                if isinstance(f, dict)
+                else ("general", f)
+            )
             if isinstance(t, str) and t.strip():
                 out.setdefault(c, []).append(t)
     order = sorted(out, key=lambda c: (medians.get(c, float("inf")), c))
     return {c: out[c] for c in order}
 
 
-def verdict(rule: dict[str, Any], judgements: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+def verdict(
+    rule: dict[str, Any], judgements: list[tuple[str, dict[str, Any]]]
+) -> dict[str, Any]:
     """judgements: [(agent_id, judgement)], exactly rule['judges'] of them, each with no problems()."""
     n = len(judgements)
     if n != rule["judges"]:
@@ -101,10 +117,16 @@ def verdict(rule: dict[str, Any], judgements: list[tuple[str, dict[str, Any]]]) 
     if not medians:
         raise NoVerdict("no criterion was scored by most judges")
     mean = sum(medians.values()) / len(medians)
-    failed = [f"floor: {c} median {m} < {rule['floor']}" for c, m in medians.items() if m < rule["floor"]]
+    failed = [
+        f"floor: {c} median {m} < {rule['floor']}"
+        for c, m in medians.items()
+        if m < rule["floor"]
+    ]
     if rule["bar"] is not None and mean < rule["bar"]:
         failed.append(f"bar: mean of medians {mean:.2f} < {rule['bar']}")
-    ignored = sorted({k for _, j in judgements for k in j} - set(rule["criteria"]) - TEXT_KEYS)
+    ignored = sorted(
+        {k for _, j in judgements for k in j} - set(rule["criteria"]) - TEXT_KEYS
+    )
     return {
         "pass": not failed,
         "failed": failed,
@@ -113,7 +135,10 @@ def verdict(rule: dict[str, Any], judgements: list[tuple[str, dict[str, Any]]]) 
         "not_applicable": not_applicable,
         "ignored_keys": ignored,
         "rule": {k: rule[k] for k in ("floor", "bar", "judges")},
-        "judges": [{"agent_id": a, "scores": {c: j[c] for c in rule["criteria"]}} for a, j in judgements],
+        "judges": [
+            {"agent_id": a, "scores": {c: j[c] for c in rule["criteria"]}}
+            for a, j in judgements
+        ],
         "fixes": fixes_by_criterion(judgements, medians),
     }
 
@@ -125,11 +150,19 @@ def from_ledger(rule: dict[str, Any], run_id: str, model_id: str) -> dict[str, A
     st = ledger.load_run(run_id)
     if st is None:
         raise NoVerdict(f"unknown run {run_id}")
-    latest_build = max((b["n"] for b in st["builds"] if b["creature"] == model_id), default=None)
-    current = [j for j in st["judges"] if j["creature"] == model_id and j.get("build") == latest_build]
+    latest_build = max(
+        (b["n"] for b in st["builds"] if b["creature"] == model_id), default=None
+    )
+    current = [
+        j
+        for j in st["judges"]
+        if j["creature"] == model_id and j.get("build") == latest_build
+    ]
     usable, unusable = [], []
     for j in current:
-        why = problems(j["reply"], rule) if "reply" in j else ["recorded without --reply"]
+        why = (
+            problems(j["reply"], rule) if "reply" in j else ["recorded without --reply"]
+        )
         (
             unusable.append({"agent_id": j["agent_id"], "problems": why})
             if why
@@ -168,7 +201,9 @@ def write_report(kind: str, run_id: str, model_id: str, out: dict[str, Any]) -> 
             gates[name] = "pass" if json.load(open(f)).get("pass") else "fail"
         elif name != "page-test" or kind == "creature":
             gates[name] = "missing"
-    gates["judge-panel"] = f"{'pass' if out['pass'] else 'fail'} (mean {out['mean_of_medians']})"
+    gates["judge-panel"] = (
+        f"{'pass' if out['pass'] else 'fail'} (mean {out['mean_of_medians']})"
+    )
     code_ok = all(v == "pass" for k, v in gates.items() if k != "judge-panel")
     low = min(out["medians"].values()) if out["medians"] else None
     report = {
@@ -178,7 +213,12 @@ def write_report(kind: str, run_id: str, model_id: str, out: dict[str, Any]) -> 
         "pass": bool(out["pass"] and code_ok),
         "gates": gates,
         "judge": out,
-        "fix_notes": [f for c, fs in out["fixes"].items() if out["medians"].get(c) == low for f in fs],
+        "fix_notes": [
+            f
+            for c, fs in out["fixes"].items()
+            if out["medians"].get(c) == low
+            for f in fs
+        ],
         "attempts": out.get("build"),
     }
     path = os.path.join(d, "report.json")

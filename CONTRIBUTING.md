@@ -4,7 +4,7 @@ How to send a change to the public lifeboard repo (**upstream**, `github.com/Bla
 
 ## From a board copy (the usual way)
 
-If you run a board, you work in your **board copy** (your own repo made by `lifeboard-setup`; terms in [GLOSSARY.md](GLOSSARY.md)). To send a fix from it, say *"run lifeboard-contribute"*. The skill builds a clean branch from upstream with only that change, scans it for personal data, runs `pnpm verify` and opens the pull request (through a fork unless you are the maintainer). It never sends your board's models (`models/board/`) or anything from your board's database.
+If you run a board, you work in your **board copy** (your own repo made by `lifeboard-setup`; terms in [GLOSSARY.md](GLOSSARY.md)). To send a fix from it, say _"run lifeboard-contribute"_. The skill builds a clean branch from upstream with only that change, scans it for personal data, runs `pnpm verify` and opens the pull request (through a fork unless you are the maintainer). It never sends your board's models (`models/board/`) or anything from your board's database.
 
 ## By hand
 

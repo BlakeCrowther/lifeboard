@@ -1,21 +1,30 @@
-import type { AddressInfo } from 'node:net';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createStaticServer } from '../models/shared/tools/static-server.ts';
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createStaticServer } from "../models/shared/tools/static-server.ts";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-describe('local preview page', () => {
+describe("local preview page", () => {
   const server = createStaticServer(ROOT);
-  let base = '';
+  let base = "";
   beforeAll(async () => {
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
   });
-  afterAll(() => new Promise<void>((resolve) => server.close(() => { resolve(); })));
+  afterAll(
+    () =>
+      new Promise<void>((resolve) =>
+        server.close(() => {
+          resolve();
+        }),
+      ),
+  );
 
-  it('serves /test.html as index.html with the made-up data and fake db loaded before the app', async () => {
+  it("serves /test.html as index.html with the made-up data and fake db loaded before the app", async () => {
     const res = await fetch(`${base}/test.html`);
     expect(res.status).toBe(200);
     const html = await res.text();

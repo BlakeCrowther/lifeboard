@@ -1,13 +1,13 @@
 /* The lazily loaded three.js kit. Every module stays external (the page's import map resolves it); only types are imported here. */
-import type * as Three from 'three';
-import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import type { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
-import type * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import type * as Three from "three";
+import type { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import type { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import type { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import type { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import type { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type * as BufferGeometryUtils from "three/addons/utils/BufferGeometryUtils.js";
+import type * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 export type { Three };
 
@@ -24,16 +24,26 @@ export interface ThreeKit {
 }
 
 export async function loadThreeKit(): Promise<ThreeKit> {
-  const [THREE, composer, renderPass, bloomPass, outputPass, shaderPass, gltf, geometryUtils, skeletonUtils] = await Promise.all([
-    import('three'),
-    import('three/addons/postprocessing/EffectComposer.js'),
-    import('three/addons/postprocessing/RenderPass.js'),
-    import('three/addons/postprocessing/UnrealBloomPass.js'),
-    import('three/addons/postprocessing/OutputPass.js'),
-    import('three/addons/postprocessing/ShaderPass.js'),
-    import('three/addons/loaders/GLTFLoader.js'),
-    import('three/addons/utils/BufferGeometryUtils.js'),
-    import('three/addons/utils/SkeletonUtils.js'),
+  const [
+    THREE,
+    composer,
+    renderPass,
+    bloomPass,
+    outputPass,
+    shaderPass,
+    gltf,
+    geometryUtils,
+    skeletonUtils,
+  ] = await Promise.all([
+    import("three"),
+    import("three/addons/postprocessing/EffectComposer.js"),
+    import("three/addons/postprocessing/RenderPass.js"),
+    import("three/addons/postprocessing/UnrealBloomPass.js"),
+    import("three/addons/postprocessing/OutputPass.js"),
+    import("three/addons/postprocessing/ShaderPass.js"),
+    import("three/addons/loaders/GLTFLoader.js"),
+    import("three/addons/utils/BufferGeometryUtils.js"),
+    import("three/addons/utils/SkeletonUtils.js"),
   ]);
   return {
     THREE,
@@ -48,9 +58,14 @@ export async function loadThreeKit(): Promise<ThreeKit> {
   };
 }
 
-export const isMesh = (object: Three.Object3D): object is Three.Mesh => (object as Partial<Three.Mesh>).isMesh === true;
-export const isSkinnedMesh = (object: Three.Object3D): boolean => (object as Partial<Three.SkinnedMesh>).isSkinnedMesh === true;
-export const isInstancedMesh = (object: Three.Object3D): object is Three.InstancedMesh => (object as Partial<Three.InstancedMesh>).isInstancedMesh === true;
+export const isMesh = (object: Three.Object3D): object is Three.Mesh =>
+  (object as Partial<Three.Mesh>).isMesh === true;
+export const isSkinnedMesh = (object: Three.Object3D): boolean =>
+  (object as Partial<Three.SkinnedMesh>).isSkinnedMesh === true;
+export const isInstancedMesh = (
+  object: Three.Object3D,
+): object is Three.InstancedMesh =>
+  (object as Partial<Three.InstancedMesh>).isInstancedMesh === true;
 
 /** A glTF node extra (models/shared/blender/lib.py writes them into userData). */
 export function nodeExtra(object: Three.Object3D, key: string): unknown {
@@ -60,8 +75,10 @@ export function nodeExtra(object: Three.Object3D, key: string): unknown {
 
 /** The one material of a mesh (the first, for multi-material meshes). */
 export function firstMaterial(mesh: Three.Mesh): Three.Material {
-  const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-  if (!material) throw new Error('[ecosystem] mesh without a material');
+  const material = Array.isArray(mesh.material)
+    ? mesh.material[0]
+    : mesh.material;
+  if (!material) throw new Error("[ecosystem] mesh without a material");
   return material;
 }
 
@@ -97,8 +114,10 @@ export function piece(object: object): PieceInfo {
 }
 
 /** A geometry's position attribute; every geometry the scene builds or loads has one. */
-export function positionsOf(geometry: Three.BufferGeometry): Three.BufferAttribute | Three.InterleavedBufferAttribute {
-  const position = geometry.attributes['position'];
-  if (!position) throw new Error('[ecosystem] geometry without positions');
+export function positionsOf(
+  geometry: Three.BufferGeometry,
+): Three.BufferAttribute | Three.InterleavedBufferAttribute {
+  const position = geometry.attributes["position"];
+  if (!position) throw new Error("[ecosystem] geometry without positions");
   return position;
 }

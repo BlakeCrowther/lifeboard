@@ -21,7 +21,9 @@ MODELS = Path(__file__).resolve().parents[2]
 REPO = MODELS.parent
 PAGE = MODELS / "pipeline.html"
 KINDS = ("creature", "plant", "scenery")
-BLOCK = re.compile(r'(<script id="pipeline-data" type="application/json">)(.*?)(</script>)', re.S)
+BLOCK = re.compile(
+    r'(<script id="pipeline-data" type="application/json">)(.*?)(</script>)', re.S
+)
 
 # Files whose change can change what the map shows. Touching one means the page's diagram and callouts need a look.
 PIPELINE_FILES = [
@@ -37,7 +39,11 @@ PIPELINE_FILES = [
     "models/shared/blender/qa_structural.py",
     "models/shared/blender/qa_render.py",
     "models/shared/blender/build.py",
-    *(f"models/{k}/{f}" for k in KINDS for f in ("qa.py", "qa_calibration.json", "CONTRACT.md")),
+    *(
+        f"models/{k}/{f}"
+        for k in KINDS
+        for f in ("qa.py", "qa_calibration.json", "CONTRACT.md")
+    ),
     *(
         f".agents/skills/{s}/SKILL.md"
         for s in (
@@ -99,11 +105,19 @@ def checks(path: Path) -> dict[str, list[str]]:
 
 def budget() -> dict[str, int]:
     src = (MODELS / "shared/tools/ledger.py").read_text()
-    start = re.search(r"def start\(run_id: str, rounds: int = (\d+), minutes: int = (\d+)\b", src)
+    start = re.search(
+        r"def start\(run_id: str, rounds: int = (\d+), minutes: int = (\d+)\b", src
+    )
     polish = re.search(r"def plan\([^)]*polish_max: int = (\d+)\b", src)
     if start is None or polish is None:
-        raise SystemExit("ledger.py: cannot read start/plan defaults (signature changed?)")
-    return {"judge_rounds": int(start[1]), "minutes": int(start[2]), "polish_rounds": int(polish[1])}
+        raise SystemExit(
+            "ledger.py: cannot read start/plan defaults (signature changed?)"
+        )
+    return {
+        "judge_rounds": int(start[1]),
+        "minutes": int(start[2]),
+        "polish_rounds": int(polish[1]),
+    }
 
 
 def data() -> dict[str, Any]:
@@ -124,7 +138,10 @@ def data() -> dict[str, Any]:
         "shared_checks": shared,
         "kinds": kinds,
         "budget": budget(),
-        "export_checks": ["gltf validator (optimized glb): no errors", "file size within budget (per kind / rarity)"],
+        "export_checks": [
+            "gltf validator (optimized glb): no errors",
+            "file size within budget (per kind / rarity)",
+        ],
     }
 
 
@@ -136,13 +153,25 @@ def changed_vs_main() -> tuple[list[str], bool] | None:
     """Pipeline files and page changed on this branch (commits + working tree) vs its merge-base with origin/main."""
     try:
         base = subprocess.run(
-            ["git", "merge-base", "HEAD", "origin/main"], cwd=REPO, capture_output=True, text=True, check=True
+            ["git", "merge-base", "HEAD", "origin/main"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
         names = subprocess.run(
-            ["git", "diff", "--name-only", base], cwd=REPO, capture_output=True, text=True, check=True
+            ["git", "diff", "--name-only", base],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.split()
         names += subprocess.run(
-            ["git", "ls-files", "--others", "--exclude-standard"], cwd=REPO, capture_output=True, text=True, check=True
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.split()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None

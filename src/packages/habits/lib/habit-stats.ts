@@ -1,6 +1,11 @@
 /* A habit's counts and streak. Weeks start on `weekStart` (checks/week_start, 0 Sunday .. 6 Saturday).
    Floor met: weekly habits by the week's count; daily habits need every day (so far) at the floor. */
-import { addDays, weekStartOf, type DateString, type Weekday } from '../../dates/index.ts';
+import {
+  addDays,
+  weekStartOf,
+  type DateString,
+  type Weekday,
+} from "../../dates/index.ts";
 
 export interface Habit {
   key: string;
@@ -50,9 +55,20 @@ export interface HabitStats {
   days: HabitDay[];
 }
 
-export function habitStats(habit: Habit, sessions: HabitSession[], today: DateString, weekStart: Weekday = 1): HabitStats {
+export function habitStats(
+  habit: Habit,
+  sessions: HabitSession[],
+  today: DateString,
+  weekStart: Weekday = 1,
+): HabitStats {
   const weekOf = (date: DateString): DateString => weekStartOf(date, weekStart);
-  const dates = sessions.filter((session) => (session.h === habit.key || session.h === habit.id) && session.date <= today).map((session) => session.date);
+  const dates = sessions
+    .filter(
+      (session) =>
+        (session.h === habit.key || session.h === habit.id) &&
+        session.date <= today,
+    )
+    .map((session) => session.date);
   const thisWeek = weekOf(today);
   const perWeek: Record<DateString, number> = {};
   const perDay: Record<DateString, number> = {};
@@ -78,14 +94,28 @@ export function habitStats(habit: Habit, sessions: HabitSession[], today: DateSt
   };
 
   const weeks: HabitWeek[] = [];
-  for (let index = 0, week = thisWeek; index < 12; index++, week = addDays(week, -7)) weeks.unshift({ m: week, n: countIn(week), cur: index === 0 });
+  for (
+    let index = 0, week = thisWeek;
+    index < 12;
+    index++, week = addDays(week, -7)
+  )
+    weeks.unshift({ m: week, n: countIn(week), cur: index === 0 });
   const currentMet = floorMet(thisWeek);
   let streak = currentMet ? 1 : 0;
-  for (let week = addDays(thisWeek, -7); floorMet(week); week = addDays(week, -7)) streak++;
+  for (
+    let week = addDays(thisWeek, -7);
+    floorMet(week);
+    week = addDays(week, -7)
+  )
+    streak++;
 
   let best = 0;
   let run = 0;
-  const firstWeek = dates.length ? weekOf(dates.reduce((earliest, date) => (earliest < date ? earliest : date))) : thisWeek;
+  const firstWeek = dates.length
+    ? weekOf(
+        dates.reduce((earliest, date) => (earliest < date ? earliest : date)),
+      )
+    : thisWeek;
   for (let week = firstWeek; week <= thisWeek; week = addDays(week, 7)) {
     run = floorMet(week) ? run + 1 : 0;
     best = Math.max(best, run);
@@ -105,7 +135,12 @@ export function habitStats(habit: Habit, sessions: HabitSession[], today: DateSt
     missed: !!habit.daily && missedIn(thisWeek),
     days: Array.from({ length: 7 }, (_, offset) => {
       const date = addDays(thisWeek, offset);
-      return { d: date, n: countOn(date), future: date > today, today: date === today };
+      return {
+        d: date,
+        n: countOn(date),
+        future: date > today,
+        today: date === today,
+      };
     }),
   };
 }

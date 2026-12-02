@@ -26,7 +26,9 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import bpy
 import lib
 from mathutils import Vector
@@ -59,7 +61,9 @@ def _radius(spec, t):
     n = _s(spec, "ridges", "count", 0)
     a, b = _s(spec, "ridges", "from", 0), _s(spec, "ridges", "to", 1)
     if n and a <= t <= b:
-        r *= 1 - _s(spec, "ridges", "depth", 0.1) * (0.5 - 0.5 * math.cos(2 * math.pi * n * (t - a) / max(b - a, 1e-9)))
+        r *= 1 - _s(spec, "ridges", "depth", 0.1) * (
+            0.5 - 0.5 * math.cos(2 * math.pi * n * (t - a) / max(b - a, 1e-9))
+        )
     return r * _A(spec)
 
 
@@ -68,9 +72,19 @@ def _frame(spec, t):
     A = _A(spec)
     ax = _axis(spec)
     if ax == "up":
-        return Vector((0, 0, t * A)), Vector((0, 0, 1)), Vector((1, 0, 0)), Vector((0, 1, 0))
+        return (
+            Vector((0, 0, t * A)),
+            Vector((0, 0, 1)),
+            Vector((1, 0, 0)),
+            Vector((0, 1, 0)),
+        )
     if ax == "lying":
-        return Vector((t * A, 0, 0)), Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0))
+        return (
+            Vector((t * A, 0, 0)),
+            Vector((1, 0, 0)),
+            Vector((0, 0, 1)),
+            Vector((0, 1, 0)),
+        )
     R = spec.get("shape", {}).get("arch_span_ratio", 0.7) * A / 2
     Hh = spec["size"]["height_m"] - _radius(spec, 0.5)
     pt = lambda tt: Vector(
@@ -92,7 +106,11 @@ def model(spec):
         r = max(_radius(spec, t), 1e-4)
         rings.append(
             [
-                tuple(p + u * math.cos(2 * math.pi * k / segs) * r + v * math.sin(2 * math.pi * k / segs) * r * fl)
+                tuple(
+                    p
+                    + u * math.cos(2 * math.pi * k / segs) * r
+                    + v * math.sin(2 * math.pi * k / segs) * r * fl
+                )
                 for k in range(segs)
             ]
         )
@@ -114,7 +132,9 @@ def model(spec):
         arc = math.radians(_s(spec, "knobs", "arc", 200))
         tilt = math.radians(_s(spec, "knobs", "tilt_deg", 35))
         for k in range(kn):
-            a = math.pi / 2 - arc / 2 + arc * k / max(kn - 1, 1)  # spread over the upper side (u = up)
+            a = (
+                math.pi / 2 - arc / 2 + arc * k / max(kn - 1, 1)
+            )  # spread over the upper side (u = up)
             d = (u * math.sin(a) + v * math.cos(a) * fl).normalized()
             base = p + d * r * 0.85
             base = p + d * r * 0.7
@@ -122,7 +142,10 @@ def model(spec):
                 kr * 1.6 + r * 0.15
             )  # seated in the shell, blunt
             parts[f"knob{k}"] = lib.tube(
-                f"knob{k}", [base, base.lerp(tip, 0.5), tip], [kr * 0.7, kr * 0.5, kr * 0.32], segs=6
+                f"knob{k}",
+                [base, base.lerp(tip, 0.5), tip],
+                [kr * 0.7, kr * 0.5, kr * 0.32],
+                segs=6,
             )
     if spec.get("shape", {}).get("lip"):
         a, b = _s(spec, "lip", "from", 0.35), _s(spec, "lip", "to", 0.9)
@@ -140,24 +163,42 @@ def model(spec):
         th = 0.05 * _A(spec)
         n = (outer[4] - inner[4]).cross(inner[5] - inner[3]).normalized()
         rings = [
-            [tuple(q + n * th), tuple(o + n * th * 0.4), tuple(o - n * th * 0.4), tuple(q - n * th)]
+            [
+                tuple(q + n * th),
+                tuple(o + n * th * 0.4),
+                tuple(o - n * th * 0.4),
+                tuple(q - n * th),
+            ]
             for q, o in zip(inner, outer)
         ]
         parts["lip"] = lib.loft(
-            "lip", rings, cap_front=tuple((inner[0] + outer[0]) / 2), cap_back=tuple((inner[-1] + outer[-1]) / 2)
+            "lip",
+            rings,
+            cap_front=tuple((inner[0] + outer[0]) / 2),
+            cap_back=tuple((inner[-1] + outer[-1]) / 2),
         )
     pc = int(_s(spec, "petals", "count", 0))
     if pc:
         R = max(_radius(spec, t / 10) for t in range(11))
         top = Vector((0, 0, _top_z(spec)))
-        ln, wd = _s(spec, "petals", "length_ratio", 0.38) * R, _s(spec, "petals", "width_ratio", 0.32) * R
-        outline = [(ln * u, wd / 2 * math.sin(math.pi * u) ** 0.8) for u in (i / 8 for i in range(9))]
+        ln, wd = (
+            _s(spec, "petals", "length_ratio", 0.38) * R,
+            _s(spec, "petals", "width_ratio", 0.32) * R,
+        )
+        outline = [
+            (ln * u, wd / 2 * math.sin(math.pi * u) ** 0.8)
+            for u in (i / 8 for i in range(9))
+        ]
         outline = outline + [(x, -z) for x, z in reversed(outline[1:-1])]
         for k in range(pc):
             yaw = 2 * math.pi * k / pc + math.pi / 2
             st = Vector((math.cos(yaw), math.sin(yaw), 0)) * R * 0.08
             parts[f"petal{k}"] = lib.flat_part(
-                f"petal{k}", outline, 0.06 * _A(spec), at=tuple(top + st), rot=(math.pi / 2, 0, yaw)
+                f"petal{k}",
+                outline,
+                0.06 * _A(spec),
+                at=tuple(top + st),
+                rot=(math.pi / 2, 0, yaw),
             )
     _ground(parts)
     return parts
@@ -165,7 +206,9 @@ def model(spec):
 
 def _top_z(spec):
     """Top face height for petals (axis up): the plates sit a little proud of the (nearly flat) upper cap."""
-    return _A(spec) * (1 + spec.get("shape", {}).get("cap", 0.2) * 0.5) + 0.02 * _A(spec)
+    return _A(spec) * (1 + spec.get("shape", {}).get("cap", 0.2) * 0.5) + 0.02 * _A(
+        spec
+    )
 
 
 def _ground(parts):
@@ -192,7 +235,9 @@ def material(spec, parts):
         r.color_ramp.elements[1].position = 0.6
         nt.links.new(v, r.inputs[0])
         nt.links.new(r.outputs[0], b.inputs["Base Color"])
-    acc, _, _ = lib.principled("accent", lib.hex_rgba(pal.get("accent", pal["main"][0])), 0.35, 0.3)
+    acc, _, _ = lib.principled(
+        "accent", lib.hex_rgba(pal.get("accent", pal["main"][0])), 0.35, 0.3
+    )
     for n, o in parts.items():
         o.data.materials.append(acc if n.startswith(("lip", "petal")) else m)
 

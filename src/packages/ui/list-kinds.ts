@@ -1,8 +1,13 @@
 /* The lists the Lists tab shows, the grocery aisle guess, and the wish list's cooling-off timer. Pure. */
-import { addDays, daysBetween, type DateString } from '../dates/index.ts';
-import { BUY_LIST_TAGS } from '../tasks/icons.ts';
-import { GROCERY_AISLES, type BuyListItem, type Grocery, type GroceryAisle } from './board-model.ts';
-import { escapeHtml } from './shared/format.ts';
+import { addDays, daysBetween, type DateString } from "../dates/index.ts";
+import { BUY_LIST_TAGS } from "../tasks/icons.ts";
+import {
+  GROCERY_AISLES,
+  type BuyListItem,
+  type Grocery,
+  type GroceryAisle,
+} from "./board-model.ts";
+import { escapeHtml } from "./shared/format.ts";
 
 export interface ListKind {
   key: string;
@@ -15,33 +20,50 @@ export interface ListKind {
 }
 /* list_items keep the original app's list_key values */
 const BASE_LISTS: readonly ListKind[] = [
-  { key: 'groceries', title: 'Groceries', icon: 'cart' },
-  { key: 'wish', title: 'Wish list', icon: 'star' },
-  { key: 'recipes', title: 'Recipes', icon: 'pot' },
-  { key: 'gifts', title: 'Gifts', icon: 'gift' },
-  { key: 'books', title: 'Books', icon: 'book', done: 'Read', by: 'Author' },
-  { key: 'movies', title: 'Movies', icon: 'film', done: 'Watched' },
-  { key: 'shows', title: 'Shows', icon: 'tv', done: 'Finished' },
-  { key: 'halloween-costumes', title: 'Costumes', icon: 'spark', done: 'Worn' },
+  { key: "groceries", title: "Groceries", icon: "cart" },
+  { key: "wish", title: "Wish list", icon: "star" },
+  { key: "recipes", title: "Recipes", icon: "pot" },
+  { key: "gifts", title: "Gifts", icon: "gift" },
+  { key: "books", title: "Books", icon: "book", done: "Read", by: "Author" },
+  { key: "movies", title: "Movies", icon: "film", done: "Watched" },
+  { key: "shows", title: "Shows", icon: "tv", done: "Finished" },
+  { key: "halloween-costumes", title: "Costumes", icon: "spark", done: "Worn" },
 ];
 /** The built-in lists, then one per other list_key the board has. */
 export const listKindsFor = (listKeys: readonly string[]): ListKind[] => [
   ...BASE_LISTS,
-  ...listKeys.filter((k) => !BASE_LISTS.some((l) => l.key === k)).map((k) => ({ key: k, title: k.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()), icon: 'list', done: 'Done' })),
+  ...listKeys
+    .filter((k) => !BASE_LISTS.some((l) => l.key === k))
+    .map((k) => ({
+      key: k,
+      title: k.replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase()),
+      icon: "list",
+      done: "Done",
+    })),
 ];
 
 const AISLE_GUESSES: readonly (readonly [RegExp, GroceryAisle])[] = [
-  [/apple|banana|lemon|lime|avocado|onion|garlic|spinach|kale|tomato|pepper|berr|herb|cilantro|potato|carrot|lettuce|ginger|scallion/i, 'Produce'],
-  [/milk|yogurt|cheese|butter|egg|cream/i, 'Dairy'],
-  [/chicken|beef|salmon|fish|shrimp|pork|turkey|tofu/i, 'Meat & seafood'],
-  [/bread|tortilla|bagel|bun/i, 'Bakery'],
-  [/rice|pasta|bean|oil|flour|sugar|sauce|spice|oat|cereal|coffee|tea|stock|broth|lentil|curry|coconut/i, 'Pantry'],
-  [/frozen|ice cream/i, 'Frozen'],
-  [/water|juice|soda|beer|wine|kombucha/i, 'Drinks'],
-  [/soap|towel|detergent|sponge|trash bag|litter|dog food|cat food/i, 'Household'],
+  [
+    /apple|banana|lemon|lime|avocado|onion|garlic|spinach|kale|tomato|pepper|berr|herb|cilantro|potato|carrot|lettuce|ginger|scallion/i,
+    "Produce",
+  ],
+  [/milk|yogurt|cheese|butter|egg|cream/i, "Dairy"],
+  [/chicken|beef|salmon|fish|shrimp|pork|turkey|tofu/i, "Meat & seafood"],
+  [/bread|tortilla|bagel|bun/i, "Bakery"],
+  [
+    /rice|pasta|bean|oil|flour|sugar|sauce|spice|oat|cereal|coffee|tea|stock|broth|lentil|curry|coconut/i,
+    "Pantry",
+  ],
+  [/frozen|ice cream/i, "Frozen"],
+  [/water|juice|soda|beer|wine|kombucha/i, "Drinks"],
+  [
+    /soap|towel|detergent|sponge|trash bag|litter|dog food|cat food/i,
+    "Household",
+  ],
 ];
 /** The aisle a grocery name probably belongs in: the first matching guess, else 'Other'. */
-export const guessAisle = (name: string): GroceryAisle => AISLE_GUESSES.find(([re]) => re.test(name))?.[1] ?? 'Other';
+export const guessAisle = (name: string): GroceryAisle =>
+  AISLE_GUESSES.find(([re]) => re.test(name))?.[1] ?? "Other";
 
 export interface WishTimer {
   /** the tag's wait in days; null = no timer */
@@ -55,17 +77,33 @@ export interface WishTimer {
   pct: number;
 }
 /** A wish list item's cooling-off timer on `today`. */
-export function wishTimer(item: Pick<BuyListItem, 'tag' | 'added'>, today: DateString): WishTimer {
+export function wishTimer(
+  item: Pick<BuyListItem, "tag" | "added">,
+  today: DateString,
+): WishTimer {
   const days = BUY_LIST_TAGS[item.tag].days;
   const ready = days == null ? null : addDays(item.added, days);
   const left = ready ? Math.max(0, daysBetween(today, ready)) : null;
-  return { days, ready, left, isReady: days === 0 || (!!ready && ready <= today), pct: days ? Math.max(0, Math.min(1, daysBetween(item.added, today) / days)) : 1 };
+  return {
+    days,
+    ready,
+    left,
+    isReady: days === 0 || (!!ready && ready <= today),
+    pct: days
+      ? Math.max(0, Math.min(1, daysBetween(item.added, today) / days))
+      : 1,
+  };
 }
 
 /** The ASIN of an Amazon product link (/dp/, /gp/product/, /gp/aw/d/), else null. */
 export function amazonAsin(url: string | null | undefined): string | null {
-  if (!url || !/^https?:\/\/([\w-]+\.)*amazon\.[a-z.]+\//i.test(url.trim())) return null;
-  return /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?=[/?#]|$)/i.exec(url)?.[1]?.toUpperCase() ?? null;
+  if (!url || !/^https?:\/\/([\w-]+\.)*amazon\.[a-z.]+\//i.test(url.trim()))
+    return null;
+  return (
+    /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?=[/?#]|$)/i
+      .exec(url)?.[1]
+      ?.toUpperCase() ?? null
+  );
 }
 
 export interface ResearchLink {
@@ -75,39 +113,93 @@ export interface ResearchLink {
   amazon?: boolean;
 }
 /** Where to read up on a wish list item before buying: review sites by name, plus Amazon tools when its link is an Amazon product. */
-export function researchLinks(item: Pick<BuyListItem, 'name' | 'url'>): ResearchLink[] {
+export function researchLinks(
+  item: Pick<BuyListItem, "name" | "url">,
+): ResearchLink[] {
   const name = item.name.trim();
   if (!name) return [];
   const q = encodeURIComponent(name);
   const links: ResearchLink[] = [
-    { label: 'Reddit', href: `https://www.reddit.com/search/?q=${encodeURIComponent('best ' + name)}` },
-    { label: 'BuyItForLife', href: `https://www.reddit.com/r/BuyItForLife/search/?q=${q}&restrict_sr=1` },
-    { label: 'Wirecutter', href: `https://www.nytimes.com/wirecutter/search/?s=${q}` },
-    { label: 'RTINGS', href: `https://www.rtings.com/search?q=${q}` },
-    { label: 'Consumer Reports', href: `https://www.consumerreports.org/search/?query=${q}` },
+    {
+      label: "Reddit",
+      href: `https://www.reddit.com/search/?q=${encodeURIComponent("best " + name)}`,
+    },
+    {
+      label: "BuyItForLife",
+      href: `https://www.reddit.com/r/BuyItForLife/search/?q=${q}&restrict_sr=1`,
+    },
+    {
+      label: "Wirecutter",
+      href: `https://www.nytimes.com/wirecutter/search/?s=${q}`,
+    },
+    { label: "RTINGS", href: `https://www.rtings.com/search?q=${q}` },
+    {
+      label: "Consumer Reports",
+      href: `https://www.consumerreports.org/search/?query=${q}`,
+    },
   ];
   const asin = amazonAsin(item.url);
-  if (asin) links.push({ label: 'Price history', href: `https://keepa.com/#!product/1-${asin}`, amazon: true }, { label: 'Review check', href: `https://reviewmeta.com/amazon/${asin}`, amazon: true });
+  if (asin)
+    links.push(
+      {
+        label: "Price history",
+        href: `https://keepa.com/#!product/1-${asin}`,
+        amazon: true,
+      },
+      {
+        label: "Review check",
+        href: `https://reviewmeta.com/amazon/${asin}`,
+        amazon: true,
+      },
+    );
   return links;
 }
 
 /** Plain-text notes as HTML: escaped, line breaks kept, http(s) URLs as links that open in a new tab. */
 export function notesHtml(notes: string): string {
   const escape = escapeHtml;
-  return notes.split(/(https?:\/\/[^\s<>"']+)/i).map((part, i) => {
-    if (i % 2 === 0) return escape(part).replace(/\n/g, '<br>');
-    const url = part.replace(/[.,;:!?)\]]+$/, ''), tail = part.slice(url.length);
-    let label = url;
-    try { const u = new URL(url); label = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch { /* keep the raw text */ }
-    return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>${escape(tail)}`;
-  }).join('');
+  return notes
+    .split(/(https?:\/\/[^\s<>"']+)/i)
+    .map((part, i) => {
+      if (i % 2 === 0) return escape(part).replace(/\n/g, "<br>");
+      const url = part.replace(/[.,;:!?)\]]+$/, ""),
+        tail = part.slice(url.length);
+      let label = url;
+      try {
+        const u = new URL(url);
+        label =
+          u.hostname.replace(/^www\./, "") +
+          (u.pathname.length > 1 ? "/…" : "");
+      } catch {
+        /* keep the raw text */
+      }
+      return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>${escape(tail)}`;
+    })
+    .join("");
 }
 
 /** The grocery list as plain text to paste or share: items still needed, grouped by aisle in store order. */
-export function groceryListText(groceries: readonly Pick<Grocery, 'name' | 'aisle' | 'done'>[]): string {
+export function groceryListText(
+  groceries: readonly Pick<Grocery, "name" | "aisle" | "done">[],
+): string {
   const open = groceries.filter((g) => !g.done);
-  if (!open.length) return '';
-  const aisles = [...GROCERY_AISLES, ...new Set(open.map((g) => g.aisle).filter((a) => !(GROCERY_AISLES as readonly string[]).includes(a)))];
-  const groups = aisles.map((a) => ({ a, xs: open.filter((g) => g.aisle === a) })).filter((x) => x.xs.length);
-  return 'Groceries\n\n' + groups.map(({ a, xs }) => `${a}\n${xs.map((g) => '- ' + g.name).join('\n')}`).join('\n\n') + '\n';
+  if (!open.length) return "";
+  const aisles = [
+    ...GROCERY_AISLES,
+    ...new Set(
+      open
+        .map((g) => g.aisle)
+        .filter((a) => !(GROCERY_AISLES as readonly string[]).includes(a)),
+    ),
+  ];
+  const groups = aisles
+    .map((a) => ({ a, xs: open.filter((g) => g.aisle === a) }))
+    .filter((x) => x.xs.length);
+  return (
+    "Groceries\n\n" +
+    groups
+      .map(({ a, xs }) => `${a}\n${xs.map((g) => "- " + g.name).join("\n")}`)
+      .join("\n\n") +
+    "\n"
+  );
 }

@@ -10,7 +10,7 @@
       "biome": 0,
       "rarity": "common",
       "locomotion": "swim",
-      "rest": {"on": "sand", "pose": "lie", "share": 0.3, "bout_s": [12, 28]},
+      "rest": { "on": "sand", "pose": "lie", "share": 0.3, "bout_s": [12, 28] },
       "golden": false,
       "added": "2026-11-18"
     },
@@ -23,7 +23,12 @@
       "biome": 0,
       "rarity": "common",
       "locomotion": "crawl",
-      "rest": {"on": "sand", "pose": "lie", "share": 0.45, "bout_s": [14, 30]},
+      "rest": {
+        "on": "sand",
+        "pose": "lie",
+        "share": 0.45,
+        "bout_s": [14, 30]
+      },
       "golden": false,
       "added": "2026-11-24"
     },
