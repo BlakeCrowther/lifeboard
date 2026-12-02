@@ -47,6 +47,11 @@ interface BoardPrefs {
   tips?: unknown;
   /** commit lock minutes, or 'end' */
   commitLock?: unknown;
+  /** reword new task titles in the board's voice; on unless false */
+  taskVoice?: unknown;
+  /** assistant speed for quick jobs (rewrites) and for chat: an AssistantSpeed */
+  assistantQuick?: unknown;
+  assistantChat?: unknown;
 }
 const boardPrefsValue = (): BoardPrefs | null => {
   const v = store.get('checks', 'ui_prefs')?.value;
@@ -85,4 +90,20 @@ export function saveBoardPrefs(patch: BoardPrefs): void {
 export function commitLockMinutes(): number {
   const v = boardPrefsValue()?.commitLock;
   return v === 'end' ? Infinity : Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0;
+}
+
+/** How hard the assistant thinks: the page's model tiers (quick ≈ fastest model), named for people, not vendors. */
+export type AssistantSpeed = 'quick' | 'default' | 'complex';
+export const ASSISTANT_SPEEDS: readonly (readonly [AssistantSpeed, string])[] = [['quick', 'Quick'], ['default', 'Standard'], ['complex', 'Deep']];
+const isAssistantSpeed = (v: unknown): v is AssistantSpeed => ASSISTANT_SPEEDS.some(([k]) => k === v);
+/** The board's speed for a kind of job; quick jobs default to Quick, chat to Standard. */
+export function assistantSpeed(job: 'quick' | 'chat'): AssistantSpeed {
+  const v = boardPrefsValue()?.[job === 'quick' ? 'assistantQuick' : 'assistantChat'];
+  return isAssistantSpeed(v) ? v : job === 'quick' ? 'quick' : 'default';
+}
+export const taskVoiceOn = (): boolean => boardPrefsValue()?.taskVoice !== false;
+/** The commit lock as Settings shows it: '0', '5', '180' … or 'end'. */
+export function commitLockValue(): string {
+  const m = commitLockMinutes();
+  return m === Infinity ? 'end' : String(m);
 }

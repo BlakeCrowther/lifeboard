@@ -13,7 +13,7 @@ export const profile: Profile = { ...DEFAULT_PROFILE };
 /** Counts model rebuilds, so derived values (the game state) know when to recompute. */
 export const modelRevision = { count: 0 };
 
-export type SheetKind = 'task' | 'item' | 'goal' | 'habit' | 'log' | 'chat';
+export type SheetKind = 'task' | 'item' | 'goal' | 'habit' | 'log' | 'chat' | 'settings';
 export interface ChatMessage {
   role: 'user' | 'assistant';
   /** what is sent to Claude (the first one carries the task context) */
