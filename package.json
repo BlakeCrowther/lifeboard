@@ -8,6 +8,7 @@
     "dev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/dev.ts",
     "check:theme-colors": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-theme-colors.ts",
     "themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/themes.ts",
+    "themes:previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/theme-previews.ts",
     "test:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts",
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/build.ts",
     "typecheck": "tsc --noEmit",

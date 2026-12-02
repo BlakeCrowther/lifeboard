@@ -27,7 +27,7 @@ pnpm themes                       # validates, writes the page's token block and
 pnpm build && node tests/e2e/theme-walk.ts
 ```
 
-Fix every reported problem in the theme file (a contrast failure means change the color, not the rule). `pnpm themes` also adds the new theme to `themes/gallery.html` and `themes/gallery.svg` (commit both). Then open `.artifacts/theme-walk/index.html` and look at the new theme in both modes beside the others: it must be readable, and tell-apart from every other theme at a glance.
+Fix every reported problem in the theme file (a contrast failure means change the color, not the rule). `pnpm themes` also adds the new theme to `themes/gallery.html` and the README tables; then `pnpm themes:previews` captures its card images into `themes/previews/` (commit all of it; verify fails otherwise). Then open `.artifacts/theme-walk/index.html` and look at the new theme in both modes beside the others: it must be readable, and tell-apart from every other theme at a glance.
 
 ## 4. Show it
 
