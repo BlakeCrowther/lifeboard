@@ -1024,9 +1024,9 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 .card{border:var(--bw) solid var(--edge)}
 .sec-t,.pop-l{font-family:var(--lab)}
 .tick .ring{border-radius:var(--chk-r);transform:rotate(var(--chk-rot))}
-.pop{max-height:calc(100dvh - 84px);overflow-y:auto}
-.th-list{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
-.th-list button{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 9px;border-radius:var(--r-s);background:var(--sunk);color:var(--soft);font-weight:600;font-size:14px;text-align:left}
+.pop{width:324px;max-height:calc(100dvh - 84px);overflow:hidden auto}
+.th-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;margin-top:6px}
+.th-list button{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 8px;border-radius:var(--r-s);background:var(--sunk);color:var(--soft);font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;text-align:left;white-space:nowrap;overflow:hidden}
 .th-list button[aria-pressed="true"]{background:var(--raise);color:var(--text);box-shadow:inset 0 0 0 2px var(--ink)}
 .th-sw{display:inline-flex;flex:none}
 .th-sw i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px var(--line2)}.th-sw i+i{margin-left:-3px}

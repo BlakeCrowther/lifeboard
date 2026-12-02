@@ -114,6 +114,16 @@ async function main(): Promise<void> {
     if (first && other) {
       const page = await open(browser, base, first, 'light', false, pickErrors);
       await page.click('#displayBtn');
+      for (const theme of INSTALLED_THEMES) {
+        await page.click(`[data-act="set-theme"][data-val="${theme.id}"]`);
+        await page.waitForTimeout(150);
+        const cut = await page.evaluate(() => {
+          const menu = document.querySelector('.pop');
+          const names = [...document.querySelectorAll<HTMLElement>('.th-list button')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent.trim());
+          return menu && menu.scrollWidth > menu.clientWidth ? [...names, 'the menu scrolls sideways'] : names;
+        });
+        if (cut.length) failures.push(`theme picker in ${theme.id}: cut off: ${cut.join(', ')}`);
+      }
       await page.click(`[data-act="set-theme"][data-val="${other.id}"]`);
       await page.waitForTimeout(200);
       const picked = await page.evaluate(() => [document.documentElement.dataset['themeId'], localStorage.getItem('lb-theme-id'), document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.getAttribute('data-val')]);
