@@ -60,6 +60,7 @@ export const COLLECTION_SCHEMAS = {
     recurrence_series_id: str, recurrence_parent_task_id: str, suggested: bool, project: str,
     committed_days: z.nullish(z.array(dateString)), /* dates the task was committed to (SPEC.md Ring %) */
     committed_at: num, /* when today's commitment landed (commit lock clock) */
+    typed_title: str, /* the words typed, when the title was reworded in the board's voice */
   }),
   habits: z.looseObject({
     name: z.string(), key: str, cadence: z.nullish(z.enum(['week', 'day'])), target_per_week: z.number(), streak_floor_per_week: num,

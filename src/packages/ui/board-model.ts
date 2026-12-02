@@ -46,6 +46,26 @@ export function voiceLine(voice: string): string {
   return v ? `Voice for anything you write for this board: ${v} The voice is wording only: keep facts, dates, amounts and steps exact, and stay plain about anything serious (health, money, grief, safety).` : '';
 }
 
+/** Task groups whose titles keep the owner's own words: serious enough that a voice would get in the way. */
+export const TASK_VOICE_SKIP: readonly string[] = ['Health', 'Money'];
+export const TASK_TITLE_MAX = 80;
+/** The ask that rewords a typed task title in the board's voice (reply: JSON {"title": string}). */
+export function taskVoicePrompt(typed: string, voice: string): string {
+  return `Reword one to-do title from a personal dashboard in the voice below, so it still reads at a glance as the same task.
+Keep exactly as written: every name, number, date, time, amount and place, and the key words a person would search for. Change only the phrasing around them.
+One line, at most 60 characters, no quotes, no emoji, no trailing period. If rewording would blur what the task is, return it unchanged.
+${voiceLine(voice)}
+Title: ${JSON.stringify(typed)}
+Reply with JSON only: {"title": string}`;
+}
+const numbersIn = (s: string): string[] => s.match(/\d+(?:[.:,]\d+)*/g) ?? [];
+/** The reworded title if it is usable: non-empty, one line, not too long, and keeps every number of the typed title; else null. */
+export function voicedTitle(typed: string, reply: unknown): string | null {
+  const t = typeof reply === 'string' ? reply.trim().replace(/^["“']+|["”']+$/g, '').replace(/\s+/g, ' ') : '';
+  if (!t || t === typed.trim() || t.length > TASK_TITLE_MAX) return null;
+  return numbersIn(typed).every((n) => t.includes(n)) ? t : null;
+}
+
 const trimmed = (x: unknown): string => (typeof x === 'string' ? x.trim() : '');
 const fieldOf = (value: unknown, key: string): unknown => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined);
 

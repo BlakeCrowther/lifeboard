@@ -17,7 +17,9 @@ import { toast } from '../shared/toast.ts';
 import { newTaskBody, ruleDescription, ruleShortLabel, runWrite } from '../shared/writes.ts';
 import { boardListKinds } from '../lists/view.ts';
 import { guessAisle } from '../list-kinds.ts';
+import { voiceNewTask } from '../actions/task-voice.ts';
 import { chatLogHtml, sendChat } from './chat.ts';
+import { settingsFields } from './settings.ts';
 import { quickSync, readRule, repeatFields } from './repeat-fields.ts';
 import { REPEAT_PRESETS, presetOf } from '../repeat-presets.ts';
 import { parseQuickAdd } from '../quick-add.ts';
@@ -118,7 +120,7 @@ export function renderSheet(): void {
   const editingWish = c.kind === 'item' && c.id ? model.buyListItems.find((w) => w.id === c.id) ?? null : null;
   if (c.kind === 'item' && c.id && !editingWish) { closeSheet(); return; }
   const kindButtons: [string, string][] = [['task', 'Task'], ['item', 'List item'], ['goal', 'Goal'], [model.habits.length ? 'log' : 'habit', 'Habit']];
-  const kinds = !editing && !editingHabit && !editingWish && c.kind !== 'chat' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
+  const kinds = !editing && !editingHabit && !editingWish && c.kind !== 'chat' && c.kind !== 'settings' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
   let title: string, fields: string, submit: string;
   if (c.kind === 'task') ({ title, fields, submit } = taskFields(c, editing));
   else if (c.kind === 'item') ({ title, submit, fields } = editingWish ? { title: 'Edit wish', submit: 'Save', fields: wishEditFields(editingWish) } : { title: 'Add to a list', submit: 'Add', fields: itemFields(c) });
@@ -136,6 +138,9 @@ export function renderSheet(): void {
       <div class="two"><label class="fld"><span>Target</span><input type="number" name="target" min="1" max="14" value="${String(eh ? eh.target : 3)}" inputmode="numeric" ${eh ? 'autofocus' : ''}></label><label class="fld"><span>Floor</span><input type="number" name="floor" min="1" max="14" value="${String(eh ? eh.floor : 1)}" inputmode="numeric"></label></div>
       <p class="qhint">Per week: hit the floor by the week's end to keep the streak. Per day: hit it every day; one missed day ends the week's streak and withers the plant.${eh ? ' Changes re-score past weeks too (streaks, plants).' : ''}</p>
       <label class="fld"><span>Notes</span><textarea name="notes" placeholder="What counts as a session">${eh ? escapeHtml(eh.notes) : ''}</textarea></label>`;
+  } else if (c.kind === 'settings') {
+    title = 'Settings'; submit = '';
+    fields = settingsFields();
   } else if (c.kind === 'chat') {
     const t = model.tasks.find((x) => x.id === c.taskId), started = !!c.messages?.length;
     title = 'Ask Claude'; submit = '';
@@ -182,8 +187,9 @@ function submitTask(form: HTMLFormElement, f: Record<string, FormDataEntryValue>
     void runWrite((rec) => store.patch('tasks', id, patch, rec), 'Task saved');
   } else {
     const when = patch.due_date || patch.deadline_date ? relativeDay(effectiveDateOf({ due: patch.due_date ?? null, deadline: patch.deadline_date ?? null }) ?? '') : 'no date yet';
-    void runWrite((rec) => store.create('tasks', newTaskBody({ title, category: patch.category, notes, due_date: patch.due_date, deadline_date: patch.deadline_date, rule, project: patch.project, icon_key: chosenIcon || iconForTitle(title, profile.pets) }), rec),
-      `Added “${title}” · ${when}${rule ? ' · ' + ruleShortLabel(rule).toLowerCase() : ''}`);
+    const category = patch.category ?? 'Personal';
+    void runWrite((rec) => store.create('tasks', newTaskBody({ title, category, notes, due_date: patch.due_date, deadline_date: patch.deadline_date, rule, project: patch.project, icon_key: chosenIcon || iconForTitle(title, profile.pets) }), rec),
+      `Added “${title}” · ${when}${rule ? ' · ' + ruleShortLabel(rule).toLowerCase() : ''}`)?.then((newId) => { if (typeof newId === 'string') void voiceNewTask(newId, title, category); }, () => undefined);
   }
   return true;
 }
@@ -237,6 +243,8 @@ export function submitSheet(form: HTMLFormElement): void {
   const f = Object.fromEntries(new FormData(form).entries()), c = viewState.sheet;
   if (!c) return;
   if (c.kind === 'chat') { void sendChat(fieldText(f, 'msg').trim(), renderSheet); return; }
+  /* Enter in a Settings field saves it (its change event) and keeps Settings open */
+  if (c.kind === 'settings') { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); return; }
   const done = c.kind === 'task' ? submitTask(form, f, c) : c.kind === 'item' ? submitItem(form, f, c) : c.kind === 'goal' ? submitGoal(f) : c.kind === 'habit' ? submitHabit(f, c) : true;
   if (!done) return;
   closeSheet();

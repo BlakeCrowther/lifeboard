@@ -1,7 +1,6 @@
-/* The render loop: tabs, the current view, the quote footer, the + button, the scrolled header bar and the display
-   popover. Registers itself with shared/redraw.ts, which every other module calls. */
+/* The render loop: tabs, the current view, the quote footer, the + button, the scrolled header bar and an open
+   Settings sheet. Registers itself with shared/redraw.ts, which every other module calls. */
 import { textOf } from '../shared/format.ts';
-import { VOICE_MAX, VOICE_PRESETS, voicePresetKey } from '../board-model.ts';
 import { todayDate } from '../../dates/clock.ts';
 import { afterRenderGame } from '../game/game.ts';
 import { viewGrow } from '../grow/view.ts';
@@ -14,11 +13,11 @@ import { clock } from '../shared/clock.ts';
 import { recordCommitments } from '../shared/commitments.ts';
 import { escapeHtml, plural } from '../shared/format.ts';
 import { icon } from '../shared/icons.ts';
-import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, tipsOn } from '../shared/prefs.ts';
+import { gameOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
-import { model, profile, store, viewState, type Tab } from '../shared/state.ts';
-import { fabConfig } from '../sheet/sheet.ts';
+import { model, store, viewState, type Tab } from '../shared/state.ts';
+import { fabConfig, renderSheet } from '../sheet/sheet.ts';
 import { daySummaryHtml, viewToday } from '../today/view.ts';
 import { isDragging } from './drag.ts';
 import { writeHash } from './navigation.ts';
@@ -36,49 +35,6 @@ const VIEWS: Readonly<Record<Tab, () => string>> = { today: viewToday, plan: vie
 
 const byId = (id: string): HTMLElement | null => document.getElementById(id);
 const mainEl = (): HTMLElement | null => byId('main');
-
-/* display popover: theme, Ecosystem, Garden, Tips */
-let popoverOpener: HTMLElement | null = null;
-const popover = (): HTMLElement | null => byId('pop');
-export const popoverOpen = (): boolean => !(popover()?.hidden ?? true);
-export const popoverOpenedBy = (el: Element): boolean => popoverOpener === el;
-/** Claude's voice: the presets, plus a line to write your own (saved to checks/profile.voice). */
-function voiceGroup(): string {
-  const key = voicePresetKey(profile.voice), custom = key === 'custom' ? profile.voice : '';
-  return `<p class="pop-l">Claude's voice</p><div class="kinds" style="grid-template-columns:repeat(${String(VOICE_PRESETS.length)},1fr)" role="group" aria-label="Claude's voice">${VOICE_PRESETS.map(([v, l]) => `<button type="button" data-act="set-voice" data-val="${v}" aria-pressed="${String(key === v)}">${l}</button>`).join('')}</div>`
-    + `<input class="pop-voice" data-voice type="text" maxlength="${String(VOICE_MAX)}" aria-label="Your own voice for Claude" placeholder="Or describe your own" value="${escapeHtml(custom)}">`;
-}
-function renderPopover(): void {
-  const pop = popover();
-  if (!pop) return;
-  const theme = document.documentElement.dataset['theme'] || 'auto';
-  const group = (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string): string => `<p class="pop-l">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${v}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>`;
-  pop.innerHTML = group('Theme', 'set-theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], theme)
-    + group('Ecosystem', 'set-eco', [['off', 'Off'], ['on', 'On']], ecosystemOn() ? 'on' : 'off')
-    + group('Garden', 'set-garden', [['off', 'Off'], ['on', 'On']], gardenOn() ? 'on' : 'off')
-    + group('Tips', 'set-tips', [['off', 'Off'], ['on', 'On']], tipsOn() ? 'on' : 'off')
-    + voiceGroup()
-    + (ecosystemLink.forced && !devicePrefs.eco ? '<p class="pop-n">Ecosystem on for this visit (link).</p>' : '');
-}
-export function setPopover(open: boolean, button?: HTMLElement | null): void {
-  const pop = popover();
-  if (!pop) return;
-  for (const id of ['themeBtn', 'barTheme']) byId(id)?.setAttribute('aria-expanded', String(open && button?.id === id));
-  if (!open || !button) {
-    if (pop.hidden) return;
-    pop.hidden = true;
-    popoverOpener?.focus({ preventScroll: true });
-    popoverOpener = null;
-    return;
-  }
-  popoverOpener = button;
-  renderPopover();
-  pop.hidden = false;
-  const r = button.getBoundingClientRect();
-  pop.style.top = String(Math.round(r.bottom + 6)) + 'px';
-  pop.style.right = String(Math.max(12, Math.round(innerWidth - r.right))) + 'px';
-  pop.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
-}
 
 function statusView(status: string): string {
   const box = (h: string, p: string): string => `<div class="card pad" style="margin-top:14px"><h2 class="ltitle" id="ltitle" style="font-size:22px;margin:0 4px 6px">${h}</h2><p class="muted" style="margin:0 4px">${p}</p></div>`;
@@ -146,7 +102,8 @@ function renderPage(): void {
     fab.setAttribute('aria-label', fc.label);
   }
   for (const id of ['themeBtn', 'barTheme']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
-  if (popoverOpen() && !document.activeElement?.closest('#pop input')) renderPopover();
+  /* an open Settings sheet shows saved values; not while a field in it is being typed in */
+  if (viewState.sheet?.kind === 'settings' && !document.activeElement?.closest('#sheet input')) renderSheet();
   const title = byId('ltitle');
   const subName = viewState.tab === 'lists' ? (boardListKinds().find((l) => l.key === viewState.listKey)?.title ?? 'Groceries')
     : viewState.tab === 'life' ? LIFE_AREAS.find((x) => x.id === viewState.lifeArea)?.label ?? ''
