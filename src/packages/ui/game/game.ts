@@ -14,6 +14,7 @@ import { deriveGame, type GameState } from '../../game/derive.ts';
 import { RULES, duskWarning, hatchSpecies, recentLog, type DuskWarning } from '../../game/index.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import { openResidentCard } from './resident-card.ts';
+import { residentRecord, residentRecords } from './resident-records.ts';
 import type { SceneView } from '../../ecosystem/index.ts';
 
 export const gameRun = {
@@ -170,15 +171,9 @@ export function lessonAnswered(): void {
   feedEcosystem();
 }
 
-/* Stored residents, one per source: two devices can record the same arrival, and the oldest record (smallest ULID) wins. */
-function residentRecords(): StoredDoc<'residents'>[] {
-  const bySource = new Map<string, StoredDoc<'residents'>>();
-  for (const doc of store.all('residents').slice().sort((a, b) => (a.id < b.id ? -1 : 1))) if (!bySource.has(doc.source)) bySource.set(doc.source, doc);
-  return [...bySource.values()];
-}
 const residentName = (doc: StoredDoc<'residents'> | undefined): string | null => doc?.names?.[doc.names.length - 1]?.name ?? null;
 /** A resident's name now, or null while it has none. */
-export const residentNameOf = (id: string): string | null => residentName(store.get('residents', id) ?? undefined);
+export const residentNameOf = (id: string): string | null => residentName(residentRecord(id));
 
 /**
  * The dusk warning now (SPEC.md Dusk warning): today's ring at the board's local hour, and with the Ecosystem on, what
@@ -222,9 +217,10 @@ function eggStart(): string | null {
 }
 
 /* A hatch becomes a stored resident: the species is drawn from the biome's pool by the egg's rarity, seeded by the egg's
-   day so two devices pick the same one. Hatches of a biome that has ended are left as they are (its pool is not loaded). */
+   day so two devices pick the same one. Its id is a new ULID (the resident's identity); a second page writing the same
+   hatch is dropped by residentRecords. Hatches of a biome that has ended are left as they are (its pool is not loaded). */
 function settleHatches(g: GameState): void {
-  const pool = loadedEcosystem()?.speciesPool;
+  const pool = loadedEcosystem()?.speciesPool(g.reef.biome);
   if (!pool?.length) return;
   const hatchedSpecies = g.residents.list.filter((resident) => resident.biome === g.reef.biome && resident.species).map((resident) => resident.species);
   for (const hatch of g.residents.list) {

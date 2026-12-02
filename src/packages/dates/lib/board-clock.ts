@@ -63,6 +63,23 @@ export const dateOfInstant = (epochMs: number): DateString => formattersAt(epoch
 /** The board's today. `now` is epoch ms, default the current time. */
 export const todayDate = (now: number = Date.now()): DateString => dateOfInstant(now);
 
+/** how long after a zone switch the zone before it still holds its days open for freezing */
+const SWITCH_SETTLES_MS = 864e5;
+
+/**
+ * The first board day not over for good (frozen days close the days before it): today, or while the newest zone switch
+ * is under a day old, the earlier of today and today in the zone before that switch. So switching back within a day
+ * never finds a day closed that is still open in the zone it returns to, whichever page froze it.
+ */
+export function settledToday(now: number = Date.now()): DateString {
+  const today = todayDate(now);
+  const newest = history[history.length - 1];
+  if (!newest || history.length < 2 || now - newest.from >= SWITCH_SETTLES_MS) return today;
+  const before = zoneAt(history.slice(0, -1), now), formatters = before ? formattersFor(before) : null;
+  const todayBefore = formatters ? formatters.date.format(new Date(now)) : today;
+  return todayBefore < today ? todayBefore : today;
+}
+
 /** '9 AM', '9:30 PM' for an ISO instant, in the board's zone at that instant. */
 export const timeLabel = (isoInstant: string): string => {
   const instant = new Date(isoInstant);

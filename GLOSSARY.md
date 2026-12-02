@@ -58,7 +58,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Trinket**: what a hatch leaves in the scene when its biome already has eight residents.
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`).
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
-- **Moved on**: a resident that left because hunger reached four days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.
+- **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.
 - **Hard mode** (`checks/ui_prefs.hardMode`): an opt-in switch in the display menu. With it on, a resident that would move on **dies** instead. Kept as a history, so a switch counts from the next board day and never changes the past (SPEC.md, Residents).
 - **Died**: a resident that left in Hard mode. Same timing and finality as moving on; it leaves a memorial.
 - **Memorial**: what a death leaves in its biome's scene for the rest of the biome: an empty shell under water, a fallen feather in the air, small bones on land.

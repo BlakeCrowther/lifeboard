@@ -54,7 +54,7 @@ export function residentListHTML(residents: readonly ResidentFate[]): string {
     const gone = isGone(resident) ? ' gone' : '';
     return resident.pending
       ? `<li><div class="rc-t${gone}">${inner}</div></li>`
-      : `<li><button type="button" class="rc-t${gone}" data-act="resident" data-id="${escapeHtml(resident.id)}" aria-label="${escapeHtml(`${title.name}, ${speciesOf(resident)}: ${statusText(resident)}. Open its card.`)}">${inner}</button></li>`;
+      : `<li><button type="button" class="rc-t${gone}" data-act="resident" data-id="${escapeHtml(resident.id)}" aria-label="${escapeHtml(`${title.name}${title.named ? `, ${speciesOf(resident)}` : ''}: ${statusText(resident)}. Open its card.`)}">${inner}</button></li>`;
   });
   return `<ul class="rc-list">${items.join('')}</ul>`;
 }

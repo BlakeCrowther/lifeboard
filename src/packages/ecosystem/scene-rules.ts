@@ -2,7 +2,7 @@
    resting, residents, the nursery, memorials, card text. */
 export { hookFromUrl, readSceneHooks, residentFromUrl, type SceneHooks } from './lib/url-hooks.ts';
 export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading } from './lib/weather.ts';
-export { biomeFor, biomeRoster, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
+export { biomeFor, biomeRoster, hatchPool, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
 export {
   createSeededRandom, eggWords, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind,
   memorialSpots, nextDayRecord, NURSERY_SPOT, phaseFill, phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec,
@@ -11,5 +11,5 @@ export {
 } from './lib/rules.ts';
 export {
   areaBounds, atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, phaseFillAt, pieceShown, piecesShown,
-  progressAt, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
+  progressAt, sceneryChange, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
 } from './lib/phases.ts';

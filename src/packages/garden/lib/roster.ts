@@ -90,9 +90,10 @@ const addOnce = (list: string[], id: string): void => {
 };
 
 /**
- * What each phase of one biomes.json biome adds, from either shape: a `phases` list (`{ landmark?, scenery: [{ id, mode }] }`
- * per phase; an entry with mode `landmark` is a landmark), or an older flat `scenery` list, where an entry arrives in its
- * `phase` or the first of its `phases` and an entry marked `landmark` lands its landmark in the last.
+ * What each phase of one biomes.json biome adds, as the Ecosystem places it (ecosystem `sceneryPlan` and `placementPhase`;
+ * garden/tests/scenery.test.ts checks the two agree): a non-empty `phases` list (`{ landmark?, scenery: [{ id, mode }] }` per
+ * phase; an entry with mode `landmark` is a landmark), else an older flat `scenery` list, where an entry's `count` copies
+ * spread evenly over its `phases` range (else its `phase`) and, marked `landmark`, its last copy is that phase's landmark.
  */
 export function sceneryByPhase(raw: Record<string, unknown>): SceneryPhase[] {
   const phases: SceneryPhase[] = [];
@@ -101,7 +102,7 @@ export function sceneryByPhase(raw: Record<string, unknown>): SceneryPhase[] {
     return phases[phase] ?? { props: [], landmarks: [] };
   };
   const phaseOf = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 100 ? value : null);
-  if (Array.isArray(raw.phases)) {
+  if (Array.isArray(raw.phases) && raw.phases.length) {
     raw.phases.forEach((entry: unknown, phase) => {
       const added = at(phase);
       if (!isRecord(entry)) return;
@@ -117,9 +118,13 @@ export function sceneryByPhase(raw: Record<string, unknown>): SceneryPhase[] {
       const id = idOf(piece);
       if (!id || !isRecord(piece)) continue;
       const span = Array.isArray(piece.phases) ? piece.phases.map(phaseOf) : [];
-      const first = phaseOf(piece.phase) ?? span[0] ?? 0;
-      addOnce(at(first).props, id);
-      if (piece.landmark === true) addOnce(at(span[span.length - 1] ?? first).landmarks, id);
+      const from = span[0] ?? phaseOf(piece.phase) ?? 0;
+      const to = Math.max(from, span[1] ?? from);
+      const count = typeof piece.count === 'number' && piece.count > 0 ? Math.round(piece.count) : 1;
+      for (let copy = 0; copy < count; copy++) {
+        const added = at(from + Math.floor((copy * (to - from + 1)) / count));
+        addOnce(piece.landmark === true && copy === count - 1 ? added.landmarks : added.props, id);
+      }
     }
   }
   return phases;
