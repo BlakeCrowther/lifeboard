@@ -13,18 +13,19 @@ The game is derived from history counted from `game_state/game.started` (see `SP
 The user's live lifeboard artifact (never a mock/test build; see break-setup for how to pick it). Never hardcode its URL in the repo.
 
 ## 2. Ask (one message)
-- **Residents met:** clear `visitors_met` (default yes; the shelf starts empty).
+- **Residents:** clear `residents` and the older `visitors_met` (default yes; the shelf starts empty).
 - **Shelf notes:** clear `keepsakes` titles/notes (default yes: they name dioramas and plants that no longer exist).
 - **Biomes:** keep the shipped list and its creatures and plants (default; no Blender needed), or **fresh**: archive every biome and every roster model (creatures and plants: plants belong to a biome by index, so they go with it), so the fill pass (step 4b) designs biome 0 (`biome-brief`) and builds its first creature, then later runs design each biome as the Ecosystem reaches it. Fresh needs Blender: without it the new biomes get no residents. Until that run the Ecosystem shows a plain "Uncharted" water scene. Plots show the 2D SVG species until `season-seeds` makes each plot's plant (the weekly task runs it for `garden.needs`).
 - **Break skips / lesson days** in `logs`: keep (default). Skips before the new start don't cost growth anyway; lesson days keep hiding accurate.
 
 ## 3. Back up
-ArtifactData `list` (page through with `cursor`) with `out_dir` = `~/lifeboard-backups/<YYYY-MM-DD>/` for: `game_state`, `visitors_met`, `keepsakes`, and `checks` doc `game_status` (`get`). Outside the repo: it's personal data. Copy `models/board/biomes.json` there too. Report the folder.
+ArtifactData `list` (page through with `cursor`) with `out_dir` = `~/lifeboard-backups/<YYYY-MM-DD>/` for: `game_state`, `residents`, `visitors_met`, `keepsakes`, and `checks` doc `game_status` (`get`). Outside the repo: it's personal data. Copy `models/board/biomes.json` there too. Report the folder.
 
 ## 4. Reset
 - `game_state/game`: `update` `{ "started": "<today in the board timezone (checks/profile.tz, else the owner's local zone), YYYY-MM-DD>", "created_at": <ms> }` pinned with `if_version`.
+- `game_state/eggs`: `delete` (the board writes it again on next load, so eggs start with the new game).
 - `checks/game_status`: `delete` (the board rewrites it on next load).
-- If chosen: `delete` every doc in `visitors_met` and `keepsakes` with `batch` (≤ 50 writes per batch, each pinned with its `if_version`).
+- If chosen: `delete` every doc in `residents`, `visitors_met` and `keepsakes` with `batch` (≤ 50 writes per batch, each pinned with its `if_version`).
 - Fresh biomes: move every entry of `models/board/biomes.json` `biomes` into `models/board/biomes.archive.json` and every `models/board/roster.json` `models` entry (creatures and `kind: "plant"` alike) into `models/board/roster.archive.json` (append under the same key with an `archived: "<date>"` field; keep `note`/`identity_rules`/`version` in the live files, leaving `"biomes": []` and `"models": []`; the board's `assets/` files stay, and so do `*/qa_calibration.json` goldens: judge-panel still compares new creatures and plants against them). Run `python3 models/shared/tools/check_biome.py`, commit `models/board/`, push, and publish the model files only: `models/roster.json` and `models/biomes.json` from `pnpm -s board publish-set --biomes` (lifeboard-setup "Publishing"; model-ship's merge-roster step does not apply: the live roster is being replaced on purpose).
 
 ## 4b. Fill the new game

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, createSeededRandom, fieldOfView, hookFromUrl, infoLine, livingResidentChip, movedOnNotice, nextDayRecord, phaseFill, phaseLabel, pinPhase,
-  placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, seasonValue, spawnsKey,
-  unlockShare, residentChip, weatherAmounts, type ResidentsView, type SceneView,
+  biomeFor, biomeRoster, createSeededRandom, fieldOfView, hookFromUrl, infoLine, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
+  phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf,
+  seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
@@ -54,6 +54,11 @@ describe('manifests', () => {
     expect(biomeFor([], true, 4).name).toBe('Uncharted');
     expect(sceneKeyOf({ id: 1, name: 'Meadow', medium: 'land' }, null)).toBe('meadow');
     expect(sceneKeyOf({ id: 1, name: 'Meadow', medium: 'land' }, 'kelp')).toBe('kelp');
+  });
+  it("lists a biome's own creatures, and in water the ones listed for no biome", () => {
+    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
+    expect(biomeRoster(roster, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(biomeRoster(roster, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
   });
   it('reads the shelter from the spec', () => {
     expect(readSpec({ name: 'Crab', ecosystem: { anchor: 'kelp' } })).toEqual({ name: 'Crab', shelter: 'kelp' });
@@ -141,6 +146,19 @@ describe('card text', () => {
     );
     expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r1' } }, {}, [])).toMatch(/or Pip moves on tonight$/);
   });
+  it("names today's egg by rarity before the murk and hunger, and a lost one from yesterday only when there is no egg today", () => {
+    const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
+    expect(infoLine({ ...calm, egg: { rarity: 'common', outcome: 'waiting' } }, {}, [])).toBe("30 / 40 Growth · today 80% · an egg hatches when today's ring fills");
+    expect(infoLine({ ...calm, egg: { rarity: 'rare', outcome: 'waiting' } }, {}, [])).toMatch(/· a rare egg hatches when today's ring fills$/);
+    expect(infoLine({ ...calm, egg: { rarity: 'exotic', outcome: 'waiting' } }, {}, [])).toMatch(/· an exotic egg hatches when today's ring fills$/);
+    expect(infoLine({ ...calm, egg: { rarity: 'rare', outcome: 'hatched' }, eggYesterday: 'lost' }, {}, [])).toBe("30 / 40 Growth · today 80% · today's egg hatched");
+    expect(infoLine({ ...calm, egg: null, eggYesterday: 'lost' }, {}, [])).toBe("30 / 40 Growth · today 80% · yesterday's egg was lost");
+    expect(infoLine({ ...calm, egg: null, eggYesterday: 'hatched' }, {}, [])).toBe('30 / 40 Growth · today 80%');
+    const residents: ResidentsView = { living: [{ id: 'r1', species: 'crab' }], departing: [], hunger: 2, mood: 'sulking' };
+    expect(infoLine({ ...calm, overdue: 1, egg: { rarity: 'common', outcome: 'waiting' }, residents }, {}, [])).toBe(
+      "30 / 40 Growth · today 80% · an egg hatches when today's ring fills · 1 overdue: murk clouding the water · residents are sulking: 2 days without a fed ring",
+    );
+  });
   it('says who moved on', () => {
     expect(movedOnNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
     expect(movedOnNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
@@ -177,11 +195,33 @@ describe('residents on screen', () => {
     expect(spawnsKey(residentSpawns({ ...residents, living: [...residents.living, { id: 'b', species: 'moon_jelly' }], departing: [] }, null, new Set()))).not.toBe(shown);
     expect(spawnsKey(null)).not.toBe(spawnsKey([]));
   });
+  it('keeps a juvenile on screen as it grows up (no reload)', () => {
+    const young = spawnsKey(residentSpawns({ ...residents, living: [{ id: 'a', species: 'crab', juvenile: true }] }, null, new Set()));
+    expect(spawnsKey(residentSpawns({ ...residents, living: [{ id: 'a', species: 'crab', juvenile: false }] }, null, new Set()))).toBe(young);
+  });
   it("finds a resident's creature by roster id, or by a name stored in its place", () => {
     const roster = [{ id: 'gulf_pipefish', names: [] }, { id: 'moon_jelly_b', names: ['Moon Jelly'] }];
     expect(rosterIdFor('gulf_pipefish', roster)).toBe('gulf_pipefish');
     expect(rosterIdFor('Gulf Pipefish', roster)).toBe('gulf_pipefish');
     expect(rosterIdFor('Moon Jelly', roster)).toBe('moon_jelly_b');
     expect(rosterIdFor('kraken', roster)).toBeNull();
+  });
+});
+
+describe('nursery', () => {
+  const apart = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  it('lays trinkets round the nest, clear of both eggs and each other, and draws at most the cap', () => {
+    const spots = trinketSpots(40);
+    expect(spots).toHaveLength(TRINKET_CAP);
+    for (const [i, spot] of spots.entries()) {
+      expect(apart(spot, NURSERY_SPOT)).toBeGreaterThanOrEqual(0.32);
+      expect(apart(spot, YESTERDAY_SPOT)).toBeGreaterThanOrEqual(0.3);
+      expect(apart(spot, NURSERY_SPOT)).toBeLessThan(0.9);
+      for (const other of spots.slice(i + 1)) expect(apart(spot, other)).toBeGreaterThanOrEqual(0.15);
+    }
+    expect(trinketSpots(0)).toEqual([]);
+  });
+  it('never moves a trinket when another arrives', () => {
+    expect(trinketSpots(5)).toEqual(trinketSpots(TRINKET_CAP).slice(0, 5));
   });
 });

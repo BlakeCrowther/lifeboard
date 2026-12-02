@@ -1,6 +1,6 @@
 /* Residents (SPEC.md Residents): creatures living in the Ecosystem. Records are stored; hunger and who moved on are derived
    from the ring history on every load. */
-import { RULES } from './rules.ts';
+import { RULES, type Rarity } from './rules.ts';
 import type { DayTide } from './reef.ts';
 
 type DateString = string;
@@ -14,6 +14,8 @@ export interface ResidentRecord {
   biome: number;
   /** the board day it settled; hunger counts for it from this day on */
   arrived: DateString;
+  /** how it came: 'egg:<day>' for a hatch (it starts as a juvenile), 'arrival:<week>' for one from before eggs */
+  source?: string;
 }
 
 export interface ResidentDay {
@@ -22,6 +24,8 @@ export interface ResidentDay {
   tide: DayTide | null;
   /** the biome the Ecosystem was in at the end of the day */
   biome: number;
+  /** the egg that hatched that day, in the biome the day started in */
+  hatched?: { rarity: Rarity; biome: number } | null;
 }
 
 export type ResidentStatus = 'living' | 'movedOn' | 'livedHere';
@@ -32,6 +36,10 @@ export interface ResidentFate extends ResidentRecord {
   status: ResidentStatus;
   /** the day it moved on */
   left?: DateString;
+  /** hatched from an egg and not yet fed `egg.growDays` days */
+  juvenile: boolean;
+  /** a hatch with no stored record yet: `id` is its source, `species` is empty until the board picks one */
+  pending?: { rarity: Rarity };
 }
 
 export interface Residents {
@@ -44,6 +52,8 @@ export interface Residents {
   room: boolean;
   /** what closing today as it stands would do: the hunger it leaves, and who moves on */
   atRisk: { hunger: number; leaves: string | null };
+  /** hatches that found their biome full: each left a trinket instead of a resident */
+  trinkets: { date: DateString; biome: number }[];
 }
 
 export const residentMood = (hunger: number): ResidentMood => (hunger >= RULES.resident.sulkAt ? 'sulking' : hunger > 0 ? 'hungry' : 'fed');
@@ -52,10 +62,16 @@ export const residentMood = (hunger: number): ResidentMood => (hunger >= RULES.r
  * Walks the days in order; the last one is today and is still open, so it can feed but not starve.
  * A committed day under `resident.fedAt` adds a hungry day; from `resident.leaveAt` each one sends the newest resident away
  * (never on the day it arrived). With nobody living in the current biome there is no hunger.
+ * A day's hatch becomes a resident while its biome has room (`resident.cap`), else a trinket.
  */
 export function residentFates(records: ResidentRecord[], days: ResidentDay[]): Residents {
   const rules = RULES.resident;
-  const sorted = [...records].sort((a, b) => (a.arrived < b.arrived ? -1 : a.arrived > b.arrived ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const byArrival = (a: ResidentRecord, b: ResidentRecord): number => (a.arrived < b.arrived ? -1 : a.arrived > b.arrived ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const sorted = [...records].sort(byArrival);
+  const sources = new Set(records.map((resident) => resident.source));
+  const pending = new Map<string, Rarity>();
+  const trinkets: Residents['trinkets'] = [];
+  const fedDays = new Map<string, number>();
   const left = new Map<string, DateString>();
   const livingOn = (day: ResidentDay): ResidentRecord[] => sorted.filter((resident) => resident.biome === day.biome && resident.arrived <= day.date && !left.has(resident.id));
   const newestToLeave = (living: ResidentRecord[], date: DateString): ResidentRecord | undefined => living.filter((resident) => resident.arrived < date).pop();
@@ -63,7 +79,19 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
   let atRisk: Residents['atRisk'] = { hunger: 0, leaves: null };
   days.forEach((day, index) => {
     const closed = index < days.length - 1;
+    const source = 'egg:' + day.date;
+    if (day.hatched && !sources.has(source)) {
+      /* a hatch the board has not recorded yet lives from its day on, so the outcome is the same before and after it is stored */
+      const hatchBiome = day.hatched.biome;
+      const room = sorted.filter((resident) => resident.biome === hatchBiome && resident.arrived <= day.date && !left.has(resident.id)).length < rules.cap;
+      if (room) {
+        sorted.push({ id: source, species: '', biome: hatchBiome, arrived: day.date, source });
+        sorted.sort(byArrival);
+        pending.set(source, day.hatched.rarity);
+      } else trinkets.push({ date: day.date, biome: hatchBiome });
+    }
     const living = livingOn(day);
+    if (day.tide && day.tide.pct >= rules.fedAt) for (const resident of living) fedDays.set(resident.id, (fedDays.get(resident.id) ?? 0) + 1);
     if (!living.length) hunger = 0;
     else if (day.tide && day.tide.pct >= rules.fedAt) hunger = 0;
     else if (day.tide && closed) {
@@ -79,8 +107,10 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
   const biome = days[days.length - 1]?.biome ?? 0;
   const list = sorted.map((resident): ResidentFate => {
     const leftOn = left.get(resident.id);
-    return leftOn ? { ...resident, status: 'movedOn', left: leftOn } : { ...resident, status: resident.biome === biome ? 'living' : 'livedHere' };
+    const rarity = pending.get(resident.id);
+    const grown = { juvenile: !!resident.source?.startsWith('egg:') && (fedDays.get(resident.id) ?? 0) < RULES.egg.growDays, ...(rarity ? { pending: { rarity } } : {}) };
+    return leftOn ? { ...resident, ...grown, status: 'movedOn', left: leftOn } : { ...resident, ...grown, status: resident.biome === biome ? 'living' : 'livedHere' };
   });
   const livingCount = list.filter((resident) => resident.status === 'living').length;
-  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk };
+  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets };
 }

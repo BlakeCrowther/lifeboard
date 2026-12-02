@@ -198,3 +198,8 @@ export function sceneKeyOf(biome: Biome, forcedScene: string | null): string {
   const byMedium: Record<string, string> = { water: 'reef', land: 'meadow', air: 'canopy' };
   return forcedScene || biome.scene || byMedium[biome.medium || 'water'] || 'reef';
 }
+
+/** A biome's own roster creatures, oldest first: the ones listed for it, plus (in water) the ones listed for no biome. */
+export function biomeRoster(roster: Roster, biomeId: number, medium: string): RosterEntry[] {
+  return roster.creatures.filter((entry) => entry.biome === biomeId || (entry.biome == null && medium === 'water'));
+}
