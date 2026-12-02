@@ -207,6 +207,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
   function spawn(gltf: GLTF, entry: RosterEntry, spec: CreatureSpec, copy: number, enter: boolean, resident: string | null, hatchling: Hatchling | null = null): void {
     const root = ctx.kit.skeletonUtils.clone(gltf.scene);
     const holder = new THREE.Group();
+    holder.userData['resident'] = resident; /* resident-names.ts finds a resident's creature by it */
     holder.add(root);
     root.scale.setScalar(DISPLAY_SCALE);
     if (entry.forward === '-X') root.rotation.y = Math.PI;

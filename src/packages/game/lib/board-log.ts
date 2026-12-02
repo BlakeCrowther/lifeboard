@@ -42,9 +42,21 @@ export function recentLog(lines: readonly BoardLogLine[], today: DateString, day
   return lines.filter((line) => line.date >= from && line.date <= today);
 }
 
+type ResidentNames = readonly { name: string; date: DateString }[] | null | undefined;
+/* oldest first; names given the same day keep the order they were stored in (newest last) */
+const byDay = (names: ResidentNames): { name: string; date: DateString }[] => [...(names ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
 /** A resident's name as of a day: the newest name given on or before it (names hold the board day each was given). */
-export function nameOn(names: readonly { name: string; date: DateString }[] | null | undefined, date: DateString): string | null {
+export function nameOn(names: ResidentNames, date: DateString): string | null {
   let name: string | null = null;
-  for (const entry of [...(names ?? [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) if (entry.date <= date) name = entry.name;
+  for (const entry of byDay(names)) if (entry.date <= date) name = entry.name;
   return name;
+}
+
+/** A resident's name now and the one it had before (`was`, for "Steve (was Jeff)"); null when it has none. */
+export function namesNow(names: ResidentNames): { name: string | null; was: string | null } {
+  const given = byDay(names).map((entry) => entry.name);
+  const name = given.at(-1) ?? null;
+  const was = given.slice(0, -1).reverse().find((earlier) => earlier !== name) ?? null;
+  return { name, was };
 }

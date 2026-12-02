@@ -22,12 +22,20 @@ export interface BiomeLook {
   owns?: string[];
 }
 
+/** What one phase of a biome adds to the scene: its props (roster scenery ids) and its landmarks. */
+export interface SceneryPhase {
+  props: string[];
+  landmarks: string[];
+}
+
 export interface Biome {
   id: number;
   name: string;
   medium?: string;
   scene?: string;
   look?: BiomeLook;
+  /** by phase (0 = the first): what each phase adds; empty when biomes.json lists none */
+  scenery?: SceneryPhase[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -71,8 +79,50 @@ export function readBiomes(json: unknown): Biome[] {
       setDefined(look, 'owns', stringList(raw.look.owns));
       biome.look = look;
     }
+    biome.scenery = sceneryByPhase(raw);
     return [biome];
   });
+}
+
+const idOf = (value: unknown): string | null => (typeof value === 'string' ? value : isRecord(value) && typeof value.id === 'string' ? value.id : null);
+const addOnce = (list: string[], id: string): void => {
+  if (!list.includes(id)) list.push(id);
+};
+
+/**
+ * What each phase of one biomes.json biome adds, from either shape: a `phases` list (`{ landmark?, scenery: [{ id, mode }] }`
+ * per phase; an entry with mode `landmark` is a landmark), or an older flat `scenery` list, where an entry arrives in its
+ * `phase` or the first of its `phases` and an entry marked `landmark` lands its landmark in the last.
+ */
+export function sceneryByPhase(raw: Record<string, unknown>): SceneryPhase[] {
+  const phases: SceneryPhase[] = [];
+  const at = (phase: number): SceneryPhase => {
+    for (let index = phases.length; index <= phase; index++) phases.push({ props: [], landmarks: [] });
+    return phases[phase] ?? { props: [], landmarks: [] };
+  };
+  const phaseOf = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 100 ? value : null);
+  if (Array.isArray(raw.phases)) {
+    raw.phases.forEach((entry: unknown, phase) => {
+      const added = at(phase);
+      if (!isRecord(entry)) return;
+      const landmark = idOf(entry.landmark);
+      if (landmark) addOnce(added.landmarks, landmark);
+      for (const piece of Array.isArray(entry.scenery) ? entry.scenery : []) {
+        const id = idOf(piece);
+        if (id) addOnce(isRecord(piece) && piece.mode === 'landmark' ? added.landmarks : added.props, id);
+      }
+    });
+  } else if (Array.isArray(raw.scenery)) {
+    for (const piece of raw.scenery) {
+      const id = idOf(piece);
+      if (!id || !isRecord(piece)) continue;
+      const span = Array.isArray(piece.phases) ? piece.phases.map(phaseOf) : [];
+      const first = phaseOf(piece.phase) ?? span[0] ?? 0;
+      addOnce(at(first).props, id);
+      if (piece.landmark === true) addOnce(at(span[span.length - 1] ?? first).landmarks, id);
+    }
+  }
+  return phases;
 }
 
 /** Roster plants by id, filled when the plant pool loads. */
@@ -134,21 +184,20 @@ export function biomeById(id: number): Biome {
   return list.find((biome) => biome.id === id) ?? list[((id % list.length) + list.length) % list.length] ?? FALLBACK_BIOMES[0] ?? { id: 0, name: '' };
 }
 
-let creatures: RosterModel[] | null = null;
+let rosterModels: RosterModel[] | null = null;
 
-/** The creatures from models/roster.json that live in a biome (empty until the roster loads, then a redraw). */
-export function residentsOf(biomeId: number): { name: string; rarity: string }[] {
-  if (!creatures) {
-    creatures = [];
+/** A roster model's display name (creature, plant or scenery): its roster name, else its id as words. Ids show as words
+    until roster.json has loaded, then the board redraws. */
+export function modelName(id: string): string {
+  if (!rosterModels) {
+    rosterModels = [];
     fetch('models/roster.json')
       .then((response) => response.json() as Promise<unknown>)
       .then((json) => {
-        creatures = readRosterModels(json).filter((model) => (model.kind || 'creature') === 'creature');
+        rosterModels = readRosterModels(json);
         requestRerender();
       })
       .catch(() => undefined);
   }
-  return creatures
-    .filter((model) => model.biome === biomeId)
-    .map((model) => ({ name: model.name || model.id.replace(/[-_]/g, ' ').replace(/^./, (char) => char.toUpperCase()), rarity: model.rarity || 'common' }));
+  return rosterModels.find((model) => model.id === id)?.name || id.replace(/[-_]/g, ' ').replace(/^./, (char) => char.toUpperCase());
 }

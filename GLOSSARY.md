@@ -59,6 +59,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`).
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
 - **Moved on**: a resident that left because hunger reached four days. Final; its record is kept (SPEC.md, Residents).
+- **Resident card**: the dialog a tap on a resident (in the scene or the Collection) opens: its name and the one before, stats, mood, and your note (`residents.note`). **Days with you**: board days from its arrival to today, the day it moved on, or the day its biome finished, both ends counted.
 - **Board log**: short lines about what the game did each day (good, warning, loss), derived by `deriveGame`, never stored as a collection. The last 14 days go to `checks/game_status.log`; the Today tab shows the newest under the Ecosystem. Not the **Logbook** (Grow → Habits), which lists garden and Ecosystem milestones.
 - **Push**: moving an open task off a day it was committed to. Counted per task (`pushCount`); never resets its age.
 - **Growth loss**: Growth a bad day takes back when it closes (a ring under `tide.lossBelow`, or heavy blight). It can cost a phase, never a finished diorama.
@@ -72,7 +73,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Seed**: the next plant for a plot, its rarity set by how the last one did.
 - **Gen**: which plant of its plot a plant is (0 for the plot's first). A 3D plant model is matched to its plot by `plot` + `gen`.
 - **Pressed plant**: a finished plant (bloomed or withered), kept in the Collection.
-- **Collection**: Grow → Collection: dioramas and pressed plants (notes on them in `keepsakes`). Not a db collection.
+- **Collection**: Grow → Collection: dioramas and pressed plants (notes on them in `keepsakes`); each diorama lists its biome's residents and scenery. Not a db collection.
 - **Game start** (`game_state`): the day the game began.
 
 ## Lessons
@@ -103,7 +104,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Board model** (`model`, built by `buildBoardModel`): everything the views read, rebuilt from the store's docs on every change. Its row types (`BoardTask`, `BoardHabit`, …) derive from the db docs.
 - **View state** (`viewState`): what the page shows now: tab, selected day, open sheet, sub-views. Not saved to the db.
-- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, commit lock), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
+- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, Always show names, commit lock), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
 - **Redraw registry** (`shared/redraw.ts`): `render` / `scheduleRender` without importing the render loop, so views and actions avoid import cycles.
 - **Quick add** (`parseQuickAdd`): the sheet's one-line task box; reads a date, time and repeat out of plain text.
 - **Repeat preset** (`REPEAT_PRESETS`, `ruleForPreset`): an entry in the sheet's Repeats menu and the recurrence rule it starts from.

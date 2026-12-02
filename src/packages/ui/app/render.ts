@@ -2,7 +2,8 @@
    popover. Registers itself with shared/redraw.ts, which every other module calls. */
 import { textOf } from '../shared/format.ts';
 import { todayDate } from '../../dates/clock.ts';
-import { afterRenderGame } from '../game/game.ts';
+import { afterRenderGame, currentGame } from '../game/game.ts';
+import { residentCardView } from '../game/resident-card.ts';
 import { viewGrow } from '../grow/view.ts';
 import { viewLife } from '../life/view.ts';
 import { boardListKinds, viewLists } from '../lists/view.ts';
@@ -14,7 +15,7 @@ import { clock } from '../shared/clock.ts';
 import { recordCommitments } from '../shared/commitments.ts';
 import { escapeHtml, plural } from '../shared/format.ts';
 import { icon } from '../shared/icons.ts';
-import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, tipsOn } from '../shared/prefs.ts';
+import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, namesAlwaysOn, tipsOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
 import { freezeClosedDays } from '../shared/rings.ts';
@@ -38,7 +39,7 @@ const VIEWS: Readonly<Record<Tab, () => string>> = { today: viewToday, plan: vie
 const byId = (id: string): HTMLElement | null => document.getElementById(id);
 const mainEl = (): HTMLElement | null => byId('main');
 
-/* display popover: theme, Ecosystem, Garden, Tips */
+/* display popover: theme, Ecosystem (and its resident names), Garden, Tips */
 let popoverOpener: HTMLElement | null = null;
 const popover = (): HTMLElement | null => byId('pop');
 export const popoverOpen = (): boolean => !(popover()?.hidden ?? true);
@@ -50,6 +51,7 @@ function renderPopover(): void {
   const group = (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string): string => `<p class="pop-l">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${v}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>`;
   pop.innerHTML = group('Theme', 'set-theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], theme)
     + group('Ecosystem', 'set-eco', [['off', 'Off'], ['on', 'On']], ecosystemOn() ? 'on' : 'off')
+    + (ecosystemOn() ? group('Always show names', 'set-names', [['off', 'Off'], ['on', 'On']], namesAlwaysOn() ? 'on' : 'off') : '')
     + group('Garden', 'set-garden', [['off', 'Off'], ['on', 'On']], gardenOn() ? 'on' : 'off')
     + group('Tips', 'set-tips', [['off', 'Off'], ['on', 'On']], tipsOn() ? 'on' : 'off')
     + (ecosystemLink.forced && !devicePrefs.eco ? '<p class="pop-n">Ecosystem on for this visit (link).</p>' : '');
@@ -131,7 +133,8 @@ function renderPage(): void {
   const quoteText = savedQuote ? textOf(savedQuote['text']) : fallbackQuote?.[0] ?? '';
   const quoteBy = savedQuote ? textOf(savedQuote['author']) || 'Unknown' : fallbackQuote?.[1] ?? '';
   const skipped = store.skipped();
-  main.innerHTML = (ready ? boardTimeNotice() : '') + html + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
+  const residentCard = ready && viewState.residentCard ? residentCardView(currentGame()) : '';
+  main.innerHTML = (ready ? boardTimeNotice() : '') + html + residentCard + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
     ${skipped.n ? `<p class="skipnote" title="${escapeHtml(Object.entries(skipped.by).map(([c, n]) => `${c}: ${String(n)}`).join(', '))}">${plural(skipped.n, 'item')} skipped because the saved data didn't match the expected shape.</p>` : ''}</footer>`;
   document.body.classList.toggle('km-open', !!main.querySelector('.kmodal'));
   const fab = byId('fab'), fc = fabConfig();

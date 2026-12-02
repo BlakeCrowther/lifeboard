@@ -27,6 +27,12 @@ export interface Ecosystem {
   /** called once per departing resident (SceneView.residents.departing), after its leaving has been shown on screen; a
       leaving the viewer didn't see plays again on a later open */
   onResidentLeft(handler: (id: string) => void): void;
+  /** a resident in the scene was tapped, or its name label activated (SPEC.md Residents: the resident card) */
+  onResidentTap(handler: (id: string) => void): void;
+  /** name labels over the residents: `always` keeps them all on (checks/ui_prefs.names) */
+  showNames(always: boolean): void;
+  /** show one resident's name for a few seconds (just named) */
+  flashName(id: string): void;
   /** move the persistent card into a placeholder after each app render */
   mount(slot: Element): void;
   setState(game: SceneView): void;
@@ -76,6 +82,9 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
   let weather: WeatherReading | null = null;
   let lastBiome: number | null = null;
   let pendingFood = 0;
+  /* name settings that arrive before the scene is built */
+  let namesAlways = false;
+  let onTap: ((id: string) => void) | null = null;
   const stats: EcosystemStats = { fps: null, bloom: true, pixelRatio: null, creatures: 0, loadMs: null, base: null };
   const manifests: Manifests = { roster: { creatures: [], plants: [], scenery: [] }, biomes: [], biomesLoaded: false, base: null };
   let manifestsLoad: Promise<void> | null = null;
@@ -161,6 +170,8 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
         },
       });
       engine = built;
+      built.names.setAlways(namesAlways);
+      if (onTap) built.names.onTap(onTap);
       await built.loadCreatures();
       stats.loadMs = Math.round(performance.now() - startedAt);
       message.hidden = true;
@@ -221,6 +232,17 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     onResidentLeft(handler) {
       onLeft = handler;
       for (const id of reportLater.splice(0)) handler(id);
+    },
+    onResidentTap(handler) {
+      onTap = handler;
+      engine?.names.onTap(handler);
+    },
+    showNames(always) {
+      namesAlways = always;
+      engine?.names.setAlways(always);
+    },
+    flashName(id) {
+      engine?.names.flash(id);
     },
     mount(slot) {
       if (card.element.parentNode !== slot) slot.appendChild(card.element);

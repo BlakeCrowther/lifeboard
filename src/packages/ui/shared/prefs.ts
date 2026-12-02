@@ -1,5 +1,5 @@
 /* Two kinds of view preference. Device prefs (folds, list sorts) are remembered per device in localStorage `lb-ui`.
-   Board prefs (Ecosystem, Garden, Tips, theme, commit lock) live in checks/ui_prefs so every device matches; the newest
+   Board prefs (Ecosystem, Garden, Tips, resident names, theme, commit lock) live in checks/ui_prefs so every device matches; the newest
    change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { store } from './state.ts';
 
@@ -33,6 +33,10 @@ export const gameOn = (): boolean => ecosystemOn() || gardenOn();
 let tipsEnabled = true;
 export const tipsOn = (): boolean => tipsEnabled;
 
+/** Resident names always shown over the Ecosystem (checks/ui_prefs.names); off: a name shows on tap and for a few seconds after naming. */
+let namesAlways = false;
+export const namesAlwaysOn = (): boolean => namesAlways;
+
 export function setTheme(theme: string): void {
   if (theme === 'auto') delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = theme;
   try { localStorage.setItem('lb-theme', theme); } catch { /* ignore */ }
@@ -45,6 +49,8 @@ interface BoardPrefs {
   labs?: unknown;
   theme?: unknown;
   tips?: unknown;
+  /** resident names always shown in the Ecosystem */
+  names?: unknown;
   /** commit lock minutes, or 'end' */
   commitLock?: unknown;
 }
@@ -69,11 +75,16 @@ export function applyBoardPrefs(): boolean {
   if (typeof v.theme === 'string' && v.theme) setTheme(v.theme);
   const tips = v.tips !== false;
   tipsEnabled = tips;
+  namesAlways = v.names === true;
   return switched;
 }
 export function setTips(on: boolean): void {
   tipsEnabled = on;
   saveBoardPrefs({ tips: on });
+}
+export function setNamesAlways(on: boolean): void {
+  namesAlways = on;
+  saveBoardPrefs({ names: on });
 }
 export function saveBoardPrefs(patch: BoardPrefs): void {
   const now = Date.now();

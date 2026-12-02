@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, namesNow, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -275,6 +275,37 @@ describe('residents (SPEC.md Residents)', () => {
     expect(game.residents.list.find((entry) => entry.status === 'movedOn')?.left).toBe(date(4));
     expect(game.events.find((entry) => entry.date === date(4))?.ev).toContain('residentLeft');
   });
+
+  it('counts each resident\'s days with you, fed days and sulks (one per run of hungry days at resident.sulkAt)', () => {
+    /* sulk runs end on the 3rd and the 6th; today (the 7th) is fed */
+    const fates = residentFates([resident('old', 1), resident('late', 4)], daysOf([fed, starved, starved, fed, starved, starved, fed]));
+    expect(fates.list.map(({ id, daysWithYou, fedDays, sulks }) => ({ id, daysWithYou, fedDays, sulks }))).toEqual([
+      { id: 'old', daysWithYou: 7, fedDays: 3, sulks: 2 },
+      { id: 'late', daysWithYou: 4, fedDays: 2, sulks: 1 },
+    ]);
+  });
+
+  it('counts days with you up to the day it moved on, or the day its biome finished', () => {
+    const movedOn = residentFates([resident('a', 1)], daysOf([starved, starved, starved, starved, starved, null])).list[0];
+    expect(movedOn).toMatchObject({ status: 'movedOn', left: date(4), daysWithYou: 4, sulks: 1 });
+    const livedHere = residentFates([resident('a', 1)], daysOf([fed, fed, fed, fed, fed], [0, 0, 1, 1, 1])).list[0];
+    expect(livedHere).toMatchObject({ status: 'livedHere', daysWithYou: 3 });
+  });
+
+  it('deriveGame lists what each biome held: its residents up to the day it finished, and its lost eggs', () => {
+    /* a full ring every day from Oct 1 but the 3rd and the 21st (one of two done): biome 0 finishes on Oct 20 */
+    const oct = (day: number): string => `2026-10-${String(day).padStart(2, '0')}`;
+    const tasks: GameTask[] = Array.from({ length: 22 }, (_, index) => index + 1).flatMap((day) => [
+      { eff: oct(day), done: true, doneDate: oct(day), days: [oct(day)] },
+      ...(day === 3 || day === 21 ? [{ eff: oct(day), done: false, days: [oct(day)] }] : []),
+    ]);
+    const game = deriveGame({ today: oct(22), start: oct(1), eggsFrom: oct(1), tasks });
+    expect(game.reef.dioramas.map((diorama) => diorama.to)).toEqual([oct(20)]);
+    expect(game.biomes.map((held) => [held.biome, held.eggsLost])).toEqual([[0, 1], [1, 1]]);
+    expect(game.biomes[0]?.residents).toHaveLength(RULES.resident.cap);
+    expect(game.biomes[0]?.residents[0]).toMatchObject({ arrived: oct(1), status: 'livedHere', daysWithYou: 20 });
+    expect(game.biomes[1]?.residents.map((entry) => [entry.arrived, entry.status])).toEqual([[oct(22), 'living']]);
+  });
 });
 
 describe('daily egg (SPEC.md Daily egg)', () => {
@@ -405,6 +436,13 @@ describe('board log (SPEC.md Board log)', () => {
     const left = game.log.find((line) => line.what === 'residentMovedOn');
     expect(left?.resident).toEqual({ id: '01KTEST', name: 'Pip' });
     expect(left?.text).toBe('Pip went hungry too long and moved on');
+  });
+
+  it('names a resident now by its newest name and the different one before it ("Jeff (was Pip)")', () => {
+    expect(namesNow(hatchling.names)).toEqual({ name: 'Jeff', was: 'Pip' });
+    expect(namesNow([{ name: 'Pip', date: date(1) }, { name: 'Jeff', date: date(2) }, { name: 'Jeff', date: date(3) }])).toEqual({ name: 'Jeff', was: 'Pip' });
+    expect(namesNow([{ name: 'Pip', date: date(1) }])).toEqual({ name: 'Pip', was: null });
+    expect(namesNow(null)).toEqual({ name: null, was: null });
   });
 
   it('keeps the last 14 days for checks/game_status, today included', () => {
