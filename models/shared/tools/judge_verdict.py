@@ -11,6 +11,9 @@ Keys outside pass_rule.criteria (e.g. a criterion an older prompt asked for) are
 
 Usage: python3 models/shared/tools/judge_verdict.py <kind> <run_id> <model_id>        # from the run ledger
        python3 models/shared/tools/judge_verdict.py <kind> --files <judgement.json>...  # replay, calibration
+       python3 models/shared/tools/judge_verdict.py <kind> <run_id> <model_id> --report  # also write report.json
+--report (ledger mode) writes models/out/<model_id>/report.json, the file model-ship requires: the verdict, each
+code gate's pass from out/<model_id>/qa/*.json, fix_notes (fixes under the lowest-median criteria) and attempts.
 Ledger mode reads the replies recorded with `ledger.py judge ... --reply` and uses the latest pass_rule.judges usable
 ones since the model's latest build. Fix lists and plans are the ledger's job (`ledger.py notes`, `plan`).
 Prints JSON on stdout. Exit 0 pass, 1 fail, 2 no verdict (usage, bad rule, too few usable judgements).
@@ -153,7 +156,40 @@ def from_files(rule: dict[str, Any], paths: list[str]) -> dict[str, Any]:
     return verdict(rule, judgements)
 
 
+def write_report(kind: str, run_id: str, model_id: str, out: dict[str, Any]) -> str:
+    """out/<id>/report.json for model-ship: code gates from qa/*.json plus this verdict. A missing or failing code
+    gate makes `pass` false whatever the judges said."""
+    d = os.path.join(MODELS, "out", model_id)
+    qa = os.path.join(d, "qa")
+    gates: dict[str, Any] = {}
+    for name in ("spec-check", "shape-motion-check", "export-check", "page-test"):
+        f = os.path.join(qa, name + ".json")
+        if os.path.exists(f):
+            gates[name] = "pass" if json.load(open(f)).get("pass") else "fail"
+        elif name != "page-test" or kind == "creature":
+            gates[name] = "missing"
+    gates["judge-panel"] = f"{'pass' if out['pass'] else 'fail'} (mean {out['mean_of_medians']})"
+    code_ok = all(v == "pass" for k, v in gates.items() if k != "judge-panel")
+    low = min(out["medians"].values()) if out["medians"] else None
+    report = {
+        "id": model_id,
+        "kind": kind,
+        "run_id": run_id,
+        "pass": bool(out["pass"] and code_ok),
+        "gates": gates,
+        "judge": out,
+        "fix_notes": [f for c, fs in out["fixes"].items() if out["medians"].get(c) == low for f in fs],
+        "attempts": out.get("build"),
+    }
+    path = os.path.join(d, "report.json")
+    with open(path, "w") as fh:
+        json.dump(report, fh, indent=1)
+    return path
+
+
 def main(argv: list[str]) -> int:
+    report = "--report" in argv
+    argv = [a for a in argv if a != "--report"]
     if len(argv) >= 3 and argv[1] == "--files":
         kind, mode, rest = argv[0], "files", argv[2:]
     elif len(argv) == 3:
@@ -168,6 +204,8 @@ def main(argv: list[str]) -> int:
         print(f"NO VERDICT: {e}", file=sys.stderr)
         return 2
     print(json.dumps(dict(out, kind=kind), indent=1))
+    if report and mode == "ledger":
+        print(f"report: {write_report(kind, rest[0], rest[1], out)}", file=sys.stderr)
     return 0 if out["pass"] else 1
 
 
