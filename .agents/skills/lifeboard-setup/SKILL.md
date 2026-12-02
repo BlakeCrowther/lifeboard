@@ -23,7 +23,10 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Week start | Monday | few, all | `checks/week_start` | Weekly scheduled task |
 | Commit lock | right away (`0`) | all | `checks/ui_prefs.commitLock` | Ecosystem and Garden toggles |
 | Ecosystem and Garden | both on | all | `checks/ui_prefs.eco`, `.garden` | Ecosystem and Garden toggles |
-| Theme | auto | all | `checks/ui_prefs.theme` | (the page's display settings) |
+| Theme | Ember | few, all | `checks/ui_prefs.themeId` | Theme |
+| Mode (light, dark, auto) | auto | all | `checks/ui_prefs.theme` (the field keeps its old name) | (the page's display settings) |
+| Density | roomy | all | `checks/ui_prefs.density` | (the page's display settings) |
+| Sound | off | all | `checks/ui_prefs.sound` | (the page's display settings) |
 | Tips | on | all | `checks/ui_prefs.tips` | (the page's display settings) |
 | Lessons a day | the defaults in `RULES.lessons` | all | `checks/lesson_rules` | (lesson-make) |
 | Weekly 3D models | on: install the toolchain (`./setup.sh`) and register the weekly run | few, all | the scheduled task | 1, Weekly scheduled task |
@@ -108,12 +111,22 @@ The demo board (seed data, "Demo" badge) is the public repo's own; a copy doesn'
 
 ## Ecosystem and Garden toggles
 The game (Ecosystem life points, garden, visitors) starts at 0 on the day the game is first turned on: that date is written once to db `game_state/game.started` and earlier history is ignored. The Ecosystem counts from that day and never resets weekly; the garden opens that day too, its first partial week scored like a new habit's, with weeks starting on `checks/week_start` (SPEC.md Core rules). To restart, use `game-reset`.
-The display-settings popover (sliders icon) has **Ecosystem** and **Garden** toggles (both on by default; they, the theme, tips and the commit lock are saved board-wide in db `checks/ui_prefs` as `{eco, garden, theme, tips, commitLock}` so every device matches, newest change wins) that shows the experimental Ecosystem (creatures) and garden (plants) cards. Turn it on to see models in the page; the rest of lifeboard works without it. With either on, Grow gets a third view, **Collection**: one diorama per finished biome (plus the one growing now; tap to inspect dates, stats, signature and visitors) and the pressed habit plants.
+The display-settings popover (sliders icon) has **Ecosystem** and **Garden** toggles (both on by default; they, the theme, mode, density, sound, tips and the commit lock are saved board-wide in db `checks/ui_prefs` as `{eco, garden, themeId, theme, density, sound, tips, commitLock}` (`theme` holds the mode) so every device matches, newest change wins) that shows the experimental Ecosystem (creatures) and garden (plants) cards. Turn it on to see models in the page; the rest of lifeboard works without it. With either on, Grow gets a third view, **Collection**: one diorama per finished biome (plus the one growing now; tap to inspect dates, stats, signature and visitors) and the pressed habit plants.
 
 
 **Commit lock** (ask once, with AskUserQuestion when available; SPEC.md "Ring %"). A task is committed to a day when that day arrives with it due (or it's put on today); the lock is how long after that you can still move it off today without it counting as missed. Options: "Right away (Recommended)" = `0`, "5 minutes" = `5`, "3 hours" = `180` (a morning planning window), "End of day" = `"end"` (free re-planning, but a late-night move keeps the ring full); accept any other duration as minutes. Write it into the board prefs without dropping the other keys: `ArtifactData` update `checks/ui_prefs` → `value.commitLock` and `updated_at` = now (read the doc first; skip if it already holds that value). Default when unset: `0`.
 
 **Biome identity.** `models/board/biomes.json` (the starter's until the board has its own) gives every biome a `look` (shape language, palette, owned motifs, creature/plant style, motion) under shared `identity_rules`. creature-brief and plant-brief design to it, the Ecosystem package (`src/packages/ecosystem`) builds its scene frame and pieces from the same identity, and the Collection diorama draws from its palette. A new biome needs a `look`, a `scene` builder (`tiers` in `src/packages/ecosystem/lib/world.ts`, plus `FRAMES` and `LOOKS` in `src/packages/ecosystem/lib/frames.ts`), and a diorama motif (`SCENE_MOTIFS` in `src/packages/garden/lib/diorama.ts`).
+
+## Theme
+A theme is the board's whole look: colors, fonts, shape, icon style, the progress mark that fills each day, the session marks on habit cards, wording and the ring-close celebration (`themes/README.md`). The installed ones are the folders in `themes/`. The Ecosystem and Garden scenes, the layout and the game rules are the same in every theme.
+
+Ask at few and all; "do it all" takes Ember. Never pick for the user from their name or habits.
+1. **Show the gallery.** Run `pnpm test:themes`: it draws every theme on the real board (synthetic data) in light and dark and writes one page, `.artifacts/theme-walk/index.html`. Open it for the user (the preview on 8765 serves it at `/.artifacts/theme-walk/index.html`). No browser for the walk (it needs Playwright's Chromium)? List each theme's `name`, `tag` and `vibe` from `themes/*/theme.md` instead.
+2. **Ask which one** (AskUserQuestion when available: Ember first as "(Recommended, the default)", then up to three that fit what they said they like, and "Other" covers the rest by name). Offer one more choice: **describe your own**, which hands off to the `theme-make` skill and comes back with a new folder in `themes/`.
+3. **Save it** as `themeId` in `checks/ui_prefs` (the theme's `id`), with the rest of the display settings. The page reads it on load; nothing is rebuilt. An id the page doesn't have falls back to Ember.
+
+The user can change it any time from the display-settings popover (sliders icon): Theme, Mode, Density, Sound.
 
 ## Publishing
 - The page is one claude.ai Artifact with the `db` capability, published with the Artifact tool to the **existing** lifeboard artifact URL (never a new URL; AGENTS.md). The page and the board's models publish separately and never overlap (the Artifact tool keeps files a publish leaves out). **First publish** (only when the board has no artifact yet): `pnpm build`, `pnpm board seed`, then `index.html` + `dist/app.js` + `dist/chunks/*.js` **plus** the files `pnpm -s board publish-set --all` maps (`models/roster.json`, `models/biomes.json`, every roster `js` asset and `spec` json; a spec gives locomotion/name, default swim). **A page publish** (a code change): `pnpm build`, then `index.html` and `dist/**` only, never model files. **A model publish** is model-ship's alone (`publish-set --ids`). three.js r170 loads from cdn.jsdelivr.net via the importmap in `index.html`, only when the Ecosystem is on. Optional db collection `visitors_met` is written only with the Ecosystem on. Models are files of the same artifact; there is no separate model artifact.

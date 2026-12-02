@@ -2,8 +2,8 @@
 type: Design Doc
 title: Themes
 description: Plan for composable themes (palette, type, shape, icon style, progress and session marks, celebration, motion, sound, wording, app icon) that a board picks at setup or has Claude make; file format, build phases, a verification walk and guidance for custom themes.
-status: draft
-design_status: proposed
+status: active
+design_status: implemented
 tags: [ui, themes, customization, setup]
 ---
 
@@ -11,7 +11,7 @@ tags: [ui, themes, customization, setup]
 
 **Goal:** a board picks its look from a gallery at setup, or tells any agent what it wants and gets a new one. A theme is a folder of plain files in the repo, checked by the build, so no agent or provider is needed to read or apply it.
 
-**Where things stand:** the look is designed, the code is not themed yet. Eleven themes exist as an interactive gallery (a private artifact; local copy `.artifacts/theme-gallery.html`, not tracked). In the code, the light/dark setting was renamed from Theme to Mode so the word is free. Everything below "Build phases" is still to do.
+**Where things stand:** built. Eleven themes are installed (`themes/<id>/theme.md`), the board draws from the picked one, and the display menu has Theme, Mode, Density and Sound. `pnpm verify` checks every theme file, that the generated blocks are current, that no color sits outside a theme, and walks every theme on the real board in both modes (`pnpm test:themes`, contact sheet in `.artifacts/theme-walk/`). How to add or change a theme: [themes/README.md](../../themes/README.md). What is not done is under "Open".
 
 Terms: **Theme** = one complete look, a folder under `themes/`. **Mode** = light, dark or auto; every theme has both. **Density** = roomy or compact spacing, a separate setting. **Token** = a named CSS value (`--accent`). **Slot** = a part of the board with a fixed list of renderers a theme picks from (the progress mark has `ring`, `moon`, `hearts`...). **Icon style** = the recipe for how a theme's icons are drawn, not a fixed set of icons.
 
@@ -106,9 +106,9 @@ Mood, what to do, what to avoid, and the icon recipe in words, with the example 
 - Fonts: the build writes the Google Fonts link for the installed themes; a theme's faces load only when it is active.
 - Slot renderers, voice and sound ship in `dist/app.js` and read the active theme's data.
 
-## What the code needs before a second theme can work
+## What the code needed before a second theme could work
 
-From an audit of this branch:
+The audit that sized the work, kept as the record of why each token and slot exists (the "Needed" column is what was planned; token names as built are in `themes/README.md`):
 
 | Area | Today | Needed |
 |---|---|---|
@@ -127,11 +127,11 @@ From an audit of this branch:
 
 ## Build phases
 
-Each phase is one PR and leaves the board looking right.
+All seven are done, on one branch. Each row's "Done when" was the bar.
 
 | # | Phase | Done when |
 |---|---|---|
-| 0 | Rename Theme to Mode (done on this branch) | Display menu says Mode; stored keys unchanged; verify passes |
+| 0 | Rename Theme to Mode | Display menu says Mode; stored keys unchanged; verify passes |
 | 1 | `themes` package, `themes/ember/theme.md`, generated block | The generated CSS matches today's values exactly; a screenshot diff of all five tabs in both modes shows no change; verify fails on a stale block |
 | 2 | Token cleanup: stray colors, radii, borders, shadow, texture, motion timings | A lint in verify finds no color literal outside the generated block (short allowlist); still no visual change |
 | 3 | Slots: icon treatments, progress mark, session marks, headers | Ember draws through the slot code; its ring gains the gallery's motion (breathing tip, draw-on close) |
@@ -206,7 +206,10 @@ A `theme-make` skill in `.agents/skills/` runs this: ask what the owner wants (o
 
 ## Open
 
-- Icons for pixel-style themes need a redraw per icon. Ship Cartridge with redraws for the icons the board shows most and the line set as fallback, or hold it until all 59 exist?
-- Which themes ship in the demo board's picker.
-- Whether the picker shows live previews or the gallery's stills.
-- [UI components](ui-components.md) proposes renaming tokens to shadcn's names. If that goes ahead, do it in phase 2, once.
+- Pixel icons: Cartridge draws the line set through a pixelating filter, not redrawn icons. Redraw the icons the board shows most if the filter reads as blurry on a phone.
+- The automated walk covers Today at 400 px. The other tabs, the sheets and desktop width are in the manual walk above and were checked by eye for Ember only.
+- The walk's overflow check sees the page scrolling sideways, not content clipped inside a card.
+- Lifeboard Break's tray icon and placeholder page do not follow the theme (the overlay shows the board, which does).
+- Which themes ship in the demo board's picker (today: all installed).
+- The picker shows color swatches, not live previews.
+- [UI components](ui-components.md) proposes renaming tokens to shadcn's names. If that goes ahead, rename in `themes/` and the generator once.

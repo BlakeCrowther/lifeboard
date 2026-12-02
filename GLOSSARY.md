@@ -15,7 +15,11 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Board dir** (`models/board/`): one board's own models (roster, biomes, assets, specs), laid out as published. A board copy commits it as the board's model history; upstream never does (`pnpm verify` fails if it tracks any). Layout: [models/README.md](models/README.md), "Layout".
 - **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag and optional Duet trigger.
 - **Mode**: light, dark or auto (follow the device), set in the display menu. Stored under its old name `theme` (`checks/ui_prefs.theme`, localStorage `lb-theme`, the `data-theme` attribute).
-- **Theme**: one complete look for the board (palette, fonts, shape, icon style, marks, motion). Planned, not built: [docs/design/themes.md](docs/design/themes.md). Never means light or dark; that is the mode.
+- **Theme**: one complete look for the board (palette, fonts, shape, icon style, marks, wording, celebration, sound), a folder under `themes/` picked in the display menu (`checks/ui_prefs.themeId`; Ember is the default). Never means light or dark; that is the mode. How they work: [themes/README.md](themes/README.md).
+- **Slot**: a part of the board a theme fills by picking from a fixed list of renderers in the `themes` package (progress mark, daily and weekly session marks, section headers, flourish, celebration).
+- **Progress mark**: the shape that fills as a day's tasks get done, one per day in the week card (a ring in Ember, a moon in Observatory, a row of hearts in Cartridge).
+- **Session mark**: the small shape on a habit card for one logged session; a theme picks one for daily habits and a different one for weekly habits.
+- **Density**: roomy or compact spacing, a display-menu setting separate from the theme (`checks/ui_prefs.density`).
 - **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in the display menu next to Mode, on by default) is on. Numbers in them come from `RULES`.
 - **Starter tasks**: the few tasks a brand-new, empty board gets once, explaining how lifeboard scores things.
 
