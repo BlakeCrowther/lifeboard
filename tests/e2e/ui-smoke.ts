@@ -1,8 +1,8 @@
 /* UI smoke check: serves the repo, opens index.html in headless Chromium with dist/fake-db.js + a synthetic
    fixture standing in for the artifact db, clicks every tab, runs one db-writing action per tab, and fails on any page error,
    console error or failed local request. Then checks owner data stays in the board: the greeting
-   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Last, board time and
-   frozen days on a device in another zone.
+   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Then the resident card.
+   Last, board time and frozen days on a device in another zone.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -148,10 +148,54 @@ async function main(): Promise<void> {
     if (withoutDemo.shown || withoutDemo.barShown || withoutDemo.title === 'Lifeboard Demo') errors.push('a board without profile.demo must not show the Demo badge or title');
     console.log('ui-smoke: demo badge checked');
 
+    /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
+       gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */
+    const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const cards = await browser.newPage();
+    cards.on('pageerror', (e) => errors.push(`resident card pageerror: ${e.message}`));
+    const counted = '01HZZRESIDENTAAAAAAAAAAAAA', copy = '01HZZRESIDENTBBBBBBBBBBBBB';
+    const residents = {
+      [counted]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', names: [{ name: '<b>Pip</b>', at: Date.now() - 86400000 }], created_at: 1 },
+      [copy]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', note: 'Hides at dusk', created_at: 2 },
+    };
+    await cards.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, residents, game_state: { game: { started: isoDay(-4) } } })};` });
+    await cards.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await cards.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await cards.waitForSelector('#tabs button', { timeout: 10000 });
+    const cardClick = async (sel: string): Promise<void> => { await cards.locator(sel).first().dispatchEvent('click', undefined, { timeout: 5000 }); await cards.waitForTimeout(300); };
+    const namesOf = (): Promise<string[]> => cards.evaluate((id) => ((window.MOCK?.['residents']?.[id] as { names?: { name: string }[] } | undefined)?.names ?? []).map((entry) => entry.name), counted);
+    try {
+      await cardClick('[data-act="tab"][data-val="grow"]');
+      await cardClick('[data-act="grow"][data-val="collection"]');
+      await cards.waitForSelector('[data-act="inspect"][data-id="now"]', { timeout: 10000 });
+      await cardClick('[data-act="inspect"][data-id="now"]');
+      const entries = cards.locator('.rc-list [data-act="resident"]');
+      if ((await entries.count()) !== 1) errors.push(`two copies of one hatch should list once, got ${String(await entries.count())}`);
+      if (await cards.locator('.rc-list b').count()) errors.push('a resident name was rendered as HTML in the Collection');
+      await cardClick('.rc-list [data-act="resident"]');
+      if (!(await cards.locator('.rcard').count())) throw new Error('tapping a resident in the Collection should open its card');
+      if ((await cards.inputValue('.rcard [name=note]')) !== 'Hides at dusk') errors.push('the counted record should show the note given to the other copy');
+      await cards.fill('.rcard [name=name]', 'Jeff');
+      await cards.press('.rcard [name=name]', 'Enter');
+      await cards.waitForTimeout(400);
+      if ((await namesOf()).join('|') !== '<b>Pip</b>|Jeff' || await cards.locator('.rcard').count()) errors.push(`saving the card should close it and append the name, got ${(await namesOf()).join('|')}`);
+      if (!(await cards.locator('#rc-h, .rc-list').first().innerText()).includes('Jeff (was <b>Pip</b>)')) errors.push('the Collection should show "Jeff (was <b>Pip</b>)" as text');
+      await cardClick('.rc-list [data-act="resident"]');
+      await cards.fill('.rcard [name=name]', '');
+      await cards.press('.rcard [name=name]', 'Enter');
+      await cards.waitForTimeout(400);
+      if ((await namesOf()).length !== 2) errors.push(`an empty name should keep the current one, got ${(await namesOf()).join('|')}`);
+      await cardClick('.rc-list [data-act="resident"]');
+      await cards.keyboard.press('Escape');
+      await cards.waitForTimeout(300);
+      if ((await cards.locator('.rcard').count()) || !(await cards.locator('.kmodal').count())) errors.push('Escape should close the resident card and leave the diorama open');
+    } catch (e) { errors.push(`resident card: ${message(e)}`); }
+    await cards.close();
+    console.log('ui-smoke: resident card named, kept and closed');
+
     /* board time and frozen days: a device in Los Angeles opens a board kept on Honolulu time. The board moves to the
        device's zone and says so, "Switch back" removes that entry for good on this device, and every closed day from the
        game start is frozen once that is answered, while today is not. */
-    const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
     const traveller = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
     const away = await traveller.newPage();
     away.on('pageerror', (e) => errors.push(`board time pageerror: ${e.message}`));
