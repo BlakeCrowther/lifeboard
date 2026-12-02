@@ -397,6 +397,15 @@ describe('frozen days (SPEC.md Frozen days)', () => {
     expect(daysToFreeze({ today: date(22), tasks: [finished, missed], start, dayResults: { [date(20)]: { committed: 2, done: 1 } } }).map((day) => day.date)).not.toContain(date(20));
   });
 
+  it('freezing the closed days changes nothing on the day it runs, also when the first task came after the game start', () => {
+    const later: GameTask[] = [date(24), date(25), date(26)].flatMap((day) => [{ eff: day, done: true, doneDate: day, days: [day] }, { eff: day, done: false, days: [day] }]);
+    const today = date(28);
+    const plain = deriveGame({ today, start, tasks: later, eggsFrom: start });
+    const frozen = deriveGame({ today, start, tasks: later, eggsFrom: start, dayResults: frozenFrom(later, today) });
+    expect(frozen.reef).toEqual(plain.reef);
+    expect([frozen.log, frozen.eggs, frozen.blight]).toEqual([plain.log, plain.eggs, plain.blight]);
+  });
+
   it('a frozen day wins over later task edits: deleting the missed task or ticking it late never fills that ring', () => {
     const frozen = frozenFrom([finished, missed], date(21));
     expect(fullRingDays(deriveGame({ today: date(22), start, tasks: [finished] }))).toContain(date(20));
