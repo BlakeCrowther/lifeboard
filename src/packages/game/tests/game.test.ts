@@ -103,6 +103,22 @@ describe('ecosystem growth', () => {
     expect(reef.pts).toBe(0);
   });
 
+  it('lets an open day reach a phase or finish a biome only on the Growth it would keep at close', () => {
+    const today = (pts: number, tide: { pct: number; full: boolean; pts: number }, blightShare: number) => {
+      const reef = newReef();
+      reef.th = [10, 20, 30, 40, 50];
+      reef.pts = pts;
+      reef.phase = reef.th.filter((threshold) => pts >= threshold).length;
+      return { events: reefDay(reef, 1, tide, blightShare, false), reef };
+    };
+    // 18 + 2 reaches 20, but a ring under 25% takes 5 back tonight
+    expect(today(18, { pct: 0.2, full: false, pts: 2 }, 0).events).toEqual([]);
+    // with heavy blight, 46 + 8 would finish the biome now and lose the diorama tomorrow
+    expect(today(46, { pct: 0.8, full: false, pts: 8 }, 1).reef.dioramas).toEqual([]);
+    // closing the ring makes the phase safe
+    expect(today(18, { pct: 1, full: true, pts: 15 }, 0).events).toEqual(['phase']);
+  });
+
   it('sizes the next biome from committed days only, never under the pace floor', () => {
     const finish = (tides: ({ pct: number; full: boolean; pts: number } | null)[]): number[] => {
       const reef = newReef();
@@ -210,6 +226,7 @@ describe('residents (SPEC.md Residents)', () => {
     expect(residentFates([resident('a', 1)], daysOf([starved, null, starved, null])).hunger).toBe(2);
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, starved, null])).mood).toBe('sulking');
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed, null])).hunger).toBe(0);
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, dayTide(2, 1), null])).hunger).toBe(0);
   });
 
   it('today feeds as soon as the ring reaches half, and never starves before it ends', () => {
@@ -229,9 +246,15 @@ describe('residents (SPEC.md Residents)', () => {
     expect(six.hunger).toBe(0);
   });
 
-  it('never sends a resident away on the day it arrived', () => {
-    const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
-    expect(fates.list[0]?.status).toBe('living');
+  it('never sends a resident away on the day it arrived: the next newest goes instead', () => {
+    const fates = residentFates([resident('old', 1), resident('new', 4)], daysOf([starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['old', 'movedOn', date(4)], ['new', 'living', undefined]]);
+  });
+
+  it('a resident settling into a biome its last resident just left starts without that hunger', () => {
+    const fates = residentFates([resident('a', 1), resident('b', 5)], daysOf([starved, starved, starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['a', 'movedOn', date(4)], ['b', 'living', undefined]]);
+    expect(fates.hunger).toBe(2);
   });
 
   it('keeps residents with a finished biome, and the next biome starts without hunger', () => {
@@ -258,6 +281,14 @@ describe('residents (SPEC.md Residents)', () => {
     expect(stored.list[0]?.pending).toBeUndefined();
     const grown = residentFates([], [...days.slice(0, -1), { date: date(days.length), tide: half, biome: 0 }, { date: date(days.length + 1), tide: null, biome: 0 }]);
     expect(grown.list[0]?.juvenile).toBe(false);
+  });
+
+  it('a stored hatch whose ring fell short again (a task added after it filled) is lost with its egg', () => {
+    const days = daysOf([fed, starved, null]);
+    (days[0] as ResidentDay).hatched = { rarity: 'common', biome: 0 };
+    (days[1] as ResidentDay).hatched = null;
+    const records = [{ id: 'a', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1) }, { id: 'b', species: 'eel', biome: 0, arrived: date(2), source: 'egg:' + date(2) }];
+    expect(residentFates(records, days).list.map((entry) => entry.id)).toEqual(['a']);
   });
 
   it('a hatch into a full biome leaves a trinket instead of a resident', () => {
@@ -332,5 +363,19 @@ describe('daily egg (SPEC.md Daily egg)', () => {
     expect(on.residents.list.map((entry) => entry.id)).toEqual(['egg:' + date(2), 'egg:' + date(3)]);
     expect(on.eggs.yesterday?.outcome).toBe('hatched');
     expect(on.eggs.today).toBeNull();
+    /* a task finished 30+ days into the game makes the next day's egg exotic: the arrival follows it only if it hatched */
+    const old = { eff: date(2), done: true, doneDate: date(2), days: ['2026-10-01'] };
+    const third = { eff: date(3), done: true, doneDate: date(3), days: [date(3)] };
+    const hatched = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third], eggsFrom: date(1) });
+    expect([hatched.eggs.yesterday?.rarity, hatched.eggs.yesterday?.outcome, hatched.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const lost = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third, { ...third, done: false, doneDate: null }], eggsFrom: date(1) });
+    expect([lost.eggs.yesterday?.rarity, lost.eggs.yesterday?.outcome, lost.arrival]).toEqual(['exotic', 'lost', 'common']);
+    /* the week's arrival counts the week's first day (Monday, date(2)) and nothing from the Sunday before it */
+    const finishOld = (day: string) => ({ eff: day, done: true, doneDate: day, days: ['2026-10-01'] });
+    const doneOn = (day: number) => ({ eff: date(day), done: true, doneDate: date(day), days: [date(day)] });
+    const monday = deriveGame({ today: date(3), start: '2026-10-01', tasks: [finishOld(date(1)), doneOn(2)], eggsFrom: '2026-10-31' });
+    expect([monday.eggs.yesterday?.rarity, monday.eggs.yesterday?.outcome, monday.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const sunday = deriveGame({ today: date(2), start: '2026-10-01', tasks: [finishOld('2026-10-31'), doneOn(1)], eggsFrom: '2026-10-31' });
+    expect([sunday.eggs.yesterday?.rarity, sunday.eggs.yesterday?.outcome, sunday.arrival]).toEqual(['exotic', 'hatched', 'common']);
   });
 });

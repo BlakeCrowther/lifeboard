@@ -2,7 +2,7 @@
    resting, residents, the nursery, card text. */
 export { hookFromUrl, readSceneHooks, residentFromUrl, type SceneHooks } from './lib/url-hooks.ts';
 export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading } from './lib/weather.ts';
-export { biomeFor, biomeRoster, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
+export { biomeFor, biomeRoster, hatchPool, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
 export {
   createSeededRandom, eggWords, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
   phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec, rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP,

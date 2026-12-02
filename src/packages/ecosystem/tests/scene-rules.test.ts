@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hookFromUrl, infoLine,
-  landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
+  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
+  JUVENILE_SCALE, landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
   placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryPlan, seasonValue,
   sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type PhaseAt, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
@@ -60,6 +61,13 @@ describe('manifests', () => {
     const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
     expect(biomeRoster(roster, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
     expect(biomeRoster(roster, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
+  });
+  it("hatches from the game biome's creatures, wrapped round the biomes like the scene", () => {
+    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
+    const biomes = readBiomes({ biomes: [{ id: 0, name: 'Coral shallows', medium: 'water' }, { id: 1, name: 'Meadow', medium: 'land' }] });
+    expect(hatchPool(roster, biomes, true, 3).map((entry) => entry.id)).toEqual(['fox']);
+    expect(hatchPool(roster, biomes, true, 0).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(hatchPool(roster, [], false, 2).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
   });
   it('reads the shelter from the spec', () => {
     expect(readSpec({ name: 'Crab', ecosystem: { anchor: 'kelp' } })).toEqual({ name: 'Crab', shelter: 'kelp' });
@@ -314,5 +322,8 @@ describe('nursery', () => {
   });
   it('never moves a trinket when another arrives', () => {
     expect(trinketSpots(5)).toEqual(trinketSpots(TRINKET_CAP).slice(0, 5));
+  });
+  it('draws a juvenile at the game\'s egg.juvenileScale', () => {
+    expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
   });
 });
