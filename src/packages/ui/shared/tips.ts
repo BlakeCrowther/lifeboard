@@ -41,7 +41,7 @@ const pct = (f: number): string => String(Math.round(f * 100)) + '%';
 const none = { button: '', note: '' };
 
 export const tipEarnPoints = (): { button: string; note: string } => !ecosystemOn() ? none : tip('points', 'What earns points',
-  `Each day’s ring is the tasks you finished ÷ the tasks you committed to that day. A closed ring earns ${String(RULES.tide.perPct + RULES.tide.fullBonus)} Growth (${String(RULES.tide.perPct)} for the ring, ${String(RULES.tide.fullBonus)} bonus for closing it); a part ring earns its share of ${String(RULES.tide.perPct)}. Growth move the Ecosystem along.`);
+  `Each day’s ring is the tasks you finished ÷ the tasks you committed to that day. A closed ring earns ${String(RULES.tide.perPct + RULES.tide.fullBonus)} Growth (${String(RULES.tide.perPct)} for the ring, ${String(RULES.tide.fullBonus)} bonus for closing it); a part ring earns its share of ${String(RULES.tide.perPct)}. Growth moves the Ecosystem along.`);
 
 export const tipLosePoints = (): { button: string; note: string } => !ecosystemOn() ? none : tip('losses', 'What loses points',
   `Skipping a break costs ${String(RULES.breaks.skipCost)} Ecosystem growth (never below the current phase). A task you commit to a day and don’t finish leaves that day’s ring short, so it earns less. Overdue tasks also cloud the water or air (${String(RULES.tide.cloudyAt)} is fully murky) and, after ${String(RULES.tide.blightAfter)} days, bring blight. Rings averaging under ${pct(RULES.bleach.below)} for ${String(RULES.bleach.days)} days bleach the scene. Murk, blight and bleaching change how it looks and cost no points; they fade as you clear tasks.`);
