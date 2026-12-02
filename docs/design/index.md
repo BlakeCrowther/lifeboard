@@ -5,4 +5,5 @@
 - [Cloud model pipeline](cloud-pipeline.md): feasibility spike for running the weekly model pipeline in a cloud session VM instead of the owner's Mac.
 - [Board store and model storage](model-storage.md): each board keeps its models, data and preferences in its board store (today the artifact), apart from code, so code updates never wipe them and models ship without a git merge.
 - [Plugin and git tiers](plugin-and-git-tiers.md): a settings-only plugin tier and a git tier where each user owns a private copy; Claude merges upstream releases on request, and make-it-mine moves a user from one to the other.
+- [Ecosystem stakes](ecosystem-stakes.md): residents that get hungry and move on, Growth that can be lost, pushes that foul the water, and a dusk warning, so open tasks pull you back.
 - [UI components](ui-components.md): whether to move the page to React with Radix or shadcn/ui, and a stepwise path.
