@@ -190,7 +190,9 @@ def main(argv: list[str]) -> int:
         print(f"wrote {PAGE.relative_to(REPO)} data block")
         return 0
     problems = []
-    if m.group(2) != fresh:
+    if json.loads(m.group(2)) != json.loads(
+        fresh
+    ):  # parsed, so Prettier's layout of the block passes
         problems.append(
             "data block is stale: run python3 models/shared/tools/render_pipeline_map.py, then check the diagram and callouts still match"
         )

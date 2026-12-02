@@ -1,6 +1,5 @@
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
-import prettier from "eslint-config-prettier/flat";
 
 export default tseslint.config(
   {
@@ -51,6 +50,4 @@ export default tseslint.config(
       ],
     },
   },
-  // Last: turns off ESLint rules that fight Prettier.
-  prettier,
 );
