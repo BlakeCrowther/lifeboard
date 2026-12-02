@@ -103,6 +103,22 @@ describe('ecosystem growth', () => {
     expect(reef.pts).toBe(0);
   });
 
+  it('lets an open day reach a phase or finish a biome only on the Growth it would keep at close', () => {
+    const today = (pts: number, tide: { pct: number; full: boolean; pts: number }, blightShare: number) => {
+      const reef = newReef();
+      reef.th = [10, 20, 30, 40, 50];
+      reef.pts = pts;
+      reef.phase = reef.th.filter((threshold) => pts >= threshold).length;
+      return { events: reefDay(reef, 1, tide, blightShare, false), reef };
+    };
+    // 18 + 2 reaches 20, but a ring under 25% takes 5 back tonight
+    expect(today(18, { pct: 0.2, full: false, pts: 2 }, 0).events).toEqual([]);
+    // with heavy blight, 46 + 8 would finish the biome now and lose the diorama tomorrow
+    expect(today(46, { pct: 0.8, full: false, pts: 8 }, 1).reef.dioramas).toEqual([]);
+    // closing the ring makes the phase safe
+    expect(today(18, { pct: 1, full: true, pts: 15 }, 0).events).toEqual(['phase']);
+  });
+
   it('sizes the next biome from committed days only, never under the pace floor', () => {
     const finish = (tides: ({ pct: number; full: boolean; pts: number } | null)[]): number[] => {
       const reef = newReef();
@@ -210,6 +226,7 @@ describe('residents (SPEC.md Residents)', () => {
     expect(residentFates([resident('a', 1)], daysOf([starved, null, starved, null])).hunger).toBe(2);
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, starved, null])).mood).toBe('sulking');
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed, null])).hunger).toBe(0);
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, dayTide(2, 1), null])).hunger).toBe(0);
   });
 
   it('today feeds as soon as the ring reaches half, and never starves before it ends', () => {
@@ -229,9 +246,15 @@ describe('residents (SPEC.md Residents)', () => {
     expect(six.hunger).toBe(0);
   });
 
-  it('never sends a resident away on the day it arrived', () => {
-    const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
-    expect(fates.list[0]?.status).toBe('living');
+  it('never sends a resident away on the day it arrived: the next newest goes instead', () => {
+    const fates = residentFates([resident('old', 1), resident('new', 4)], daysOf([starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['old', 'movedOn', date(4)], ['new', 'living', undefined]]);
+  });
+
+  it('a resident settling into a biome its last resident just left starts without that hunger', () => {
+    const fates = residentFates([resident('a', 1), resident('b', 5)], daysOf([starved, starved, starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['a', 'movedOn', date(4)], ['b', 'living', undefined]]);
+    expect(fates.hunger).toBe(2);
   });
 
   it('keeps residents with a finished biome, and the next biome starts without hunger', () => {

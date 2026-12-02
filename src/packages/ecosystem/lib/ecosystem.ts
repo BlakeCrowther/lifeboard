@@ -104,12 +104,11 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     notices.shift();
     const note = card.field('note');
     note.textContent = movedOnNotice(next, speciesName);
-    note.hidden = false;
     noticeUp = true;
     if (onLeft) onLeft(next.id);
     else reportLater.push(next.id);
     setTimeout(() => {
-      note.hidden = true;
+      note.textContent = '';
       noticeUp = false;
       showNextNotice();
     }, NOTICE_MS);

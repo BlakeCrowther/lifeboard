@@ -92,9 +92,11 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
     }
     const living = livingOn(day);
     if (day.tide && day.tide.pct >= rules.fedAt) for (const resident of living) fedDays.set(resident.id, (fedDays.get(resident.id) ?? 0) + 1);
-    if (!living.length) hunger = 0;
-    else if (day.tide && day.tide.pct >= rules.fedAt) hunger = 0;
-    else if (day.tide && closed) {
+    /* a biome left empty has no hunger, so a resident settling into it starts fed, not mid-streak */
+    if (!living.some((resident) => resident.arrived < day.date)) hunger = 0;
+    if (!living.length || !day.tide) { /* nobody to feed, or nothing committed: no change */ }
+    else if (day.tide.pct >= rules.fedAt) hunger = 0;
+    else if (closed) {
       hunger++;
       const leaver = hunger >= rules.leaveAt ? newestToLeave(living, day.date) : undefined;
       if (leaver) left.set(leaver.id, day.date);

@@ -52,7 +52,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Trinket**: what a hatch leaves in the scene when its biome already has eight residents.
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`).
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
-- **Moved on**: a resident that left because hunger reached four days. Final; its record is kept (SPEC.md, Residents).
+- **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents).
 - **Push**: moving an open task off a day it was committed to. Counted per task (`pushCount`); never resets its age.
 - **Growth loss**: Growth a bad day takes back when it closes (a ring under `tide.lossBelow`, or heavy blight). It can cost a phase, never a finished diorama.
 - **Murk**: haze from overdue tasks and, less per task, pushed ones. **Blight**: biome-specific growth from tasks neglected `tide.blightAfter`+ days. **Bleaching**: the scene greys out after a long run of low rings (`bleach.*`). All three reverse. Thresholds: SPEC.md, "Murk and blight".
