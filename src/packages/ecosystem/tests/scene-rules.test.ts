@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, biomeRoster, createSeededRandom, fieldOfView, hookFromUrl, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
+  biomeFor, biomeRoster, createSeededRandom, hatchPool, fieldOfView, hookFromUrl, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
   phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf,
   seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
@@ -60,6 +60,13 @@ describe('manifests', () => {
     const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
     expect(biomeRoster(roster, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
     expect(biomeRoster(roster, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
+  });
+  it("hatches from the game biome's creatures, wrapped round the biomes like the scene", () => {
+    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
+    const biomes = readBiomes({ biomes: [{ id: 0, name: 'Coral shallows', medium: 'water' }, { id: 1, name: 'Meadow', medium: 'land' }] });
+    expect(hatchPool(roster, biomes, true, 3).map((entry) => entry.id)).toEqual(['fox']);
+    expect(hatchPool(roster, biomes, true, 0).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(hatchPool(roster, [], false, 2).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
   });
   it('reads the shelter from the spec', () => {
     expect(readSpec({ name: 'Crab', ecosystem: { anchor: 'kelp' } })).toEqual({ name: 'Crab', shelter: 'kelp' });

@@ -207,7 +207,7 @@ function eggStart(): string | null {
    day so two devices pick the same one. Its id is a new ULID (the resident's identity); a second page writing the same
    hatch is dropped by residentRecords. Hatches of a biome that has ended are left as they are (its pool is not loaded). */
 function settleHatches(g: GameState): void {
-  const pool = loadedEcosystem()?.speciesPool;
+  const pool = loadedEcosystem()?.speciesPool(g.reef.biome);
   if (!pool?.length) return;
   const hatchedSpecies = g.residents.list.filter((resident) => resident.biome === g.reef.biome && resident.species).map((resident) => resident.species);
   for (const hatch of g.residents.list) {
