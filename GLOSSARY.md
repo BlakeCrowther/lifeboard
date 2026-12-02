@@ -13,7 +13,8 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Demo board**: the one board upstream publishes, titled "Lifeboard Demo", on synthetic seed data (`demo/seed.json`). Its profile has `demo: true`, which shows a Demo badge. Made and refreshed with the `demo-board` skill.
 - **Starter set**: the models a fresh board shows before it has its own, committed in `models/starter/` (roster, biomes, assets, specs). `pnpm board seed` copies it into the board dir.
 - **Board dir** (`models/board/`): one board's own models (roster, biomes, assets, specs), laid out as published. A board copy commits it as the board's model history; upstream never does (`pnpm verify` fails if it tracks any). Layout: [models/README.md](models/README.md), "Layout".
-- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag and optional Duet trigger.
+- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag, Voice and optional Duet trigger.
+- **Voice**: `checks/profile.voice`, one sentence on how Claude words what it writes for this board (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports). Wording only: facts, dates and amounts stay exact, and serious topics stay plain. Empty means plain. Presets in `VOICE_PRESETS` (`src/packages/ui/board-model.ts`); set in the page's display settings or by lifeboard-setup.
 - **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in the display menu next to Theme, on by default) is on. Numbers in them come from `RULES`.
 - **Starter tasks**: the few tasks a brand-new, empty board gets once, explaining how lifeboard scores things.
 
