@@ -61,7 +61,7 @@ Judge-panel criteria, floor, bar and panel size per kind live only in `<kind>/qa
 - `creature/CONTRACT.md`, `plant/CONTRACT.md`: what each kind's file must contain so the runtime can use it (axes, scale, node names, animation names, loop rules, budgets). Shared rules live in the creature contract + `STYLE.md`; the plant contract refers to them.
 - `STYLE.md`: the art-direction lock: what is fixed vs. what is free to vary (all kinds).
 - `roster.json`: shipped models, `{"models": [{id, kind, spec, glb, js, ...}]}` (the runtime reads this; paths relative to `models/` as published, to `models/board/` on disk).
-- `biomes.json`: the biomes a run can target (medium, ecology, examples). `biomes.archive.json` and `roster.archive.json`: biomes and models retired by `game-reset` "fresh"; `biome-brief` and `check_biome.py` read the biome archive so a new biome does not repeat an old one.
+- `biomes.json`: the biomes a run can target (medium, ecology, examples) and each biome's scenery by phase (`space`, `phases`: size, landmark, pieces with fill modes; format in its `note`, rules in SPEC.md "How a phase looks"; `check_biome.py` validates it). `biomes.archive.json` and `roster.archive.json`: biomes and models retired by `game-reset` "fresh"; `biome-brief` and `check_biome.py` read the biome archive so a new biome does not repeat an old one.
 - `<kind>/specs/`: one design spec per model, in the board dir (`models/board/<kind>/specs/`); `models/<kind>/specs/examples/` = reference specs; `models/<kind>/specs/quarantined/` = specs of models that failed every retry, not live (input to build/animate, also the judge's reference).
 
 Creature pipeline detail follows.

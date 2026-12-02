@@ -77,7 +77,7 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, the daily egg, residents, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, the daily egg, residents, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching, phase scenery (fill modes, landmarks, the phase moment; see How a phase looks). Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
@@ -124,6 +124,20 @@ Growth never drops below the start of the current biome, and a finished diorama 
 | 7 | Jungle understory | land |
 
 Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.json`; rules in `models/STYLE.md`), and each phase adds that biome's own things. When the list runs out, the weekly run invents the next biome (`biome-brief`, validated by `models/shared/tools/check_biome.py`): it runs when the ecosystem is on its final phase and the next biome has no entry, or the ecosystem is already in a biome with no entry. The board reports its biome and phase to `checks/game_status` for this. Restarting with fresh biomes (`game-reset`) archives every biome and creature (`models/*.archive.json`) so every one is invented, biome 0 included; until then the ecosystem shows a plain "Uncharted" water scene. Biome design needs no Blender; creatures do.
+
+**How a phase looks** (**Status:** Built: phase scenery with fill modes, landmarks, the phase moment, Growth loss running it backward, an older board's flat `scenery` list read through the same rules. Not built: landmark models of their own for the starter biome, which uses large eelgrass in that slot). This is look only: it changes nothing about what earns what. Each biome lists its scenery per phase (`biomes.json` `phases`; format in `models/biomes.json` `note`). A phase has a size, an optional **landmark** and two or three kinds of scenery, each filling its phase its own way:
+
+| Fill mode | As Growth comes in toward the next phase |
+| --- | --- |
+| Field | A carpet of many small pieces that starts tiny and grows to full (and can thicken as it grows) |
+| Scatter | Pieces appear one at a time |
+| Cluster | Pieces grow outward from one spot |
+| Landmark | One large piece, there from the moment the phase is reached |
+
+- Earlier phases stay full. Phase 0 is never bare: its first pieces and a carpet of tiny sprouts show from the start.
+- **The phase moment.** Reaching a phase steps the floor and camera out to the phase's size, and its landmark rises out of the ground. It plays once, when the scene is on screen; opening the board later just shows where things stand. With reduced motion nothing animates.
+- **Backward.** Growth loss runs it in reverse: pieces shrink away, and a lost phase's landmark sinks and the scene steps back in.
+- The layout is seeded, so every load puts the same pieces in the same places and order. The nursery and the biome's open floor (`space`) stay clear.
 
 Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. *Planned:* Claude names the run and sums it up.
 

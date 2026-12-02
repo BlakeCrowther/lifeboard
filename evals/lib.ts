@@ -20,7 +20,7 @@ export type Criterion = { id: string; question: string };
 export interface Biome {
   id: number; name?: string; medium?: string; scene?: string; frame?: unknown; examples?: string[];
   look?: { owns?: string[]; shape?: unknown; palette?: unknown };
-  scenery?: { id: string }[]; neglect?: { blight?: string };
+  scenery?: { id: string }[]; phases?: { landmark?: string; scenery?: { id: string }[] }[]; neglect?: { blight?: string };
 }
 export interface BiomesFile { identity_rules?: unknown; biomes: Biome[] }
 export interface RosterModel { id: string; kind?: string; name?: string; spec: string; biome?: number }
@@ -80,7 +80,7 @@ export function prepareWorkdir(wd: string, c: Case) {
     'models/STYLE.md', 'models/README.md', 'models/creature/CONTRACT.md', 'models/plant/CONTRACT.md',
     'models/creature/archetypes', 'models/plant/archetypes', 'models/creature/specs/examples',
     'models/shared/tools/check_spec.py', 'models/shared/tools/check_biome.py', 'models/shared/tools/model_files.py', 'SPEC.md', 'src/packages/db',
-    'src/packages/ecosystem/lib/frames.ts',
+    'src/packages/ecosystem/lib/frames.ts', 'src/packages/ecosystem/lib/phases.ts',
   ]) {
     const from = join(REPO, rel);
     if (existsSync(from)) cpSync(from, join(wd, rel), { recursive: true });

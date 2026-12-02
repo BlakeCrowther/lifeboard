@@ -44,6 +44,9 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Habitat**: not a lifeboard term (it reads like "habit"); say Ecosystem.
 - **Growth**: what a day's ring earns; it moves the current biome through its phases. Rules: SPEC.md.
 - **Biome**: one stage of the Ecosystem (e.g. a seagrass lagoon), listed in the board's `biomes.json`. Each has **phases**; finishing the last saves a **diorama** to the Collection.
+- **Phase scenery** (`biomes.json` `phases`): what each phase adds to the scene: a size (how far the floor and camera step out), an optional landmark, and two or three kinds of scenery, each with a fill mode. **Space**: the share of the floor a biome keeps open. Rules: SPEC.md, "How a phase looks".
+- **Landmark**: one large scenery piece that rises out of the ground when its phase is reached and sinks if the phase is lost.
+- **Fill mode**: how a kind of scenery fills its phase as Growth comes in: **field** (a carpet of many small instanced pieces that starts tiny and grows to full), **scatter** (pieces appear one by one), **cluster** (pieces grow outward from one spot) or **landmark**.
 - **Resident** (records in `residents`): a 3D creature living in the Ecosystem, in the biome it settled in. It has its own id, so two of one species are two residents. **Rarity**: common, rare, exotic.
 - **Arrival**: the new species the weekly run adds to the current biome's pool each week, as rare as the best egg hatched that week (none while bleached). It reaches the scene by hatching from an egg (SPEC.md, Daily egg).
 - **Egg**: the daily egg. One is laid each day with tasks committed (none while bleached); it hatches when the day's ring fills and is lost if the day ends short. Its rarity (common, rare, exotic) is fixed before the day starts.

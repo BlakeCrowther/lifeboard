@@ -2,9 +2,11 @@
 """Validate models/biomes.json (all biomes, or one id). Exit 0 = PASS, 1 = FAIL. Warnings never fail.
 Usage: python3 models/shared/tools/check_biome.py [biome_id]
 Checks: ids 0..n-1 in order, required fields, medium, palette hex, scene is one the Ecosystem can build (LOOKS keys in src/packages/ecosystem/lib/frames.ts; optional
-when `scenery` + `frame` are given), each `scenery` item is a roster model of kind scenery (or not built yet: warns) with a valid spread/scale/phase
-and every phase 0..4 gets at least one piece, `frame` colours are hex,
-`owns` motifs unique across biomes, unique names, `neglect` (required with `scenery`: blight prop, form, grows_on, murk); warns when the main hue sits too close to a neighbour's.
+when `phases` or `scenery`, plus `frame`, are given). Scenery: `phases` (5 phases, each a growing `size`, at most one landmark, 1-4 entries with a
+fill mode field|scatter|cluster|landmark and that mode's data; phase 0 needs a non-landmark base layer; `space` 0-0.8; field counts up to FIELD_CAP in
+src/packages/ecosystem/lib/phases.ts), or an older board's flat `scenery` list (valid spread/scale/phase, every phase 0..4 gets a piece), never both;
+every scenery id is a roster model of kind scenery (or not built yet: warns). `frame` colours are hex,
+`owns` motifs unique across biomes, unique names, `neglect` (required with scenery: blight prop, form, grows_on, murk); warns when the main hue sits too close to a neighbour's.
 Archive (biomes.archive.json, past games): reusing an archived name fails; an archived owned motif warns (biome-brief's
 archive review decides, and must say why in its report)."""
 
@@ -13,6 +15,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any, TypeGuard
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,8 +24,12 @@ import model_files  # where the board's roster, biomes and specs live
 BIOMES = model_files.resolve("biomes.json") or model_files.BOARD / "biomes.json"
 ARCHIVE = model_files.resolve("biomes.archive.json") or model_files.BOARD / "biomes.archive.json"
 LOOKS_SRC = ROOT / "src" / "packages" / "ecosystem" / "lib" / "frames.ts"
+PHASES_SRC = ROOT / "src" / "packages" / "ecosystem" / "lib" / "phases.ts"
 ROSTER = model_files.resolve("roster.json") or model_files.BOARD / "roster.json"
 SPREADS = {"cluster", "scatter", "edge", "back"}
+MODES = {"field", "scatter", "cluster", "landmark"}
+AREAS = {"floor", "edge", "back"}
+PHASE_COUNT = 5
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 MEDIA = {"water", "land", "air"}
 LOCO = {"swim", "drift", "crawl", "rooted", "walk", "fly", "climb", "burrow", "hop", "glide"}
@@ -33,6 +40,113 @@ LOOK_KEYS = ["shape", "palette", "ground", "owns", "creatures", "plants", "motio
 def scenes() -> set[str]:
     m = re.search(r"export const LOOKS\b[^=]*= \{(.*?)\};", LOOKS_SRC.read_text(), re.S)
     return set(re.findall(r"(\w+): \{", m.group(1))) if m else set()
+
+
+def field_cap() -> int:
+    m = re.search(r"export const FIELD_CAP = (\d+);", PHASES_SRC.read_text()) if PHASES_SRC.exists() else None
+    return int(m.group(1)) if m else 240
+
+
+def is_range(v: object) -> TypeGuard[list[float]]:
+    return (
+        isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
+    )
+
+
+def check_piece_id(p: str, i: object, what: str, ros: dict[str, Any], err: list[str], warn: list[str]) -> None:
+    if not isinstance(i, str) or not i:
+        err.append(f"{p}: {what} needs a scenery id")
+    elif i not in ros:
+        warn.append(f"{p}: {what} '{i}' not built yet; its slot stays empty until scenery-make ships it")
+    elif ros[i].get("kind") != "scenery":
+        err.append(f"{p}: {what} '{i}' is a roster model of kind {ros[i].get('kind')!r}, not scenery")
+
+
+def check_phases(p: str, b: dict[str, Any], ros: dict[str, Any], err: list[str], warn: list[str]) -> None:
+    """The phases format: 5 phases of {size, landmark?, scenery: [{id, mode, mode data}]} plus the biome's `space`."""
+    cap = field_cap()
+    space = b.get("space")
+    if space is not None and (not isinstance(space, (int, float)) or isinstance(space, bool) or not 0 <= space <= 0.8):
+        err.append(f"{p}: space (share of the floor kept clear) must be a number 0-0.8")
+    phases = b.get("phases")
+    if not isinstance(phases, list) or len(phases) != PHASE_COUNT:
+        err.append(f"{p}: phases must list exactly {PHASE_COUNT} phases (one per Ecosystem phase)")
+        return
+    last = 0.0
+    for n, ph in enumerate(phases):
+        q = f"{p} phase {n}"
+        if not isinstance(ph, dict):
+            err.append(f"{q}: must be an object {{size, landmark?, scenery}}")
+            continue
+        size = ph.get("size")
+        if not isinstance(size, (int, float)) or isinstance(size, bool) or not 0.5 <= size <= 2:
+            err.append(f"{q}: size (floor and camera scale) must be a number 0.5-2")
+        elif size < last:
+            err.append(f"{q}: size {size} is smaller than the phase before ({last}); the scene only steps out")
+        else:
+            last = size
+        landmarks = 0
+        if "landmark" in ph:
+            landmarks += 1
+            check_piece_id(q, ph.get("landmark"), "landmark", ros, err, warn)
+        sc = ph.get("scenery")
+        if not isinstance(sc, list) or not 1 <= len(sc) <= 4:
+            err.append(f"{q}: scenery must list 1-4 entries (2-3 kinds is the aim)")
+            continue
+        kinds = {it.get("id") for it in sc if isinstance(it, dict) and it.get("mode") != "landmark"}
+        if len(kinds) < 2:
+            warn.append(f"{q}: {len(kinds)} scenery kind(s) besides its landmark; 2-3 keep each phase's mix changing")
+        base = False
+        for it in sc:
+            if not isinstance(it, dict):
+                err.append(f"{q}: each scenery entry must be an object")
+                continue
+            i, mode = it.get("id"), it.get("mode")
+            check_piece_id(q, i, "scenery", ros, err, warn)
+            if mode not in MODES:
+                err.append(f"{q}: scenery '{i}' mode {mode!r} must be one of {sorted(MODES)}")
+                continue
+            sc_range = it.get("scale")
+            if mode == "landmark":
+                landmarks += 1
+                if "count" in it and it.get("count") != 1:
+                    err.append(f"{q}: landmark '{i}' is one piece (drop count)")
+            else:
+                base = True
+            if mode == "field":
+                c = it.get("count")
+                if not is_range(c) or not 0 <= c[0] <= c[1] <= cap or c[1] < 1:
+                    err.append(f"{q}: field '{i}' count [start, end] with 0 <= start <= end <= {cap} and end >= 1")
+                if not is_range(sc_range) or not 0 < sc_range[0] <= sc_range[1] <= 4:
+                    err.append(f"{q}: field '{i}' scale [start, end] with 0 < start <= end <= 4")
+            elif mode in ("scatter", "cluster"):
+                c = it.get("count")
+                if not isinstance(c, int) or isinstance(c, bool) or not 1 <= c <= 40:
+                    err.append(f"{q}: {mode} '{i}' count 1-40")
+                if not is_range(sc_range) or not 0 < sc_range[0] <= sc_range[1] <= 4:
+                    err.append(f"{q}: {mode} '{i}' scale [min,max] with 0 < min <= max <= 4")
+            elif sc_range is not None and (not is_range(sc_range) or not 0 < sc_range[0] <= sc_range[1] <= 4):
+                err.append(f"{q}: landmark '{i}' scale [min,max] with 0 < min <= max <= 4")
+            if "area" in it and (mode != "scatter" or it["area"] not in AREAS):
+                err.append(f"{q}: scenery '{i}' area must be one of {sorted(AREAS)}, on a scatter entry only")
+            if "pass_through" in it and not isinstance(it["pass_through"], bool):
+                err.append(f"{q}: scenery '{i}' pass_through must be true or false")
+        if landmarks > 1:
+            err.append(
+                f"{q}: {landmarks} landmarks; a phase has at most one (its `landmark` or one entry with mode landmark)"
+            )
+        if n == 0 and not base:
+            err.append(f"{q}: phase 0 needs a field, scatter or cluster entry (its base layer: never a bare floor)")
+
+
+def scenery_ids(b: dict[str, Any]) -> set[str]:
+    ids = {it.get("id") for it in (b.get("scenery") or []) if isinstance(it, dict)}
+    for ph in b.get("phases") or []:
+        if isinstance(ph, dict):
+            ids |= {it.get("id") for it in (ph.get("scenery") or []) if isinstance(it, dict)}
+            if ph.get("landmark"):
+                ids.add(ph["landmark"])
+    return {i for i in ids if isinstance(i, str)}
 
 
 def hue(hexc: str) -> float:
@@ -61,8 +175,10 @@ def main() -> int:
             continue
         p = f"biome {bid} ({b.get('name')})"
         sc = b.get("scenery")
+        ph = b.get("phases")
+        placed = sc is not None or ph is not None
         need = ["name", "medium", "light", "locomotion", "examples", "look"] + (
-            [] if sc and b.get("frame") else ["scene"]
+            [] if (sc or ph) and b.get("frame") else ["scene"]
         )
         for k in need:
             if not b.get(k):
@@ -76,8 +192,12 @@ def main() -> int:
             err.append(f"{p}: give at least 3 example species")
         if b.get("scene") and b["scene"] not in known:
             err.append(f"{p}: scene '{b['scene']}' has no builder in the Ecosystem's LOOKS (have: {sorted(known)})")
-        if sc is not None:
-            ros = {m["id"]: m for m in json.loads(ROSTER.read_text()).get("models", [])} if ROSTER.exists() else {}
+        ros = {m["id"]: m for m in json.loads(ROSTER.read_text()).get("models", [])} if ROSTER.exists() else {}
+        if sc is not None and ph is not None:
+            err.append(f"{p}: give `phases` or the older flat `scenery`, not both")
+        elif ph is not None:
+            check_phases(p, b, ros, err, warn)
+        if sc is not None and ph is None:
             phases = set()
             for it in sc:
                 i = it.get("id")
@@ -103,15 +223,14 @@ def main() -> int:
             if miss:
                 err.append(f"{p}: scenery leaves phase(s) {miss} empty; every phase must add something")
         ng = b.get("neglect")
-        if sc is not None and not ng:
+        if placed and not ng:
             err.append(f"{p}: missing neglect (how this biome shows neglected tasks: blight prop + murk)")
         if ng:
-            ros = {m["id"]: m for m in json.loads(ROSTER.read_text()).get("models", [])} if ROSTER.exists() else {}
             bl = ng.get("blight")
             for k in ("blight", "form", "grows_on", "murk", "murk_name"):
                 if not ng.get(k):
                     err.append(f"{p}: neglect.{k} missing")
-            if bl and bl in {it.get("id") for it in (sc or [])}:
+            if bl and bl in scenery_ids(b):
                 err.append(
                     f"{p}: neglect.blight '{bl}' is one of the biome's scenery pieces; blight needs its own prop"
                 )

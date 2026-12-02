@@ -160,16 +160,6 @@ export function pinPhase<T extends SceneView>(game: T, forcedPhase: number | nul
   return { ...game, reef: { ...game.reef, phase: Math.min(forcedPhase, game.reef.phases || 5) - 1 }, pinnedPhase: true };
 }
 
-/** Biome progress 0..1 from reef points (phase thresholds are evenly spaced); preview pins override it. */
-export function progressOf(view: Pick<SceneView, 'reef' | 'pf' | 'pinnedPhase'>): number {
-  if (view.pf != null) return view.pf;
-  const reef = view.reef;
-  const phases = reef.phases || 5;
-  if (view.pinnedPhase) return (reef.phase + 1) / phases - 1e-5;
-  const perPhase = reef.next != null ? reef.next / (reef.phase + 1) : reef.prev / Math.max(1, phases - 1);
-  return perPhase > 0 ? Math.min(1, reef.pts / (perPhase * phases)) : 0;
-}
-
 /** Progress at the start of today, kept per viewer (`d` day, `b` biome, `f` start, `fEnd` latest) so "new today" survives reloads. */
 export interface DayRecord {
   d: string;

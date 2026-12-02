@@ -1,11 +1,15 @@
-/* The scene's pure rules (no three.js, no DOM): URL hooks, weather and season, manifests, growth, resting, residents, the nursery,
-   card text. */
+/* The scene's pure rules (no three.js, no DOM): URL hooks, weather and season, manifests, growth, how scenery fills a phase,
+   resting, residents, the nursery, card text. */
 export { hookFromUrl, readSceneHooks, residentFromUrl, type SceneHooks } from './lib/url-hooks.ts';
 export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading } from './lib/weather.ts';
 export { biomeFor, biomeRoster, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
 export {
   createSeededRandom, eggWords, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
-  phaseLabel, pinPhase, placementPhase, progressOf, readDayRecord, residentChip, residentSpawns, restSpec, rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP,
+  phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec, rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP,
   trinketSpots, unlockShare, YESTERDAY_SPOT,
   type DayRecord, type EggView, type ResidentSpawn, type ResidentsView, type RestSpec, type SceneResident, type SceneView,
 } from './lib/rules.ts';
+export {
+  areaBounds, atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, phaseFillAt, pieceShown, piecesShown,
+  progressAt, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
+} from './lib/phases.ts';

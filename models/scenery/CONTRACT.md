@@ -1,9 +1,9 @@
 # Scenery contract
 
-Status: two archetypes built (`archetypes/clump.py` swaying blades/fronds, `archetypes/solid.py` static lofted bodies). Runtime: the Ecosystem package (`src/packages/ecosystem`) places them from `biomes.json` `scenery`. Golden: `eelgrass_tuft` (first shipped piece). Shared rules (units, glTF export, baked material, eased motion, optimize + `-glb.js` shipping, export-check) follow `models/creature/CONTRACT.md` and `models/STYLE.md`. Lines marked ✓ are checked by `verify.sh` (shared gates + `scenery/qa.py`).
+Status: two archetypes built (`archetypes/clump.py` swaying blades/fronds, `archetypes/solid.py` static lofted bodies). Runtime: the Ecosystem package (`src/packages/ecosystem`) places them from `biomes.json` `phases` (or an older board's flat `scenery`). Golden: `eelgrass_tuft` (first shipped piece). Shared rules (units, glTF export, baked material, eased motion, optimize + `-glb.js` shipping, export-check) follow `models/creature/CONTRACT.md` and `models/STYLE.md`. Lines marked ✓ are checked by `verify.sh` (shared gates + `scenery/qa.py`).
 
 ## One prop per model
-A scenery piece is one prop of a biome's backdrop: a clump, a shell, a rock arch, a dune ridge. It comes from the biome's `look.owns` and is placed many times by the Ecosystem package (src/packages/ecosystem) (count, spread, scale, phase come from `biomes.json`, not the model).
+A scenery piece is one prop of a biome's backdrop: a clump, a shell, a rock arch, a dune ridge. It comes from the biome's `look.owns` and is placed many times by the Ecosystem package (src/packages/ecosystem) (phase, fill mode, count, scale and landmark come from `biomes.json`, not the model). A landmark is shown at its true size; a field piece is drawn many times over as instanced meshes, each mesh with its first material only, so keep a field piece to one material per mesh.
 
 ## Space
 - ✓ Origin at the ground contact point: bbox min z ≈ 0 (≤ 3%), centred over the origin in X/Y. +Z up in Blender (+Y in glTF), meters.

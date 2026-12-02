@@ -1,6 +1,6 @@
 ---
 name: scenery-make
-description: Kind: scenery (orchestrator). Builds the 3D scenery props a biome lists in models/biomes.json `scenery` that are missing from the roster: spec -> shared model-build -> shared model-verify -> shared model-ship, one run ledger per piece. weekly-visitor calls it right after biome-brief (step 1b); also use to build a biome's scenery by hand. Never ships an unverified piece.
+description: Kind: scenery (orchestrator). Builds the 3D scenery props a biome lists in models/biomes.json `phases` (pieces and landmarks; or an older board's flat `scenery`) that are missing from the roster: spec -> shared model-build -> shared model-verify -> shared model-ship, one run ledger per piece. weekly-visitor calls it right after biome-brief (step 1b); also use to build a biome's scenery by hand. Never ships an unverified piece.
 ---
 
 # Scenery make
@@ -10,7 +10,7 @@ description: Kind: scenery (orchestrator). Builds the 3D scenery props a biome l
 Runs unattended from weekly-visitor. Decide, log, report; never ask.
 
 ## 1. What's missing
-Biome B = the current biome (and B + 1 if biome-brief just added it). Missing = every `biomes.json` B `scenery[].id` and `neglect.blight` with no roster entry of `kind: "scenery"`. None missing → done. `check_biome.py B` fails until they ship; that's expected mid-run.
+Biome B = the current biome (and B + 1 if biome-brief just added it). Missing = every id biome B lists (each `phases[].scenery[].id`, each `phases[].landmark`, or an older board's flat `scenery[].id`) and `neglect.blight`, with no roster entry of `kind: "scenery"`. Build landmarks first, at their true size (the Ecosystem shows them as they are): they carry each phase's moment. Field pieces are drawn many times over, small, so keep them light. None missing → done. `check_biome.py B` fails until they ship; that's expected mid-run.
 
 ## 2. Per piece (start its ledger when the piece starts)
 `python3 shared/tools/ledger.py start scenery-<id>-<YYYY-MM-DD> --rounds 4 --minutes 30` (the budget is judge rounds plus wall time; trial builds via `preflight.sh` are free, 5 between counted builds; look at `qa/ecosystem/` after the first build)
@@ -18,10 +18,10 @@ Biome B = the current biome (and B + 1 if biome-brief just added it). Missing = 
 2. **Build**: first `shared/tools/preflight.sh models/board/scenery/specs/<id>.json --run <run>` (uncounted trial build + code gates: size, bones, height, motion) until it passes; budget rules in `scenery/CONTRACT.md` "Budget". Then the counted build `blender -b --factory-startup --python shared/blender/build.py -- models/board/scenery/specs/<id>.json --run <run>`; then `shared/tools/verify.sh <id>` and `node shared/tools/capture_ecosystem.ts <id>`, and look at `out/<id>/qa/ecosystem/wide.png` (the Ecosystem's own lighting: the only look that counts; never tune colour from Blender renders).
 3. **Verify**: spec-check–export-check from step 2, then judge-panel per model-verify with a fresh panel (rubric and judge prompt in `scenery/CONTRACT.md`; panel size, golden anchor and pass rule in `scenery/qa_calibration.json`), each judge recorded with `ledger.py judge ... --reply`; verdict from `judge_verdict.py scenery <run> <id>`. Before every rebuild after judging: `ledger.py notes` then `ledger.py plan` (a lowest-median criterion first); spec params first, archetype second (max 3 retries). After a PASS run model-verify "Polish rounds" before shipping.
 4. **Ship** (model-ship): `models/shared/tools/optimize.sh models/out/<id>/<id>.glb models/board/assets/<id>.glb 512`, wrap as `window.LB_SCENERY["<id>"]`, roster entry `kind: "scenery"`, `out/<id>/report.json`.
-5. Still failing after the budget → quarantine `out/quarantine/<id>/` and move the spec to `scenery/specs/quarantined/<id>.json`, leave the id in the biome's `scenery` (the placer skips ids not in the roster) and report the set as **incomplete**: every `look.owns` motif needs a shipped piece. The next weekly run retries the missing piece (it's still "missing" in step 1). Never drop an owned motif or the blight prop to make the set pass.
+5. Still failing after the budget → quarantine `out/quarantine/<id>/` and move the spec to `scenery/specs/quarantined/<id>.json`, leave the id in the biome's `phases` (the placer leaves an unbuilt slot empty) and report the set as **incomplete**: every `look.owns` motif needs a shipped piece. The next weekly run retries the missing piece (it's still "missing" in step 1). Never drop an owned motif or the blight prop to make the set pass.
 
 ## 3. Check
-`python3 shared/tools/check_biome.py B` PASS; Ecosystem preview (`?resident=<id>&phase=1`, then `phase=5`): props visible, sway plays, no console errors. Commit with the resident; one republish covers both.
+`python3 shared/tools/check_biome.py B` PASS; Ecosystem preview (`?resident=<id>&phase=1`, then each phase up to `phase=5`; `?phase=` is 1-based and shows that phase full): props visible, each landmark in its phase, sway plays, no console errors. `Ecosystem.debug().scenery` on `capture.html` lists each phase's pieces shown and each landmark's state. Commit with the resident; one republish covers both.
 
 ## 4. Report
 Pieces built (gate results, judge-panel medians), quarantined pieces and why, ledger status per piece.

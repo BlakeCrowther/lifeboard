@@ -1,13 +1,17 @@
 /* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery and creatures,
-   game state -> look, and the render loop (runs only while visible; reduced motion renders single frames). */
+   game state -> look (scenery by phase and fill, the phase moment), and the render loop (runs only while visible; reduced motion
+   renders single frames). */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { EngineContext, LoadedProps, WorldState } from './context.ts';
 import { createCreatureSim, type CreatureDebug } from './creatures.ts';
 import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
-import { piece, type Three, type ThreeKit } from './kit.ts';
+import { piece, type PieceInfo, type Three, type ThreeKit } from './kit.ts';
 import { biomeRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
 import {
-  createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
+  atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
+} from './phases.ts';
+import {
+  createSeededRandom, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
 import { createNursery, type NurseryDebug } from './nursery.ts';
@@ -49,6 +53,31 @@ export interface EcosystemInspect {
   pose(pose: InspectPoseInput | null): boolean;
 }
 
+/** One scenery entry's pieces in one phase, as drawn now. */
+export interface SceneryGroupDebug {
+  id: string;
+  mode: FillMode;
+  phase: number;
+  /** pieces showing (a field: its count now) */
+  shown: number;
+  /** pieces when full (a field: its most) */
+  of: number;
+  /** a field's piece scale now */
+  scale?: number;
+}
+
+export interface SceneryDebug {
+  /** the phase and fill the scenery shows; it trails the game's while a phase change waits to be seen */
+  phase: number;
+  fill: number;
+  /** floor and camera scale now */
+  size: number;
+  /** a phase change: waiting for the viewer to see the scene, or playing (size step, landmark rising or sinking) */
+  moment: 'none' | 'waiting' | 'playing';
+  groups: SceneryGroupDebug[];
+  landmarks: { id: string; phase: number; state: 'hidden' | 'arriving' | 'standing' | 'leaving' }[];
+}
+
 export interface EcosystemDebug extends Omit<NurseryDebug, 'hatch'> {
   food: number;
   creatures: CreatureDebug[];
@@ -56,6 +85,7 @@ export interface EcosystemDebug extends Omit<NurseryDebug, 'hatch'> {
   hatch: NurseryDebug['hatch'];
   /** growth pieces pulsing (a finished task) */
   pulsing: number;
+  scenery: SceneryDebug;
 }
 
 export interface Manifests {
@@ -170,7 +200,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const shared = shading.uniforms;
   const world: WorldState = {
     group: null, medium: null, sceneKey: null, key: null, frame: FRAMES['reef'] ?? { ground: '#d8c290', speck: [220, 198, 150, 0.6], rock: [0, 0, 0, 0, 0], rocks: [], cover: null, mote: 0xe8fbff },
-    frameOverride: {}, growth: [], ambient: [], coralMaterials: [], blightInstances: null, blightCopies: [], neglectColors: null, inspected: null, rays: [],
+    frameOverride: {}, growth: [], fields: [], sizes: Array.from({ length: PHASES }, () => 1), shownAt: null, ambient: [], coralMaterials: [], blightInstances: null, blightCopies: [], neglectColors: null, inspected: null, rays: [],
     rockMaterial: null, snowUniforms: null, colliders: [], rocks: [], grips: [], propMixers: [], passKinds: [], envDirty: true,
   };
   const rayUniforms = { uRay: { value: 0.1 }, uRayCol: { value: new THREE.Color(0xdffbff) } };
@@ -287,11 +317,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     return spec;
   }
-  /* biome scenery (biomes.json `scenery`): roster glbs of kind scenery, decoded before the world is built */
-  const useProps = (biome: Biome): boolean => !hooks.forcedScene && Array.isArray(biome.scenery) && biome.scenery.length > 0;
+  /* biome scenery (biomes.json `phases`, or an older flat `scenery`): roster glbs of kind scenery, decoded before the world is built */
+  const useProps = (biome: Biome): boolean => !hooks.forcedScene && sceneryPlan(biome) !== null;
   async function loadProps(biome: Biome): Promise<LoadedProps> {
     const out: LoadedProps = {};
-    const ids = [...(biome.scenery ?? []).map((item) => item.id), ...(biome.neglect?.blight ? [biome.neglect.blight] : []), ...(hooks.inspectId ? [hooks.inspectId] : [])];
+    const planned = sceneryPlan(biome)?.entries.map((entry) => entry.id) ?? [];
+    const ids = [...planned, ...(biome.neglect?.blight ? [biome.neglect.blight] : []), ...(hooks.inspectId ? [hooks.inspectId] : [])];
     for (const id of [...new Set(ids)]) {
       const fromInspect = id === hooks.inspectId && hooks.inspectSrc;
       const entry: RosterEntry | undefined = fromInspect && hooks.inspectSrc ? { id, js: hooks.inspectSrc, name: id.replace(/_/g, ' ') } : manifests.roster.scenery.find((model) => model.id === id);
@@ -526,6 +557,186 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const kindName = info.kind === 'coral' && world.medium !== 'water' ? 'bush' : info.kind ? PIECE_NAMES[info.kind] : undefined;
     return info.name || kindName || 'something new';
   };
+  /* ===== scenery by phase and fill (lib/phases.ts) ===== */
+  const GROW_MS = 1600;
+  const LEAVE_MS = 1100;
+  const RISE_MS = 2600;
+  const SINK_MS = 2200;
+  const FIELD_MS = 1400;
+  const SIZE_MS = 2800;
+  /* floor and camera scale as drawn, animating from `sizeFrom` to `sizeTo` from `sizeStart` (0 = still) */
+  let sceneSize = 1;
+  let sizeFrom = 1;
+  let sizeTo = 1;
+  let sizeStart = 0;
+  /* a phase change the viewer hasn't seen yet: it plays once the scene is on screen */
+  let momentWaiting = false;
+  let fogDensity = 0.042;
+  /* the QA capture keeps the plain game camera, so a candidate is judged at the size players first meet it */
+  const cameraStep = (): number => (hooks.inspectId ? 1 : sceneSize);
+  const showing = (grown: Three.Object3D): boolean => grown.visible && !piece(grown).leaveStart;
+  const isShownAt = (info: PieceInfo, at: PhaseAt): boolean =>
+    info.fill ? pieceShown(info.fill, info.phase ?? 0, at) : (info.unlockAt ?? NaN) <= progressAt(at) + 1e-9;
+  /* back to its grown scale and resting place */
+  const settle = (grown: Three.Object3D): void => {
+    const info = piece(grown);
+    if (info.base) grown.scale.copy(info.base);
+    if (info.rest) grown.position.copy(info.rest);
+  };
+  const rises = (info: PieceInfo): boolean => info.landmark && info.prop && !!info.rest;
+  /* What the scenery shows for the game's phase and fill. Within a phase, pieces grow in and shrink away as Growth comes and
+     goes. A changed phase is a moment: the floor and camera step out to the phase's size, its landmark rises (a lost phase's
+     sinks). It plays when the viewer can see it; on the first show after a (re)build, and with reduced motion, the scene just
+     shows where things stand (today's new pieces still grow in on a load). */
+  function showGrowth(view: SceneView, reduce: boolean): void {
+    const target = phaseAt(view);
+    const phases = view.reef.phases || PHASES;
+    const startAt = atProgress(dayStart(view, progressAt(target, phases)), phases);
+    const fresh = world.growth.filter((grown) => isShownAt(piece(grown), target) && !isShownAt(piece(grown), startAt));
+    const thicker = world.fields.filter((field) => fieldLook(field.count, field.scale, phaseFillAt(field.phase, target)).count > fieldLook(field.count, field.scale, phaseFillAt(field.phase, startAt)).count);
+    newToday = [...new Set([...fresh.map(nameOf), ...thicker.map((field) => field.name)])];
+    const upcoming = world.growth.filter((grown) => !isShownAt(piece(grown), target)).sort((a, b) => (piece(a).unlockAt ?? 0) - (piece(b).unlockAt ?? 0))[0];
+    nextUp = upcoming ? nameOf(upcoming) + (piece(upcoming).landmark ? ' (landmark)' : '') : null;
+    const before = world.shownAt;
+    const first = !before;
+    if (before && before.phase !== target.phase && !reduce && !host.onScreen()) {
+      momentWaiting = true;
+      return;
+    }
+    momentWaiting = false;
+    const instant = first || reduce;
+    const now = performance.now();
+    world.growth.forEach((grown) => {
+      const info = piece(grown);
+      const on = isShownAt(info, target);
+      if (on === showing(grown)) return;
+      /* schools and patches built at the origin would scale toward it: they just appear and go */
+      const movable = grown.position.lengthSq() > 0 || !!info.rest?.lengthSq();
+      if (on) {
+        info.leaveStart = 0;
+        settle(grown);
+        grown.visible = true;
+        const grows = first ? !info.landmark && !isShownAt(info, startAt) : true;
+        if (!reduce && movable && grows) {
+          info.growStart = now;
+          if (!first && rises(info) && info.rest) sparkles.burst(info.rest.clone().setY(info.rest.y + 0.15), [0xfff4d6, 0xe8dcb8, 0xffffff], 26, { rise: [0.4, 1.2], spread: [0.5, 1.4], gravity: 0.5, life: 1.6, size: 0.08 });
+        }
+      } else {
+        info.growStart = 0;
+        if (instant || !movable) {
+          grown.visible = false;
+          settle(grown);
+        } else info.leaveStart = now;
+      }
+    });
+    world.fields.forEach((field) => {
+      const look = fieldLook(field.count, field.scale, phaseFillAt(field.phase, target));
+      if (instant) {
+        field.shown = field.from = field.to = look;
+        field.start = 0;
+        field.draw(look);
+      } else if (look.count !== field.to.count || look.scale !== field.to.scale) {
+        field.from = { ...field.shown };
+        field.to = look;
+        field.start = now;
+      }
+    });
+    world.shownAt = target;
+    const size = sizeAt(world.sizes, target.phase);
+    if (instant) {
+      sceneSize = sizeFrom = sizeTo = size;
+      sizeStart = 0;
+    } else if (size !== sizeTo) {
+      sizeFrom = sceneSize;
+      sizeTo = size;
+      sizeStart = now;
+    }
+    const reach = 9 * Math.max(1, size);
+    if (sun.shadow.camera.right !== reach) {
+      Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+  }
+  /* each frame: grow-ins and landmark rises, shrink-aways and sinks, fields thickening or thinning, the size step */
+  function stepGrowth(time: number): void {
+    world.growth.forEach((grown) => {
+      const info = piece(grown);
+      if (!info.base) return;
+      if (info.growStart) {
+        const rise = rises(info);
+        const progress = Math.min(1, (time - info.growStart) / (rise ? RISE_MS : GROW_MS));
+        if (rise && info.rest) {
+          /* up through the sand, a touch past its place, and settling back */
+          const back = 1.4;
+          const eased = 1 + (back + 1) * Math.pow(progress - 1, 3) + back * Math.pow(progress - 1, 2);
+          grown.scale.copy(info.base);
+          grown.position.copy(info.rest);
+          grown.position.y -= (info.height ?? 1) * 1.05 * (1 - eased);
+        } else {
+          const eased = progress < 1 ? 1 - Math.pow(1 - progress, 3) * (1 - Math.sin(progress * 9) * 0.15) : 1;
+          grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, eased));
+        }
+        if (progress >= 1) {
+          info.growStart = 0;
+          settle(grown);
+        }
+      } else if (info.leaveStart) {
+        const sink = rises(info);
+        const progress = Math.min(1, (time - info.leaveStart) / (sink ? SINK_MS : LEAVE_MS));
+        if (sink && info.rest) {
+          grown.scale.copy(info.base).multiplyScalar(1 - 0.25 * progress);
+          grown.position.copy(info.rest);
+          grown.position.y -= (info.height ?? 1) * 1.1 * progress * progress;
+        } else grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, 1 - smoothstep(0, 1, progress)));
+        if (progress >= 1) {
+          info.leaveStart = 0;
+          grown.visible = false;
+          settle(grown);
+        }
+      }
+    });
+    world.fields.forEach((field) => {
+      if (!field.start) return;
+      const progress = Math.min(1, (time - field.start) / FIELD_MS);
+      const eased = smoothstep(0, 1, progress);
+      field.shown = { count: field.from.count + (field.to.count - field.from.count) * eased, scale: field.from.scale + (field.to.scale - field.from.scale) * eased };
+      field.draw(field.shown);
+      if (progress >= 1) field.start = 0;
+    });
+    if (sizeStart) {
+      const progress = Math.min(1, (time - sizeStart) / SIZE_MS);
+      sceneSize = sizeFrom + (sizeTo - sizeFrom) * smoothstep(0, 1, progress);
+      if (progress >= 1) sizeStart = 0;
+    }
+  }
+  function sceneryDebug(): SceneryDebug {
+    const at = world.shownAt ?? { phase: 0, fill: 0 };
+    const groups = new Map<string, SceneryGroupDebug>();
+    const landmarks: SceneryDebug['landmarks'] = [];
+    let moving = sizeStart !== 0;
+    world.growth.forEach((grown) => {
+      const info = piece(grown);
+      const fill = info.fill;
+      if (!fill) return;
+      const id = info.kind ?? info.name ?? '';
+      const phase = info.phase ?? 0;
+      if (fill.mode === 'landmark') {
+        const state = !grown.visible ? 'hidden' : info.growStart ? 'arriving' : info.leaveStart ? 'leaving' : 'standing';
+        if (state === 'arriving' || state === 'leaving') moving = true;
+        landmarks.push({ id, phase, state });
+        return;
+      }
+      const key = `${String(fill.entry)}:${String(phase)}`;
+      const group = groups.get(key) ?? { id, mode: fill.mode, phase, shown: 0, of: fill.of };
+      groups.set(key, group);
+      if (showing(grown)) group.shown++;
+    });
+    world.fields.forEach((field) => {
+      if (field.start) moving = true;
+      groups.set(`field:${field.id}:${String(field.phase)}`, { id: field.id, mode: 'field', phase: field.phase, shown: Math.round(field.shown.count), of: field.max, scale: field.shown.scale });
+    });
+    return { phase: at.phase, fill: at.fill, size: sceneSize, moment: momentWaiting ? 'waiting' : moving ? 'playing' : 'none', groups: [...groups.values()], landmarks };
+  }
   const DEFAULT_VIEW: SceneView = {
     reef: { biome: 0, phase: 2, phases: 5, pts: 0, next: null, prev: 0, bleached: false }, cloudiness: 0, blight: 0, todayTide: null, overdue: 0,
     breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: null },
@@ -562,7 +773,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     shared.uDeep.value.set(sceneLook.deep);
     shared.uShallow.value.lerp(color(0x56626c), weather.cloud * 0.45).lerp(color(0xc8d0d4), weather.fog * 0.5).lerp(murk ? murk.shallow : MURK_SHALLOW, cloudiness * 0.65).lerp(murk ? murk.tint : BLIGHT, blight * 0.35).lerp(DUSK, dusk * 0.3).lerp(NIGHT_SHALLOW, night * nightPull);
     shared.uDeep.value.lerp(color(0x1e252b), weather.cloud * 0.45).lerp(murk ? murk.deep : MURK_DEEP, cloudiness * 0.6).lerp(NIGHT_DEEP, night * nightPull);
-    shared.uDens.value = (water ? 0.042 : world.medium === 'air' ? 0.05 : 0.018) * (sceneLook.density || 1) * (1 + cloudiness * 1.4) * (1 + night * 0.25) * (1 + weather.cloud * 0.3 + weather.fog * 2 + weather.rain * 0.4);
+    fogDensity = (water ? 0.042 : world.medium === 'air' ? 0.05 : 0.018) * (sceneLook.density || 1) * (1 + cloudiness * 1.4) * (1 + night * 0.25) * (1 + weather.cloud * 0.3 + weather.fog * 2 + weather.rain * 0.4);
+    shared.uDens.value = fogDensity / cameraStep();
     if (water) shared.uAbsorb.value.set(0.035, 0.012, 0.01);
     else shared.uAbsorb.value.set(0, 0, 0);
     shared.uAbsorb.value.multiplyScalar(1 + cloudiness * 0.5);
@@ -598,24 +810,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
         if (base) copy.scale.copy(base).multiplyScalar(grow);
       });
     }
-    /* progress -> which pieces of life are in */
-    const progress = progressOf(view);
-    const progressAtDayStart = dayStart(view, progress);
-    const nowMs = performance.now();
-    const fresh: Three.Object3D[] = [];
-    world.growth.forEach((grown) => {
-      const info = piece(grown);
-      const unlockAt = info.unlockAt ?? NaN;
-      const on = unlockAt <= progress + 1e-9;
-      if (on && unlockAt > progressAtDayStart + 1e-9) {
-        fresh.push(grown);
-        if (!grown.visible && !info.growStart && grown.position.lengthSq() > 0) info.growStart = nowMs;
-      }
-      grown.visible = on;
-    });
-    newToday = [...new Set(fresh.map(nameOf))];
-    const upcoming = world.growth.filter((grown) => (piece(grown).unlockAt ?? NaN) > progress + 1e-9).sort((a, b) => (piece(a).unlockAt ?? 0) - (piece(b).unlockAt ?? 0))[0];
-    nextUp = upcoming ? nameOf(upcoming) + (piece(upcoming).landmark ? ' (landmark)' : '') : null;
+    showGrowth(view, host.reducedMotion.matches);
     world.coralMaterials.forEach((material) => {
       material.emissive.set(bleached ? 0x5a5a58 : 0x000000);
     });
@@ -637,7 +832,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function pulse(): void {
     if (host.reducedMotion.matches) return;
     const latest = world.growth
-      .filter((grown) => grown.visible && piece(grown).base && !piece(grown).growStart && !world.ambient.includes(grown))
+      .filter((grown) => showing(grown) && piece(grown).base && !piece(grown).growStart && !world.ambient.includes(grown))
       .sort((a, b) => (piece(b).unlockAt ?? 0) - (piece(a).unlockAt ?? 0))
       .slice(0, 2);
     const now = performance.now();
@@ -660,8 +855,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     pulses.forEach((pulsing, grown) => {
       const info = piece(grown);
       const progress = Math.min(1, Math.max(0, (time - pulsing.start) / PULSE_MS));
-      if (reduce || progress >= 1 || !info.base || info.growStart) {
-        if (info.base && !info.growStart) grown.scale.copy(info.base);
+      if (reduce || progress >= 1 || !info.base || info.growStart || info.leaveStart) {
+        if (info.base && !info.growStart && !info.leaveStart) grown.scale.copy(info.base);
         grown.position.copy(pulsing.position);
         pulses.delete(grown);
         return;
@@ -713,10 +908,17 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       world.envDirty = false;
       environmentTick = time;
     }
+    if (momentWaiting && host.onScreen()) {
+      const view = host.view();
+      if (view) showGrowth(view, reduce);
+    }
+    stepGrowth(time);
+    const step = cameraStep();
+    shared.uDens.value = fogDensity / step; /* the same haze at the same place on screen as the camera steps out */
     const drift = motion * Math.sin(seconds * 0.1) * 0.22;
     const orbit = drift + look.yaw;
-    camera.position.set(Math.sin(orbit) * 7.4, 2.1 + look.pitch * 6 + motion * Math.sin(seconds * 0.3) * 0.08, Math.cos(orbit) * 7.4);
-    camera.lookAt(0, 1.0, -0.6);
+    camera.position.set(Math.sin(orbit) * CAMERA_DISTANCE * step, (2.1 + look.pitch * 6) * step + motion * Math.sin(seconds * 0.3) * 0.08, Math.cos(orbit) * CAMERA_DISTANCE * step);
+    camera.lookAt(0, 1.0, -0.6 * step);
     if (inspected && pose) {
       const center = inspected.holder.position;
       const distance = Math.max(0.9, inspected.radius * 3.4);
@@ -732,14 +934,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     world.ambient.forEach((object) => {
       if (object.visible) piece(object).tick?.(motion ? seconds : 3);
-    });
-    world.growth.forEach((grown) => {
-      const info = piece(grown);
-      if (!info.growStart || !info.base) return;
-      const progress = Math.min(1, (time - info.growStart) / 1600);
-      const eased = progress < 1 ? 1 - Math.pow(1 - progress, 3) * (1 - Math.sin(progress * 9) * 0.15) : 1;
-      grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, eased));
-      if (progress >= 1) info.growStart = 0;
     });
     stepPulses(time, reduce);
     world.rays.forEach((shaft, i) => {
@@ -815,6 +1009,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     get nextUp() {
       return nextUp;
     },
-    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size }),
+    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size, scenery: sceneryDebug() }),
   };
 }

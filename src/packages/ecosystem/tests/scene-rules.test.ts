@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, biomeRoster, createSeededRandom, fieldOfView, hookFromUrl, infoLine, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
-  phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf,
-  seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type ResidentsView, type SceneView,
+  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hookFromUrl, infoLine,
+  landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
+  placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryPlan, seasonValue,
+  sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type PhaseAt, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
@@ -67,10 +68,17 @@ describe('manifests', () => {
 
 describe('growth', () => {
   const reef = { biome: 0, phase: 1, phases: 5, pts: 30, next: 40, prev: 20, bleached: false };
-  it('measures progress against evenly spaced thresholds', () => {
-    expect(progressOf({ reef })).toBeCloseTo(0.3, 9);
-    expect(progressOf({ reef, pf: 0.5 })).toBe(0.5);
-    expect(progressOf({ reef, pinnedPhase: true })).toBeCloseTo(0.39999, 9);
+  it('reads the phase and how full it is, from Growth between its thresholds or a preview pin', () => {
+    expect(phaseAt({ reef })).toEqual({ phase: 1, fill: 0.5 });
+    expect(phaseAt({ reef: { ...reef, pts: 47 } })).toEqual({ phase: 1, fill: 1 }); /* one phase a day: Growth past it waits */
+    expect(phaseAt({ reef, pf: 0.5 })).toEqual({ phase: 2, fill: 0.5 });
+    expect(phaseAt({ reef, pinnedPhase: true })).toEqual({ phase: 1, fill: 1 });
+  });
+  it("keeps a full phase short of the next in the day record, so reading it back never reaches the next phase's landmark", () => {
+    expect(progressAt({ phase: 1, fill: 0.5 })).toBeCloseTo(0.3, 9);
+    expect(atProgress(progressAt({ phase: 1, fill: 1 })).phase).toBe(1);
+    expect(atProgress(0.4)).toEqual({ phase: 2, fill: 0 });
+    expect(atProgress(1)).toEqual({ phase: 4, fill: 1 });
   });
   it('pins the phase from ?phase=', () => {
     const view: SceneView = { reef, cloudiness: 0, blight: 0, todayTide: null, overdue: 0, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: null } };
@@ -97,6 +105,89 @@ describe('growth', () => {
     random.reset();
     expect([random.next(), random.next()]).toEqual(first);
     expect(first).toEqual([0.011704753153026104, 0.06195825757458806]);
+  });
+});
+
+describe('phases fill the scene', () => {
+  const phasesFormat = readBiomes({ biomes: [{
+    id: 0, name: 'Lagoon', space: 0.2,
+    phases: [
+      { size: 1, scenery: [{ id: 'grass', mode: 'field', count: [10, 40], scale: [0.3, 1] }, { id: 'shell', mode: 'scatter', count: 5, area: 'edge' }] },
+      { size: 1.1, landmark: 'arch', scenery: [{ id: 'tuft', mode: 'cluster', count: 6, pass_through: true }] },
+      { size: 1.2, scenery: [{ id: 'tuft', mode: 'landmark', scale: [2, 2.2] }, { id: 'shell', mode: 'bogus', count: 3 }] },
+    ],
+  }] })[0];
+  const flatFormat = readBiomes({ biomes: [{
+    id: 0, name: 'Lagoon',
+    scenery: [
+      { id: 'shell', count: 6, spread: 'scatter', phase: 0 }, { id: 'tuft', count: 5, spread: 'cluster', phase: 0, pass_through: true },
+      { id: 'blades', count: 12, spread: 'edge', phases: [1, 3] }, { id: 'tuft', count: 8, spread: 'back', phases: [3, 4], landmark: true },
+    ],
+  }] })[0];
+  it('reads the phases format: sizes, swimming room, fill modes, a phase landmark placed first', () => {
+    const plan = phasesFormat ? sceneryPlan(phasesFormat) : null;
+    expect(plan?.space).toBe(0.2);
+    expect(plan?.sizes).toEqual([1, 1.1, 1.2, DEFAULT_SIZES[3], DEFAULT_SIZES[4]]);
+    expect(plan?.entries.map((entry) => [entry.id, entry.mode, entry.phases[0], entry.count])).toEqual([
+      ['grass', 'field', 0, [10, 40]], ['shell', 'scatter', 0, [5, 5]], ['arch', 'landmark', 1, [1, 1]], ['tuft', 'cluster', 1, [6, 6]],
+      ['tuft', 'landmark', 2, [1, 1]], ['shell', 'scatter', 2, [3, 3]],
+    ]);
+    expect(plan?.entries[1]?.area).toBe('edge');
+    expect(plan?.entries[3]?.pass_through).toBe(true);
+  });
+  it('maps an older flat scenery list onto fill modes on the default sizes', () => {
+    const plan = flatFormat ? sceneryPlan(flatFormat) : null;
+    expect(plan?.space).toBeNull();
+    expect(plan?.sizes).toEqual(DEFAULT_SIZES);
+    expect(plan?.entries.map((entry) => [entry.mode, entry.area, entry.phases, entry.count[1], entry.lastIsLandmark])).toEqual([
+      ['scatter', 'floor', [0, 0], 6, false], ['cluster', 'floor', [0, 0], 5, false], ['scatter', 'edge', [1, 3], 12, false], ['scatter', 'back', [3, 4], 8, true],
+    ]);
+    expect(sceneryPlan({})).toBeNull();
+    expect(openRadius(null, 1)).toBe(1.8); /* the older fixed swimming room, so those layouts keep their place */
+  });
+  it('shows scatter and cluster pieces one by one through the phase, never a bare phase, and every piece once it has passed', () => {
+    const at = (phase: number, fill: number): PhaseAt => ({ phase, fill });
+    expect([0, 0.3, 0.5, 0.99, 1].map((fill) => piecesShown('scatter', 4, fill))).toEqual([1, 2, 3, 4, 4]);
+    expect(piecesShown('cluster', 4, null)).toBe(0);
+    const third = { entry: 0, mode: 'scatter' as const, index: 2, of: 4 };
+    expect([at(1, 0.9), at(2, 0.4), at(2, 0.5), at(3, 0)].map((now) => pieceShown(third, 2, now))).toEqual([false, false, true, true]);
+  });
+  it('runs in reverse when Growth is lost: pieces leave, a lost phase takes its landmark', () => {
+    const landmark = { entry: 1, mode: 'landmark' as const, index: 0, of: 1 };
+    expect(pieceShown(landmark, 2, { phase: 2, fill: 0 })).toBe(true);
+    expect(pieceShown(landmark, 2, { phase: 1, fill: 1 })).toBe(false);
+    expect(piecesShown('scatter', 8, 0.8)).toBeGreaterThan(piecesShown('scatter', 8, 0.3));
+    expect(fieldLook([10, 40], [0.3, 1], 0.2).count).toBeLessThan(fieldLook([10, 40], [0.3, 1], 0.9).count);
+  });
+  it('grows a field from many tiny pieces to its full count and height, capped', () => {
+    expect(fieldLook([10, 40], [0.3, 1], 0)).toEqual({ count: 10, scale: 0.3 });
+    expect(fieldLook([10, 40], [0.3, 1], 1)).toEqual({ count: 40, scale: 1 });
+    expect(fieldLook([10, 40], [0.3, 1], null)).toEqual({ count: 0, scale: 0 });
+    expect(fieldLook([10, 900], [0.3, 1], 1).count).toBe(FIELD_CAP);
+  });
+  it('grows a cluster outward from its centre', () => {
+    expect(growOrder('cluster', [[3, 0], [0.5, 0], [1.5, 0]], [0, 0])).toEqual([1, 2, 0]);
+    expect(growOrder('scatter', [[3, 0], [0.5, 0]], [0, 0])).toEqual([0, 1]);
+  });
+  it("steps the floor out with the phase and keeps a lost phase's size with it", () => {
+    expect(sizeAt([1, 1.1, 1.2, 1.3, 1.4], 3)).toBe(1.3);
+    expect(sizeAt([1, 1.1], 7)).toBe(1.1);
+    expect(openRadius(0.3, 1.2)).toBeGreaterThan(openRadius(0.3, 1));
+  });
+  it("moves a piece out of the nursery's clearing without a random draw, and leaves one outside alone", () => {
+    const [x, z] = clearOfNursery(NURSERY_SPOT[0] + 0.1, NURSERY_SPOT[1] - 0.05);
+    expect(Math.hypot(x - NURSERY_SPOT[0], z - NURSERY_SPOT[1])).toBeGreaterThanOrEqual(0.69);
+    expect(clearOfNursery(3, -2)).toEqual([3, -2]);
+    const [cx, cz] = clearOfNursery(0.2, 2.2, [[0, 2.2, 1.2]]);
+    expect(Math.hypot(cx, cz - 2.2)).toBeGreaterThanOrEqual(1.2);
+  });
+  it('stands a landmark in view: not behind a rock, on one, or in the swimming room', () => {
+    const backRock = [[0, -3, 1.5]] as const;
+    expect(landmarkCost(4, -5, backRock, 1.8, 1)).toBe(0);
+    expect(landmarkCost(0, -5.5, backRock, 1.8, 1)).toBeGreaterThan(0);
+    expect(landmarkCost(0.5, -3.2, backRock, 1.8, 1)).toBeGreaterThan(0);
+    expect(landmarkCost(0, -5.5, [], 1.8, 1)).toBe(0);
+    expect(landmarkCost(0.5, -1.5, [], 1.8, 1)).toBeGreaterThan(0);
   });
 });
 
