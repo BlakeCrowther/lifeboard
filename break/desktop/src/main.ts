@@ -17,6 +17,9 @@ const BACKGROUND = '#121110';
 const PARTITION = 'persist:lifeboard-break';
 /** keep the break page alive this long after a break ends, so it can save the end event to the db */
 const PAGE_GRACE_MS = 5_000;
+/** how long, and how often, an overlay window is re-asked to cover its display (see holdCover) */
+const COVER_RETRY_MS = 250;
+const COVER_RETRIES = 40;
 
 // Wayland lets no app place windows on a given screen or keep them on top; XWayland does.
 if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'x11');
@@ -157,7 +160,24 @@ function coverDisplay(bounds: Electron.Rectangle, preload?: string): BrowserWind
   win.webContents.on('before-input-event', onKey);
   // Alt+F4 and the like must not end a break; only the timer, the buttons, the page or the escape shortcut do.
   win.on('close', (e) => { if (!quitting && overlay?.windows.includes(win)) e.preventDefault(); });
+  holdCover(win, bounds);
   return win;
+}
+
+/** On X11 the window manager may start (or finish mapping) after the window shows: it ignores the fullscreen and
+    always-on-top requests made before it, or undoes a cover the window got without it. Watch the window while it
+    is part of the overlay and ask again whenever it stops covering its display, up to COVER_RETRIES times. */
+function holdCover(win: BrowserWindow, display: Electron.Rectangle): void {
+  let retries = 0;
+  const timer = setInterval(() => {
+    if (win.isDestroyed() || !overlay?.windows.includes(win)) { clearInterval(timer); return; }
+    const b = win.getBounds();
+    const covered = b.x === display.x && b.y === display.y && b.width === display.width && b.height === display.height && win.isAlwaysOnTop();
+    if (covered || retries >= COVER_RETRIES) return;
+    retries += 1;
+    win.setAlwaysOnTop(true, 'screen-saver');
+    if (process.platform !== 'darwin') { win.setFullScreen(false); win.setFullScreen(true); }
+  }, COVER_RETRY_MS);
 }
 
 function boardView(win: BrowserWindow): WebContentsView {
