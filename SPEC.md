@@ -77,7 +77,7 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk from overdue and pushed tasks, blight from task age, Growth loss, the pace floor, one phase a day (per-biome look via `neglect`), bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk from overdue and pushed tasks, blight from task age (per-biome look via `neglect`), Growth loss, the pace floor, one phase a day, bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
@@ -100,7 +100,7 @@ Every day earns **Growth** from the day's ring %, and Growth moves the current b
 - **Pace floor.** A slack stretch never makes the next biome cheaper: the pace used is at least the lower of `tide.minDaily = 9` and `tide.minBestShare = 0.75` of your best trailing pace so far.
 - **One phase a day.** A day reaches at most one phase; Growth past it carries, and the next phase lands the next day (a neutral day included).
 
-**Growth loss.** A bad day takes Growth back when it closes (today never loses anything while it is still going):
+**Growth loss.** A bad day takes Growth back when it closes (today never loses anything while it is still going, but it reaches a phase only on the Growth it would keep if it ended now, so a phase or biome shown today doesn't vanish overnight):
 
 | Cause | Loss |
 | --- | --- |

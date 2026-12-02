@@ -103,6 +103,22 @@ describe('ecosystem growth', () => {
     expect(reef.pts).toBe(0);
   });
 
+  it('lets an open day reach a phase or finish a biome only on the Growth it would keep at close', () => {
+    const today = (pts: number, tide: { pct: number; full: boolean; pts: number }, blightShare: number) => {
+      const reef = newReef();
+      reef.th = [10, 20, 30, 40, 50];
+      reef.pts = pts;
+      reef.phase = reef.th.filter((threshold) => pts >= threshold).length;
+      return { events: reefDay(reef, 1, tide, blightShare, false), reef };
+    };
+    // 18 + 2 reaches 20, but a ring under 25% takes 5 back tonight
+    expect(today(18, { pct: 0.2, full: false, pts: 2 }, 0).events).toEqual([]);
+    // with heavy blight, 46 + 8 would finish the biome now and lose the diorama tomorrow
+    expect(today(46, { pct: 0.8, full: false, pts: 8 }, 1).reef.dioramas).toEqual([]);
+    // closing the ring makes the phase safe
+    expect(today(18, { pct: 1, full: true, pts: 15 }, 0).events).toEqual(['phase']);
+  });
+
   it('sizes the next biome from committed days only, never under the pace floor', () => {
     const finish = (tides: ({ pct: number; full: boolean; pts: number } | null)[]): number[] => {
       const reef = newReef();
