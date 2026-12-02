@@ -605,7 +605,7 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   const calm = { hunger: 0, leaves: null };
   it('warns amber from tide.warnAt and red from tide.lastChanceAt while today\'s ring is short', () => {
     expect(duskWarning(RULES.tide.warnAt - 1, { committed: 4, done: 1 }, calm)).toBeNull();
-    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null, dies: false });
+    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null, dies: false, sulk: null });
     expect(duskWarning(RULES.tide.lastChanceAt, { committed: 4, done: 1 }, calm)?.level).toBe('red');
   });
 
@@ -616,9 +616,21 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   });
 
   it('counts the tasks that would feed hungry residents, and who moves on tonight', () => {
-    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1', dies: false });
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1', dies: false, sulk: 'goesOn' });
     expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1', dies: true })?.dies).toBe(true);
     expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: 1, leaves: null, dies: true })?.dies).toBe(false);
     expect(duskWarning(19, { committed: 5, done: 0 }, { hunger: 1, leaves: null })?.toFeed).toBe(3);
+  });
+
+  it('says whether a short ring starts the sulk tomorrow or the residents are already sulking', () => {
+    const day = (n: number): string => `2026-11-${String(n).padStart(2, '0')}`;
+    /* `hungry` finished days under resident.fedAt, then today still short */
+    const tonight = (hungry: number) => {
+      const days: ResidentDay[] = Array.from({ length: hungry + 1 }, (_, index) => ({ date: day(index + 2), tide: dayTide(4, 1), biome: 0 }));
+      return duskWarning(20, { committed: 4, done: 1 }, residentFates([{ id: 'a', species: 'crab', biome: 0, arrived: day(1) }], days).atRisk)?.sulk;
+    };
+    expect(tonight(RULES.resident.sulkAt - 2)).toBeNull();
+    expect(tonight(RULES.resident.sulkAt - 1)).toBe('starts');
+    expect(tonight(RULES.resident.sulkAt)).toBe('goesOn');
   });
 });
