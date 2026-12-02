@@ -1,6 +1,6 @@
 /* Board time (checks/profile.zones): the time zones a board has lived in, oldest first. Each entry holds from the instant
    it took effect until the next one, so a past instant keeps the zone it was lived in. The board follows the device's
-   zone: a device in another zone appends it (from now), and switching back removes that entry again. */
+   zone: a device that moved to another zone appends it (from now), and switching back removes that entry again. */
 
 export interface ZoneEntry {
   /** IANA zone name */
@@ -29,14 +29,17 @@ export function zoneAt(zones: readonly ZoneEntry[], instant: number): string | n
 }
 
 /**
- * The history once the board follows this device's zone, or null when it stays as it is: the board is already on that
- * zone, or this device declined it ("Switch back"). With no history the device's zone becomes the starting zone.
+ * Board time on this device's visit: `zones` is the history once the board follows this device's zone, or null when it
+ * stays as it is; `seen` is the device zone to remember for its next visit. The board moves only when the device's zone
+ * differs from the board's and from the zone this device was in when it last looked (`seen`, null on a first visit), so a
+ * device moves the board once per change of its own zone: two devices in different zones don't move it back and forth,
+ * and a device that switched back ("Switch back") leaves it. With no history the device's zone becomes the starting zone.
  */
-export function followDeviceZone(zones: readonly ZoneEntry[], deviceZone: string, now: number, declined: string | null = null): ZoneEntry[] | null {
-  if (!deviceZone) return null;
-  if (!zones.length) return [{ tz: deviceZone, from: 0 }];
-  if (zoneAt(zones, now) === deviceZone || deviceZone === declined) return null;
-  return [...zones, { tz: deviceZone, from: now }];
+export function followDeviceZone(zones: readonly ZoneEntry[], deviceZone: string, now: number, seen: string | null = null): { zones: ZoneEntry[] | null; seen: string | null } {
+  if (!deviceZone) return { zones: null, seen };
+  if (!zones.length) return { zones: [{ tz: deviceZone, from: 0 }], seen: deviceZone };
+  if (zoneAt(zones, now) === deviceZone || deviceZone === seen) return { zones: null, seen: deviceZone };
+  return { zones: [...zones, { tz: deviceZone, from: now }], seen: deviceZone };
 }
 
 /** "Switch back": the history without its newest entry. The starting zone always stays. */

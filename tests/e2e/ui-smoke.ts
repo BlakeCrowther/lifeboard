@@ -150,7 +150,7 @@ async function main(): Promise<void> {
 
     /* board time and frozen days: a device in Los Angeles opens a board kept on Honolulu time. The board moves to the
        device's zone and says so, "Switch back" removes that entry for good on this device, and every closed day from the
-       game start is frozen while today is not. */
+       game start is frozen once that is answered, while today is not. */
     const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
     const traveller = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
     const away = await traveller.newPage();
@@ -164,11 +164,14 @@ async function main(): Promise<void> {
     const zonesNow = (): Promise<string> => away.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['profile'] as { value?: { zones?: unknown } } | undefined)?.value?.zones ?? ''));
     const moved = await zonesNow();
     if (!/Pacific\/Honolulu.*America\/Los_Angeles/.test(moved)) errors.push(`profile.zones should append the device zone, got ${moved}`);
-    const deviceToday = await away.evaluate(() => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
-    const frozen = await away.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
-    if (frozen.length < 3 || (frozen.at(-1) ?? '') >= deviceToday) errors.push(`closed days since the game start should be frozen and today (${deviceToday}) not, got [${frozen.join(', ')}]`);
+    const frozenDays = (): Promise<string[]> => away.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
+    const undecided = await frozenDays();
+    if (undecided.length) errors.push(`no day should be frozen while "Switch back" is unanswered, got [${undecided.join(', ')}]`);
     if (await away.locator('[data-act="zone-back"]').count()) await away.locator('[data-act="zone-back"]').dispatchEvent('click');
     await away.waitForTimeout(300);
+    const deviceToday = await away.evaluate(() => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+    const frozen = await frozenDays();
+    if (frozen.length < 3 || (frozen.at(-1) ?? '') >= deviceToday) errors.push(`closed days since the game start should be frozen and today (${deviceToday}) not, got [${frozen.join(', ')}]`);
     const back = await zonesNow();
     if (back.includes('Los_Angeles') || !back.includes('Honolulu') || await away.locator('.tznote').count()) errors.push(`"Switch back" should drop the new zone and the notice, got ${back}`);
     await away.reload({ waitUntil: 'domcontentloaded' });
@@ -177,6 +180,22 @@ async function main(): Promise<void> {
     if ((await away.locator('.tznote').count()) || (await zonesNow()).includes('Los_Angeles')) errors.push('a declined zone should not be appended again on this device');
     await traveller.close();
     console.log(`ui-smoke: board time followed and switched back, ${String(frozen.length)} days frozen`);
+
+    /* a device a day ahead of the board (Kiritimati, UTC+14, on a Pago Pago board, UTC-11) must not freeze the board's
+       today before "Switch back" is answered: once switched back, that day is open again and must stay unfrozen */
+    const ahead = await browser.newContext({ timezoneId: 'Pacific/Kiritimati' });
+    const early = await ahead.newPage();
+    early.on('pageerror', (e) => errors.push(`board time ahead pageerror: ${e.message}`));
+    await early.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Pago_Pago' } } }, game_state: { game: { started: isoDay(-4) } } })};` });
+    await early.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await early.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await early.waitForSelector('[data-act="zone-back"]', { timeout: 10000 }).catch(() => undefined);
+    await early.locator('[data-act="zone-back"]').dispatchEvent('click').catch(() => { errors.push('a device ahead of the board should offer "Switch back"'); });
+    await early.waitForTimeout(300);
+    const boardToday = await early.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Pago_Pago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+    const frozenAhead = await early.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
+    if (!frozenAhead.length || frozenAhead.some((day) => day >= boardToday)) errors.push(`after "Switch back" the board's today (${boardToday}) should be open and the days before it frozen, got [${frozenAhead.join(', ')}]`);
+    await ahead.close();
   } finally {
     await browser.close();
     server.close();
