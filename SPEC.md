@@ -149,7 +149,7 @@ Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arriva
 | Hunger at `resident.sulkAt = 2` | They sulk and gather at the front of the scene |
 | Hunger at `resident.leaveAt = 4`, and each hungry day after | The newest resident **moves on** (never on the day it arrived), so the ones with you longest stay longest |
 
-- Hunger is one number shared by all residents, derived from the ring history; with no resident living in the current biome there is none.
+- Hunger is one number shared by all residents, derived from the ring history; with no resident living in the current biome there is none, so one settling into a biome emptied by hunger starts at 0.
 - **Moving on** is derived (the day comes from the ring history) and final: the resident never comes back. Its record is kept. The scene plays its leaving the next time the board is open, once (`residents.left_seen`).
 - **Cap.** At most `resident.cap = 8` residents live in a biome. With no room, the week's arrival passes through: it is logged as met and does not settle.
 - **Biome end.** Residents stay with the biome they settled in ("lived here"); the next biome starts with none, and hunger starts from 0.

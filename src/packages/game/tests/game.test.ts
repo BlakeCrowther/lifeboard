@@ -260,6 +260,12 @@ describe('residents (SPEC.md Residents)', () => {
     expect(fates.list[0]?.status).toBe('living');
   });
 
+  it('a resident settling into a biome its last resident just left starts without that hunger', () => {
+    const fates = residentFates([resident('a', 1), resident('b', 5)], daysOf([starved, starved, starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['a', 'movedOn', date(4)], ['b', 'living', undefined]]);
+    expect(fates.hunger).toBe(2);
+  });
+
   it('keeps residents with a finished biome, and the next biome starts without hunger', () => {
     const fates = residentFates([resident('a', 1)], daysOf([starved, starved, starved, starved, starved], [0, 0, 0, 1, 1]));
     expect(fates.list[0]?.status).toBe('livedHere');
