@@ -1,6 +1,6 @@
 ---
 name: lifeboard-setup
-description: Set up a new lifeboard board, or health-check an existing one. Starts by asking how much to decide (do it all with defaults, a few choices, or everything), then makes the board's own copy of the repo, asks only that level's questions (name, timezone, week start, commit lock, Ecosystem and Garden, tips, models), publishes the board as the user's own artifact, and optionally installs the 3D model toolchain (Blender, ImageMagick, Node) and the weekly run. Use when someone first opens this repo, says "set up lifeboard", moves to a new machine, or a model skill fails with a tooling error.
+description: Set up a new lifeboard board, or health-check an existing one. Starts by asking how much to decide (do it all with defaults, a few choices, or everything), then makes the board's own copy of the repo, asks only that level's questions (name, week start, commit lock, Ecosystem and Garden, tips, models), publishes the board as the user's own artifact, and optionally installs the 3D model toolchain (Blender, ImageMagick, Node) and the weekly run. Use when someone first opens this repo, says "set up lifeboard", moves to a new machine, or a model skill fails with a tooling error.
 ---
 
 # Lifeboard setup (fresh clone)
@@ -17,7 +17,8 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 |---|---|---|---|---|
 | Where your copy lives | GitHub, private. Required in a cloud session; in a local session, this computer only when `gh auth status` fails | few, all (local session only) | the copy itself | 0 |
 | Your first name | none (plain "Good morning.") | few, all | `checks/profile.name` | Your labels |
-| Timezone | the one this machine reports | all | `checks/profile.tz` | Your labels |
+@@@ END
+
 | Place for the conditions card | none ("Local conditions") | all | `checks/profile.place` | Your labels |
 | Pets | none (pet filter hidden) | all | `checks/profile.pets` | Your labels |
 | Week start | Monday | few, all | `checks/week_start` | Weekly scheduled task |
@@ -31,7 +32,7 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | When the weekly run happens | the night before the week starts, 22:43 local | all | the scheduled task | Weekly scheduled task |
 | Subagent model | Sonnet | all | this copy's `AGENTS.md` "This board's settings" | This board's settings |
 
-Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points.
+Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points, and the board's time zone: board time follows the device the board is opened on and records itself in `checks/profile.zones` (SPEC.md "Days and the board log"), so setup never writes `tz` or `zones`.
 
 **Re-running setup** is safe and changes only what is missing or what the owner changes now:
 - **Existing values are answers.** Before each step, read what the board and this copy already hold (`checks/profile`, `checks/ui_prefs`, `checks/week_start`, `checks/lesson_rules`, the "This board's settings" lines, the registered weekly task). A setting that is already set keeps its value. A missing setting is filled with its default only when leaving it absent behaves differently from that default: an absent week start already means Monday, an absent commit lock means right away, absent tips mean on, an absent theme means auto and absent lesson rules mean the `RULES` defaults, so a re-run writes none of them. A missing `ui_prefs.eco` or `.garden` means each device keeps its own switch: never fill those on a re-run. "Do it all" on a re-run asks nothing and changes nothing already set. At "a few" or "everything", offer the current value as the first option ("Keep Sunday (current)").
@@ -129,14 +130,14 @@ Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream 
 - `Subagent model: <model>`. Ask at all (AskUserQuestion): which model skill subagents default to. Options: "Sonnet (Recommended, cheaper)", "Same as session (judges too)", "Haiku (cheapest, weaker briefs)". Otherwise `sonnet`. judge-panel judges follow the same default; changing it means re-judging each golden (AGENTS.md "Subagent models").
 
 ## Your labels (checks/profile)
-Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name (the Today greeting and prompts; without it the greeting is plain "Good morning."), the timezone (default: the one this machine reports, e.g. `America/Los_Angeles`; the board's day boundary, otherwise the viewer's browser zone), the place name for the conditions card, and pet names with kind (dog/cat). Write `ArtifactData` update `checks/profile` = `{value: {name, tz, place, pets: [{name, kind}]}, updated_at: <ms>}` (keep fields already there, e.g. `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
+Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name (the Today greeting and prompts; without it the greeting is plain "Good morning."), the place name for the conditions card, and pet names with kind (dog/cat). Never ask for a time zone: the board records its own (`zones`, `tz`) the first time it's opened. Write `ArtifactData` update `checks/profile` = `{value: {name, place, pets: [{name, kind}]}, updated_at: <ms>}` (keep fields already there, e.g. `zones`, `tz`, `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
 
 A brand-new board seeds a few starter tasks on first open that teach how points work (`seedStarterTasks` in `src/packages/ui/shared/commitments.ts`); nothing to do here.
 
 ## Weekly scheduled task (the weekly run)
 `.claude/scheduled/weekly-visitor.md` holds the prompt and the cron shape (`43 22 * * <day>`). The weekly run makes the resident and the plants that garden plots need (SPEC.md "Weekly run").
 1. **Ask which day the week starts** (one question, with AskUserQuestion when available): the day habit streaks reset and garden plants grow. The weekly run happens the night before it, at 22:43 local, so the closing week is nearly done and the new models are there when the week starts. Options: "Monday (Recommended)", "Today (<weekday>)", "Sunday", or another day. Write it to the board: `ArtifactData` set `checks/week_start` (update with `if_version` when it exists) = `{value: <0 Sun .. 6 Sat>, updated_at: <ms>}` on the lifeboard artifact (skip if it already holds that day). Ask the time only at "everything" (default 22:43, the night before the week starts).
-2. Check nothing is registered yet (scheduled-tasks list; or ask). Then, on their yes ("do it all" already is one; at few/all the Weekly 3D models answer is), register it with the cron `43 22 * * <day>` in the owner's time zone (`CRON_TZ=<tz>`), day = the day before `checks/week_start` (0 Sun … 6 Sat), the prompt from the template and working directory = this board's copy, never the public template (cloud: create the task in claude.ai with the copy's repo and the environment attached; Mac: desktop app → Scheduled). Never register without that yes.
+2. Check nothing is registered yet (scheduled-tasks list; or ask). Then, on their yes ("do it all" already is one; at few/all the Weekly 3D models answer is), register it with the cron `43 22 * * <day>` in the owner's time zone (`CRON_TZ=<tz>`: the board's current zone, the last `checks/profile.zones` entry, else `checks/profile.tz`, else the zone this machine reports), day = the day before `checks/week_start` (0 Sun … 6 Sat), the prompt from the template and working directory = this board's copy, never the public template (cloud: create the task in claude.ai with the copy's repo and the environment attached; Mac: desktop app → Scheduled). Never register without that yes.
 3. On a Mac (desktop app), the Mac must be awake at run time (the template says how); a cloud run needs nothing awake. Changing the day later: re-run this step and update the existing task; don't add a second one.
 
 ## Repo hygiene

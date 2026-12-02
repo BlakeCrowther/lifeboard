@@ -1,7 +1,8 @@
 /* UI smoke check: serves the repo, opens index.html in headless Chromium with dist/fake-db.js + a synthetic
    fixture standing in for the artifact db, clicks every tab, runs one db-writing action per tab, and fails on any page error,
    console error or failed local request. Then checks owner data stays in the board: the greeting
-   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them.
+   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Last, board time and
+   frozen days on a device in another zone.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -146,6 +147,36 @@ async function main(): Promise<void> {
     const withoutDemo = await demoBadge(board);
     if (withoutDemo.shown || withoutDemo.barShown || withoutDemo.title === 'Lifeboard Demo') errors.push('a board without profile.demo must not show the Demo badge or title');
     console.log('ui-smoke: demo badge checked');
+
+    /* board time and frozen days: a device in Los Angeles opens a board kept on Honolulu time. The board moves to the
+       device's zone and says so, "Switch back" removes that entry for good on this device, and every closed day from the
+       game start is frozen while today is not. */
+    const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const traveller = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
+    const away = await traveller.newPage();
+    away.on('pageerror', (e) => errors.push(`board time pageerror: ${e.message}`));
+    await away.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Honolulu' } } }, game_state: { game: { started: isoDay(-4) } } })};` });
+    await away.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await away.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const note = await away.waitForSelector('.tznote', { timeout: 10000 }).then((el) => el.innerText()).catch(() => '');
+    if (!note.includes('Board time is now Los Angeles')) errors.push(`a device in another zone should move the board and say so, got "${note}"`);
+    /* the profile's zones as JSON ('' when it has none) */
+    const zonesNow = (): Promise<string> => away.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['profile'] as { value?: { zones?: unknown } } | undefined)?.value?.zones ?? ''));
+    const moved = await zonesNow();
+    if (!/Pacific\/Honolulu.*America\/Los_Angeles/.test(moved)) errors.push(`profile.zones should append the device zone, got ${moved}`);
+    const deviceToday = await away.evaluate(() => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+    const frozen = await away.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
+    if (frozen.length < 3 || (frozen.at(-1) ?? '') >= deviceToday) errors.push(`closed days since the game start should be frozen and today (${deviceToday}) not, got [${frozen.join(', ')}]`);
+    if (await away.locator('[data-act="zone-back"]').count()) await away.locator('[data-act="zone-back"]').dispatchEvent('click');
+    await away.waitForTimeout(300);
+    const back = await zonesNow();
+    if (back.includes('Los_Angeles') || !back.includes('Honolulu') || await away.locator('.tznote').count()) errors.push(`"Switch back" should drop the new zone and the notice, got ${back}`);
+    await away.reload({ waitUntil: 'domcontentloaded' });
+    await away.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+    await away.waitForTimeout(300);
+    if ((await away.locator('.tznote').count()) || (await zonesNow()).includes('Los_Angeles')) errors.push('a declined zone should not be appended again on this device');
+    await traveller.close();
+    console.log(`ui-smoke: board time followed and switched back, ${String(frozen.length)} days frozen`);
   } finally {
     await browser.close();
     server.close();

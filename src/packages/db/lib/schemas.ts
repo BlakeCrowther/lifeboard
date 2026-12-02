@@ -119,6 +119,9 @@ export const COLLECTION_SCHEMAS = {
     names: z.nullish(z.array(z.looseObject({ name: z.string(), at: z.number() }))), left_seen: date, created_at: num,
   }),
   visitors_met: z.looseObject({ creature: z.string(), met_at: z.number(), biome: num, week: date, rarity: z.nullish(z.enum(['common', 'rare', 'exotic', 'legendary'])) }),
+  /* a frozen day (SPEC.md Frozen days), doc id = the board day 'YYYY-MM-DD': its ring as it stood when the day was over,
+     the blight it ended with (0..1) and the age in days of the oldest task finished on it. Written once, never changed. */
+  day_results: z.looseObject({ committed: z.number(), done: z.number(), blight: num, finished_age: num, created_at: num }),
 };
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -130,5 +133,5 @@ export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
 export const OPTIONAL_COLLECTIONS = ['visitors_met', 'keepsakes', 'sources', 'lessons', 'lesson_answers'] as const satisfies readonly CollectionName[];
 export type StoreCollection = Exclude<CollectionName, (typeof OPTIONAL_COLLECTIONS)[number]>;
 export const STORE_COLLECTIONS: readonly StoreCollection[] = [
-  'tasks', 'habits', 'habit_sessions', 'groceries', 'recipes', 'list_items', 'buy_list_items', 'gift_ideas', 'goals', 'logs', 'checks', 'snapshots', 'countdowns', 'game_state', 'residents',
+  'tasks', 'habits', 'habit_sessions', 'groceries', 'recipes', 'list_items', 'buy_list_items', 'gift_ideas', 'goals', 'logs', 'checks', 'snapshots', 'countdowns', 'game_state', 'residents', 'day_results',
 ];

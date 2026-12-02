@@ -18,3 +18,5 @@ export {
 export { eggsOf, hatchSpecies, rareEggChance, type Egg, type EggDay, type EggOutcome } from './lib/eggs.ts';
 export { residentFates, residentMood, type ResidentDay, type ResidentFate, type ResidentMood, type ResidentRecord, type ResidentStatus, type Residents } from './lib/residents.ts';
 export { answerLesson, buildDeck, feedingOf, newLesson, rungOf, sourceDone, type Lesson, type LessonAction } from './lib/lessons.ts';
+export { BOARD_LOG_DAYS, nameOn, recentLog, type BoardLogKind, type BoardLogLine, type BoardLogWhat } from './lib/board-log.ts';
+export { duskWarning, type DuskWarning } from './lib/dusk.ts';

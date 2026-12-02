@@ -9,6 +9,7 @@ import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { guessAisle } from '../list-kinds.ts';
 import { isBuyListTag, isValidException } from '../board-model.ts';
+import { dismissBoardTimeNotice, switchBoardTimeBack } from '../shared/board-time.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
@@ -59,6 +60,8 @@ function onClick(e: MouseEvent): void {
     case 'set-garden': devicePrefs.garden = val === 'on'; saveDevicePrefs(); saveBoardPrefs({ garden: devicePrefs.garden }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
     case 'tip': toggleTip(id); break;
+    case 'zone-back': switchBoardTimeBack(); break;
+    case 'zone-ok': dismissBoardTimeNotice(); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
     case 'new-habit': openSheet({ kind: 'habit' }); break;

@@ -25,7 +25,7 @@ Each input drives exactly one thing, so no system can game another.
 
 - **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the weekly run happens the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
-- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, and whether its leaving has been shown). Whether a resident is hungry or has moved on is derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
+- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, and whether its leaving has been shown). Whether a resident is hungry or has moved on is derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring, and each closed day is frozen (`day_results`, see Days and the board log), so nothing done later re-scores it. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
 - **Claude suggests, never changes.** Weekly-run suggestions need a tap to apply.
 - **Display:** (Ecosystem and Garden each have an on/off toggle in the display menu, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources).
@@ -288,6 +288,26 @@ One Claude routine runs once a week, the night before the week starts (default S
 
 **In the first week of a calendar season, it also** writes a season review of the last one: per-habit weeks met, blooms, deaths, seeds earned, pressed plants, ecosystem phases reached, lessons graduated.
 
+## Days and the board log
+
+**Status:** Built: frozen days, board time, the board log (`checks/game_status.log` and the feed under the Ecosystem), the dusk warning on the ring card. Planned: the scene at dusk (below).
+
+**Frozen days.** Every day before today is frozen, with no grace. Once the db has loaded, the board writes `day_results/<day>` for each day from the game start on (at most 365 days back) that has none: its ring as it stood then (`committed`, `done`), the blight it ended with and the age of the oldest task finished on it. The first write wins and a frozen day is never rewritten (two devices write the same id). From then on the game and the ring card score that day from it alone, so editing, deleting, re-dating or late-ticking a task can't change a past day: a task ticked the morning after counts as missed yesterday and done late today. Today is never frozen. A day the board wasn't opened on is frozen the next time it is, as its tasks stand then. Freezing needs a game start; without one every day is derived. Days before the game start don't count, so `game-reset` leaves `day_results` as they are.
+
+**Board time.** The board day follows the time zone of the device it's opened on, kept as a history in `checks/profile.zones` (`[{ tz, from }]`, `from` in epoch ms, oldest first). A device in a zone the board isn't on switches the board to it from that moment and says "Board time is now <City>. Switch back?". Switching back removes that entry, and that device leaves the board's zone alone until its own zone changes again (remembered on the device, not in the db). Each instant is read in the zone the board was in at that instant, so past days keep the zone they were lived in. An older board's `checks/profile.tz` is its starting zone; the board keeps `tz` set to the current zone for readers that know only one. Travel days can be short or long (flying east loses hours); the ring scores the board day as it falls. The board switches zone before it freezes, but flying west can still bring back a day it froze before the flight: that day's frozen result stands. A demo board stays on its seed's zone.
+
+**Dusk warning.** From `tide.warnAt = 18` (the board's local hour), a day with tasks committed and its ring not full shows an amber chip on the ring card, "N left today", and what ending the day as it stands would do: who moves on tonight, or how many more tasks feed the residents (a ring at `resident.fedAt`), else that today's egg needs a full ring. From `tide.lastChanceAt = 21` it turns red with a pulsing dot. It changes no numbers. With the Ecosystem off the chip still shows, without the residents. The Break overlay shows the board page, so the chip shows there too. *Planned:* the scene's light goes to dusk at amber and residents gather at the front looking hungry, then sulk at red.
+
+**Board log.** `deriveGame` derives a log of the whole history; it is never stored as its own collection and never committed. Each line has a day, a kind, a stable code (`what`), a short sentence, and for a line about a resident its id and its name as of that day (`residents.names`).
+
+| Kind | Codes |
+| --- | --- |
+| good | `fullRing`, `eggHatched`, `phaseGained`, `biomeFinished` |
+| warning | `hungry`, `sulking` (a day that ended with hunger rising; today while they are still hungry, naming who moves on tonight), `eggAtRisk` (today's egg waiting), `blightRising` (a day whose blight went up) |
+| loss | `eggLost`, `residentMovedOn`, `phaseLost`, `growthLost` (one line for a day's low-ring, blight and skipped-break losses) |
+
+The board writes the last 14 days to `checks/game_status.log` (only when it changes) for any Claude session that reads the board, and shows the newest lines under the Ecosystem with the full history a tap away. Not in the log: bleaching, habits and the garden (Grow's logbook has those).
+
 ## Where it lives
 
 Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude can query it with `ArtifactData`.
@@ -304,6 +324,9 @@ Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude 
 | `keepsakes` | Your title and note per diorama or pressed plant |
 | `visitors_met` | From before residents were stored: one doc per creature per week. Read once to make a board's first residents; no longer written |
 | `residents` | One doc per resident (id is a ULID): species, biome, arrived, source, rarity, names, left_seen. Store-tracked: the game derives hunger and leavings from it |
+| `day_results` | One doc per closed day (id = the board day): committed, done, blight, finished_age (Frozen days). Store-tracked |
+| `checks/profile` | The owner's labels, and board time: `zones` (`[{ tz, from }]`) and `tz` (the current zone) |
+| `checks/game_status` | Written by the board for Claude: biome and phase, the week's arrival, the garden's needs, and `log` (the board log's last 14 days) |
 | `sources` | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished) |
 | `lessons` | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged |
 | `lesson_answers` | Each answer and action, incl. Apply and typed Recall text |

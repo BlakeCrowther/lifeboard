@@ -22,7 +22,8 @@ The user's live lifeboard artifact (never a mock/test build; see break-setup for
 ArtifactData `list` (page through with `cursor`) with `out_dir` = `~/lifeboard-backups/<YYYY-MM-DD>/` for: `game_state`, `residents`, `visitors_met`, `keepsakes`, and `checks` doc `game_status` (`get`). Outside the repo: it's personal data. Copy `models/board/biomes.json` there too. Report the folder.
 
 ## 4. Reset
-- `game_state/game`: `update` `{ "started": "<today in the board timezone (checks/profile.tz, else the owner's local zone), YYYY-MM-DD>", "created_at": <ms> }` pinned with `if_version`.
+- `game_state/game`: `update` `{ "started": "<today in board time (the last checks/profile.zones entry, else checks/profile.tz, else the owner's local zone), YYYY-MM-DD>", "created_at": <ms> }` pinned with `if_version`.
+- `day_results` (frozen days): leave them. Days before the new start don't count, and the board freezes days from the new start on.
 - `game_state/eggs`: `delete` (the board writes it again on next load, so eggs start with the new game).
 - `checks/game_status`: `delete` (the board rewrites it on next load).
 - If chosen: `delete` every doc in `residents`, `visitors_met` and `keepsakes` with `batch` (≤ 50 writes per batch, each pinned with its `if_version`).

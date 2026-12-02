@@ -22,10 +22,11 @@ export const RULES = {
      lossBelow/lossPts: a committed day under this ring % takes Growth back; blightDrainAt/blightDrain: so does a day with
      blight at or above this share (blight x blightDrain); lossCap: the most one day can take.
      minDaily/minBestShare: the pace that sizes a biome's phases never falls under the lower of minDaily and this share of
-     your best trailing pace, so slack doesn't make the next biome cheaper. */
+     your best trailing pace, so slack doesn't make the next biome cheaper.
+     warnAt/lastChanceAt: the board's local hour from which a ring that isn't full shows the dusk warning, amber then red. */
   tide: {
     perPct: 10, fullBonus: 5, phases: 5, targetWeeks: 4.5, defaultDaily: 9, trailingDays: 28, cloudyAt: 10, murkPerPush: 0.34, blightAfter: 4, blightAt: 10,
-    lossBelow: 0.25, lossPts: 5, blightDrainAt: 0.5, blightDrain: 5, lossCap: 10, minDaily: 9, minBestShare: 0.75,
+    lossBelow: 0.25, lossPts: 5, blightDrainAt: 0.5, blightDrain: 5, lossCap: 10, minDaily: 9, minBestShare: 0.75, warnAt: 18, lastChanceAt: 21,
   },
   /* the daily egg. rareChance + streakBonus per full-ring day in a row, up to rareMax; agedBonus when a task agedRare+ days old
      was finished the day before; one agedExotic+ days old makes the egg exotic (exoticPerBiome hatched per biome).
