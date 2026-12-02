@@ -933,7 +933,7 @@ export function buildWorld(ctx: EngineContext, medium: string, sceneKey: string 
      them cover the floor evenly at any count; no colliders (thin dressing creatures pass through). */
   const placeField = (prop: LoadedProp, entry: SceneryEntry, layout: SceneryPlan, keepClear: [number, number, number][]): void => {
     const phase = entry.phases[0];
-    const size = sizeAt(layout.sizes, phase);
+    const size = sizeAt(layout.placeSizes, phase);
     const max = Math.min(FIELD_CAP, Math.max(entry.count[0], entry.count[1]));
     if (max <= 0) return;
     const root = ctx.kit.skeletonUtils.clone(prop.gltf.scene);
@@ -1007,7 +1007,7 @@ export function buildWorld(ctx: EngineContext, medium: string, sceneKey: string 
       }
       const count = entry.count[1];
       const [smallest, largest] = entry.scale;
-      const clusterSpot = areaBounds('cluster', sizeAt(layout.sizes, entry.phases[0]));
+      const clusterSpot = areaBounds('cluster', sizeAt(layout.placeSizes, entry.phases[0]));
       const clusterCenter = [pick(clusterSpot.x), pick(clusterSpot.z)] as const;
       const clip = prop.gltf.animations.find((animation) => animation.name === 'sway');
       const passThrough = entry.pass_through ?? prop.entry.pass_through;
@@ -1016,7 +1016,7 @@ export function buildWorld(ctx: EngineContext, medium: string, sceneKey: string 
       const groups = new Map<number, { holders: Three.Group[]; points: [number, number][] }>();
       for (let k = 0; k < count; k++) {
         const phase = placementPhase(entry.phases, k, count);
-        const size = sizeAt(layout.sizes, phase);
+        const size = sizeAt(layout.placeSizes, phase);
         const landmark = entry.mode === 'landmark' || (entry.lastIsLandmark && k === count - 1);
         let x: number;
         let z: number;

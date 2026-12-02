@@ -73,7 +73,8 @@ export function growthLoss(tide: DayTide | null, blightShare: number): number {
 /** One day (mutates the reef). `blightShare` is that day's blight, 0..1. Returns what happened: 'phase', 'phaseLost',
     'biome', 'bleach', 'recover'. At most one phase is reached a day; Growth past it carries to the next day. Growth lost
     never takes the biome below its start, but can take back a phase. `closed: false` is a day still in progress: it
-    earns as it goes and loses nothing until it ends. */
+    earns as it goes and loses nothing until it ends, but reaches a phase only on the Growth it would keep if it ended
+    now, so a phase or diorama shown today can't vanish without a 'phaseLost' once the day closes. */
 export function reefDay(reef: Reef, day: number, tide: DayTide | null, blightShare = 0, closed = true): ReefEvent[] {
   const events: ReefEvent[] = [];
   reef.log.push(tide);
@@ -87,7 +88,8 @@ export function reefDay(reef: Reef, day: number, tide: DayTide | null, blightSha
     reef.phase--;
     events.push('phaseLost');
   }
-  if (reef.phase < reef.th.length && reef.pts >= (reef.th[reef.phase] ?? Infinity)) {
+  const kept = closed ? reef.pts : reef.pts - growthLoss(tide, blightShare);
+  if (reef.phase < reef.th.length && kept >= (reef.th[reef.phase] ?? Infinity)) {
     reef.phase++;
     events.push('phase');
     if (reef.phase >= reef.th.length) {

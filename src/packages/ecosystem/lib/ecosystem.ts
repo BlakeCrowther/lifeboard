@@ -5,7 +5,7 @@
 import { createCard } from './card.ts';
 import { buildEngine, type EcosystemDebug, type EcosystemInspect, type EcosystemStats, type Engine, type Manifests } from './engine.ts';
 import { loadThreeKit } from './kit.ts';
-import { biomeFor, biomeRoster, readBiomes, readRoster, type Biome } from './manifests.ts';
+import { biomeFor, hatchPool, readBiomes, readRoster, type Biome } from './manifests.ts';
 import { infoLine, livingResidentChip, movedOnNotice, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
@@ -21,9 +21,9 @@ export interface Ecosystem {
   readonly newestResident: string | null;
   /** that creature's roster id: the species a resident of it records */
   readonly newestSpecies: string | null;
-  /** the current biome's roster creatures, the species an egg can hatch; null until the roster has loaded (it starts loading
-      with the first setState, before the scene itself) */
-  readonly speciesPool: { id: string; rarity?: string | null }[] | null;
+  /** the game biome's roster creatures, the species an egg there can hatch; null until the roster has loaded (it starts
+      loading with the first setState, before the scene itself) */
+  speciesPool(gameBiome: number): { id: string; rarity?: string | null }[] | null;
   /** called once per departing resident (SceneView.residents.departing), after its leaving has been shown on screen; a
       leaving the viewer didn't see plays again on a later open */
   onResidentLeft(handler: (id: string) => void): void;
@@ -104,12 +104,11 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     notices.shift();
     const note = card.field('note');
     note.textContent = movedOnNotice(next, speciesName);
-    note.hidden = false;
     noticeUp = true;
     if (onLeft) onLeft(next.id);
     else reportLater.push(next.id);
     setTimeout(() => {
-      note.hidden = true;
+      note.textContent = '';
       noticeUp = false;
       showNextNotice();
     }, NOTICE_MS);
@@ -213,10 +212,9 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     get newestSpecies() {
       return forcedResident ? null : engine ? engine.newestSpecies : null;
     },
-    get speciesPool() {
+    speciesPool(gameBiome) {
       if (!manifestsLoaded) return null;
-      const biomeId = sceneBiomeId();
-      return biomeRoster(manifests.roster, biomeId, biome(biomeId).medium || 'water').map((entry) => ({ id: entry.id, rarity: entry.rarity ?? null }));
+      return hatchPool(manifests.roster, manifests.biomes, manifests.biomesLoaded, gameBiome).map((entry) => ({ id: entry.id, rarity: entry.rarity ?? null }));
     },
     onResidentLeft(handler) {
       onLeft = handler;

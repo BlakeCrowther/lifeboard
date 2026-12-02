@@ -3,7 +3,7 @@
 Usage: python3 models/shared/tools/check_biome.py [biome_id]
 Checks: ids 0..n-1 in order, required fields, medium, palette hex, scene is one the Ecosystem can build (LOOKS keys in src/packages/ecosystem/lib/frames.ts; optional
 when `phases` or `scenery`, plus `frame`, are given). Scenery: `phases` (5 phases, each a growing `size`, at most one landmark, 1-4 entries with a
-fill mode field|scatter|cluster|landmark and that mode's data; phase 0 needs a non-landmark base layer; `space` 0-0.8; field counts up to FIELD_CAP in
+fill mode field|scatter|cluster|landmark and that mode's data; phase 0 needs a base layer that shows at its start (scatter, cluster, or a field starting at 1+); `space` 0-0.8; field counts up to FIELD_CAP in
 src/packages/ecosystem/lib/phases.ts), or an older board's flat `scenery` list (valid spread/scale/phase, every phase 0..4 gets a piece), never both;
 every scenery id is a roster model of kind scenery (or not built yet: warns). `frame` colours are hex,
 `owns` motifs unique across biomes, unique names, `neglect` (required with scenery: blight prop, form, grows_on, murk); warns when the main hue sits too close to a neighbour's.
@@ -111,15 +111,16 @@ def check_phases(p: str, b: dict[str, Any], ros: dict[str, Any], err: list[str],
                 landmarks += 1
                 if "count" in it and it.get("count") != 1:
                     err.append(f"{q}: landmark '{i}' is one piece (drop count)")
-            else:
-                base = True
             if mode == "field":
                 c = it.get("count")
+                if is_range(c) and c[0] >= 1:
+                    base = True
                 if not is_range(c) or not 0 <= c[0] <= c[1] <= cap or c[1] < 1:
                     err.append(f"{q}: field '{i}' count [start, end] with 0 <= start <= end <= {cap} and end >= 1")
                 if not is_range(sc_range) or not 0 < sc_range[0] <= sc_range[1] <= 4:
                     err.append(f"{q}: field '{i}' scale [start, end] with 0 < start <= end <= 4")
             elif mode in ("scatter", "cluster"):
+                base = True
                 c = it.get("count")
                 if not isinstance(c, int) or isinstance(c, bool) or not 1 <= c <= 40:
                     err.append(f"{q}: {mode} '{i}' count 1-40")
@@ -136,7 +137,9 @@ def check_phases(p: str, b: dict[str, Any], ros: dict[str, Any], err: list[str],
                 f"{q}: {landmarks} landmarks; a phase has at most one (its `landmark` or one entry with mode landmark)"
             )
         if n == 0 and not base:
-            err.append(f"{q}: phase 0 needs a field, scatter or cluster entry (its base layer: never a bare floor)")
+            err.append(
+                f"{q}: phase 0 needs a scatter or cluster entry, or a field starting at count 1 or more (its base layer: never a bare floor)"
+            )
 
 
 def scenery_ids(b: dict[str, Any]) -> set[str]:
