@@ -166,15 +166,19 @@ function coverDisplay(bounds: Electron.Rectangle, preload?: string): BrowserWind
 
 /** On X11 the window manager may start (or finish mapping) after the window shows: it ignores the fullscreen and
     always-on-top requests made before it, or undoes a cover the window got without it. Watch the window while it
-    is part of the overlay and ask again whenever it stops covering its display, up to COVER_RETRIES times. */
+    is part of the overlay and ask again whenever it stops covering its display. Bounds must match the display exactly:
+    a window the window manager left 1px short shows the desktop along two edges. COVER_RETRIES caps the attempts in a
+    row, not over the break, so a cover lost late in a long break is still won back. */
 function holdCover(win: BrowserWindow, display: Electron.Rectangle): void {
   let retries = 0;
   const timer = setInterval(() => {
     if (win.isDestroyed() || !overlay?.windows.includes(win)) { clearInterval(timer); return; }
     const b = win.getBounds();
     const covered = b.x === display.x && b.y === display.y && b.width === display.width && b.height === display.height && win.isAlwaysOnTop();
-    if (covered || retries >= COVER_RETRIES) return;
+    if (covered) { retries = 0; return; }
+    if (retries >= COVER_RETRIES) return;
     retries += 1;
+    if (retries === COVER_RETRIES) log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`);
     win.setAlwaysOnTop(true, 'screen-saver');
     if (process.platform !== 'darwin') { win.setFullScreen(false); win.setFullScreen(true); }
   }, COVER_RETRY_MS);

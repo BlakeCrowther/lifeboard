@@ -55,14 +55,20 @@ try {
     const blank = (canvas: HTMLCanvasElement): boolean => !canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0);
     let frames = 0;
     let empty = 0;
+    let unpainted = 0;
     let done = false;
-    /* look once every rAF callback of the frame has run (a task queued from the frame), i.e. what gets painted */
+    /* Look once every rAF callback of the frame has run (a task queued from the frame), i.e. what got painted. A click
+       task can land between the frame and that look and re-render the tiles: its new canvases are blank but have not
+       been painted yet (the garden draws them in the next frame's rAF). Skip those here; the next frame's look checks them. */
     const tick = (): void => {
       if (done) return;
+      const painted = new WeakSet(document.querySelectorAll<HTMLCanvasElement>('canvas.gp3'));
       setTimeout(() => {
         frames++;
         const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.gp3')];
-        if (!canvases.length || canvases.some(blank)) empty++;
+        const blanks = canvases.filter(blank);
+        if (!canvases.length || blanks.some((canvas) => painted.has(canvas))) empty++;
+        else if (blanks.length) unpainted++;
       });
       requestAnimationFrame(tick);
     };
@@ -72,11 +78,11 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
     done = true;
-    return { frames, empty };
+    return { frames, empty, unpainted };
   });
   if (result.frames < 20) failure = `only ${String(result.frames)} frames ran`;
   else if (result.empty) failure = `${String(result.empty)} of ${String(result.frames)} frames showed an empty plant canvas after logging`;
-  else console.log(`garden-flicker: ${String(result.frames)} frames, no empty plant`);
+  else console.log(`garden-flicker: ${String(result.frames)} frames, no empty plant (${String(result.unpainted)} looks skipped: re-rendered after the frame, not painted yet)`);
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);
 } finally {
