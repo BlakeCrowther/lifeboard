@@ -19,6 +19,8 @@ Ground every option in what exists. Skim, don't recite:
 - `GLOSSARY.md` for the words, so you can explain them simply.
 
 ## 3. Offer two or three options
+If the board's `checks/profile.voice` is set, word the options in that voice; the facts and steps stay plain and exact.
+
 Each option is a different shape, not the same idea three sizes. Draw from these shapes, most to least effort:
 
 | Shape | Good for | Lives in |
