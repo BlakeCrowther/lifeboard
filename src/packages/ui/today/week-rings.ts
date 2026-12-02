@@ -12,7 +12,7 @@ import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
 import { progressMark } from '../../themes/index.ts';
-import { celebrateRingClose, currentTheme, voiceLine } from '../shared/theme.ts';
+import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp, voiceLine } from '../shared/theme.ts';
 import { sectionHeader } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
 import { taskRow, type TaskRowOptions } from '../shared/task-row.ts';
@@ -21,6 +21,8 @@ import { weekdayOf } from '../../dates/index.ts';
 
 /** today's done count at the last render: the ring sweeps only when it grows */
 let lastDoneToday: number | null = null;
+/** the day whose ring close left a stamp on the card (kept across redraws until the ring reopens or the day ends) */
+let stampedDay: DateString | null = null;
 /* completion step for ring color: p1 under a third, p2 under two thirds, p3 almost there, p4 done */
 const ringStep = (f: number): string => (f >= 1 ? 'p4' : f >= 2 / 3 ? 'p3' : f >= 1 / 3 ? 'p2' : 'p1');
 const doneDateOf = (t: BoardTask): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
@@ -76,7 +78,10 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
   lastDoneToday = n0;
   const msg = !t0.committed ? `Nothing due today. Anything you finish fills the ring.${lastFull ? ` Last full one: ${daysBetween(lastFull, clock.today) === 1 ? 'yesterday' : weekdayName(weekdayOf(lastFull))}.` : ''}`
     : voiceLine(left <= 0 ? theme.voice.ringClosed : theme.voice.ringOpen, n0, t0.committed);
-  if (grew && left <= 0 && t0.committed) setTimeout(() => { celebrateRingClose(n0, t0.committed); }, 0);
+  const closed = left <= 0 && t0.committed > 0;
+  if (grew && closed) { stampedDay = ringCloseStamps() ? clock.today : null; setTimeout(celebrateRingClose, 0); }
+  if (!closed) stampedDay = null;
+  const stamp = closed && stampedDay === clock.today ? ringStamp(n0, t0.committed) : '';
   const cells = days.map((d) => {
     const x = tally[d] ?? { done: 0, committed: 0 }, n = x.done, f = ringPercent(x) || 0, today = d === clock.today, full = f >= 1;
     const committed = x.committed ? String(x.committed) : '';
@@ -87,5 +92,5 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
   const what = sel === clock.today ? 'Today' : relativeDay(sel) === 'yesterday' ? 'Yesterday' : weekdayName(weekdayOf(sel));
   const toggle = `<div class="rt-tiles">${tiles}</div><button class="rt-b" data-act="ring-tasks" aria-expanded="${String(open)}" aria-controls="rtasks"><span class="rt-t">${open ? (sel === clock.today ? 'Hide tasks' : `Hide ${what}'s tasks`) : 'All tasks'}</span>${icon(open ? 'up' : 'chevD', 16)}${open ? '<kbd class="rt-k">Esc</kbd>' : ''}</button>`;
   const body = open ? `<div class="rt-body" id="rtasks">${sel === clock.today ? panelHtml : pastDayTasks(sel)}</div>` : '';
-  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol><p class="wmsg">${escapeHtml(msg)}</p>${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
+  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
 }

@@ -94,20 +94,21 @@ function chime(theme: InstalledTheme): void {
   } catch { /* no audio on this device */ }
 }
 
-/** Plays the theme's ring-close celebration over the ring card, from today's ring (`done` of `of` tasks). Reduced
-    motion gets the stamp only. */
-export function celebrateRingClose(done: number, of: number): void {
+/** True when closing the ring leaves a stamp on the ring card rather than a burst: the theme's choice, or reduced motion. */
+export const ringCloseStamps = (): boolean => current.slots.celebration === 'stamp' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The stamp's markup; the ring card carries it in its own HTML so a redraw keeps it. */
+export const ringStamp = (done: number, of: number): string => `<span class="fx-stamp">${voiceLine(current.voice.stamp, done, of).replace(/[&<>]/g, '')}</span>`;
+
+/** Plays the theme's ring-close celebration over the ring card, from today's ring: the chime, then either the stamp
+    landing (already in the card, see `ringStamp`) or a burst of the theme's weekly marks. */
+export function celebrateRingClose(): void {
   const card = document.querySelector<HTMLElement>('.card.rings'), day = card?.querySelector<HTMLElement>('.wr.now .wc');
   if (!card || !day) return;
-  const theme = current, kind = theme.slots.celebration, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const theme = current, kind = theme.slots.celebration;
   chime(theme);
-  card.querySelector('.fx-stamp,.fx-burst')?.remove();
-  if (calm || kind === 'stamp') {
-    const stamp = document.createElement('span');
-    stamp.className = 'fx-stamp';
-    stamp.textContent = voiceLine(theme.voice.stamp, done, of);
-    card.append(stamp);
-    if (!calm) stamp.animate([{ transform: 'rotate(-6deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 150, easing: 'steps(3)' });
+  card.querySelector('.fx-burst')?.remove();
+  if (ringCloseStamps()) {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) card.querySelector('.fx-stamp')?.animate([{ transform: 'rotate(-6deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 150, easing: 'steps(3)' });
     return;
   }
   const c = card.getBoundingClientRect(), d = day.getBoundingClientRect(), ox = d.left - c.left + d.width / 2 - 7, oy = d.top - c.top + d.height / 2 - 9, R = Math.random;

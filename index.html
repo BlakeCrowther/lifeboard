@@ -906,8 +906,8 @@ html.hab-lock,html.hab-lock body{overflow:hidden}
 /* Grow (game on): Collection, stats, logbook */
 .gal-s{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
 .gal-c{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
-.chip.r-rare{background:color-mix(in srgb,#ff8a6b 18%,transparent);color:#c9452e}
-.chip.r-exotic{background:color-mix(in srgb,#a77bf0 18%,transparent);color:#7a4fd0}
+/* theme-colors: allow, visitor rarity colors belong to the game, the same on every theme */ .chip.r-rare{background:color-mix(in srgb,#ff8a6b 18%,transparent);color:#c9452e}
+/* theme-colors: allow, rarity (see the line above) */ .chip.r-exotic{background:color-mix(in srgb,#a77bf0 18%,transparent);color:#7a4fd0}
 .dio{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .dio-t{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 8px 12px;border:0;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);color:inherit;font:inherit;cursor:pointer;text-align:center;min-width:0;transition:transform .15s}
 .dio-t:hover{transform:translateY(-2px)}
