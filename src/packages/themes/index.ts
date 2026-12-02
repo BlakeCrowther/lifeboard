@@ -5,3 +5,5 @@ export type { Celebration, Flourish, HeaderStyle, IconStyle, InstalledTheme, Lin
 export { progressMark } from './lib/progress-marks.ts';
 export { sessionMarkPath } from './lib/session-marks.ts';
 export { THEME_FILTERS, flourish } from './lib/flourish.ts';
+export { VOICE_MAX, VOICE_PRESETS, fillVoiceString, resolveVoice, voicePromptLine, voiceStringProblems, voiceStringsPrompt } from './lib/voice.ts';
+export type { BoardVoice, ThemeVoice, VoiceStrings } from './lib/voice.ts';

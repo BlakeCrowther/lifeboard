@@ -48,6 +48,7 @@ sound:
     - 523
     - 659
 voice:
+  tone: "A steady trail guide: practical and encouraging, with a little of the outdoors in it."
   empty: Trail’s clear. Nothing ahead.
   ringOpen: "{done} of {of} done. {left} more to reach today’s summit."
   ringClosed: "{done} of {of} done. Summit reached."

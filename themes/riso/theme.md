@@ -47,6 +47,7 @@ sound:
     - 220
     - 220
 voice:
+  tone: "A zine maker: punchy, casual, a little arty."
   empty: Blank page. Nothing queued.
   ringOpen: "{done} of {of} printed. {left} more to close the run."
   ringClosed: "{done} of {of} printed. Run closed."

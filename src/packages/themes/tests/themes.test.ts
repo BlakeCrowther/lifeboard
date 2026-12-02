@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { themeCss } from '../css.ts';
-import { DEFAULT_THEME_ID, INSTALLED_THEMES, progressMark, sessionMarkPath, slotAttributes } from '../index.ts';
+import { DEFAULT_THEME_ID, INSTALLED_THEMES, VOICE_PRESETS, fillVoiceString, progressMark, resolveVoice, sessionMarkPath, slotAttributes, voicePromptLine, voiceStringProblems } from '../index.ts';
 import { contrastRatio, themeProblems, themeSchema, type Theme } from '../schema.ts';
 import { loadThemes } from '../../../../tools/themes.ts';
 
@@ -68,5 +68,29 @@ describe('slot renderers', () => {
   it('draws a closed ring in the done color, and an open one in the accent', () => {
     expect(progressMark('ring', 1, 3, 3)).toContain('var(--good)');
     expect(progressMark('ring', 0.5, 1, 2)).not.toContain('var(--good)');
+  });
+});
+
+describe('board voice', () => {
+  const theme = ember().voice;
+  it('follows the theme until the owner picks, then uses the pick and its labels', () => {
+    expect(resolveVoice(null, null, theme)).toMatchObject({ key: 'theme', tone: theme.tone, strings: { addTask: theme.addTask } });
+    const deadpan = VOICE_PRESETS.find((p) => p.key === 'deadpan');
+    expect(resolveVoice(deadpan?.tone ?? '', null, theme)).toEqual({ key: 'deadpan', tone: deadpan?.tone, strings: deadpan?.strings });
+    expect(resolveVoice('', null, theme)).toMatchObject({ key: 'plain', tone: '' });
+  });
+  it("uses Claude's labels for the owner's own sentence, else the theme's", () => {
+    const own = { empty: 'Nil.', ringOpen: '{done}/{of}, {left} left', ringClosed: '{done}/{of}', addTask: 'Task', stamp: 'Done' };
+    expect(resolveVoice('Like a pirate.', own, theme)).toEqual({ key: 'custom', tone: 'Like a pirate.', strings: own });
+    expect(resolveVoice('Like a pirate.', null, theme).strings.addTask).toBe(theme.addTask);
+  });
+  it('every preset and theme has usable labels', () => {
+    for (const p of VOICE_PRESETS) expect(voiceStringProblems(p.strings), p.key).toEqual([]);
+    for (const t of INSTALLED_THEMES) expect(t.voice.tone, t.id).not.toBe('');
+  });
+  it('asks Claude to keep facts exact and adds nothing when plain', () => {
+    expect(voicePromptLine('  ')).toBe('');
+    expect(voicePromptLine('Deadpan.')).toMatch(/Deadpan\..*facts, dates, amounts.*serious/);
+    expect(fillVoiceString('{done} of {of}, {left} left', 2, 5)).toBe('2 of 5, 3 left');
   });
 });

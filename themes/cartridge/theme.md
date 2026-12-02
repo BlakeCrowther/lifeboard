@@ -47,6 +47,7 @@ sound:
     - 988
     - 1319
 voice:
+  tone: "A retro game narrator: playful, quest-flavored, short lines."
   empty: No quests. Area cleared.
   ringOpen: "{done} of {of} cleared. {left} more for a full heart row."
   ringClosed: "{done} of {of} cleared. Full hearts!"

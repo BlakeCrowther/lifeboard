@@ -1,6 +1,7 @@
 /* The shape of a theme file's data (themes/<id>/theme.md front matter) and the checks a theme must pass. */
 import { z } from 'zod';
 import { CELEBRATIONS, FLOURISHES, HEADER_STYLES, ICON_STYLES, LINE_STYLES, PROGRESS_MARKS, SESSION_MARKS, SOUND_WAVES } from './slots.ts';
+import { VOICE_MAX, voiceStringProblems } from './voice.ts';
 
 /** Color tokens every theme sets, in each mode. The key is the CSS custom property name without `--`. */
 export const REQUIRED_TOKENS = ['bg', 'surface', 'sunk', 'line', 'line2', 'text', 'muted', 'faint', 'accent', 'accent2', 'fill', 'ink', 'on', 'good', 'bad', 'shadow'] as const;
@@ -41,7 +42,7 @@ export const themeSchema = z.object({
   slots: z.object({ progress: z.enum(PROGRESS_MARKS), daily: z.enum(SESSION_MARKS), weekly: z.enum(SESSION_MARKS), headers: z.enum(HEADER_STYLES), flourish: z.enum(FLOURISHES).default('none'), celebration: z.enum(CELEBRATIONS) }).strict(),
   motion: z.object({ ease: cssValue.default('cubic-bezier(.2,.8,.2,1)') }).strict().default({ ease: 'cubic-bezier(.2,.8,.2,1)' }),
   sound: z.object({ wave: z.enum(SOUND_WAVES), notes: z.array(z.number().positive()).min(1).max(6) }).strict(),
-  voice: z.object({ empty: z.string().min(1), ringOpen: z.string().min(1), ringClosed: z.string().min(1), addTask: z.string().min(1), stamp: z.string().min(1).default('Closed') }).strict(),
+  voice: z.object({ tone: z.string().min(1).max(VOICE_MAX), empty: z.string().min(1), ringOpen: z.string().min(1), ringClosed: z.string().min(1), addTask: z.string().min(1), stamp: z.string().min(1).default('Closed') }).strict(),
   light: palette,
   dark: palette,
 }).strict();
@@ -86,7 +87,6 @@ export function themeProblems(theme: Theme): string[] {
   const loaded = new Set(theme.fonts.google.map((g) => g.split(':')[0]?.replaceAll('+', ' ')));
   const named = [theme.fonts.wordmark.family, theme.fonts.display, theme.fonts.body, theme.fonts.numerals ?? '', theme.fonts.labels ?? ''].flatMap((f) => f.split(',')).map((f) => f.trim().replace(/^"|"$/g, '')).filter(Boolean);
   for (const f of new Set(named)) if (!SYSTEM_FONTS.has(f) && !loaded.has(f)) out.push(`font "${f}" is named but not in fonts.google`);
-  if (!theme.voice.ringOpen.includes('{left}')) out.push('voice.ringOpen must say how many are left: include {left}');
-  if (!theme.voice.ringClosed.includes('{done}')) out.push('voice.ringClosed must include {done}');
+  out.push(...voiceStringProblems(theme.voice));
   return out;
 }

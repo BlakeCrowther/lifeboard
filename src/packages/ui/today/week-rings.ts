@@ -11,8 +11,9 @@ import { tipEarnPoints, tipLosePoints, tipRow } from '../shared/tips.ts';
 import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
-import { progressMark } from '../../themes/index.ts';
-import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp, voiceLine } from '../shared/theme.ts';
+import { fillVoiceString, progressMark } from '../../themes/index.ts';
+import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp } from '../shared/theme.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { sectionHeader } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
 import { taskRow, type TaskRowOptions } from '../shared/task-row.ts';
@@ -73,15 +74,16 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
   for (let i = 6; i >= 0; i--) days.push(addDays(clock.today, -i));
   const sel = days.includes(viewState.ringDay) ? viewState.ringDay : clock.today, open = ringTasksOpen();
   const lastFull = days.slice(0, 6).reverse().find((d) => (ringPercent(tally[d]) ?? 0) >= 1);
+  const voice = boardVoice().strings;
   const t0 = tally[clock.today] ?? { done: 0, committed: 0 }, n0 = t0.done, left = t0.committed - t0.done;
   const grew = lastDoneToday != null && n0 > lastDoneToday;
   lastDoneToday = n0;
   const msg = !t0.committed ? `Nothing due today. Anything you finish fills the ring.${lastFull ? ` Last full one: ${daysBetween(lastFull, clock.today) === 1 ? 'yesterday' : weekdayName(weekdayOf(lastFull))}.` : ''}`
-    : voiceLine(left <= 0 ? theme.voice.ringClosed : theme.voice.ringOpen, n0, t0.committed);
+    : fillVoiceString(left <= 0 ? voice.ringClosed : voice.ringOpen, n0, t0.committed);
   const closed = left <= 0 && t0.committed > 0;
   if (grew && closed) { stampedDay = ringCloseStamps() ? clock.today : null; setTimeout(celebrateRingClose, 0); }
   if (!closed) stampedDay = null;
-  const stamp = closed && stampedDay === clock.today ? ringStamp(n0, t0.committed) : '';
+  const stamp = closed && stampedDay === clock.today ? ringStamp(fillVoiceString(voice.stamp, n0, t0.committed)) : '';
   const cells = days.map((d) => {
     const x = tally[d] ?? { done: 0, committed: 0 }, n = x.done, f = ringPercent(x) || 0, today = d === clock.today, full = f >= 1;
     const committed = x.committed ? String(x.committed) : '';

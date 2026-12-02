@@ -48,6 +48,7 @@ sound:
     - 1047
     - 1319
 voice:
+  tone: "Quiet and curious: calm, precise, with a touch of the night sky."
   empty: Clear skies. Nothing in orbit.
   ringOpen: "{done} of {of} done. {left} more to a full moon."
   ringClosed: "{done} of {of} done. Full moon."

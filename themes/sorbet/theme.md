@@ -49,6 +49,7 @@ sound:
     - 784
     - 1047
 voice:
+  tone: "Bright and cheerful: upbeat and friendly; the odd exclamation mark is fine."
   empty: All done! Nothing left here.
   ringOpen: "{done} of {of} done. {left} more petals to go!"
   ringClosed: "{done} of {of} done. Full bloom!"

@@ -1,5 +1,6 @@
 /* The choices a theme makes for each slot. A slot is one part of the board a theme may redraw; the list of values is
    closed, so a theme picks from what the board knows how to draw (themes/README.md says how to add a value). */
+import type { ThemeVoice } from './voice.ts';
 
 export const DEFAULT_THEME_ID = 'ember';
 
@@ -32,8 +33,8 @@ export interface InstalledTheme {
   /** easing for the celebration and ring animations */
   ease: string;
   sound: { wave: SoundWave; notes: readonly number[] };
-  /** wording; `{done}`, `{of}` and `{left}` are filled in */
-  voice: { empty: string; ringOpen: string; ringClosed: string; addTask: string; stamp: string };
+  /** the theme's voice: tone sentence for Claude and the board's labels (`{done}`, `{of}`, `{left}` are filled in) */
+  voice: ThemeVoice;
   wordmark: { family: string; weight: number; spacing: string; case: string; style: string };
   /** Google Fonts stylesheet for this theme's faces, '' when it uses the default theme's */
   fontsHref: string;

@@ -36,7 +36,7 @@ Terms: **Theme** = one complete look, a folder under `themes/`. **Mode** = light
 | Tokens | Colors per mode, fonts, radii, border width, shadow, texture, button fill, motion durations and easing | CSS custom properties, generated |
 | Icon style | Line weight, caps and joins, fill treatment, a 10-color art palette per mode, optional filter | A treatment over the shared drawings in `src/packages/ui/shared/icons.ts`, plus a written recipe and 3 to 5 example icons for anything new |
 | Slots | Progress mark, daily and weekly session marks, section header, corner flourish, celebration | One enum value per slot; each value is one renderer in code |
-| Voice | Short strings: empty lists, "ring closed", the wordmark's sub-line | A small override map; unset keys fall back to the default wording |
+| Voice | A tone sentence for Claude, plus the board's short labels in it (empty list, ring lines, add button, stamp) | The theme's default voice; the owner can follow it or swap it for a preset or their own (GLOSSARY "Voice") |
 | Sound | The ring-close sound | A few synth parameters (notes, wave, decay); no audio files. Off unless the board turns sound on |
 | App icon | Tab icon, dock icon, Break tray icon | Derived from tokens; a theme may override the glyph |
 

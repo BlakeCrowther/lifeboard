@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LAST_CALL_HOUR, habitRisk } from '../habit-risk.ts';
-import { VOICE_MAX, buildBoardModel, readProfile, voiceLine, type BoardReader } from '../board-model.ts';
+import { buildBoardModel, readProfile, type BoardReader } from '../board-model.ts';
+import { VOICE_MAX } from '../../themes/index.ts';
 import { dropDates } from '../drop-target.ts';
 import { amazonAsin, groceryListText, guessAisle, notesHtml, researchLinks } from '../list-kinds.ts';
 import { parseQuickAdd, ruleOfRepeat } from '../quick-add.ts';
@@ -64,19 +65,18 @@ describe('readProfile demo flag', () => {
   });
 });
 
-describe('board voice', () => {
-  it('reads a trimmed, capped voice and adds no prompt line when plain', () => {
+describe('board voice in the profile', () => {
+  it('reads unset as follow the theme, keeps plain, trims and caps', () => {
+    expect(readProfile({}).voice).toBeNull();
+    expect(readProfile({ voice: 3 }).voice).toBeNull();
+    expect(readProfile({ voice: '' }).voice).toBe('');
     expect(readProfile({ voice: '  Deadpan.  ' }).voice).toBe('Deadpan.');
-    expect(readProfile({ voice: 3 }).voice).toBe('');
     expect(readProfile({ voice: 'x'.repeat(VOICE_MAX + 50) }).voice).toHaveLength(VOICE_MAX);
-    expect(voiceLine('')).toBe('');
-    expect(voiceLine('   ')).toBe('');
   });
-  it('keeps facts and serious topics out of the voice', () => {
-    const line = voiceLine('Deadpan.');
-    expect(line).toContain('Deadpan.');
-    expect(line).toMatch(/facts, dates, amounts/);
-    expect(line).toMatch(/serious/);
+  it('drops labels Claude wrote when one is unusable', () => {
+    const good = { empty: 'Nil.', ringOpen: '{done}/{of}, {left} left', ringClosed: '{done}/{of}', addTask: 'Task', stamp: 'Done' };
+    expect(readProfile({ voice_strings: good }).voiceStrings).toEqual(good);
+    expect(readProfile({ voice_strings: { ...good, ringOpen: '{done}/{of}' } }).voiceStrings).toBeNull();
   });
 });
 

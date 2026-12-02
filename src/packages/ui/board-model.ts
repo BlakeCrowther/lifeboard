@@ -7,6 +7,7 @@ import type { StoredDoc } from '../db/index.ts';
 import type { RecurrenceRule, StoreCollection } from '../db/schema.ts';
 import { BUY_LIST_TAGS, iconForTitle, type Pet } from '../tasks/icons.ts';
 import { hasLineIcon } from './shared/icons.ts';
+import { VOICE_MAX, voiceStringProblems, type VoiceStrings } from '../themes/index.ts';
 import { isDateString, safeColor } from './shared/format.ts';
 
 /* ---------- profile (checks/profile): the owner's own labels live in their board, never in the repo ---------- */
@@ -25,25 +26,19 @@ export interface Profile {
   duetTrigger: string;
   /** a demo board on synthetic data: the page shows a Demo badge and titles itself "Lifeboard Demo" */
   demo: boolean;
-  /** how Claude words what it writes for this board (GLOSSARY "Voice"); '' = plain */
-  voice: string;
+  /** the owner's voice choice (GLOSSARY "Voice"): null follows the theme, '' is plain, else a preset's tone or their own sentence */
+  voice: string | null;
+  /** the board's labels Claude wrote for the owner's own sentence (`voice_strings`); null when none */
+  voiceStrings: VoiceStrings | null;
 }
-export const DEFAULT_PROFILE: Profile = { name: '', place: 'Local conditions', placeName: '', pets: [], duetTrigger: '', demo: false, voice: '' };
+export const DEFAULT_PROFILE: Profile = { name: '', place: 'Local conditions', placeName: '', pets: [], duetTrigger: '', demo: false, voice: null, voiceStrings: null };
 
-/** The voice presets the settings offer; any other text is the owner's own. Plain is no voice at all. */
-export const VOICE_PRESETS: readonly (readonly [key: string, label: string, voice: string])[] = [
-  ['plain', 'Plain', ''],
-  ['deadpan', 'Deadpan', 'Deadpan and a little silly: dry understatement, never corny, no exclamation marks, no emoji.'],
-  ['warm', 'Warm', 'Warm and encouraging, but brief. No pep-talk clichés.'],
-  ['blunt', 'Blunt', 'Blunt and short. Say the thing; skip the cushioning.'],
-];
-export const VOICE_MAX = 300;
-/** The preset a voice is, else 'custom'. */
-export const voicePresetKey = (voice: string): string => VOICE_PRESETS.find(([, , v]) => v === voice.trim())?.[0] ?? 'custom';
-/** The prompt line that asks Claude to write in the board's voice; '' when the voice is plain. Wording only: facts and safety stay as they are. */
-export function voiceLine(voice: string): string {
-  const v = voice.trim().slice(0, VOICE_MAX);
-  return v ? `Voice for anything you write for this board: ${v} The voice is wording only: keep facts, dates, amounts and steps exact, and stay plain about anything serious (health, money, grief, safety).` : '';
+/* Labels Claude wrote for the owner's own voice, kept only when every one is usable. */
+function voiceStringsOf(x: unknown): VoiceStrings | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  if (voiceStringProblems(o).length) return null;
+  return { empty: String(o['empty']), ringOpen: String(o['ringOpen']), ringClosed: String(o['ringClosed']), addTask: String(o['addTask']), stamp: String(o['stamp']) };
 }
 
 const trimmed = (x: unknown): string => (typeof x === 'string' ? x.trim() : '');
@@ -60,7 +55,8 @@ export function readProfile(value: unknown): Profile & { timeZone: string } {
     duetTrigger: trimmed(fieldOf(v, 'duet_trigger')),
     timeZone: trimmed(fieldOf(v, 'tz')),
     demo: fieldOf(v, 'demo') === true,
-    voice: trimmed(fieldOf(v, 'voice')).slice(0, VOICE_MAX),
+    voice: typeof fieldOf(v, 'voice') === 'string' ? trimmed(fieldOf(v, 'voice')).slice(0, VOICE_MAX) : null,
+    voiceStrings: voiceStringsOf(fieldOf(v, 'voice_strings')),
     pets: (Array.isArray(pets) ? (pets as unknown[]) : [])
       .filter((x) => typeof fieldOf(x, 'name') === 'string' && trimmed(fieldOf(x, 'name')))
       .map((x) => {

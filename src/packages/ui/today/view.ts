@@ -20,7 +20,7 @@ import { taskRow, type TaskRowOptions } from '../shared/task-row.ts';
 import { bucketsOf, effectiveDateOf, stateOf } from '../shared/tasks.ts';
 import { ruleShortLabel } from '../shared/writes.ts';
 import { gardenHabits, habitRings, type HabitTile } from './habit-cards.ts';
-import { currentTheme } from '../shared/theme.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { weekRings } from './week-rings.ts';
 
 const text = textOf;
@@ -63,7 +63,7 @@ export function viewToday(): string {
     body: `<div class="card"><ul class="list" data-bucket="urgent">${rows(a)}</ul></div>` }) : '';
   const carriedSections = pastSection('overdue', 'Overdue', late, moveAll) + pastSection('slipped', 'Slipped', slipped, late.length ? '' : moveAll);
   const due = carriedSections + fold('today', 'Today', { tier: 1, zone: 'z-due', id: 'tasks', count: dueToday.length, summary: firstOf(dueToday),
-    body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? 'No tasks yet. The + button adds your first one, with a date if it has one.' : carried.length ? 'Nothing else due today.' : escapeHtml(currentTheme().voice.empty)}</p>`}</div>` });
+    body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? 'No tasks yet. The + button adds your first one, with a date if it has one.' : carried.length ? 'Nothing else due today.' : escapeHtml(boardVoice().strings.empty)}</p>`}</div>` });
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
   const sortKey = (t: BoardTask): string => effectiveDateOf(t) || '9999';

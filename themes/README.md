@@ -16,7 +16,7 @@ Plan and background: [docs/design/themes.md](../docs/design/themes.md). Terms: [
 | 6 | Session marks | `slots.daily`, `slots.weekly` | The shape of one habit session. The two must differ. |
 | 7 | Section headers and backdrop | `slots.headers`, `slots.flourish` | |
 | 8 | Celebration, motion, sound | `slots.celebration`, `motion.ease`, `sound` | Played when today's ring closes. Reduced motion always gets the stamp; sound is off until the owner turns it on. |
-| 9 | Voice | `voice` | Empty state, ring messages (`{done}`, `{of}`, `{left}`), the add button, the stamp. |
+| 9 | Voice | `voice` | `tone`: one sentence for how Claude writes on this board. Then the labels in that tone: empty state, ring messages (`{done}`, `{of}`, `{left}`), the add button, the stamp. The owner can swap the whole voice for a preset or their own (GLOSSARY "Voice"). |
 
 The app icon follows from 1 and 2 (paper color, "lb" in the wordmark font). Density (Roomy, Compact) and Mode (light, dark, auto) are the owner's settings, not the theme's. The Ecosystem, the Garden scenes, the Break overlay, layout and game rules are never themed.
 

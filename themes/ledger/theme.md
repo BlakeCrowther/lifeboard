@@ -49,6 +49,7 @@ sound:
   notes:
     - 440
 voice:
+  tone: "Dry and exact, like a good bookkeeper: numbers first, no flourish."
   empty: 0 items. Nothing due.
   ringOpen: "{done}/{of} complete. {left} remaining."
   ringClosed: "{done}/{of} complete. Day closed."

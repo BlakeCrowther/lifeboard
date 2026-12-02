@@ -8,7 +8,9 @@ import { adjustSuggestion, carryAll, copyText, moveTask, sendToDuet, snooze, tog
 import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { groceryListText, guessAisle } from '../list-kinds.ts';
-import { isBuyListTag, isValidException, VOICE_MAX, VOICE_PRESETS } from '../board-model.ts';
+import { isBuyListTag, isValidException } from '../board-model.ts';
+import { VOICE_MAX, VOICE_PRESETS, voiceStringProblems, voiceStringsPrompt } from '../../themes/index.ts';
+import { useSample } from '../shared/artifact-runtime.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
@@ -62,7 +64,7 @@ function onClick(e: MouseEvent): void {
     case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
-    case 'set-voice': { const p = VOICE_PRESETS.find(([k]) => k === val); if (p) saveVoice(p[2]); break; }
+    case 'set-voice': { if (val === 'theme') { saveVoice(null); break; } const p = VOICE_PRESETS.find((x) => x.key === val); if (p) saveVoice(p.tone); break; }
     case 'tip': toggleTip(id); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
@@ -235,12 +237,32 @@ function onInput(e: Event): void {
   }
 }
 
-/** Writes Claude's voice into checks/profile, keeping the profile's other fields. */
-function saveVoice(voice: string): void {
-  const v = voice.trim().slice(0, VOICE_MAX);
+const profileValue = (): Record<string, unknown> => {
+  const cur = store.get('checks', 'profile')?.value;
+  return cur && typeof cur === 'object' && !Array.isArray(cur) ? cur as Record<string, unknown> : {};
+};
+/** Writes the board's voice into checks/profile, keeping the profile's other fields: null follows the theme. A sentence
+    of the owner's own then has Claude write the board's labels in it. */
+function saveVoice(choice: string | null): void {
+  const v = choice == null ? null : choice.trim().slice(0, VOICE_MAX);
   if (v === profile.voice) return;
-  const cur = store.get('checks', 'profile')?.value, base = cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {};
-  void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, voice: v }, updated_at: Date.now() }, rec), v ? 'Voice saved. Claude uses it from the next ask.' : 'Voice set to plain.');
+  const own = v != null && !VOICE_PRESETS.some((p) => p.tone === v) && v !== currentTheme().voice.tone;
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...profileValue(), voice: v, voice_strings: null }, updated_at: Date.now() }, rec),
+    v == null ? 'Voice follows the theme.' : v ? 'Voice saved.' : 'Voice set to plain.');
+  if (own && v) void writeVoiceStrings(v);
+}
+async function writeVoiceStrings(tone: string): Promise<void> {
+  let sample;
+  try { sample = await useSample(); } catch { sample = null; }
+  if (!sample) { toast('Voice saved for Claude. The labels stay the theme’s: Claude isn’t available in this view.'); return; }
+  try {
+    const reply = await sample.json(voiceStringsPrompt(tone), { modelTier: 'quick' });
+    const o = reply && typeof reply === 'object' ? reply as Record<string, unknown> : {};
+    if (voiceStringProblems(o).length) throw new Error('bad labels');
+    if (profile.voice !== tone) return;
+    const strings = { empty: o['empty'], ringOpen: o['ringOpen'], ringClosed: o['ringClosed'], addTask: o['addTask'], stamp: o['stamp'] };
+    void runWrite((rec) => store.put('checks', 'profile', { value: { ...profileValue(), voice_strings: strings }, updated_at: Date.now() }, rec), 'Labels rewritten in your voice.');
+  } catch { toast('Voice saved for Claude. Couldn’t write the labels in it, so the theme’s stay.'); }
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;

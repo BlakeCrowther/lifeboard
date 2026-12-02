@@ -71,9 +71,6 @@ export function setSound(on: boolean): void {
   remember('lb-sound', on ? 'on' : 'off');
 }
 
-/** Fills a voice template's {done}, {of} and {left}. */
-export const voiceLine = (template: string, done: number, of: number): string => template.replaceAll('{done}', String(done)).replaceAll('{of}', String(of)).replaceAll('{left}', String(of - done));
-
 let audio: AudioContext | null = null;
 function chime(theme: InstalledTheme): void {
   if (!sound) return;
@@ -97,7 +94,7 @@ function chime(theme: InstalledTheme): void {
 /** True when closing the ring leaves a stamp on the ring card rather than a burst: the theme's choice, or reduced motion. */
 export const ringCloseStamps = (): boolean => current.slots.celebration === 'stamp' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The stamp's markup; the ring card carries it in its own HTML so a redraw keeps it. */
-export const ringStamp = (done: number, of: number): string => `<span class="fx-stamp">${voiceLine(current.voice.stamp, done, of).replace(/[&<>]/g, '')}</span>`;
+export const ringStamp = (text: string): string => `<span class="fx-stamp">${text.replace(/[&<>]/g, '')}</span>`;
 
 /** Plays the theme's ring-close celebration over the ring card, from today's ring: the chime, then either the stamp
     landing (already in the card, see `ringStamp`) or a burst of the theme's weekly marks. */

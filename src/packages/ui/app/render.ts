@@ -1,7 +1,7 @@
 /* The render loop: tabs, the current view, the quote footer, the + button, the scrolled header bar and the display
    popover. Registers itself with shared/redraw.ts, which every other module calls. */
 import { textOf } from '../shared/format.ts';
-import { VOICE_MAX, VOICE_PRESETS, voicePresetKey } from '../board-model.ts';
+import { VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
 import { todayDate } from '../../dates/clock.ts';
 import { afterRenderGame } from '../game/game.ts';
 import { viewGrow } from '../grow/view.ts';
@@ -18,8 +18,9 @@ import { currentTheme, darkNow, density, installedThemes, soundOn } from '../sha
 import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, tipsOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
-import { model, profile, store, viewState, type Tab } from '../shared/state.ts';
+import { model, store, viewState, type Tab } from '../shared/state.ts';
 import { fabConfig } from '../sheet/sheet.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { daySummaryHtml, viewToday } from '../today/view.ts';
 import { isDragging } from './drag.ts';
 import { writeHash } from './navigation.ts';
@@ -43,11 +44,12 @@ let popoverOpener: HTMLElement | null = null;
 const popover = (): HTMLElement | null => byId('pop');
 export const popoverOpen = (): boolean => !(popover()?.hidden ?? true);
 export const popoverOpenedBy = (el: Element): boolean => popoverOpener === el;
-/** Claude's voice: the presets, plus a line to write your own (saved to checks/profile.voice). */
+/** The board's voice: the theme's own, a preset, or a sentence of your own (saved to checks/profile.voice). */
 function voiceGroup(): string {
-  const key = voicePresetKey(profile.voice), custom = key === 'custom' ? profile.voice : '';
-  return `<p class="pop-l">Claude's voice</p><div class="kinds" style="grid-template-columns:repeat(${String(VOICE_PRESETS.length)},1fr)" role="group" aria-label="Claude's voice">${VOICE_PRESETS.map(([v, l]) => `<button type="button" data-act="set-voice" data-val="${v}" aria-pressed="${String(key === v)}">${l}</button>`).join('')}</div>`
-    + `<input class="pop-voice" data-voice type="text" maxlength="${String(VOICE_MAX)}" aria-label="Your own voice for Claude" placeholder="Or describe your own" value="${escapeHtml(custom)}">`;
+  const voice = boardVoice(), custom = voice.key === 'custom' ? voice.tone : '';
+  const opts: readonly (readonly [string, string])[] = [['theme', 'Theme'], ...VOICE_PRESETS.map((p) => [p.key, p.label] as const)];
+  return `<p class="pop-l">Voice</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="Voice">${opts.map(([v, l]) => `<button type="button" data-act="set-voice" data-val="${v}" aria-pressed="${String(voice.key === v)}">${l}</button>`).join('')}</div>`
+    + `<input class="pop-voice" data-voice type="text" maxlength="${String(VOICE_MAX)}" aria-label="Your own voice" placeholder="Or describe your own" value="${escapeHtml(custom)}">`;
 }
 function renderPopover(): void {
   const pop = popover();
