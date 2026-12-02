@@ -1,6 +1,8 @@
 /* Two kinds of view preference. Device prefs (folds, list sorts) are remembered per device in localStorage `lb-ui`.
-   Board prefs (Ecosystem, Garden, Tips, resident names, theme, commit lock) live in checks/ui_prefs so every device matches; the newest
-   change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
+   Board prefs (Ecosystem, Garden, Tips, resident names, theme, commit lock, hard mode) live in checks/ui_prefs so every device
+   matches; the newest change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
+import { hardModeHistoryOf, switchHardMode, type HardModeEntry } from '../../game/index.ts';
+import { clock } from './clock.ts';
 import { store } from './state.ts';
 
 export const devicePrefs: { fold: Record<string, boolean>; sort: Record<string, string>; eco: boolean; garden: boolean } = { fold: {}, sort: {}, eco: true, garden: true };
@@ -53,6 +55,8 @@ interface BoardPrefs {
   names?: unknown;
   /** commit lock minutes, or 'end' */
   commitLock?: unknown;
+  /** hard mode's history, [{ on, from }] (game package hard-mode.ts) */
+  hardMode?: unknown;
 }
 const boardPrefsValue = (): BoardPrefs | null => {
   const v = store.get('checks', 'ui_prefs')?.value;
@@ -85,6 +89,12 @@ export function setTips(on: boolean): void {
 export function setNamesAlways(on: boolean): void {
   namesAlways = on;
   saveBoardPrefs({ names: on });
+}
+/** Hard mode's history (checks/ui_prefs.hardMode): when a resident that goes hungry too long dies instead of moving on. */
+export const hardModeHistory = (): HardModeEntry[] => hardModeHistoryOf(boardPrefsValue());
+/** The owner switched hard mode: it takes effect from the next board day, so the past and tonight stay as they were. */
+export function setHardMode(on: boolean): void {
+  saveBoardPrefs({ hardMode: switchHardMode(hardModeHistory(), on, clock.today) });
 }
 export function saveBoardPrefs(patch: BoardPrefs): void {
   const now = Date.now();

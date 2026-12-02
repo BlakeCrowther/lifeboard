@@ -18,6 +18,7 @@ export const REEF_EVENT_LABELS: Readonly<Record<ReefEvent, string>> = {
   phase: 'Ecosystem reached a new phase',
   phaseLost: 'Ecosystem lost a phase: Growth was taken back',
   residentLeft: 'A resident went hungry too long and moved on',
+  residentDied: 'A resident went hungry too long and died',
   biome: 'Ecosystem biome finished: a diorama joined the shelf',
   bleach: 'Ecosystem bleached: too few full days',
   recover: 'Ecosystem recovered',

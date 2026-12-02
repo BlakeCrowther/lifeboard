@@ -71,7 +71,7 @@ export interface RingTile {
 /** What ending today as it stands would cost, in plain words ('' when nothing). */
 function duskConsequence(dusk: DuskWarning, eggWaiting: boolean): string {
   const more = `finish ${String(dusk.toFeed)} more to feed them`;
-  if (dusk.leaves) return `${residentNameOf(dusk.leaves) ?? 'Your newest resident'} moves on tonight: ${more}.`;
+  if (dusk.leaves) return `${residentNameOf(dusk.leaves) ?? 'Your newest resident'} ${dusk.dies ? 'dies' : 'moves on'} tonight: ${more}.`;
   if (dusk.hunger >= RULES.resident.sulkAt) return `They sulk tomorrow: ${more}.`;
   if (dusk.hunger > 0) return `${more.charAt(0).toUpperCase()}${more.slice(1)}.`;
   return eggWaiting ? `Finish ${String(dusk.left)} more to hatch today's egg.` : '';

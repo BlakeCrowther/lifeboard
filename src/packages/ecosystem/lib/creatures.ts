@@ -136,6 +136,8 @@ export interface CreatureSim {
   depart(resident: string): boolean;
   /** take creatures out at once (no leaving played) */
   removeWhere(test: (resident: string | null, leaving: boolean) => boolean): void;
+  /** take a resident's creatures out of the sim but leave them still in the scene, for the caller to play out and remove */
+  release(resident: string): Three.Object3D[];
   dropFood(count: number): void;
   step(dt: number, seconds: number, motion: number): void;
   debug(): CreatureDebug[];
@@ -454,9 +456,9 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     return null;
   }
 
-  function remove(creature: Creature): void {
+  function remove(creature: Creature, fromScene = true): void {
     if (creature.target?.claimedBy === creature) creature.target.claimedBy = null;
-    ctx.scene.remove(creature.holder);
+    if (fromScene) ctx.scene.remove(creature.holder);
     const index = creatures.indexOf(creature);
     if (index >= 0) creatures.splice(index, 1);
   }
@@ -790,7 +792,17 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       return leaving.length > 0;
     },
     removeWhere(test) {
-      creatures.filter((creature) => test(creature.resident, creature.leaving)).forEach(remove);
+      creatures.filter((creature) => test(creature.resident, creature.leaving)).forEach((creature) => {
+        remove(creature);
+      });
+    },
+    release(resident) {
+      const released = creatures.filter((creature) => creature.resident === resident);
+      released.forEach((creature) => {
+        remove(creature, false);
+        creature.holder.userData['resident'] = null; /* no name label or tap on it now */
+      });
+      return released.map((creature) => creature.holder);
     },
     dropFood,
     step,

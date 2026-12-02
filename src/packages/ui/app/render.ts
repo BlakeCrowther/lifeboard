@@ -2,6 +2,7 @@
    popover. Registers itself with shared/redraw.ts, which every other module calls. */
 import { textOf } from '../shared/format.ts';
 import { todayDate } from '../../dates/clock.ts';
+import { hardModeChosen, hardModeOn } from '../../game/index.ts';
 import { afterRenderGame, currentGame } from '../game/game.ts';
 import { residentCardView } from '../game/resident-card.ts';
 import { viewGrow } from '../grow/view.ts';
@@ -15,7 +16,7 @@ import { clock } from '../shared/clock.ts';
 import { recordCommitments } from '../shared/commitments.ts';
 import { escapeHtml, plural } from '../shared/format.ts';
 import { icon } from '../shared/icons.ts';
-import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, namesAlwaysOn, tipsOn } from '../shared/prefs.ts';
+import { devicePrefs, ecosystemLink, ecosystemOn, gameOn, gardenOn, hardModeHistory, namesAlwaysOn, tipsOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
 import { freezeClosedDays } from '../shared/rings.ts';
@@ -39,8 +40,14 @@ const VIEWS: Readonly<Record<Tab, () => string>> = { today: viewToday, plan: vie
 const byId = (id: string): HTMLElement | null => document.getElementById(id);
 const mainEl = (): HTMLElement | null => byId('main');
 
-/* display popover: theme, Ecosystem (and its resident names), Garden, Tips */
+/* display popover: theme, Ecosystem (and its resident names and hard mode), Garden, Tips */
 let popoverOpener: HTMLElement | null = null;
+/* hard mode (SPEC.md Residents, Hard mode): the switch, what it does, and when a change takes effect */
+function hardModeGroup(group: (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string) => string): string {
+  const history = hardModeHistory(), chosen = hardModeChosen(history), pending = chosen !== hardModeOn(history, clock.today);
+  return group('Hard mode', 'set-hard', [['off', 'Off'], ['on', 'On']], chosen ? 'on' : 'off')
+    + `<p class="pop-n">A resident that goes hungry too long dies instead of moving on, and leaves a memorial.${pending ? ` ${chosen ? 'Starts' : 'Ends'} tomorrow.` : ''}</p>`;
+}
 const popover = (): HTMLElement | null => byId('pop');
 export const popoverOpen = (): boolean => !(popover()?.hidden ?? true);
 export const popoverOpenedBy = (el: Element): boolean => popoverOpener === el;
@@ -51,7 +58,7 @@ function renderPopover(): void {
   const group = (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string): string => `<p class="pop-l">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${v}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>`;
   pop.innerHTML = group('Theme', 'set-theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], theme)
     + group('Ecosystem', 'set-eco', [['off', 'Off'], ['on', 'On']], ecosystemOn() ? 'on' : 'off')
-    + (ecosystemOn() ? group('Always show names', 'set-names', [['off', 'Off'], ['on', 'On']], namesAlwaysOn() ? 'on' : 'off') : '')
+    + (ecosystemOn() ? group('Always show names', 'set-names', [['off', 'Off'], ['on', 'On']], namesAlwaysOn() ? 'on' : 'off') + hardModeGroup(group) : '')
     + group('Garden', 'set-garden', [['off', 'Off'], ['on', 'On']], gardenOn() ? 'on' : 'off')
     + group('Tips', 'set-tips', [['off', 'Off'], ['on', 'On']], tipsOn() ? 'on' : 'off')
     + (ecosystemLink.forced && !devicePrefs.eco ? '<p class="pop-n">Ecosystem on for this visit (link).</p>' : '');

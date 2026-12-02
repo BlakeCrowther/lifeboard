@@ -20,6 +20,8 @@ export interface SceneResident {
   name?: string | null;
   /** hatched and not grown yet: drawn smaller */
   juvenile?: boolean;
+  /** it died here (hard mode): its leaving plays as a death and leaves a memorial */
+  died?: boolean;
 }
 
 /** Today's egg as the scene shows it. */
@@ -33,13 +35,17 @@ export interface EggView {
 export interface ResidentsView {
   /** living in the current biome, oldest first */
   living: SceneResident[];
-  /** moved on, their leaving not shown yet */
+  /** moved on or died, their leaving not shown yet */
   departing: SceneResident[];
   /** hungry days in a row, shared by all */
   hunger: number;
   mood: 'fed' | 'hungry' | 'sulking';
-  /** id of the resident that moves on if today closes as it stands */
+  /** id of the resident that leaves if today closes as it stands */
   leavesTonight?: string | null;
+  /** hard mode decides tonight: that resident dies instead of moving on */
+  diesTonight?: boolean;
+  /** residents that died in this biome, in the order they died: each has a memorial */
+  memorials?: string[];
 }
 
 /** The game state fields the scene reads, plus the preview pins (`pf` = a fixed progress, `pf0` = its start of day). */
@@ -142,6 +148,31 @@ export function trinketSpots(count: number): [number, number][] {
     const x = NURSERY_SPOT[0] + Math.cos(angle) * radius;
     const z = NURSERY_SPOT[1] + Math.sin(angle) * radius * 0.8;
     if (clear(x, z, NURSERY_SPOT, 0.32) && clear(x, z, YESTERDAY_SPOT, 0.3) && spots.every((spot) => clear(x, z, spot, 0.15))) spots.push([x, z]);
+  }
+  return spots;
+}
+
+/** Memorials drawn at most; more are kept but not shown. */
+export const MEMORIAL_CAP = 12;
+/** What a death (hard mode) leaves in the scene, by the biome's medium: an empty shell under water, a fallen feather in the air,
+    small bones on land. */
+export type MemorialKind = 'shell' | 'feather' | 'bones';
+export const memorialKind = (medium: string | null | undefined): MemorialKind => (medium === 'air' ? 'feather' : medium === 'land' ? 'bones' : 'shell');
+
+/** Where the first `count` memorials lie (x, z), at most MEMORIAL_CAP: on the open ground at the front (in front of the middle's
+    scenery, so they read at card size), right of the nursery and its trinkets (the area starts past them), clear of each `keepClear` circle ([x, z, radius]: the world's solid scenery) and of
+    each other. Its own seeded sequence, so with the same scenery a new memorial never moves the earlier ones. */
+export function memorialSpots(count: number, keepClear: readonly (readonly [number, number, number])[] = []): [number, number][] {
+  const random = createSeededRandom(43);
+  const wanted = Math.max(0, Math.min(MEMORIAL_CAP, Math.floor(count)));
+  const spots: [number, number][] = [];
+  const near = (x: number, z: number, from: readonly [number, number], gap: number): boolean => Math.hypot(x - from[0], z - from[1]) < gap;
+  for (let tries = 0; spots.length < wanted && tries < 800; tries++) {
+    const x = random.between(-0.6, 2.0);
+    const z = random.between(1.0, 2.4);
+    if (keepClear.some(([cx, cz, radius]) => near(x, z, [cx, cz], radius))) continue;
+    if (spots.some((spot) => near(x, z, spot, 0.42))) continue;
+    spots.push([x, z]);
   }
   return spots;
 }
@@ -252,10 +283,10 @@ export function residentLabel(resident: SceneResident, speciesName: (species: st
   return resident.name?.trim() || `the ${speciesName(resident.species)}`;
 }
 
-/** The card's notice once a resident's leaving has played. */
-export function movedOnNotice(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
+/** The card's notice once a resident's leaving has played: it moved on, or (hard mode) died. */
+export function leavingNotice(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
   const who = residentLabel(resident, speciesName);
-  return `${who.charAt(0).toUpperCase()}${who.slice(1)} went hungry too long and moved on`;
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} went hungry too long and ${resident.died ? 'died' : 'moved on'}`;
 }
 
 /** The info line under the scene. `speciesName` names a resident with no name of its own. */
@@ -274,7 +305,7 @@ export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { 
   if (residents && residents.mood !== 'fed') bits.push(`residents are ${residents.mood}: ${String(residents.hunger)} day${residents.hunger === 1 ? '' : 's'} without a fed ring`);
   if (residents?.leavesTonight) {
     const leaver = residents.living.find((resident) => resident.id === residents.leavesTonight);
-    bits.push(`finish half of today or ${leaver ? residentLabel(leaver, speciesName) : 'a resident'} moves on tonight`);
+    bits.push(`finish half of today or ${leaver ? residentLabel(leaver, speciesName) : 'a resident'} ${residents.diesTonight ? 'dies' : 'moves on'} tonight`);
   }
   if (view.breaks.sad) {
     const skipped = view.breaks.skipsToday > 1 ? `${String(view.breaks.skipsToday)} breaks` : 'a break';

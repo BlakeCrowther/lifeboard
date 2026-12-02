@@ -6,7 +6,7 @@ import { createCard } from './card.ts';
 import { buildEngine, type EcosystemDebug, type EcosystemInspect, type EcosystemStats, type Engine, type Manifests } from './engine.ts';
 import { loadThreeKit } from './kit.ts';
 import { biomeFor, biomeRoster, readBiomes, readRoster, type Biome } from './manifests.ts';
-import { infoLine, livingResidentChip, movedOnNotice, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
+import { infoLine, leavingNotice, livingResidentChip, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
 
@@ -101,7 +101,7 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
   const onScreen = (): boolean => document.visibilityState === 'visible' && (card.isOpen() || mostlyInView);
   const speciesName = (species: string): string => (engine ? engine.describeSpecies(species).name : speciesWords(species));
 
-  /* "moved on" notices, one at a time while the scene is on screen; the board hears of a leaving once its notice is up */
+  /* leaving notices (moved on, or died), one at a time while the scene is on screen; the board hears of a leaving once its notice is up */
   const NOTICE_MS = 6000;
   const notices: SceneResident[] = [];
   const reportLater: string[] = [];
@@ -112,7 +112,7 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     if (noticeUp || !next || !onScreen()) return;
     notices.shift();
     const note = card.field('note');
-    note.textContent = movedOnNotice(next, speciesName);
+    note.textContent = leavingNotice(next, speciesName);
     note.hidden = false;
     noticeUp = true;
     if (onLeft) onLeft(next.id);

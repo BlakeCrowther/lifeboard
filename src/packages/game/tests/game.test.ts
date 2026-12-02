@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, namesNow, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, hardModeChosen, hardModeHistoryOf, hardModeOn, murkWeight, namesNow, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, switchHardMode, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -217,7 +217,7 @@ describe('residents (SPEC.md Residents)', () => {
     const open = residentFates([resident('a', 1)], daysOf([starved, starved, starved, starved]));
     expect(open.hunger).toBe(3);
     expect(open.list[0]?.status).toBe('living');
-    expect(open.atRisk).toEqual({ hunger: 4, leaves: 'a' });
+    expect(open.atRisk).toEqual({ hunger: 4, leaves: 'a', dies: false });
   });
 
   it('sends the newest resident away on the fourth hungry day, then one more each hungry day', () => {
@@ -232,6 +232,24 @@ describe('residents (SPEC.md Residents)', () => {
   it('never sends a resident away on the day it arrived', () => {
     const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
     expect(fates.list[0]?.status).toBe('living');
+  });
+
+  it('in hard mode the resident that would move on dies, at the same time; a day hard mode does not decide still sends it away', () => {
+    const records = [resident('old', 1), resident('new', 2)];
+    const days = daysOf([starved, starved, starved, starved, starved, null]);
+    const hard = (from: number): ResidentDay[] => days.map((day, index) => ({ ...day, hardMode: index + 1 >= from }));
+    const fates = (walked: ResidentDay[]) => Object.fromEntries(residentFates(records, walked).list.map((entry) => [entry.id, `${entry.status} ${entry.left ?? ''}`]));
+    expect(fates(days)).toEqual({ new: `movedOn ${date(4)}`, old: `movedOn ${date(5)}` });
+    expect(fates(hard(1))).toEqual({ new: `died ${date(4)}`, old: `died ${date(5)}` });
+    expect(fates(hard(5))).toEqual({ new: `movedOn ${date(4)}`, old: `died ${date(5)}` });
+  });
+
+  it('tells whether tonight\'s leaver dies, only when hard mode decides today', () => {
+    const days = daysOf([starved, starved, starved, starved]);
+    const tonight = (hardMode: boolean) => residentFates([resident('a', 1)], days.map((day, index) => (index === 3 ? { ...day, hardMode } : day))).atRisk;
+    expect(tonight(true)).toEqual({ hunger: 4, leaves: 'a', dies: true });
+    expect(tonight(false).dies).toBe(false);
+    expect(residentFates([resident('a', 1)], daysOf([starved, fed]).map((day) => ({ ...day, hardMode: true }))).atRisk.dies).toBe(false);
   });
 
   it('keeps residents with a finished biome, and the next biome starts without hunger', () => {
@@ -290,6 +308,13 @@ describe('residents (SPEC.md Residents)', () => {
     expect(movedOn).toMatchObject({ status: 'movedOn', left: date(4), daysWithYou: 4, sulks: 1 });
     const livedHere = residentFates([resident('a', 1)], daysOf([fed, fed, fed, fed, fed], [0, 0, 1, 1, 1])).list[0];
     expect(livedHere).toMatchObject({ status: 'livedHere', daysWithYou: 3 });
+  });
+
+  it('deriveGame counts the residents that died in each biome', () => {
+    const tasks = [1, 2, 3, 4, 5].map((day) => ({ eff: date(day), done: false, days: [date(day)] }));
+    const game = deriveGame({ today: date(7), start: date(1), tasks, residents: [resident('old', 1), resident('new', 1)], hardMode: [{ on: true, from: date(5) }] });
+    expect(game.biomes.map((held) => [held.biome, held.died])).toEqual([[0, 1]]);
+    expect(game.events.find((entry) => entry.date === date(5))?.ev).toContain('residentDied');
   });
 
   it('deriveGame lists what each biome held: its residents up to the day it finished, and its lost eggs', () => {
@@ -452,11 +477,62 @@ describe('board log (SPEC.md Board log)', () => {
   });
 });
 
+describe('hard mode (SPEC.md Residents, Hard mode)', () => {
+  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
+  /* Nov 1-5 end at 0 of 1: the newer resident leaves on the 4th and the older on the 5th */
+  const tasks: GameTask[] = [1, 2, 3, 4, 5].map((day) => ({ eff: date(day), done: false, days: [date(day)] }));
+  const older = { id: 'old', species: 'crab', biome: 0, arrived: date(1) };
+  const newer = { id: 'new', species: 'eel', biome: 0, arrived: date(2) };
+  const residents = [older, newer];
+  const fates = (hardMode: readonly { on: boolean; from: string }[], today = date(7)) =>
+    Object.fromEntries(deriveGame({ today, start: date(1), tasks, residents, hardMode }).residents.list.map((entry) => [entry.id, entry.status]));
+
+  it('a switch made today decides from tomorrow: tonight keeps the setting the day started with', () => {
+    expect(switchHardMode([], true, date(4))).toEqual([{ on: true, from: date(5) }]);
+    expect(fates(switchHardMode([], true, date(4)))).toEqual({ new: 'movedOn', old: 'died' });
+    const on = [{ on: true, from: date(2) }];
+    expect(fates(switchHardMode(on, false, date(4)))).toEqual({ new: 'died', old: 'movedOn' });
+  });
+
+  it('switching never changes a departure already made, either way', () => {
+    const before = fates([{ on: true, from: date(2) }]);
+    expect(before).toEqual({ new: 'died', old: 'died' });
+    expect(fates(switchHardMode([{ on: true, from: date(2) }], false, date(6)))).toEqual(before);
+    expect(fates(switchHardMode([], true, date(6)))).toEqual({ new: 'movedOn', old: 'movedOn' });
+  });
+
+  it('switching back the same day leaves the history as it was, and the switch shows the newest choice', () => {
+    const on = switchHardMode([], true, date(4));
+    expect(switchHardMode(on, false, date(4))).toEqual([]);
+    expect(switchHardMode(on, true, date(9))).toEqual(on);
+    expect(hardModeChosen(on)).toBe(true);
+    expect(hardModeOn(on, date(4))).toBe(false);
+    expect(hardModeChosen(switchHardMode(on, false, date(9)))).toBe(false);
+  });
+
+  it('reads the stored history oldest first and leaves out anything it can\'t read, so hard mode stays off', () => {
+    expect(hardModeHistoryOf({ hardMode: [{ on: false, from: date(9) }, { on: true, from: date(3) }, { on: 'yes', from: date(4) }, { on: true, from: 'soon' }, null] }))
+      .toEqual([{ on: true, from: date(3) }, { on: false, from: date(9) }]);
+    expect(hardModeHistoryOf({ hardMode: true })).toEqual([]);
+    expect(hardModeHistoryOf(null)).toEqual([]);
+    expect(fates(hardModeHistoryOf({ hardMode: true }))).toEqual({ new: 'movedOn', old: 'movedOn' });
+  });
+
+  it('logs a death as a loss, by name, and warns that the hungry resident dies tonight', () => {
+    const named = [older, { ...newer, names: [{ name: 'Pip', date: date(1) }] }];
+    const game = deriveGame({ today: date(5), start: date(1), tasks, residents: named, hardMode: [{ on: true, from: date(1) }] });
+    const died = game.log.find((line) => line.what === 'residentDied');
+    expect(died).toMatchObject({ date: date(4), kind: 'loss', text: 'Pip went hungry too long and died', resident: { id: 'new', name: 'Pip' } });
+    expect(game.log.find((line) => line.date === date(5) && line.what === 'sulking')?.text).toMatch(/; the newest dies tonight otherwise$/);
+    expect(deriveGame({ today: date(5), start: date(1), tasks, residents: named }).log.find((line) => line.date === date(5) && line.what === 'sulking')?.text).toMatch(/; the newest moves on tonight otherwise$/);
+  });
+});
+
 describe('dusk warning (SPEC.md Dusk warning)', () => {
   const calm = { hunger: 0, leaves: null };
   it('warns amber from tide.warnAt and red from tide.lastChanceAt while today\'s ring is short', () => {
     expect(duskWarning(RULES.tide.warnAt - 1, { committed: 4, done: 1 }, calm)).toBeNull();
-    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null });
+    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null, dies: false });
     expect(duskWarning(RULES.tide.lastChanceAt, { committed: 4, done: 1 }, calm)?.level).toBe('red');
   });
 
@@ -467,7 +543,9 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   });
 
   it('counts the tasks that would feed hungry residents, and who moves on tonight', () => {
-    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1' });
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1', dies: false });
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1', dies: true })?.dies).toBe(true);
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: 1, leaves: null, dies: true })?.dies).toBe(false);
     expect(duskWarning(19, { committed: 5, done: 0 }, { hunger: 1, leaves: null })?.toFeed).toBe(3);
   });
 });
