@@ -2,7 +2,7 @@
    fixture standing in for the artifact db, clicks every tab, runs one db-writing action per tab, and fails on any page error,
    console error or failed local request. Then checks owner data stays in the board: the greeting
    uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Then the resident card.
-   Last, board time and frozen days on a device in another zone.
+   Then board time and frozen days on a device in another zone; last, the hard mode switch on a page left idle.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -272,6 +272,28 @@ async function main(): Promise<void> {
     if (lateDay?.['done'] !== 1) errors.push(`a page waking after midnight should freeze the day from the db, not its stale copy: want 1 done, got ${JSON.stringify(lateDay)}`);
     await sleeper.close();
     console.log('ui-smoke: a page asleep through midnight froze the day from fresh data');
+
+    /* hard mode switched on a page left open on Grow for two days (nothing re-rendered it): the switch takes effect from the
+       day after the real today, never from a day already closed, which would turn a past moving-on into a death */
+    const idle = await browser.newContext({ timezoneId: 'UTC' });
+    await idle.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
+    const left = await idle.newPage();
+    left.on('pageerror', (e) => errors.push(`hard mode pageerror: ${e.message}`));
+    await left.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
+    await left.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await left.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await left.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+    await left.locator('[data-act="tab"][data-val="grow"]').dispatchEvent('click');
+    await left.waitForTimeout(300);
+    await idle.clock.fastForward('48:00:00');
+    await left.locator('#themeBtn').dispatchEvent('click');
+    await left.waitForTimeout(200);
+    await left.locator('[data-act="set-hard"][data-val="on"]').dispatchEvent('click', undefined, { timeout: 5000 }).catch(() => { errors.push('the display menu should offer Hard mode while the Ecosystem is on'); });
+    await left.waitForTimeout(300);
+    const hardMode = await left.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['ui_prefs'] as { value?: { hardMode?: unknown } } | undefined)?.value?.hardMode ?? null));
+    if (hardMode !== JSON.stringify([{ on: true, from: '2026-11-23' }])) errors.push(`hard mode switched on 2026-11-22 should start 2026-11-23, got ${hardMode}`);
+    await idle.close();
+    console.log('ui-smoke: hard mode switched after a long idle starts tomorrow');
   } finally {
     await browser.close();
     server.close();

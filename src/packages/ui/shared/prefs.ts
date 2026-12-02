@@ -2,7 +2,7 @@
    Board prefs (Ecosystem, Garden, Tips, resident names, theme, commit lock, hard mode) live in checks/ui_prefs so every device
    matches; the newest change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { hardModeHistoryOf, switchHardMode, type HardModeEntry } from '../../game/index.ts';
-import { clock } from './clock.ts';
+import { todayDate } from '../../dates/clock.ts';
 import { store } from './state.ts';
 
 export const devicePrefs: { fold: Record<string, boolean>; sort: Record<string, string>; eco: boolean; garden: boolean } = { fold: {}, sort: {}, eco: true, garden: true };
@@ -92,9 +92,10 @@ export function setNamesAlways(on: boolean): void {
 }
 /** Hard mode's history (checks/ui_prefs.hardMode): when a resident that goes hungry too long dies instead of moving on. */
 export const hardModeHistory = (): HardModeEntry[] => hardModeHistoryOf(boardPrefsValue());
-/** The owner switched hard mode: it takes effect from the next board day, so the past and tonight stay as they were. */
+/** The owner switched hard mode: it takes effect from the next board day, so the past and tonight stay as they were. The day
+    is read from the clock now: clock.today follows only a render, so on a page that slept it can be a day already closed. */
 export function setHardMode(on: boolean): void {
-  saveBoardPrefs({ hardMode: switchHardMode(hardModeHistory(), on, clock.today) });
+  saveBoardPrefs({ hardMode: switchHardMode(hardModeHistory(), on, todayDate()) });
 }
 export function saveBoardPrefs(patch: BoardPrefs): void {
   const now = Date.now();
