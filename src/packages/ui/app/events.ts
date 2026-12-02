@@ -17,6 +17,7 @@ import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
 import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setNamesAlways, setTheme, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
+import { freezeClosedDays } from '../shared/rings.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
 import { taskPrompt } from '../shared/task-row.ts';
 import { toast } from '../shared/toast.ts';
@@ -63,7 +64,7 @@ function onClick(e: MouseEvent): void {
     case 'set-names': setNamesAlways(val === 'on'); render(); break;
     case 'tip': toggleTip(id); break;
     case 'zone-back': switchBoardTimeBack(); break;
-    case 'zone-ok': dismissBoardTimeNotice(); break;
+    case 'zone-ok': dismissBoardTimeNotice(); freezeClosedDays(); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
     case 'new-habit': openSheet({ kind: 'habit' }); break;

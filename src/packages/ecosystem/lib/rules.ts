@@ -105,8 +105,8 @@ export function groundHeight(x: number, z: number): number {
   return ripple + 0.6 * Math.exp(-(x * x + (z + 1) * (z + 1)) / 10);
 }
 
-/** A hatchling's size until it has grown, as a share of its full size: RULES.egg.juvenileScale in the game package
-    (SPEC.md "Daily egg"), which this package can't import. */
+/** A hatchling's size until it has grown, as a share of its full size: RULES.egg.juvenileScale (SPEC.md "Daily egg"), copied
+    so the scene's chunks share no game code with the page's (scene-rules.test.ts keeps the two equal). */
 export const JUVENILE_SCALE = 0.5;
 
 /** Where today's egg sits (x, z): on the ground at the front left, clear of the middle where residents roam and of the front

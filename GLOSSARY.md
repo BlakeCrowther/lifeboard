@@ -58,7 +58,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Trinket**: what a hatch leaves in the scene when its biome already has eight residents.
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`).
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
-- **Moved on**: a resident that left because hunger reached four days. Final; its record is kept (SPEC.md, Residents).
+- **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents).
 - **Resident card**: the dialog a tap on a resident (in the scene or the Collection) opens: its name and the one before, stats, mood, and your note (`residents.note`). **Days with you**: board days from its arrival to today, the day it moved on, or the day its biome finished, both ends counted.
 - **Board log**: short lines about what the game did each day (good, warning, loss), derived by `deriveGame`, never stored as a collection. The last 14 days go to `checks/game_status.log`; the Today tab shows the newest under the Ecosystem. Not the **Logbook** (Grow → Habits), which lists garden and Ecosystem milestones.
 - **Push**: moving an open task off a day it was committed to. Counted per task (`pushCount`); never resets its age.

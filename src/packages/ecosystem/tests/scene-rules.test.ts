@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hookFromUrl, infoLine,
-  landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
-  placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryPlan, seasonValue,
+  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
+  JUVENILE_SCALE, landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
+  placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan, seasonValue,
   sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type PhaseAt, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
 
@@ -60,6 +61,13 @@ describe('manifests', () => {
     const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
     expect(biomeRoster(roster, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
     expect(biomeRoster(roster, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
+  });
+  it("hatches from the game biome's creatures, wrapped round the biomes like the scene", () => {
+    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
+    const biomes = readBiomes({ biomes: [{ id: 0, name: 'Coral shallows', medium: 'water' }, { id: 1, name: 'Meadow', medium: 'land' }] });
+    expect(hatchPool(roster, biomes, true, 3).map((entry) => entry.id)).toEqual(['fox']);
+    expect(hatchPool(roster, biomes, true, 0).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(hatchPool(roster, [], false, 2).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
   });
   it('reads the shelter from the spec', () => {
     expect(readSpec({ name: 'Crab', ecosystem: { anchor: 'kelp' } })).toEqual({ name: 'Crab', shelter: 'kelp' });
@@ -128,6 +136,7 @@ describe('phases fill the scene', () => {
     const plan = phasesFormat ? sceneryPlan(phasesFormat) : null;
     expect(plan?.space).toBe(0.2);
     expect(plan?.sizes).toEqual([1, 1.1, 1.2, DEFAULT_SIZES[3], DEFAULT_SIZES[4]]);
+    expect(plan?.placeSizes).toEqual(plan?.sizes);
     expect(plan?.entries.map((entry) => [entry.id, entry.mode, entry.phases[0], entry.count])).toEqual([
       ['grass', 'field', 0, [10, 40]], ['shell', 'scatter', 0, [5, 5]], ['arch', 'landmark', 1, [1, 1]], ['tuft', 'cluster', 1, [6, 6]],
       ['tuft', 'landmark', 2, [1, 1]], ['shell', 'scatter', 2, [3, 3]],
@@ -139,6 +148,7 @@ describe('phases fill the scene', () => {
     const plan = flatFormat ? sceneryPlan(flatFormat) : null;
     expect(plan?.space).toBeNull();
     expect(plan?.sizes).toEqual(DEFAULT_SIZES);
+    expect(plan?.placeSizes).toEqual([1, 1, 1, 1, 1]); /* its pieces keep the places they had; only the camera steps out */
     expect(plan?.entries.map((entry) => [entry.mode, entry.area, entry.phases, entry.count[1], entry.lastIsLandmark])).toEqual([
       ['scatter', 'floor', [0, 0], 6, false], ['cluster', 'floor', [0, 0], 5, false], ['scatter', 'edge', [1, 3], 12, false], ['scatter', 'back', [3, 4], 8, true],
     ]);
@@ -164,6 +174,14 @@ describe('phases fill the scene', () => {
     expect(fieldLook([10, 40], [0.3, 1], 1)).toEqual({ count: 40, scale: 1 });
     expect(fieldLook([10, 40], [0.3, 1], null)).toEqual({ count: 0, scale: 0 });
     expect(fieldLook([10, 900], [0.3, 1], 1).count).toBe(FIELD_CAP);
+  });
+  it('plays a phase change once it can be seen, and shows a new biome as it stands instead of running the last one backward', () => {
+    const full = { phase: 4, fill: 1 };
+    expect(sceneryChange(null, null, full, 0, false)).toBe('fresh');
+    expect(sceneryChange(full, 0, { phase: 0, fill: 0 }, 1, true)).toBe('fresh');
+    expect(sceneryChange({ phase: 1, fill: 1 }, 0, { phase: 2, fill: 0 }, 0, false)).toBe('wait');
+    expect(sceneryChange({ phase: 1, fill: 1 }, 0, { phase: 2, fill: 0 }, 0, true)).toBe('play');
+    expect(sceneryChange({ phase: 1, fill: 0.2 }, 0, { phase: 1, fill: 0.6 }, 0, false)).toBe('play');
   });
   it('grows a cluster outward from its centre', () => {
     expect(growOrder('cluster', [[3, 0], [0.5, 0], [1.5, 0]], [0, 0])).toEqual([1, 2, 0]);
@@ -314,5 +332,8 @@ describe('nursery', () => {
   });
   it('never moves a trinket when another arrives', () => {
     expect(trinketSpots(5)).toEqual(trinketSpots(TRINKET_CAP).slice(0, 5));
+  });
+  it('draws a juvenile at the game\'s egg.juvenileScale', () => {
+    expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
   });
 });

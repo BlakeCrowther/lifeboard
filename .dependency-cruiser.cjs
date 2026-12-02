@@ -97,9 +97,9 @@ module.exports = {
     },
     {
       name: "scene-packages-import-types-only",
-      comment: "ecosystem and garden load later as their own chunks (tools/build.ts). A value import from a package the page bundles moves that code into a second shared chunk: off the first load, and its name (dist/chunks/chunk.js) collides with the first. Import types only; values arrive in the game state.",
+      comment: "ecosystem and garden load later as their own chunks (tools/build.ts). A value import from a package the page bundles moves that code into a second shared chunk: off the first load, and its name (dist/chunks/chunk.js) collides with the first. Import types only; values arrive in the game state. Tests are not bundled.",
       severity: "error",
-      from: { path: `^${R}/(ecosystem|garden)/` },
+      from: { path: `^${R}/(ecosystem|garden)/`, pathNot: `^${R}/[^/]+/tests/` },
       to: { path: `^${R}/`, pathNot: `^${R}/(ecosystem|garden)/`, dependencyTypesNot: ["type-only"] },
     },
     {

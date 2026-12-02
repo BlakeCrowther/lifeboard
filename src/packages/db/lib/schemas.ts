@@ -112,7 +112,8 @@ export const COLLECTION_SCHEMAS = {
     date: dateString, created_at: num,
   }),
   /* 'legendary' is the old name for exotic */
-  /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source.
+  /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source
+     (the id is a ULID; when two pages store the same source the smallest id wins: residentRecords in ui/game/game.ts).
      names: every name it was given, newest last. left_seen: the day it moved on, once its leaving has been shown.
      note: the owner's note on its card. */
   residents: z.looseObject({
