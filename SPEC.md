@@ -133,7 +133,7 @@ Finishing the last phase saves the biome as a **diorama** (biome, days taken, fu
 | --- | --- |
 | Nothing committed, or the day started bleached | No egg |
 | Ring full | It hatches the moment the ring fills: a **juvenile** resident of the biome the day started in |
-| The day ends with the ring short | The egg is lost; its shell shows the next day |
+| The day ends with the ring short (also after it hatched, if a task added or unticked left the ring short again) | The egg is lost, and its hatchling with it; its shell shows the next day |
 | It hatches with `resident.cap` residents already living in that biome | No resident: it leaves a **trinket** in the scene instead |
 
 An egg's rarity is fixed by the days before it, so you can see what today's ring is worth:

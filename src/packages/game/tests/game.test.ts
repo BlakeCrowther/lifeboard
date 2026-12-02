@@ -283,6 +283,14 @@ describe('residents (SPEC.md Residents)', () => {
     expect(grown.list[0]?.juvenile).toBe(false);
   });
 
+  it('a stored hatch whose ring fell short again (a task added after it filled) is lost with its egg', () => {
+    const days = daysOf([fed, starved, null]);
+    (days[0] as ResidentDay).hatched = { rarity: 'common', biome: 0 };
+    (days[1] as ResidentDay).hatched = null;
+    const records = [{ id: 'a', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1) }, { id: 'b', species: 'eel', biome: 0, arrived: date(2), source: 'egg:' + date(2) }];
+    expect(residentFates(records, days).list.map((entry) => entry.id)).toEqual(['a']);
+  });
+
   it('a hatch into a full biome leaves a trinket instead of a resident', () => {
     const full = Array.from({ length: RULES.resident.cap }, (_, index) => resident(`r${String(index)}`, 1));
     const days = daysOf([fed, fed, null]);
@@ -355,5 +363,12 @@ describe('daily egg (SPEC.md Daily egg)', () => {
     expect(on.residents.list.map((entry) => entry.id)).toEqual(['egg:' + date(2), 'egg:' + date(3)]);
     expect(on.eggs.yesterday?.outcome).toBe('hatched');
     expect(on.eggs.today).toBeNull();
+    /* a task finished 30+ days into the game makes the next day's egg exotic: the arrival follows it only if it hatched */
+    const old = { eff: date(2), done: true, doneDate: date(2), days: ['2026-10-01'] };
+    const third = { eff: date(3), done: true, doneDate: date(3), days: [date(3)] };
+    const hatched = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third], eggsFrom: date(1) });
+    expect([hatched.eggs.yesterday?.rarity, hatched.eggs.yesterday?.outcome, hatched.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const lost = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third, { ...third, done: false, doneDate: null }], eggsFrom: date(1) });
+    expect([lost.eggs.yesterday?.rarity, lost.eggs.yesterday?.outcome, lost.arrival]).toEqual(['exotic', 'lost', 'common']);
   });
 });

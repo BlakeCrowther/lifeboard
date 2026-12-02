@@ -24,7 +24,7 @@ export interface ResidentDay {
   tide: DayTide | null;
   /** the biome the Ecosystem was in at the end of the day */
   biome: number;
-  /** the egg that hatched that day, in the biome the day started in */
+  /** the egg that hatched that day, in the biome the day started in; null when the day's egg did not hatch (or it had none) */
   hatched?: { rarity: Rarity; biome: number } | null;
 }
 
@@ -67,8 +67,11 @@ export const residentMood = (hunger: number): ResidentMood => (hunger >= RULES.r
 export function residentFates(records: ResidentRecord[], days: ResidentDay[]): Residents {
   const rules = RULES.resident;
   const byArrival = (a: ResidentRecord, b: ResidentRecord): number => (a.arrived < b.arrived ? -1 : a.arrived > b.arrived ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const sorted = [...records].sort(byArrival);
-  const sources = new Set(records.map((resident) => resident.source));
+  /* a stored hatch whose day no longer hatched (a task added or unticked after the ring filled) is lost with its egg */
+  const unhatched = new Set(days.filter((day) => day.hatched === null).map((day) => 'egg:' + day.date));
+  const kept = records.filter((resident) => !resident.source || !unhatched.has(resident.source));
+  const sorted = [...kept].sort(byArrival);
+  const sources = new Set(kept.map((resident) => resident.source));
   const pending = new Map<string, Rarity>();
   const trinkets: Residents['trinkets'] = [];
   const fedDays = new Map<string, number>();
