@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, biomeRoster, createSeededRandom, fieldOfView, hookFromUrl, infoLine, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
+  biomeFor, biomeRoster, createSeededRandom, fieldOfView, hookFromUrl, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
   phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf,
   seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type ResidentsView, type SceneView,
 } from '../scene-rules.ts';
@@ -223,5 +224,8 @@ describe('nursery', () => {
   });
   it('never moves a trinket when another arrives', () => {
     expect(trinketSpots(5)).toEqual(trinketSpots(TRINKET_CAP).slice(0, 5));
+  });
+  it('draws a juvenile at the game\'s egg.juvenileScale', () => {
+    expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
   });
 });
