@@ -196,6 +196,38 @@ async function main(): Promise<void> {
     const frozenAhead = await early.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
     if (!frozenAhead.length || frozenAhead.some((day) => day >= boardToday)) errors.push(`after "Switch back" the board's today (${boardToday}) should be open and the days before it frozen, got [${frozenAhead.join(', ')}]`);
     await ahead.close();
+
+    /* a page asleep through midnight: its listeners stay quiet while another device ticks the day's only task at 23:55.
+       When the page's clock passes midnight it must re-read the db before freezing that day, so the tick counts. */
+    const sleeper = await browser.newContext({ timezoneId: 'UTC' });
+    await sleeper.clock.install({ time: new Date('2026-11-20T23:50:00Z') });
+    const asleep = await sleeper.newPage();
+    asleep.on('pageerror', (e) => errors.push(`asleep pageerror: ${e.message}`));
+    const lateTask = { title: 'Late tick', status: 'open', due_date: '2026-11-20', committed_days: ['2026-11-20'], sort_order: 1, created_at: Date.parse('2026-11-19T12:00:00Z') };
+    await asleep.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, tasks: { late: lateTask }, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
+    await asleep.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await asleep.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await asleep.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+    const frozenOn = (day: string): Promise<Doc | null> => asleep.evaluate((d) => (window.MOCK?.['day_results']?.[d] as Doc | undefined) ?? null, day);
+    const waitFrozen = async (day: string): Promise<Doc | null> => {
+      for (let tries = 0; tries < 50; tries++) {
+        const found = await frozenOn(day);
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return null;
+    };
+    if (!(await waitFrozen('2026-11-19'))) errors.push('the days before 2026-11-20 should be frozen on load');
+    await asleep.evaluate(async (task) => {
+      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; remoteWrite(c: string, id: string, body: object): void };
+      db.holdDeliveries(true);
+      db.remoteWrite('tasks', 'late', { ...task, status: 'done', completed_at: Date.parse('2026-11-20T23:55:00Z') });
+    }, lateTask);
+    await asleep.clock.fastForward('20:00');
+    const lateDay = await waitFrozen('2026-11-20');
+    if (lateDay?.['done'] !== 1) errors.push(`a page waking after midnight should freeze the day from the db, not its stale copy: want 1 done, got ${JSON.stringify(lateDay)}`);
+    await sleeper.close();
+    console.log('ui-smoke: a page asleep through midnight froze the day from fresh data');
   } finally {
     await browser.close();
     server.close();

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { addDays, addMonths, daysBetween, longDate, relativeDate, weekStartOf } from '../index.ts';
-import { cityOfZone, dateOfInstant, followDeviceZone, minutesOfDay, setTimeZone, setZoneHistory, switchZoneBack, timeZone, todayDate, zoneAt, zoneHistoryOf } from '../clock.ts';
+import { cityOfZone, dateOfInstant, followDeviceZone, minutesOfDay, setTimeZone, setZoneHistory, settledToday, switchZoneBack, timeZone, todayDate, zoneAt, zoneHistoryOf } from '../clock.ts';
 
 const originalProcessZone = process.env['TZ'];
 const originalBoardZone = timeZone();
@@ -130,6 +130,20 @@ describe('board time: the zone history (checks/profile.zones)', () => {
     setZoneHistory(back);
     expect(dateOfInstant(Date.parse('2026-11-21T06:30:00Z'))).toBe('2026-11-20');
     expect(switchZoneBack(back)).toEqual(back);
+  });
+
+  it('a day stays open for freezing while a zone switch under a day old could be switched back to a zone where it is still today', () => {
+    /* 10 AM in Pago Pago (UTC-11) on Nov 20 is 11 AM in Kiritimati (UTC+14) on Nov 21 */
+    const switched = Date.parse('2026-11-20T21:00:00Z');
+    setZoneHistory([{ tz: 'Pacific/Pago_Pago', from: 0 }, { tz: 'Pacific/Kiritimati', from: switched }]);
+    expect(todayDate(switched + 36e5)).toBe('2026-11-21');
+    expect(settledToday(switched + 36e5)).toBe('2026-11-20');
+    expect(settledToday(switched + 864e5)).toBe(todayDate(switched + 864e5));
+    /* flying west: the new zone's today is the earlier one */
+    setZoneHistory([{ tz: 'Pacific/Kiritimati', from: 0 }, { tz: 'Pacific/Pago_Pago', from: switched }]);
+    expect(settledToday(switched + 36e5)).toBe('2026-11-20');
+    setZoneHistory([{ tz: 'Pacific/Kiritimati', from: 0 }]);
+    expect(settledToday(switched + 36e5)).toBe('2026-11-21');
   });
 
   it('names a zone by its city', () => {

@@ -36,9 +36,10 @@ function writeZones(zones: ZoneEntry[]): Promise<unknown> {
   return store.get('checks', 'profile') ? store.patch('checks', 'profile', body) : store.create('checks', body, undefined, 'profile');
 }
 
-/** Moves the board to this device's zone when this device moved to it (followDeviceZone). Runs once the store is ready, on each render. */
+/** Moves the board to this device's zone when this device moved to it (followDeviceZone). Runs once the store is ready, on
+    each render; not from a saved copy of the profile, whose zones may be older than the db's. */
 export function followDevice(): void {
-  if (store.state.status !== 'ready' || !store.ready || profileValue()['demo'] === true) return;
+  if (store.state.status !== 'ready' || !store.ready || store.confirmedSince() == null || profileValue()['demo'] === true) return;
   const zones = zoneHistoryOf(profileValue()), device = deviceTimeZone(), now = Date.now();
   const { zones: next, seen } = followDeviceZone(zones, device, now, seenZone());
   if (seen !== seenZone()) rememberSeen(seen);
