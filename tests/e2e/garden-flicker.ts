@@ -56,14 +56,20 @@ try {
     let frames = 0;
     let empty = 0;
     let done = false;
-    /* look once every rAF callback of the frame has run (a task queued from the frame), i.e. what gets painted */
+    /* Look at the paint point: ResizeObserver callbacks run in the frame's rendering steps, after every rAF callback
+       and before paint, so no task (a log click's re-render) can land between the garden's draw and the look. tick
+       resizes the sentinel every frame so the observer fires every frame. */
+    const sentinel = document.body.appendChild(document.createElement('div'));
+    sentinel.style.cssText = 'position:fixed;left:0;top:0;height:1px;width:1px;pointer-events:none';
+    new ResizeObserver(() => {
+      if (done) return;
+      frames++;
+      const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.gp3')];
+      if (!canvases.length || canvases.some(blank)) empty++;
+    }).observe(sentinel);
     const tick = (): void => {
       if (done) return;
-      setTimeout(() => {
-        frames++;
-        const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.gp3')];
-        if (!canvases.length || canvases.some(blank)) empty++;
-      });
+      sentinel.style.width = frames % 2 ? '2px' : '1px';
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
