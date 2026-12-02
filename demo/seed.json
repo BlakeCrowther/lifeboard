@@ -14,13 +14,13 @@
   "tasks": [
     {
       "id": "task-groceries",
-      "title": "Plan the week's meals",
+      "title": "Plan meals that aren't cereal",
       "category": "Home",
       "due": 0
     },
     {
       "id": "task-walk",
-      "title": "Walk Biscuit by the lake",
+      "title": "Walk Biscuit past the same three trees",
       "category": "Pets",
       "due": 0,
       "repeat": {
@@ -31,67 +31,67 @@
     },
     {
       "id": "task-dentist",
-      "title": "Book a dental checkup",
+      "title": "Book the dentist I've avoided since spring",
       "category": "Health",
       "due": 1
     },
     {
       "id": "task-report",
-      "title": "Send the quarterly report",
+      "title": "Send the quarterly report nobody will read",
       "category": "Work",
       "due": 2
     },
     {
       "id": "task-bills",
-      "title": "Pay the electricity bill",
+      "title": "Pay the electricity bill, again",
       "category": "Money",
       "due": 3
     },
     {
       "id": "task-call",
-      "title": "Call a friend back",
+      "title": "Call Dana back. It's been eleven days.",
       "category": "Social",
       "due": 4
     },
     {
       "id": "task-shelf",
-      "title": "Assemble the bookshelf",
+      "title": "Assemble the bookshelf. Two spare screws is fine.",
       "category": "Home",
       "due": 6
     },
     {
       "id": "task-budget",
-      "title": "Review the monthly budget",
+      "title": "Review the budget and have feelings",
       "category": "Money",
       "due": 8
     },
     {
       "id": "task-vet",
-      "title": "Renew Biscuit's tags",
+      "title": "Renew Biscuit's tags. He remains a good boy.",
       "category": "Pets",
       "due": 10
     },
     {
       "id": "task-sketch",
-      "title": "Sketch the garden layout",
+      "title": "Sketch the garden layout, but smaller this time",
       "category": "Personal",
       "due": 12
     },
     {
       "id": "task-trail",
-      "title": "Pick a trail for the weekend hike",
+      "title": "Pick a hike with a bench at the top",
       "category": "Personal",
       "due": null
     },
     {
       "id": "task-filter",
-      "title": "Replace the water filter",
+      "title": "Replace the water filter. It knows.",
       "category": "Home",
       "due": -1
     },
     {
       "id": "task-receipt",
-      "title": "File last month's receipts",
+      "title": "File receipts in the folder labeled “receipts”",
       "category": "Money",
       "due": -3,
       "done": true
@@ -152,7 +152,7 @@
     {
       "id": "habit-meditate",
       "key": "meditate",
-      "name": "Meditate",
+      "name": "Sit still for ten minutes",
       "target_per_week": 4,
       "streak_floor_per_week": 2,
       "icon_key": "lotus",
@@ -171,9 +171,9 @@
       ]
     },
     {
-      "id": "habit-guitar",
-      "key": "guitar",
-      "name": "Practice guitar",
+      "id": "habit-drumming",
+      "key": "drumming",
+      "name": "Drumming",
       "target_per_week": 2,
       "streak_floor_per_week": 1,
       "icon_key": "drum",
@@ -190,14 +190,14 @@
   "goals": [
     {
       "id": "goal-10k",
-      "title": "Run a 10k",
+      "title": "Run a 10k without bringing it up",
       "category": "Self Care",
       "year": 0,
-      "notes": "Build up from 5k over the autumn."
+      "notes": "Build up from 5k. Tell no one."
     },
     {
       "id": "goal-books",
-      "title": "Read 24 books",
+      "title": "Read 24 books (audiobooks count, I checked)",
       "category": "Personal",
       "year": 0,
       "progress_q1": "6 books",
@@ -209,27 +209,33 @@
     {
       "id": "list-book-1",
       "list_key": "books",
-      "title": "The Lantern Keeper",
+      "title": "A Field Guide to Puddles",
       "author": "A. Marlow",
       "status": "want"
     },
     {
       "id": "list-book-2",
       "list_key": "books",
-      "title": "Salt and Tide",
+      "title": "Owning Fewer Spoons",
       "author": "R. Okafor",
       "status": "done"
     },
     {
       "id": "list-movie-1",
       "list_key": "movies",
-      "title": "Paper Boats",
+      "title": "Seven Beige Doors",
       "status": "want"
     },
     {
       "id": "list-show-1",
       "list_key": "shows",
-      "title": "Harbor Lights",
+      "title": "Competitive Lawn Bowling, Season 4",
+      "status": "want"
+    },
+    {
+      "id": "list-costume-1",
+      "list_key": "halloween-costumes",
+      "title": "A ghost who is mostly tired",
       "status": "want"
     }
   ],
@@ -239,7 +245,7 @@
       "kind": "trip",
       "title": "Cabin weekend",
       "date": 21,
-      "detail": "Pack the hiking boots"
+      "detail": "Pack boots. Remember the boots."
     },
     {
       "id": "countdown-rent",
@@ -252,13 +258,13 @@
   "groceries": [
     {
       "id": "groc-limes",
-      "name": "Limes",
+      "name": "Limes, more than seems reasonable",
       "group_name": "Produce",
       "checked": false
     },
     {
       "id": "groc-spinach",
-      "name": "Spinach",
+      "name": "Spinach (aspirational)",
       "group_name": "Produce",
       "checked": false
     },
@@ -288,7 +294,7 @@
       "tag": "love",
       "price": "$45",
       "url": "https://www.amazon.com/dp/B000000001",
-      "notes": "Holds two bikes. Compare https://www.example.com/bike-racks",
+      "notes": "Holds two bikes. I own one bike. Compare https://www.example.com/bike-racks",
       "added": -3,
       "status": "waiting"
     },
@@ -298,7 +304,7 @@
       "tag": "like",
       "price": "$80",
       "url": null,
-      "notes": "",
+      "notes": "For pouring water slowly, with intent.",
       "added": -12,
       "status": "waiting"
     },
@@ -308,7 +314,7 @@
       "tag": "need",
       "price": "$60",
       "url": null,
-      "notes": "Old pair leaks.",
+      "notes": "Current pair is mostly holes.",
       "added": -1,
       "status": "waiting"
     },
@@ -318,13 +324,13 @@
       "tag": "one_day",
       "price": "$300",
       "url": null,
-      "notes": "",
+      "notes": "For one person and their stuff.",
       "added": -40,
       "status": "waiting"
     },
     {
       "id": "wish-lamp",
-      "name": "Desk lamp",
+      "name": "A lamp that isn't that lamp",
       "tag": "love",
       "price": "$35",
       "url": null,
@@ -337,7 +343,7 @@
     {
       "id": "recipe-curry",
       "name": "Chickpea curry",
-      "mood": "Comfort",
+      "mood": "Tuesday",
       "time": "35 min",
       "ingredients": [
         "Chickpeas",
@@ -350,7 +356,7 @@
     {
       "id": "recipe-tacos",
       "name": "Fish tacos",
-      "mood": "Weeknight",
+      "mood": "Pretending it's summer",
       "time": "25 min",
       "ingredients": [
         "White fish",
@@ -365,13 +371,13 @@
     {
       "id": "gift-jo-1",
       "person": "Jo",
-      "idea": "Pottery class",
+      "idea": "Pottery class she'll mention for years",
       "status": "idea"
     },
     {
       "id": "gift-alex-1",
       "person": "Alex",
-      "idea": "Field guide to birds",
+      "idea": "Bird guide (he points at pigeons)",
       "status": "idea"
     }
   ]

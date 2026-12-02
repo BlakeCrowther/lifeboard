@@ -108,11 +108,13 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px}
 .wordmark{font:900 clamp(42px,10vw,58px)/1 "Hanken Grotesk",var(--sans);letter-spacing:-.045em;margin:0;text-transform:lowercase;color:var(--text)}
 /* shown only on a demo board (checks/profile demo); auto margin keeps it beside the wordmark */
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.brand .demo-badge{margin:0 0 0 2px;padding:2px 8px;font-size:10.5px}
 .demo-badge{margin:0 auto 0 10px;padding:3px 10px;border-radius:999px;background:var(--hot);color:var(--ink);font:700 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;flex:none;white-space:nowrap}
 .demo-badge[hidden]{display:none}
 .bar .demo-badge{margin:0;font-size:11px}
 .top .wordmark{min-width:0;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:380px){.demo-badge{margin-left:6px;padding:2px 7px;font-size:10px;letter-spacing:.05em}.top:has(.demo-badge:not([hidden])) .wordmark{font-size:36px}}
+
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--soft);flex:none}
 .iconbtn:hover{background:var(--sunk);color:var(--text)}
 /* collapsed header: the wordmark shrinks into this slim bar, which carries the day summary */
@@ -996,6 +998,16 @@ body.km-open{overflow:hidden}
 .les-done{justify-content:center;text-align:center}.les-done .les-acts{justify-content:center;margin-top:0}
 .dio-k{margin:0;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .dio-h{margin:0;font:600 20px/1.2 var(--display);text-wrap:balance}
+.km-card.hv{width:min(560px,100%);align-items:flex-start}
+.hv .km-art{flex:0 0 auto;padding:14px;align-self:stretch}
+.hv .km-art svg{width:132px}
+.hv .dio-info{flex:1 1 260px;min-width:0}
+.hv .dio-h{display:flex;align-items:center;gap:8px}
+.hv-pips{margin:10px 0 4px;max-width:300px}
+.hv-pips .pips.wk{--w:min(44px,calc(200% / (var(--n) + 1)));justify-content:flex-start}
+.hv-pips .pd .pip{max-width:40px}
+.hv .dio-st dd{font-size:22px}
+.hv .dio-st dt{font-size:12.5px}
 .dio-st{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 4px}.dio-st div{display:flex;flex-direction:column}.dio-st dt{font-size:11.5px;color:var(--muted)}.dio-st dd{margin:0;font:600 17px/1.2 var(--display)}
 .dio-l{margin:2px 0 0;font-size:13.5px;line-height:1.45}.dio-l b{font-weight:600;margin-right:4px}
 .dio-info>.btn{margin-top:8px}
@@ -1061,8 +1073,7 @@ a.btn{text-decoration:none}
 <div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings: theme" id="barTheme"></button></div></div>
 <div class="app">
   <header class="top" id="top">
-    <h1 class="wordmark">lifeboard</h1>
-    <span class="demo-badge" id="demoBadge" hidden>Demo</span>
+    <div class="brand"><h1 class="wordmark">lifeboard</h1><span class="demo-badge" id="demoBadge" hidden>Demo</span></div>
     <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" aria-label="Display settings: theme" id="themeBtn"></button>
   </header>
   <main id="main" tabindex="-1"></main>
