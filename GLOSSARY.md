@@ -107,7 +107,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Board model** (`model`, built by `buildBoardModel`): everything the views read, rebuilt from the store's docs on every change. Its row types (`BoardTask`, `BoardHabit`, …) derive from the db docs.
 - **View state** (`viewState`): what the page shows now: tab, selected day, open sheet, sub-views. Not saved to the db.
-- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, Always show names, commit lock, Hard mode), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
+- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, Always show names, commit lock, Hard mode), or per browser in localStorage (folds, list sorts). A board pref change is written on top of the value the db holds, read just before (`store.rewrite`), so a device with a stale copy changes only its own key. See `shared/prefs.ts`.
 - **Redraw registry** (`shared/redraw.ts`): `render` / `scheduleRender` without importing the render loop, so views and actions avoid import cycles.
 - **Quick add** (`parseQuickAdd`): the sheet's one-line task box; reads a date, time and repeat out of plain text.
 - **Repeat preset** (`REPEAT_PRESETS`, `ruleForPreset`): an entry in the sheet's Repeats menu and the recurrence rule it starts from.

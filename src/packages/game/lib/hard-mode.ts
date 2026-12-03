@@ -31,12 +31,15 @@ export function hardModeOn(history: readonly HardModeEntry[] | null | undefined,
   return on;
 }
 
-/** The history once the owner switches hard mode on or off on `today`: from the next board day on. Switching back the same
-    day drops the entry that hadn't started yet, so the history stays as it was. */
-export function switchHardMode(history: readonly HardModeEntry[], on: boolean, today: DateString): HardModeEntry[] {
+/** The stored history (checks/ui_prefs.hardMode as the db holds it, read just before the write) once the owner switches on
+    `today`. Built on the stored array, not on this page's copy, so an entry another device stored is never dropped; it
+    keeps the stored order and every entry it can't read, and removes only readable entries from tomorrow on, which
+    have decided nothing yet (switching back the same day). */
+export function switchHardMode(stored: unknown, on: boolean, today: DateString): unknown[] {
+  const raw: unknown[] = Array.isArray(stored) ? stored : [];
   const from = dateOfDayNumber(dayNumber(today) + 1);
-  const kept = history.filter((entry) => entry.from < from);
-  return hardModeOn(kept, from) === on ? kept : [...kept, { on, from }];
+  const kept = raw.filter((entry) => !isEntry(entry) || entry.from < from);
+  return hardModeOn(hardModeHistoryOf({ hardMode: kept }), from) === on ? kept : [...kept, { on, from }];
 }
 
 /** What the switch shows: the newest choice, even before it takes effect. */

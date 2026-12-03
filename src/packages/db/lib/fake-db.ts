@@ -16,6 +16,9 @@ export interface FakeDb extends DbAdapter {
   holdDeliveries(held: boolean): void;
   /** Delivers `docs` to the collection's listeners as an unconfirmed copy (fromCache), as on a return visit. */
   deliverCached(collection: string, docs: Record<string, object>): void;
+  /** While on, one-off reads of a doc answer from this page's saved copy (`cached`, else the data) as unconfirmed
+      (fromCache), as on a device that is offline. */
+  readFromCache(on: boolean, cached?: FakeData): void;
 }
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
@@ -38,6 +41,7 @@ export function createFakeDb(seed: FakeData = {}): FakeDb {
   let failures: { left: number; code: string } = { left: 0, code: 'failed' };
   let counter = 0;
   let held = false;
+  let offline: { cached: FakeData | undefined } | null = null;
 
   const docsOf = (c: string): Record<string, object> => (data[c] ??= {});
   const snapshotOf = (docs: Record<string, object>, metadata: DbSnapshotMetadata): DbSnapshot =>
@@ -67,8 +71,8 @@ export function createFakeDb(seed: FakeData = {}): FakeDb {
       return {
         id,
         get: () => {
-          const body = data[c]?.[id];
-          return Promise.resolve({ exists: !!body, data: () => (body ? clone(body) : undefined), metadata: CONFIRMED });
+          const body = offline ? (offline.cached ?? data)[c]?.[id] : data[c]?.[id];
+          return Promise.resolve({ exists: !!body, data: () => (body ? clone(body) : undefined), metadata: offline ? { fromCache: true, hasPendingWrites: false } : CONFIRMED });
         },
         set: (body) => write(c, () => { docsOf(c)[id] = clone(body); }),
         update: (patch) => write(c, () => { docsOf(c)[id] = mergeDeep({ ...docsOf(c)[id] }, clone(patch) as Record<string, unknown>); }),
@@ -89,6 +93,7 @@ export function createFakeDb(seed: FakeData = {}): FakeDb {
       held = on;
       if (!on) for (const c of listeners.keys()) fire(c);
     },
+    readFromCache(on, cached) { offline = on ? { cached } : null; },
     deliverCached(c, docs) {
       for (const f of listeners.get(c) ?? []) f(snapshotOf(docs, { fromCache: true, hasPendingWrites: false }));
     },

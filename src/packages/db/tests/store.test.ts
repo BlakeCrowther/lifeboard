@@ -139,4 +139,26 @@ describe('store: confirmed by the db (SPEC.md Frozen days)', () => {
     await expect(store.createIfAbsent('day_results', '2026-11-21', { committed: 1, done: 1, created_at: 3 })).resolves.toBe(true);
     expect(db.data['day_results']?.['2026-11-21']).toEqual({ committed: 1, done: 1, created_at: 3 });
   });
+
+  it('rewrites a doc from what the db holds, keeping a change this page never received', async () => {
+    const { db, store } = await readyStore({ checks: { ui_prefs: { value: { tips: true }, updated_at: 1 } } });
+    db.holdDeliveries(true);
+    db.remoteWrite('checks', 'ui_prefs', { value: { tips: true, hardMode: [{ on: true, from: '2026-11-20' }] }, updated_at: 2 });
+    const tipsOff = (cur: Record<string, unknown> | null) => ({ value: { ...(cur?.['value'] as object), tips: false }, updated_at: 3 });
+    const write = store.rewrite('checks', 'ui_prefs', tipsOff);
+    expect(store.get('checks', 'ui_prefs')?.value).toEqual({ tips: false });
+    await write;
+    expect(db.data['checks']?.['ui_prefs']).toEqual({ value: { tips: false, hardMode: [{ on: true, from: '2026-11-20' }] }, updated_at: 3 });
+    expect(store.get('checks', 'ui_prefs')?.value).toEqual({ tips: false, hardMode: [{ on: true, from: '2026-11-20' }] });
+  });
+
+  it('writes nothing and puts the loaded copy back when the db cannot confirm what it holds', async () => {
+    const { db, store } = await readyStore({ checks: { ui_prefs: { value: { tips: true }, updated_at: 1 } } });
+    db.readFromCache(true);
+    const write = store.rewrite('checks', 'ui_prefs', () => ({ value: { tips: false }, updated_at: 2 }));
+    expect(store.get('checks', 'ui_prefs')?.value).toEqual({ tips: false });
+    await expect(write).rejects.toMatchObject({ code: 'unavailable' });
+    expect(db.data['checks']?.['ui_prefs']).toEqual({ value: { tips: true }, updated_at: 1 });
+    expect(store.get('checks', 'ui_prefs')?.value).toEqual({ tips: true });
+  });
 });

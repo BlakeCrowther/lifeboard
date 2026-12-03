@@ -557,8 +557,8 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
   const older = { id: 'old', species: 'crab', biome: 0, arrived: date(1) };
   const newer = { id: 'new', species: 'eel', biome: 0, arrived: date(2) };
   const residents = [older, newer];
-  const fates = (hardMode: readonly { on: boolean; from: string }[], today = date(7)) =>
-    Object.fromEntries(deriveGame({ today, start: date(1), tasks, residents, hardMode }).residents.list.map((entry) => [entry.id, entry.status]));
+  const fates = (stored: unknown, today = date(7)) =>
+    Object.fromEntries(deriveGame({ today, start: date(1), tasks, residents, hardMode: hardModeHistoryOf({ hardMode: stored }) }).residents.list.map((entry) => [entry.id, entry.status]));
 
   it('a switch made today decides from tomorrow: tonight keeps the setting the day started with', () => {
     expect(switchHardMode([], true, date(4))).toEqual([{ on: true, from: date(5) }]);
@@ -578,9 +578,23 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
     const on = switchHardMode([], true, date(4));
     expect(switchHardMode(on, false, date(4))).toEqual([]);
     expect(switchHardMode(on, true, date(9))).toEqual(on);
-    expect(hardModeChosen(on)).toBe(true);
-    expect(hardModeOn(on, date(4))).toBe(false);
-    expect(hardModeChosen(switchHardMode(on, false, date(9)))).toBe(false);
+    expect(hardModeChosen(hardModeHistoryOf({ hardMode: on }))).toBe(true);
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: on }), date(4))).toBe(false);
+    expect(hardModeChosen(hardModeHistoryOf({ hardMode: switchHardMode(on, false, date(9)) }))).toBe(false);
+  });
+
+  it('switches on the history as stored: keeps every entry another device stored, and what it can\'t read', () => {
+    const stored = [{ on: true, from: date(2) }, { on: 'yes', from: date(3) }, { on: false, from: date(4) }];
+    expect(switchHardMode(stored, true, date(4))).toEqual([...stored, { on: true, from: date(5) }]);
+    expect(switchHardMode(stored, false, date(4))).toEqual(stored);
+    expect(switchHardMode([...stored, { on: true, from: date(5) }], false, date(4))).toEqual(stored);
+    expect(switchHardMode([...stored, { on: true, from: date(7) }], false, date(5))).toEqual(stored);
+    expect(switchHardMode({ broken: true }, true, date(4))).toEqual([{ on: true, from: date(5) }]);
+  });
+
+  it('two entries from the same day: the one stored last decides', () => {
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: [{ on: true, from: date(3) }, { on: false, from: date(3) }] }), date(3))).toBe(false);
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: [{ on: false, from: date(3) }, { on: true, from: date(3) }] }), date(3))).toBe(true);
   });
 
   it('reads the stored history oldest first and leaves out anything it can\'t read, so hard mode stays off', () => {
@@ -589,6 +603,17 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
     expect(hardModeHistoryOf({ hardMode: true })).toEqual([]);
     expect(hardModeHistoryOf(null)).toEqual([]);
     expect(fates(hardModeHistoryOf({ hardMode: true }))).toEqual({ new: 'movedOn', old: 'movedOn' });
+  });
+
+  it('a resident that died frees its place: the next hatch settles instead of leaving a trinket', () => {
+    const full = Array.from({ length: RULES.resident.cap }, (_, n) => ({ id: `r${String(n)}`, species: 'crab', biome: 0, arrived: date(1) }));
+    const days: ResidentDay[] = [1, 2, 3, 4, 5, 6].map((n) => ({
+      date: date(n), tide: n <= 4 ? dayTide(4, 1) : dayTide(1, 1), biome: 0, hardMode: true, hatched: n === 5 ? { rarity: 'common', biome: 0 } : null,
+    }));
+    const fates = residentFates(full, days);
+    expect(fates.list.filter((resident) => resident.status === 'died')).toHaveLength(1);
+    expect(fates.trinkets).toEqual([]);
+    expect(fates.list.find((resident) => resident.id === `egg:${date(5)}`)?.status).toBe('living');
   });
 
   it('logs a death as a loss, by name, and warns that the hungry resident dies tonight', () => {

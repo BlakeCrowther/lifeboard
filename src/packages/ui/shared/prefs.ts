@@ -1,9 +1,12 @@
 /* Two kinds of view preference. Device prefs (folds, list sorts) are remembered per device in localStorage `lb-ui`.
    Board prefs (Ecosystem, Garden, Tips, resident names, theme, commit lock, hard mode) live in checks/ui_prefs so every device
-   matches; the newest change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
+   matches. Each change is written on top of the value the db holds, read just before, so a device holding a stale copy
+   changes only its own key. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { hardModeHistoryOf, switchHardMode, type HardModeEntry } from '../../game/index.ts';
 import { todayDate } from '../../dates/clock.ts';
+import { scheduleRender } from './redraw.ts';
 import { store } from './state.ts';
+import { toast } from './toast.ts';
 
 export const devicePrefs: { fold: Record<string, boolean>; sort: Record<string, string>; eco: boolean; garden: boolean } = { fold: {}, sort: {}, eco: true, garden: true };
 try {
@@ -58,10 +61,11 @@ interface BoardPrefs {
   /** hard mode's history, [{ on, from }] (game package hard-mode.ts) */
   hardMode?: unknown;
 }
-const boardPrefsValue = (): BoardPrefs | null => {
-  const v = store.get('checks', 'ui_prefs')?.value;
-  return v && typeof v === 'object' ? (v) : null;
+const prefsValueOf = (doc: { value?: unknown } | null | undefined): BoardPrefs | null => {
+  const v = doc?.value;
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 };
+const boardPrefsValue = (): BoardPrefs | null => prefsValueOf(store.get('checks', 'ui_prefs'));
 let boardPrefsSeen = 0;
 /** Applies checks/ui_prefs if it changed since last seen; true when the Ecosystem or Garden switch changed. */
 export function applyBoardPrefs(): boolean {
@@ -83,24 +87,42 @@ export function applyBoardPrefs(): boolean {
   return switched;
 }
 export function setTips(on: boolean): void {
-  tipsEnabled = on;
   saveBoardPrefs({ tips: on });
 }
 export function setNamesAlways(on: boolean): void {
-  namesAlways = on;
   saveBoardPrefs({ names: on });
 }
 /** Hard mode's history (checks/ui_prefs.hardMode): when a resident that goes hungry too long dies instead of moving on. */
 export const hardModeHistory = (): HardModeEntry[] => hardModeHistoryOf(boardPrefsValue());
-/** The owner switched hard mode: it takes effect from the next board day, so the past and tonight stay as they were. The day
-    is read from the clock now: clock.today follows only a render, so on a page that slept it can be a day already closed. */
+/** The owner switched hard mode: it takes effect from the next board day, so the past and tonight stay as they were. The
+    switch is applied to the history the db holds, so an entry another device stored is kept. The day is read from the
+    clock now: clock.today follows only a render, so on a page that slept it can be a day already closed. */
 export function setHardMode(on: boolean): void {
-  saveBoardPrefs({ hardMode: switchHardMode(hardModeHistory(), on, todayDate()) });
+  const today = todayDate();
+  saveBoardPrefs((stored) => ({ hardMode: switchHardMode(stored?.hardMode, on, today) }));
 }
-export function saveBoardPrefs(patch: BoardPrefs): void {
-  const now = Date.now();
-  boardPrefsSeen = now;
-  store.put('checks', 'ui_prefs', { value: { ...boardPrefsValue(), ...patch }, updated_at: now }).catch((e: unknown) => { console.warn('[prefs]', e); });
+/* updated_at only ever grows, across devices too, so every device applies the newest value even when clocks disagree */
+let lastStamp = 0;
+const nextStamp = (stored: unknown): number => {
+  lastStamp = Math.max(Date.now(), lastStamp + 1, (typeof stored === 'number' ? stored : 0) + 1);
+  return lastStamp;
+};
+/** Changes board prefs: `change` gives the keys to set, from the value the db holds (read just before the write) or, for
+    the copy shown at once, this page's. If the db can't confirm that read, nothing is written, the prefs go back to the
+    saved ones and a toast says so. */
+export function saveBoardPrefs(change: BoardPrefs | ((stored: BoardPrefs | null) => BoardPrefs)): void {
+  if (!store.ready) { toast("Your data isn't connected in this view, so that setting wasn't saved."); return; }
+  const keysOf = typeof change === 'function' ? change : (): BoardPrefs => change;
+  store.rewrite('checks', 'ui_prefs', (doc) => {
+    const stored = prefsValueOf(doc);
+    return { ...doc, value: { ...stored, ...keysOf(stored) }, updated_at: nextStamp(doc?.['updated_at']) };
+  }).catch((e: unknown) => {
+    console.warn('[prefs]', e);
+    boardPrefsSeen = 0;
+    if (!applyBoardPrefs()) { tipsEnabled = boardPrefsValue()?.tips !== false; namesAlways = boardPrefsValue()?.names === true; }
+    scheduleRender();
+    toast("That setting didn't save because the board couldn't reach its data. Try again.");
+  });
 }
 /** Commit lock (checks/ui_prefs.commitLock): minutes after a task lands on today during which moving it off today
     undoes today's commitment. 0 = locked at once, Infinity ('end') = never locks. */
