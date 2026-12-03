@@ -1,11 +1,11 @@
 /* The Settings sheet: every board setting the page can change, each saved as soon as it is picked. Settings only
    lifeboard-setup can change (the weekly run, publishing, the board's own copy) are named, not editable. */
-import { VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
+import { INSTALLED_THEMES, VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
 import { firstDayOfHabitWeek } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
 import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
 import { profile, store } from '../shared/state.ts';
-import { currentTheme, darkNow, density, installedThemes, soundOn } from '../shared/theme.ts';
+import { currentTheme, darkNow, density, soundOn } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
 
 /** checks/profile.value as stored, for fields the page model doesn't keep raw (tz). */
@@ -31,7 +31,7 @@ export function settingsFields(): string {
   const mode = document.documentElement.dataset['theme'] || 'auto', onOff = (b: boolean): string => (b ? 'on' : 'off');
   const voice = boardVoice(), theme = currentTheme(), dark = darkNow();
   const voices: readonly (readonly [string, string])[] = [['theme', 'Theme'], ...VOICE_PRESETS.map((p) => [p.key, p.label] as const)];
-  const themePicker = `<div class="set-row"><p class="set-l" id="set-set-theme">Theme</p><div class="th-list" role="group" aria-labelledby="set-set-theme">${installedThemes().map((t) => `<button type="button" data-act="set-theme" data-val="${t.id}" aria-pressed="${String(t.id === theme.id)}"><span class="th-sw" aria-hidden="true">${(dark ? t.swatch.dark : t.swatch.light).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${escapeHtml(t.name)}</button>`).join('')}</div></div>`;
+  const themePicker = `<div class="set-row"><p class="set-l" id="set-set-theme">Theme</p><div class="th-list" role="group" aria-labelledby="set-set-theme">${INSTALLED_THEMES.map((t) => `<button type="button" data-act="set-theme" data-val="${t.id}" aria-pressed="${String(t.id === theme.id)}"><span class="th-sw" aria-hidden="true">${(dark ? t.swatch.dark : t.swatch.light).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${escapeHtml(t.name)}</button>`).join('')}</div></div>`;
   const pets = profile.pets.map((p) => escapeHtml(p.name)).join(', ') || 'none';
   return section('Display', themePicker + choice('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
       + choice('Density', 'set-density', [['roomy', 'Roomy'], ['compact', 'Compact']], density()) + choice('Sound', 'set-sound', ON_OFF, onOff(soundOn())) + choice('Tips', 'set-tips', ON_OFF, onOff(tipsOn())))

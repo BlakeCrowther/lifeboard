@@ -7,7 +7,7 @@ import type { StoredDoc } from '../db/index.ts';
 import type { RecurrenceRule, StoreCollection } from '../db/schema.ts';
 import { BUY_LIST_TAGS, iconForTitle, type Pet } from '../tasks/icons.ts';
 import { hasLineIcon } from './shared/icons.ts';
-import { VOICE_MAX, voicePromptLine, voiceStringProblems, type VoiceStrings } from '../themes/index.ts';
+import { VOICE_MAX, parseVoiceStrings, voicePromptLine, type VoiceStrings } from '../themes/index.ts';
 import { isDateString, safeColor } from './shared/format.ts';
 
 /* ---------- profile (checks/profile): the owner's own labels live in their board, never in the repo ---------- */
@@ -32,14 +32,6 @@ export interface Profile {
   voiceStrings: VoiceStrings | null;
 }
 export const DEFAULT_PROFILE: Profile = { name: '', place: 'Local conditions', placeName: '', pets: [], duetTrigger: '', demo: false, voice: null, voiceStrings: null };
-
-/* Labels Claude wrote for the owner's own voice, kept only when every one is usable. */
-function voiceStringsOf(x: unknown): VoiceStrings | null {
-  if (!x || typeof x !== 'object') return null;
-  const o = x as Record<string, unknown>;
-  if (voiceStringProblems(o).length) return null;
-  return { empty: String(o['empty']), ringOpen: String(o['ringOpen']), ringClosed: String(o['ringClosed']), addTask: String(o['addTask']), stamp: String(o['stamp']) };
-}
 
 /** Task groups whose titles keep the owner's own words: serious enough that a voice would get in the way. */
 export const TASK_VOICE_SKIP: readonly string[] = ['Health', 'Money'];
@@ -76,7 +68,7 @@ export function readProfile(value: unknown): Profile & { timeZone: string } {
     timeZone: trimmed(fieldOf(v, 'tz')),
     demo: fieldOf(v, 'demo') === true,
     voice: typeof fieldOf(v, 'voice') === 'string' ? trimmed(fieldOf(v, 'voice')).slice(0, VOICE_MAX) : null,
-    voiceStrings: voiceStringsOf(fieldOf(v, 'voice_strings')),
+    voiceStrings: parseVoiceStrings(fieldOf(v, 'voice_strings')),
     pets: (Array.isArray(pets) ? (pets as unknown[]) : [])
       .filter((x) => typeof fieldOf(x, 'name') === 'string' && trimmed(fieldOf(x, 'name')))
       .map((x) => {

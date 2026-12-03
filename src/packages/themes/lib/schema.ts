@@ -81,8 +81,8 @@ export function themeProblems(theme: Theme): string[] {
       const r = contrastRatio(p[fg] ?? '', p[bg] ?? '');
       if (r != null && r < min) out.push(`${mode}: ${fg} on ${bg} is ${r.toFixed(2)}:1, needs ${String(min)}:1`);
     }
-    for (const k of OPTIONAL_TOKENS) if ((p[k] == null) !== (theme[mode === 'light' ? 'dark' : 'light'][k] == null) && mode === 'light') out.push(`${k} is set in one mode only; set it in both or neither`);
   }
+  for (const k of OPTIONAL_TOKENS) if ((theme.light[k] == null) !== (theme.dark[k] == null)) out.push(`${k} is set in one mode only; set it in both or neither`);
   if (theme.slots.daily === theme.slots.weekly) out.push('daily and weekly session marks are the same shape; they must differ');
   const loaded = new Set(theme.fonts.google.map((g) => g.split(':')[0]?.replaceAll('+', ' ')));
   const named = [theme.fonts.wordmark.family, theme.fonts.display, theme.fonts.body, theme.fonts.numerals ?? '', theme.fonts.labels ?? ''].flatMap((f) => f.split(',')).map((f) => f.trim().replace(/^"|"$/g, '')).filter(Boolean);

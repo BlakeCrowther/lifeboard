@@ -60,7 +60,13 @@ export interface BoardVoice {
   readonly strings: VoiceStrings;
 }
 
-const pickStrings = (s: VoiceStrings): VoiceStrings => ({ empty: s.empty, ringOpen: s.ringOpen, ringClosed: s.ringClosed, addTask: s.addTask, stamp: s.stamp });
+const pickStrings = (s: VoiceStrings): VoiceStrings => Object.fromEntries(VOICE_STRING_KEYS.map((k) => [k, s[k]])) as unknown as VoiceStrings;
+/** A label set read from the db or from Claude's reply; null unless every label is usable (`voiceStringProblems`). */
+export function parseVoiceStrings(x: unknown): VoiceStrings | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  return voiceStringProblems(o).length ? null : pickStrings(o as unknown as VoiceStrings);
+}
 
 /**
  * Which voice the board uses.

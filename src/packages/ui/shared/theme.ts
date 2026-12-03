@@ -2,17 +2,18 @@
    remembered per device (localStorage `lb-theme-id`) so the page's first-paint script can apply it before the bundle
    loads. The stylesheet keys on root `data-*` slot attributes; this module sets them and everything CSS cannot:
    the theme's fonts, SVG filters, backdrop flourish, favicon, browser bar color, and the ring-close celebration. */
-import { DEFAULT_THEME_ID, INSTALLED_THEMES, THEME_FILTERS, flourish, sessionMarkPath, slotAttributes, type InstalledTheme } from '../../themes/index.ts';
+import { INSTALLED_THEMES, THEME_FILTERS, flourish, sessionMarkPath, slotAttributes, type InstalledTheme } from '../../themes/index.ts';
+import { escapeHtml } from './format.ts';
 import { setIconStyle } from './icons.ts';
+import { reducedMotion } from './media.ts';
 
 const root = document.documentElement;
 const stored = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
 const remember = (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch { /* private mode: this visit only */ } };
-const themeOf = (id: string | null | undefined): InstalledTheme => INSTALLED_THEMES.find((t) => t.id === id) ?? INSTALLED_THEMES.find((t) => t.id === DEFAULT_THEME_ID) ?? (INSTALLED_THEMES[0] as InstalledTheme);
+const themeOf = (id: string | null | undefined): InstalledTheme => INSTALLED_THEMES.find((t) => t.id === id) ?? (INSTALLED_THEMES[0] as InstalledTheme);
 
 let current = themeOf(stored('lb-theme-id'));
 export const currentTheme = (): InstalledTheme => current;
-export const installedThemes = (): readonly InstalledTheme[] => INSTALLED_THEMES;
 /** True when the page is showing its dark palette (the Mode setting, else the device). */
 export const darkNow = (): boolean => (root.dataset['theme'] ? root.dataset['theme'] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 
@@ -92,9 +93,9 @@ function chime(theme: InstalledTheme): void {
 }
 
 /** True when closing the ring leaves a stamp on the ring card rather than a burst: the theme's choice, or reduced motion. */
-export const ringCloseStamps = (): boolean => current.slots.celebration === 'stamp' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const ringCloseStamps = (): boolean => current.slots.celebration === 'stamp' || reducedMotion.matches;
 /** The stamp's markup; the ring card carries it in its own HTML so a redraw keeps it. */
-export const ringStamp = (text: string): string => `<span class="fx-stamp">${text.replace(/[&<>]/g, '')}</span>`;
+export const ringStamp = (text: string): string => `<span class="fx-stamp">${escapeHtml(text)}</span>`;
 
 /** Plays the theme's ring-close celebration over the ring card, from today's ring: the chime, then either the stamp
     landing (already in the card, see `ringStamp`) or a burst of the theme's weekly marks. */
@@ -105,7 +106,7 @@ export function celebrateRingClose(): void {
   chime(theme);
   card.querySelector('.fx-burst')?.remove();
   if (ringCloseStamps()) {
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) card.querySelector('.fx-stamp')?.animate([{ transform: 'rotate(-6deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 150, easing: 'steps(3)' });
+    if (!reducedMotion.matches) card.querySelector('.fx-stamp')?.animate([{ transform: 'rotate(-6deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 150, easing: 'steps(3)' });
     return;
   }
   const c = card.getBoundingClientRect(), d = day.getBoundingClientRect(), ox = d.left - c.left + d.width / 2 - 7, oy = d.top - c.top + d.height / 2 - 9, R = Math.random;

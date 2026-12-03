@@ -88,7 +88,7 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
     const x = tally[d] ?? { done: 0, committed: 0 }, n = x.done, f = ringPercent(x) || 0, today = d === clock.today, full = f >= 1;
     const committed = x.committed ? String(x.committed) : '';
     return `<li class="wr ${ringStep(f)}${today ? ' now' : ''}${today && grew ? ' grew' : ''}${full ? ' full' : ''}${open && d === sel ? ' sel' : ''}"><button class="wb" data-act="ring-day" data-val="${d}" aria-pressed="${String(open && d === sel)}" aria-label="${today ? 'Today' : weekdayName(weekdayOf(d))}: ${String(n)} of ${String(x.committed)} done${full ? ', ring closed' : ''}. Show tasks"><span class="wl">${today ? 'Today' : weekdayShortName(weekdayOf(d))}</span>
-      <span class="wc"><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, f, n, x.committed)}</svg></span><b class="wn num"><span>${String(n)}${x.committed ? `<small>/${committed}</small>` : ''}</span></b></button></li>`;
+      <span class="wc"><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, f, x.committed)}</svg></span><b class="wn num"><span>${String(n)}${x.committed ? `<small>/${committed}</small>` : ''}</span></b></button></li>`;
   }).join('');
   const tiles = ringTiles.filter((x) => x.count || x.always).map((x) => `<button class="rt-tile${x.tone ? ' ' + x.tone : ''}${x.count ? '' : ' zero'}" data-act="ring-tile" data-val="${x.key}" data-id="${x.target}" aria-label="${String(x.count)} ${x.label}. Show them"><b class="num">${String(x.count)}</b><span>${x.label}</span></button>`).join('');
   const what = sel === clock.today ? 'Today' : relativeDay(sel) === 'yesterday' ? 'Yesterday' : weekdayName(weekdayOf(sel));

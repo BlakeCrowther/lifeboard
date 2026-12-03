@@ -21,7 +21,7 @@ function sessionRow(path: string, filled: number, of: number, color: string): st
 
 function card(theme: Theme): string {
   const v = theme.voice, today = WEEK[WEEK.length - 1] ?? ['Today', 0, 0];
-  const week = WEEK.map(([d, n, of]) => `<li${d === 'Today' ? ' class="now"' : ''}><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, of ? n / of : 0, n, of)}</svg><span>${d}</span></li>`).join('');
+  const week = WEEK.map(([d, n, of]) => `<li${d === 'Today' ? ' class="now"' : ''}><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, of ? n / of : 0, of)}</svg><span>${d}</span></li>`).join('');
   const tasks = TASKS.map(([t, a, done]) => `<li${done ? ' class="done"' : ''}><span class="chk" aria-hidden="true"></span><span class="tt">${esc(t)}</span><em style="background:var(--t-${a});color:var(--a-${a})">${AREA_LABEL[a] ?? a}</em></li>`).join('');
   return `<article class="g" data-t="${theme.id}" aria-labelledby="n-${theme.id}">
 <div class="top"><span class="wm">lifeboard</span><span class="tag">${esc(theme.tag)}</span></div>

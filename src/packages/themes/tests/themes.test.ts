@@ -59,15 +59,15 @@ describe('installed themes', () => {
 describe('slot renderers', () => {
   it('draws every progress and session mark each theme picks', () => {
     for (const t of INSTALLED_THEMES) {
-      for (const fraction of [0, 0.4, 1]) expect(progressMark(t.slots.progress, fraction, 2, 5), t.id).toMatch(/^<(defs|circle|path|g|rect|line|polygon|ellipse)/);
+      for (const fraction of [0, 0.4, 1]) expect(progressMark(t.slots.progress, fraction, 5), t.id).toMatch(/^<(defs|circle|path|g|rect|line|polygon|ellipse)/);
       expect(sessionMarkPath(t.slots.daily), t.id).toMatch(/^M/);
       expect(sessionMarkPath(t.slots.weekly), t.id).toMatch(/^M/);
     }
   });
 
   it('draws a closed ring in the done color, and an open one in the accent', () => {
-    expect(progressMark('ring', 1, 3, 3)).toContain('var(--good)');
-    expect(progressMark('ring', 0.5, 1, 2)).not.toContain('var(--good)');
+    expect(progressMark('ring', 1, 3)).toContain('var(--good)');
+    expect(progressMark('ring', 0.5, 2)).not.toContain('var(--good)');
   });
 });
 

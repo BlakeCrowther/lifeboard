@@ -20,8 +20,9 @@ export const PREVIEW_MANIFEST = join(ROOT, 'themes/previews/manifest.json');
 export function loadThemes(dir = join(ROOT, 'themes')): Theme[] {
   const problems: string[] = [], themes: Theme[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === 'previews') continue;
-    const file = join(dir, entry.name, 'theme.md'), front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(file, 'utf8'));
+    const file = join(dir, entry.name, 'theme.md');
+    if (!entry.isDirectory() || !existsSync(file)) continue;
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(file, 'utf8'));
     if (!front?.[1]) { problems.push(`${entry.name}: theme.md has no front matter`); continue; }
     const parsed = themeSchema.safeParse(parse(front[1]));
     if (!parsed.success) { problems.push(...parsed.error.issues.map((i) => `${entry.name}: ${i.path.join('.')}: ${i.message}`)); continue; }
@@ -67,8 +68,8 @@ export function stalePreviews(themes: readonly Theme[]): string[] {
 }
 
 /** Writes whatever generated output is out of date; returns the repo-relative paths that were (or with `check`, would be) written. */
-export function installThemes(check = false): string[] {
-  const out = generated(loadThemes(), readFileSync(PAGE, 'utf8'));
+export function installThemes(check = false, themes = loadThemes()): string[] {
+  const out = generated(themes, readFileSync(PAGE, 'utf8'));
   const stale = [...out].filter(([path, content]) => { try { return readFileSync(path, 'utf8') !== content; } catch { return true; } });
   if (!check) for (const [path, content] of stale) writeFileSync(path, content);
   return stale.map(([path]) => path.slice(ROOT.length + 1));
@@ -76,11 +77,11 @@ export function installThemes(check = false): string[] {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const check = process.argv.includes('--check');
-  let stale: string[];
-  try { stale = installThemes(check); } catch (e) { console.error(e instanceof Error ? e.message : e); process.exit(1); }
+  let stale: string[], themes: Theme[];
+  try { themes = loadThemes(); stale = installThemes(check, themes); } catch (e) { console.error(e instanceof Error ? e.message : e); process.exit(1); }
   if (check && stale.length) { console.error(`Generated theme output is out of date: ${stale.join(', ')}. Run pnpm themes.`); process.exit(1); }
   for (const path of check ? [] : stale) console.log('wrote ' + path);
-  const old = stalePreviews(loadThemes());
+  const old = stalePreviews(themes);
   if (old.length) {
     const msg = `README card images are missing or out of date for: ${old.join(', ')}. Run pnpm themes:previews and commit themes/previews/.`;
     if (check) { console.error(msg); process.exit(1); } else console.warn(msg);

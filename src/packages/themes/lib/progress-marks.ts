@@ -9,7 +9,7 @@ const litOf = (p: number, steps: number): number => (p >= 1 ? steps : p <= 0 ? 0
 const arc = (r: number, p: number): string => { const c = 2 * Math.PI * r; return `stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"`; };
 const at = (r: number, deg: number, cx = 20, cy = 20): string => `${(cx + r * Math.cos(deg * Math.PI / 180)).toFixed(2)} ${(cy + r * Math.sin(deg * Math.PI / 180)).toFixed(2)}`;
 
-type Renderer = (p: number, done: number, of: number) => string;
+type Renderer = (p: number, of: number) => string;
 const RENDERERS: Readonly<Record<ProgressMark, Renderer>> = {
   ring: (p) => `<circle cx="20" cy="20" r="15" fill="${p >= 1 ? 'color-mix(in srgb,var(--good) 13%,transparent)' : 'none'}" stroke="var(--sunk)" stroke-width="5"/><circle class="pm-arc" cx="20" cy="20" r="15" fill="none" stroke="${p >= 1 ? 'var(--good)' : 'var(--accent)'}" stroke-width="5" stroke-linecap="round" ${arc(15, p)}/>`,
   ember: (p) => {
@@ -35,7 +35,7 @@ const RENDERERS: Readonly<Record<ProgressMark, Renderer>> = {
   },
   moon: (p) => `<circle cx="20" cy="20" r="14" fill="var(--sunk)"/>${p > 0 ? `<path d="M20 6 A14 14 0 0 1 20 34 A${(14 * Math.abs(1 - 2 * p)).toFixed(2)} 14 0 0 ${p > 0.5 ? '1' : '0'} 20 6Z" fill="var(--accent)"${p >= 1 ? ' style="filter:drop-shadow(0 0 4px var(--accent))"' : ''}/>` : ''}<circle cx="24" cy="15" r="2.2" fill="var(--bg)" opacity=".16"/><circle cx="16" cy="25" r="1.5" fill="var(--bg)" opacity=".14"/><circle cx="25" cy="26" r="1" fill="var(--bg)" opacity=".14"/>`,
   stamp: (p) => `<rect x="6" y="6" width="28" height="28" fill="var(--surface)"/><rect x="6" y="${(34 - 28 * p).toFixed(1)}" width="28" height="${(28 * p).toFixed(1)}" fill="var(--accent)"/><rect x="8.5" y="${(36.5 - 28 * p).toFixed(1)}" width="28" height="${(28 * p).toFixed(1)}" fill="var(--accent2)" opacity=".5" style="mix-blend-mode:var(--blend)"/><rect x="6" y="6" width="28" height="28" fill="none" stroke="var(--text)" stroke-width="2"/>`,
-  bar: (p, _done, of) => {
+  bar: (p, of) => {
     const segs = Math.min(7, Math.max(3, of)), lit = litOf(p, segs), w = (34 - (segs - 1) * 2) / segs;
     let s = '';
     for (let i = 0; i < segs; i++) s += `<rect x="${(3 + i * (w + 2)).toFixed(2)}" y="15" width="${w.toFixed(2)}" height="10" fill="${i < lit ? 'var(--text)' : 'none'}" stroke="var(--text)" stroke-width="1"/>`;
@@ -64,7 +64,7 @@ const RENDERERS: Readonly<Record<ProgressMark, Renderer>> = {
   },
 };
 
-/** Inner SVG (viewBox 0 0 40 40) for a day at `fraction` done, `done` of `of` tasks. */
-export function progressMark(kind: ProgressMark, fraction: number, done = 0, of = 0): string {
-  return RENDERERS[kind](Math.min(1, Math.max(0, fraction || 0)), done, of);
+/** Inner SVG (viewBox 0 0 40 40) for a day at `fraction` done of `of` tasks. */
+export function progressMark(kind: ProgressMark, fraction: number, of = 0): string {
+  return RENDERERS[kind](Math.min(1, Math.max(0, fraction || 0)), of);
 }
