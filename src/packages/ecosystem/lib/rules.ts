@@ -122,7 +122,7 @@ export const NURSERY_SPOT: [number, number] = [-1.85, 1.75];
 export const YESTERDAY_SPOT: [number, number] = [-2.5, 1.35];
 /** Ground cover keeps out of this radius round today's egg and yesterday's (and twice as far toward the camera, so no blade
     stands in front of them), so the nursery reads at card size. */
-export const NURSERY_CLEARING = 0.7;
+const NURSERY_CLEARING = 0.7;
 /** Trinkets drawn at most; more are kept but not shown. */
 export const TRINKET_CAP = 12;
 
@@ -279,7 +279,7 @@ export function phaseFill(reef: ReefView): number {
 export const speciesWords = (species: string): string => species.replace(/_/g, ' ');
 
 /** How a resident is named in a sentence: its own name, else "the <species>". */
-export function residentLabel(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
+function residentLabel(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
   return resident.name?.trim() || `the ${speciesName(resident.species)}`;
 }
 

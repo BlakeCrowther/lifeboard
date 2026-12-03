@@ -2,7 +2,7 @@
    the biome's own scenery (roster props placed by its biomes.json plan, lib/phases.ts) or the scene builder's procedural pieces
    in phase tiers, then blight, the QA inspect copy and particles. Every random call goes through the seeded random in a fixed
    order, so a biome lays out the same every time. */
-import { DISPLAY_SCALE, type EngineContext, type Field, type Frame, type LoadedProp, type LoadedProps } from './context.ts';
+import { DISPLAY_SCALE, SAND_CELLS, SAND_SPAN, type EngineContext, type Field, type Frame, type LoadedProp, type LoadedProps } from './context.ts';
 import { FRAMES } from './frames.ts';
 import { isInstancedMesh, isMesh, positionsOf, isSkinnedMesh, firstMaterial, nodeExtra, piece, type Three } from './kit.ts';
 import type { Biome, ColorValue, Range } from './manifests.ts';
@@ -99,7 +99,7 @@ export function buildWorld(ctx: EngineContext, medium: string, sceneKey: string 
       }
     }, 9);
 
-  const sandGeometry = new THREE.PlaneGeometry(80, 80, 120, 120);
+  const sandGeometry = new THREE.PlaneGeometry(SAND_SPAN, SAND_SPAN, SAND_CELLS, SAND_CELLS);
   sandGeometry.rotateX(-Math.PI / 2);
   {
     const position = positionsOf(sandGeometry);

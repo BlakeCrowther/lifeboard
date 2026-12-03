@@ -18,11 +18,6 @@ const MODEL_BASES = ['models/'];
 export interface Ecosystem {
   readonly element: HTMLElement;
   readonly stats: EcosystemStats;
-  /** the newest roster creature of the current biome, by name (its spec name, else its roster id): the week's arrival,
-      whoever lives here. null for a forced test resident, or until the scene loads. */
-  readonly newestResident: string | null;
-  /** that creature's roster id: the species a resident of it records */
-  readonly newestSpecies: string | null;
   /** the game biome's roster creatures, the species an egg there can hatch; null until the roster has loaded (it starts
       loading with the first setState, before the scene itself) */
   speciesPool(gameBiome: number): { id: string; rarity?: string | null }[] | null;
@@ -224,12 +219,6 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
   return {
     element: card.element,
     stats,
-    get newestResident() {
-      return forcedResident ? null : engine ? engine.residentName : null;
-    },
-    get newestSpecies() {
-      return forcedResident ? null : engine ? engine.newestSpecies : null;
-    },
     speciesPool(gameBiome) {
       if (!manifestsLoaded) return null;
       return hatchPool(manifests.roster, manifests.biomes, manifests.biomesLoaded, gameBiome).map((entry) => ({ id: entry.id, rarity: entry.rarity ?? null }));

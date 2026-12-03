@@ -4,13 +4,13 @@ export { hookFromUrl, readSceneHooks, residentFromUrl, type SceneHooks } from '.
 export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading } from './lib/weather.ts';
 export { biomeFor, biomeRoster, hatchPool, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
 export {
-  createSeededRandom, eggWords, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind,
+  createSeededRandom, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind,
   memorialSpots, nextDayRecord, NURSERY_SPOT, phaseFill, phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec,
   rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, YESTERDAY_SPOT,
   type DayRecord, type EggView, type MemorialKind, type ResidentSpawn, type ResidentsView, type RestSpec, type SceneResident, type SceneView,
 } from './lib/rules.ts';
 export {
-  areaBounds, atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, phaseFillAt, pieceShown, piecesShown,
+  atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, pieceShown, piecesShown,
   progressAt, sceneryChange, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
 } from './lib/phases.ts';
 export { modelStock, type ModelStock } from './lib/stock.ts';

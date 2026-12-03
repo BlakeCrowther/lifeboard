@@ -3,8 +3,8 @@
    at its seeded spot (memorialSpots), kept for the rest of the biome. A death seen on this page plays once: the creature shudders,
    rolls onto its side and sinks to its memorial's spot, darkening as it fades, and the memorial grows in with a soft glint. Reduced
    motion shows the memorial only. Random draws come from its own seeded generator, never the world's. */
-import type { EngineContext } from './context.ts';
-import { isMesh, positionsOf, type Three } from './kit.ts';
+import { SAND_CELLS, SAND_SPAN, type EngineContext } from './context.ts';
+import { disposer, isMesh, positionsOf, type Three } from './kit.ts';
 import { createSeededRandom, groundHeight, MEMORIAL_CAP, memorialKind, memorialSpots, smoothstep, type MemorialKind, type ResidentsView } from './rules.ts';
 import type { Sparkles } from './sparkles.ts';
 
@@ -37,16 +37,17 @@ const DEATH_END = 2.7;
 const GROW_FOR = 0.7;
 /** props are modelled at a creature's scale and drawn this much larger, so they read at card size */
 const PROP_SCALE = 1.5;
-/** the sand mesh's grid (world.ts): 80 units across in 120 cells, its height sampled from groundHeight at the corners */
-const SAND_CELL = 80 / 120;
+/** one cell of the sand mesh's grid, whose height is sampled from groundHeight at the corners */
+const SAND_CELL = SAND_SPAN / SAND_CELLS;
+const SAND_HALF = SAND_SPAN / 2;
 
 /* The drawn sand's height at (x, z): the grid corners blended, which follows the mesh closer than groundHeight between them (its
    short ripples fall between corners), so a low prop isn't buried. */
 function sandAt(x: number, z: number): number {
-  const gx = (x + 40) / SAND_CELL;
-  const gz = (z + 40) / SAND_CELL;
-  const x0 = Math.floor(gx) * SAND_CELL - 40;
-  const z0 = Math.floor(gz) * SAND_CELL - 40;
+  const gx = (x + SAND_HALF) / SAND_CELL;
+  const gz = (z + SAND_HALF) / SAND_CELL;
+  const x0 = Math.floor(gx) * SAND_CELL - SAND_HALF;
+  const z0 = Math.floor(gz) * SAND_CELL - SAND_HALF;
   const tx = gx - Math.floor(gx);
   const tz = gz - Math.floor(gz);
   const near = groundHeight(x0, z0) * (1 - tx) + groundHeight(x0 + SAND_CELL, z0) * tx;
@@ -81,11 +82,7 @@ export function createMemorials(ctx: EngineContext, sparkles: Sparkles): Memoria
   const { Vector3 } = THREE;
   const { patch } = ctx.shading;
 
-  let disposables: { dispose(): void }[] = [];
-  const own = <T extends { dispose(): void }>(item: T): T => {
-    disposables.push(item);
-    return item;
-  };
+  const { own, disposeAll } = disposer();
   let kind: MemorialKind | null = null;
   let spots: [number, number][] = [];
   let props: Three.Group[] = [];
@@ -245,10 +242,7 @@ export function createMemorials(ctx: EngineContext, sparkles: Sparkles): Memoria
     const group = ctx.world.group;
     if (!group) return;
     for (const death of [...dying.values()]) finish(death);
-    disposables.forEach((item) => {
-      item.dispose();
-    });
-    disposables = [];
+    disposeAll();
     geometries.clear();
     growing.clear();
     kind = memorialKind(ctx.world.medium);
@@ -319,19 +313,18 @@ export function createMemorials(ctx: EngineContext, sparkles: Sparkles): Memoria
     const elapsed = (death.elapsed += dt);
     const sink = smoothstep(SHUDDER_END * 0.8, SINK_END, elapsed);
     const shudder = elapsed < SHUDDER_END ? Math.sin(elapsed * 46) * 0.06 * (1 - elapsed / SHUDDER_END) : 0;
+    const fade = 1 - smoothstep(FADE_FROM, DEATH_END, elapsed);
     for (const body of death.bodies) {
       const at = death.to ?? new Vector3(body.from.x, sandAt(body.from.x, body.from.z) + 0.06, body.from.z);
       body.object.position.lerpVectors(body.from, at, sink);
       body.object.position.y = body.from.y + (at.y - body.from.y) * sink * sink;
       body.object.quaternion.slerpQuaternions(body.turn, body.lying, smoothstep(SHUDDER_END * 0.6, SINK_END * 0.8, elapsed));
       body.object.rotateZ(shudder);
-      const fade = 1 - smoothstep(FADE_FROM, DEATH_END, elapsed);
       body.lights.forEach((entry) => {
         entry.light.intensity = entry.intensity * fade;
       });
     }
     const darken = smoothstep(0.3, SINK_END, elapsed) * 0.7;
-    const fade = 1 - smoothstep(FADE_FROM, DEATH_END, elapsed);
     for (const entry of death.fading) {
       if (entry.color && entry.material.color) entry.material.color.copy(entry.color).lerp(DARK, darken);
       entry.material.opacity = entry.opacity * fade;
