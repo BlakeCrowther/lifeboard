@@ -289,6 +289,30 @@ export function leavingNotice(resident: SceneResident, speciesName: (species: st
   return `${who.charAt(0).toUpperCase()}${who.slice(1)} went hungry too long and ${resident.died ? 'died' : 'moved on'}`;
 }
 
+/** Frames further apart than this mean the scene stopped drawing (hidden tab, scrolled away) in between. */
+const WATCH_GAP_MS = 500;
+
+/**
+ * How long the viewer has been watching something in one unbroken stretch. `step(time, watching)` is called per frame
+ * with the frame clock in ms and returns the stretch so far in ms; the stretch restarts when `watching` was false or
+ * frames stopped arriving, so time the scene spent out of sight never counts.
+ */
+export function createWatchTimer(): { step(time: number, watching: boolean): number } {
+  let since = 0;
+  let last = 0;
+  return {
+    step(time, watching) {
+      if (!watching) {
+        since = 0;
+        return 0;
+      }
+      if (!since || time - last > WATCH_GAP_MS) since = time;
+      last = time;
+      return time - since;
+    },
+  };
+}
+
 /** The info line under the scene. `speciesName` names a resident with no name of its own. */
 export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { murk_name?: string } }, newToday: string[], speciesName: (species: string) => string = speciesWords): string {
   const reef = view.reef;

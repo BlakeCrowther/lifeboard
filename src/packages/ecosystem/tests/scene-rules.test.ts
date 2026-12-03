@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
+  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, createWatchTimer, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
   JUVENILE_SCALE, landmarkCost, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind, memorialSpots, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase,
   placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan, seasonValue,
   sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type PhaseAt, type ResidentsView, type SceneView,
@@ -275,6 +275,17 @@ describe('card text', () => {
     expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
     expect(leavingNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
     expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip', died: true })).toBe('Pip went hungry too long and died');
+  });
+  it('times a leaving from when the viewer started watching it, not from an earlier look at the scene', () => {
+    const watch = createWatchTimer();
+    expect(watch.step(1000, true)).toBe(0);
+    expect(watch.step(1016, true)).toBe(16);
+    expect(watch.step(3000, false)).toBe(0);
+    /* nothing was waiting for a long while: the next leaving starts its own stretch */
+    expect(watch.step(60_000, true)).toBe(0);
+    expect(watch.step(60_400, true)).toBe(400);
+    /* the tab was hidden, so no frames came: the stretch restarts on return */
+    expect(watch.step(900_000, true)).toBe(0);
   });
   it('counts the living residents and names the newest', () => {
     const describe = (species: string) => (species === 'moon_jelly' ? { name: 'Moon Jelly', rarity: 'rare' } : { name: 'Crab', rarity: 'common' });

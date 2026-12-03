@@ -11,7 +11,7 @@ import {
   atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryChange, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
 } from './phases.ts';
 import {
-  createSeededRandom, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
+  createSeededRandom, createWatchTimer, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
 import { createMemorials, type MemorialsDebug } from './memorials.ts';
@@ -518,16 +518,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
 
   /* A leaving plays once the scene has been on screen a moment, one at a time. With reduced motion, or when its creature
      couldn't load, there is no travel to show: it is just gone, and the card says so. */
-  let onScreenSince = 0;
+  const leavingWatch = createWatchTimer();
   let nextLeavingAt = 0;
   function stepLeavings(time: number, reduce: boolean): void {
-    if (!waitingToLeave.size || queuedWork) return;
-    if (!host.onScreen()) {
-      onScreenSince = 0;
-      return;
-    }
-    if (!onScreenSince) onScreenSince = time;
-    if (!reduce && (time - onScreenSince < 1500 || time < nextLeavingAt)) return;
+    const watched = leavingWatch.step(time, waitingToLeave.size > 0 && host.onScreen());
+    if (!waitingToLeave.size || queuedWork || !host.onScreen()) return;
+    if (!reduce && (watched < 1500 || time < nextLeavingAt)) return;
     for (const id of waitingToLeave) {
       waitingToLeave.delete(id);
       if (!reduce && (known.get(id)?.died ? playDeath(id) : creatures.depart(id))) {
