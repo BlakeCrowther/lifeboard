@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from '../tests/e2e/browser.ts';
 import { galleryHtml, previewPath } from '../src/packages/themes/css.ts';
 import { PREVIEW_MANIFEST, loadThemes, previewKeys, stalePreviews } from './themes.ts';
 
@@ -16,7 +16,7 @@ const themes = loadThemes(), asked = process.argv.slice(2), all = asked.includes
 const ids = all ? themes.map((t) => t.id) : asked.filter((a) => !a.startsWith('-')).length ? asked.filter((a) => !a.startsWith('-')) : stalePreviews(themes);
 if (!ids.length) { console.log('Card images are current.'); process.exit(0); }
 
-const browser = await chromium.launch(process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {});
+const browser = await launchChromium();
 try {
   const page = await browser.newPage({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 1.5 });
   await page.setContent(galleryHtml(themes), { waitUntil: 'networkidle' });
