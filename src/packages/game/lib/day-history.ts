@@ -70,7 +70,11 @@ export function dayHistory(input: DayHistoryInput) {
     }
   }
   for (const session of sessions) first = Math.min(first, dayNumber(session.date));
-  for (const date of Object.keys(frozen)) if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < input.today) first = Math.min(first, dayNumber(date));
+  /* a frozen day with nothing on it doesn't start the history, so freezing the empty days after the game start leaves
+     the first day (and the dates and day counts measured from it) where the tasks put it */
+  for (const [date, result] of Object.entries(frozen)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < input.today && (result.committed > 0 || result.done > 0)) first = Math.min(first, dayNumber(date));
+  }
   first = Math.max(notBeforeStart(first), today - HISTORY_DAYS);
 
   /* age = days since first committed, counted from the game start at the earliest */

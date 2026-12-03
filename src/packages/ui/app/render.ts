@@ -44,7 +44,7 @@ const mainEl = (): HTMLElement | null => byId('main');
 let popoverOpener: HTMLElement | null = null;
 /* hard mode (SPEC.md Residents, Hard mode): the switch, what it does, and when a change takes effect */
 function hardModeGroup(group: (label: string, act: string, opts: readonly (readonly [string, string])[], cur: string) => string): string {
-  const history = hardModeHistory(), chosen = hardModeChosen(history), pending = chosen !== hardModeOn(history, clock.today);
+  const history = hardModeHistory(), chosen = hardModeChosen(history), pending = chosen !== hardModeOn(history, todayDate());
   return group('Hard mode', 'set-hard', [['off', 'Off'], ['on', 'On']], chosen ? 'on' : 'off')
     + `<p class="pop-n">A resident that goes hungry too long dies instead of moving on, and leaves a memorial.${pending ? ` ${chosen ? 'Starts' : 'Ends'} tomorrow.` : ''}</p>`;
 }

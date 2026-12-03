@@ -16,7 +16,7 @@ export type FloorArea = (typeof FLOOR_AREAS)[number];
 export const PHASES = 5;
 /** Most pieces one field entry draws (models/shared/tools/check_biome.py reads this line). */
 export const FIELD_CAP = 240;
-/** Floor and camera scale per phase when a biome gives none (every older flat `scenery` biome). */
+/** Floor and camera scale per phase when a biome gives none (for an older flat `scenery` biome, its camera only: placeSizes). */
 export const DEFAULT_SIZES = [1, 1.08, 1.16, 1.24, 1.32];
 /** Radius of the swimming room in the middle of the floor at size 1, for a biome without `space`. */
 export const OPEN_RADIUS = 1.8;
@@ -42,6 +42,9 @@ export interface SceneryPlan {
   space: number | null;
   /** floor and camera scale per phase */
   sizes: number[];
+  /** the floor scale each phase's pieces are placed at: `sizes`, or all 1 for an older flat list, so its pieces stand where they
+      stood before phases had sizes (the camera still steps out) */
+  placeSizes: number[];
   entries: SceneryEntry[];
 }
 
@@ -116,11 +119,11 @@ export function sceneryPlan(biome: Pick<Biome, 'phases' | 'scenery' | 'space'>, 
       for (const item of given?.scenery ?? []) entries.push(phaseEntry(item, phase));
     }
     if (!entries.length) return null;
-    return { space: typeof biome.space === 'number' ? clamp(biome.space, 0, 0.9) : null, sizes, entries };
+    return { space: typeof biome.space === 'number' ? clamp(biome.space, 0, 0.9) : null, sizes, placeSizes: sizes, entries };
   }
   const flat = biome.scenery ?? [];
   if (!flat.length) return null;
-  return { space: null, sizes: Array.from({ length: phases }, (_, phase) => defaultSize(phase)), entries: flat.map(flatEntry) };
+  return { space: null, sizes: Array.from({ length: phases }, (_, phase) => defaultSize(phase)), placeSizes: Array.from({ length: phases }, () => 1), entries: flat.map(flatEntry) };
 }
 
 /** The plan's floor and camera scale at a phase. */
@@ -145,6 +148,15 @@ export function atProgress(progress: number, phases = PHASES): PhaseAt {
   const total = clamp(progress, 0, 1) * phases;
   const phase = Math.min(phases - 1, Math.floor(total + 1e-9));
   return { phase, fill: clamp(total - phase, 0, 1) };
+}
+
+/** How the scenery moves from what it shows (`shown` in game biome `shownBiome`; null after a (re)build) to `target` in `biome`:
+    `fresh` shows where things stand (the first show, or a new biome: finishing one is not a loss, so nothing runs backward),
+    `wait` holds a phase change the viewer can't see yet (`canPlay`: on screen, or reduced motion, which never animates), `play`
+    animates it. */
+export function sceneryChange(shown: PhaseAt | null, shownBiome: number | null, target: PhaseAt, biome: number, canPlay: boolean): 'fresh' | 'wait' | 'play' {
+  if (!shown || shownBiome !== biome) return 'fresh';
+  return shown.phase !== target.phase && !canPlay ? 'wait' : 'play';
 }
 
 /** How full `phase` is when the scene is at `at`: 1 once passed, the fill while current, null before it is reached. */

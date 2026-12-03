@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, hardModeChosen, hardModeHistoryOf, hardModeOn, murkWeight, namesNow, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, switchHardMode, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, hardModeChosen, hardModeHistoryOf, hardModeOn, murkWeight, namesNow, newPlot, oneResidentPerSource, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, switchHardMode, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -101,6 +101,22 @@ describe('ecosystem growth', () => {
     expect(reef).toMatchObject({ phase: 0, pts: 7 });
     reefDay(reef, 3, dayTide(5, 0), 1);
     expect(reef.pts).toBe(0);
+  });
+
+  it('lets an open day reach a phase or finish a biome only on the Growth it would keep at close', () => {
+    const today = (pts: number, tide: { pct: number; full: boolean; pts: number }, blightShare: number) => {
+      const reef = newReef();
+      reef.th = [10, 20, 30, 40, 50];
+      reef.pts = pts;
+      reef.phase = reef.th.filter((threshold) => pts >= threshold).length;
+      return { events: reefDay(reef, 1, tide, blightShare, false), reef };
+    };
+    // 18 + 2 reaches 20, but a ring under 25% takes 5 back tonight
+    expect(today(18, { pct: 0.2, full: false, pts: 2 }, 0).events).toEqual([]);
+    // with heavy blight, 46 + 8 would finish the biome now and lose the diorama tomorrow
+    expect(today(46, { pct: 0.8, full: false, pts: 8 }, 1).reef.dioramas).toEqual([]);
+    // closing the ring makes the phase safe
+    expect(today(18, { pct: 1, full: true, pts: 15 }, 0).events).toEqual(['phase']);
   });
 
   it('sizes the next biome from committed days only, never under the pace floor', () => {
@@ -210,6 +226,7 @@ describe('residents (SPEC.md Residents)', () => {
     expect(residentFates([resident('a', 1)], daysOf([starved, null, starved, null])).hunger).toBe(2);
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, starved, null])).mood).toBe('sulking');
     expect(residentFates([resident('a', 1)], daysOf([starved, starved, fed, null])).hunger).toBe(0);
+    expect(residentFates([resident('a', 1)], daysOf([starved, starved, dayTide(2, 1), null])).hunger).toBe(0);
   });
 
   it('today feeds as soon as the ring reaches half, and never starves before it ends', () => {
@@ -229,9 +246,15 @@ describe('residents (SPEC.md Residents)', () => {
     expect(six.hunger).toBe(0);
   });
 
-  it('never sends a resident away on the day it arrived', () => {
-    const fates = residentFates([resident('a', 4)], daysOf([starved, starved, starved, starved, null]));
-    expect(fates.list[0]?.status).toBe('living');
+  it('never sends a resident away on the day it arrived: the next newest goes instead', () => {
+    const fates = residentFates([resident('old', 1), resident('new', 4)], daysOf([starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['old', 'movedOn', date(4)], ['new', 'living', undefined]]);
+  });
+
+  it('a resident settling into a biome its last resident just left starts without that hunger', () => {
+    const fates = residentFates([resident('a', 1), resident('b', 5)], daysOf([starved, starved, starved, starved, starved, starved, null]));
+    expect(fates.list.map((entry) => [entry.id, entry.status, entry.left])).toEqual([['a', 'movedOn', date(4)], ['b', 'living', undefined]]);
+    expect(fates.hunger).toBe(2);
   });
 
   it('in hard mode the resident that would move on dies, at the same time; a day hard mode does not decide still sends it away', () => {
@@ -278,6 +301,14 @@ describe('residents (SPEC.md Residents)', () => {
     expect(grown.list[0]?.juvenile).toBe(false);
   });
 
+  it('a stored hatch whose ring fell short again (a task added after it filled) is lost with its egg', () => {
+    const days = daysOf([fed, starved, null]);
+    (days[0] as ResidentDay).hatched = { rarity: 'common', biome: 0 };
+    (days[1] as ResidentDay).hatched = null;
+    const records = [{ id: 'a', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1) }, { id: 'b', species: 'eel', biome: 0, arrived: date(2), source: 'egg:' + date(2) }];
+    expect(residentFates(records, days).list.map((entry) => entry.id)).toEqual(['a']);
+  });
+
   it('a hatch into a full biome leaves a trinket instead of a resident', () => {
     const full = Array.from({ length: RULES.resident.cap }, (_, index) => resident(`r${String(index)}`, 1));
     const days = daysOf([fed, fed, null]);
@@ -292,6 +323,25 @@ describe('residents (SPEC.md Residents)', () => {
     const game = deriveGame({ today: date(6), start: date(1), tasks, residents: [resident('old', 1), resident('new', 1)] });
     expect(game.residents.list.find((entry) => entry.status === 'movedOn')?.left).toBe(date(4));
     expect(game.events.find((entry) => entry.date === date(4))?.ev).toContain('residentLeft');
+  });
+
+  it('keeps one record per source, the smallest id, with the names and note given to another copy', () => {
+    const copies = [
+      { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }], note: 'named on the phone' },
+      { id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }] },
+      { id: '01C', source: 'egg:2026-11-03' },
+    ];
+    expect(oneResidentPerSource(copies)).toEqual([
+      { id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: 'named on the phone' },
+      { id: '01C', source: 'egg:2026-11-03' },
+    ]);
+    /* once the counted copy holds the merged names and its note was cleared, nothing comes back; the copy keeps its own
+       name, which is not listed twice */
+    const settled = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null }, { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }], note: 'named on the phone' }];
+    expect(oneResidentPerSource(settled)[0]).toMatchObject({ names: [{ name: 'Pip', at: 10 }, { name: 'Jeff', at: 20 }], note: null });
+    /* a name given to the counted copy after the other copy's is the newest (the scene label reads the last one) */
+    const later = [{ id: '01A', source: 'egg:2026-11-02', names: [{ name: 'Pip', at: 30 }] }, { id: '01B', source: 'egg:2026-11-02', names: [{ name: 'Jeff', at: 20 }] }];
+    expect(oneResidentPerSource(later)[0]?.names.map((entry) => entry.name)).toEqual(['Jeff', 'Pip']);
   });
 
   it('counts each resident\'s days with you, fed days and sulks (one per run of hungry days at resident.sulkAt)', () => {
@@ -388,6 +438,20 @@ describe('daily egg (SPEC.md Daily egg)', () => {
     expect(on.residents.list.map((entry) => entry.id)).toEqual(['egg:' + date(2), 'egg:' + date(3)]);
     expect(on.eggs.yesterday?.outcome).toBe('hatched');
     expect(on.eggs.today).toBeNull();
+    /* a task finished 30+ days into the game makes the next day's egg exotic: the arrival follows it only if it hatched */
+    const old = { eff: date(2), done: true, doneDate: date(2), days: ['2026-10-01'] };
+    const third = { eff: date(3), done: true, doneDate: date(3), days: [date(3)] };
+    const hatched = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third], eggsFrom: date(1) });
+    expect([hatched.eggs.yesterday?.rarity, hatched.eggs.yesterday?.outcome, hatched.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const lost = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third, { ...third, done: false, doneDate: null }], eggsFrom: date(1) });
+    expect([lost.eggs.yesterday?.rarity, lost.eggs.yesterday?.outcome, lost.arrival]).toEqual(['exotic', 'lost', 'common']);
+    /* the week's arrival counts the week's first day (Monday, date(2)) and nothing from the Sunday before it */
+    const finishOld = (day: string) => ({ eff: day, done: true, doneDate: day, days: ['2026-10-01'] });
+    const doneOn = (day: number) => ({ eff: date(day), done: true, doneDate: date(day), days: [date(day)] });
+    const monday = deriveGame({ today: date(3), start: '2026-10-01', tasks: [finishOld(date(1)), doneOn(2)], eggsFrom: '2026-10-31' });
+    expect([monday.eggs.yesterday?.rarity, monday.eggs.yesterday?.outcome, monday.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const sunday = deriveGame({ today: date(2), start: '2026-10-01', tasks: [finishOld('2026-10-31'), doneOn(1)], eggsFrom: '2026-10-31' });
+    expect([sunday.eggs.yesterday?.rarity, sunday.eggs.yesterday?.outcome, sunday.arrival]).toEqual(['exotic', 'hatched', 'common']);
   });
 });
 
@@ -406,6 +470,15 @@ describe('frozen days (SPEC.md Frozen days)', () => {
     expect(days.map((day) => day.date)).toEqual([date(18), date(19), date(20), date(21)]);
     expect(days.find((day) => day.date === date(20))).toMatchObject({ committed: 2, done: 1 });
     expect(daysToFreeze({ today: date(22), tasks: [finished, missed], start, dayResults: { [date(20)]: { committed: 2, done: 1 } } }).map((day) => day.date)).not.toContain(date(20));
+  });
+
+  it('freezing the closed days changes nothing on the day it runs, also when the first task came after the game start', () => {
+    const later: GameTask[] = [date(24), date(25), date(26)].flatMap((day) => [{ eff: day, done: true, doneDate: day, days: [day] }, { eff: day, done: false, days: [day] }]);
+    const today = date(28);
+    const plain = deriveGame({ today, start, tasks: later, eggsFrom: start });
+    const frozen = deriveGame({ today, start, tasks: later, eggsFrom: start, dayResults: frozenFrom(later, today) });
+    expect(frozen.reef).toEqual(plain.reef);
+    expect([frozen.log, frozen.eggs, frozen.blight]).toEqual([plain.log, plain.eggs, plain.blight]);
   });
 
   it('a frozen day wins over later task edits: deleting the missed task or ticking it late never fills that ring', () => {
@@ -484,8 +557,8 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
   const older = { id: 'old', species: 'crab', biome: 0, arrived: date(1) };
   const newer = { id: 'new', species: 'eel', biome: 0, arrived: date(2) };
   const residents = [older, newer];
-  const fates = (hardMode: readonly { on: boolean; from: string }[], today = date(7)) =>
-    Object.fromEntries(deriveGame({ today, start: date(1), tasks, residents, hardMode }).residents.list.map((entry) => [entry.id, entry.status]));
+  const fates = (stored: unknown, today = date(7)) =>
+    Object.fromEntries(deriveGame({ today, start: date(1), tasks, residents, hardMode: hardModeHistoryOf({ hardMode: stored }) }).residents.list.map((entry) => [entry.id, entry.status]));
 
   it('a switch made today decides from tomorrow: tonight keeps the setting the day started with', () => {
     expect(switchHardMode([], true, date(4))).toEqual([{ on: true, from: date(5) }]);
@@ -505,9 +578,23 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
     const on = switchHardMode([], true, date(4));
     expect(switchHardMode(on, false, date(4))).toEqual([]);
     expect(switchHardMode(on, true, date(9))).toEqual(on);
-    expect(hardModeChosen(on)).toBe(true);
-    expect(hardModeOn(on, date(4))).toBe(false);
-    expect(hardModeChosen(switchHardMode(on, false, date(9)))).toBe(false);
+    expect(hardModeChosen(hardModeHistoryOf({ hardMode: on }))).toBe(true);
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: on }), date(4))).toBe(false);
+    expect(hardModeChosen(hardModeHistoryOf({ hardMode: switchHardMode(on, false, date(9)) }))).toBe(false);
+  });
+
+  it('switches on the history as stored: keeps every entry another device stored, and what it can\'t read', () => {
+    const stored = [{ on: true, from: date(2) }, { on: 'yes', from: date(3) }, { on: false, from: date(4) }];
+    expect(switchHardMode(stored, true, date(4))).toEqual([...stored, { on: true, from: date(5) }]);
+    expect(switchHardMode(stored, false, date(4))).toEqual(stored);
+    expect(switchHardMode([...stored, { on: true, from: date(5) }], false, date(4))).toEqual(stored);
+    expect(switchHardMode([...stored, { on: true, from: date(7) }], false, date(5))).toEqual(stored);
+    expect(switchHardMode({ broken: true }, true, date(4))).toEqual([{ on: true, from: date(5) }]);
+  });
+
+  it('two entries from the same day: the one stored last decides', () => {
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: [{ on: true, from: date(3) }, { on: false, from: date(3) }] }), date(3))).toBe(false);
+    expect(hardModeOn(hardModeHistoryOf({ hardMode: [{ on: false, from: date(3) }, { on: true, from: date(3) }] }), date(3))).toBe(true);
   });
 
   it('reads the stored history oldest first and leaves out anything it can\'t read, so hard mode stays off', () => {
@@ -516,6 +603,17 @@ describe('hard mode (SPEC.md Residents, Hard mode)', () => {
     expect(hardModeHistoryOf({ hardMode: true })).toEqual([]);
     expect(hardModeHistoryOf(null)).toEqual([]);
     expect(fates(hardModeHistoryOf({ hardMode: true }))).toEqual({ new: 'movedOn', old: 'movedOn' });
+  });
+
+  it('a resident that died frees its place: the next hatch settles instead of leaving a trinket', () => {
+    const full = Array.from({ length: RULES.resident.cap }, (_, n) => ({ id: `r${String(n)}`, species: 'crab', biome: 0, arrived: date(1) }));
+    const days: ResidentDay[] = [1, 2, 3, 4, 5, 6].map((n) => ({
+      date: date(n), tide: n <= 4 ? dayTide(4, 1) : dayTide(1, 1), biome: 0, hardMode: true, hatched: n === 5 ? { rarity: 'common', biome: 0 } : null,
+    }));
+    const fates = residentFates(full, days);
+    expect(fates.list.filter((resident) => resident.status === 'died')).toHaveLength(1);
+    expect(fates.trinkets).toEqual([]);
+    expect(fates.list.find((resident) => resident.id === `egg:${date(5)}`)?.status).toBe('living');
   });
 
   it('logs a death as a loss, by name, and warns that the hungry resident dies tonight', () => {
@@ -532,7 +630,7 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   const calm = { hunger: 0, leaves: null };
   it('warns amber from tide.warnAt and red from tide.lastChanceAt while today\'s ring is short', () => {
     expect(duskWarning(RULES.tide.warnAt - 1, { committed: 4, done: 1 }, calm)).toBeNull();
-    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null, dies: false });
+    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null, dies: false, sulk: null });
     expect(duskWarning(RULES.tide.lastChanceAt, { committed: 4, done: 1 }, calm)?.level).toBe('red');
   });
 
@@ -543,9 +641,21 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   });
 
   it('counts the tasks that would feed hungry residents, and who moves on tonight', () => {
-    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1', dies: false });
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1', dies: false, sulk: 'goesOn' });
     expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1', dies: true })?.dies).toBe(true);
     expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: 1, leaves: null, dies: true })?.dies).toBe(false);
     expect(duskWarning(19, { committed: 5, done: 0 }, { hunger: 1, leaves: null })?.toFeed).toBe(3);
+  });
+
+  it('says whether a short ring starts the sulk tomorrow or the residents are already sulking', () => {
+    const day = (n: number): string => `2026-11-${String(n).padStart(2, '0')}`;
+    /* `hungry` finished days under resident.fedAt, then today still short */
+    const tonight = (hungry: number) => {
+      const days: ResidentDay[] = Array.from({ length: hungry + 1 }, (_, index) => ({ date: day(index + 2), tide: dayTide(4, 1), biome: 0 }));
+      return duskWarning(20, { committed: 4, done: 1 }, residentFates([{ id: 'a', species: 'crab', biome: 0, arrived: day(1) }], days).atRisk)?.sulk;
+    };
+    expect(tonight(RULES.resident.sulkAt - 2)).toBeNull();
+    expect(tonight(RULES.resident.sulkAt - 1)).toBe('starts');
+    expect(tonight(RULES.resident.sulkAt)).toBe('goesOn');
   });
 });

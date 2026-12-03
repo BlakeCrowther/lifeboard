@@ -290,7 +290,7 @@ In scope with [Residents and hunger](#residents-and-hunger), because "visitor" s
 | UI text, `GLOSSARY.md`, `SPEC.md`, code names | visitor → resident; the weekly event becomes an **arrival** |
 | Persisted data | `visitors_met` stays as-is (renames stop at persisted data unless the same change ships a migration) |
 | Skills | Done: `weekly-visitor` split into `daily-routine` (the nightly orchestrator) and `creature-make` (one species); `weekly-visitor` stays as a retired stub so old scheduled tasks keep working until `lifeboard-setup` re-registers them |
-| RULES | `visitor.*` → `resident.*` (spec-check follows) |
+| RULES | `visitor.*` → `arrival.*` (they govern the weekly event); `resident.*` is reserved for the new resident rules (hunger). spec-check follows |
 
 ## SPEC.md conflicts to resolve
 

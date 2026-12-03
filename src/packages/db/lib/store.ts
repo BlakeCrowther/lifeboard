@@ -1,6 +1,8 @@
 /* Data layer over the artifact db: one live listener per store collection, validated on load, optimistic local
-   writes (rolled back if the db refuses), one write at a time per document, and undo. */
-import type { DbAdapter } from './adapter.ts';
+   writes (rolled back if the db refuses), one write at a time per document, and undo. It also knows since when every
+   collection is confirmed by the db (not a saved copy), and can re-read them all, for writes that must not come from
+   stale data (frozen days); a doc several devices change (board prefs) is rewritten from the db's copy, read just before. */
+import type { DbAdapter, DbSnapshotDoc, DbSnapshotMetadata } from './adapter.ts';
 import { STORE_COLLECTIONS, type CollectionDoc, type StoreCollection } from './schemas.ts';
 import { validate } from './validate.ts';
 
@@ -32,19 +34,50 @@ export interface StoreOptions {
   connect: () => Promise<DbAdapter | null> | DbAdapter | null;
   slowAfterMs?: number;
   warn?: (message: string, detail: unknown) => void;
+  /** epoch ms now; tests set it */
+  now?: () => number;
 }
 
 const clone = <T>(o: T): T => (o == null ? o : (JSON.parse(JSON.stringify(o)) as T));
 const isPlainObject = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export function createStore(options: StoreOptions) {
-  const { connect, slowAfterMs = 10000, warn = (m, d) => { console.warn(m, d); } } = options;
+  const { connect, slowAfterMs = 10000, warn = (m, d) => { console.warn(m, d); }, now = Date.now } = options;
   const raw = new Map<StoreCollection, Map<string, Body>>(STORE_COLLECTIONS.map((c) => [c, new Map()]));
   const bad = new Map<StoreCollection, Map<string, string>>(STORE_COLLECTIONS.map((c) => [c, new Map()]));
   const state: StoreState = { status: 'loading', err: null, got: new Set() };
   let db: DbAdapter | null = null;
   let onChange: () => void = () => undefined;
   const docsOf = (c: StoreCollection): Map<string, Body> => raw.get(c) ?? new Map<string, Body>();
+  /** when each collection last matched the db as the db itself confirmed it (epoch ms); absent while it may be stale */
+  const confirmedAt = new Map<StoreCollection, number>();
+  /** listener deliveries per collection, so a one-off read that a delivery overtook is dropped */
+  const deliveries = new Map<StoreCollection, number>();
+
+  /* a collection's docs as delivered: valid ones replace the loaded set, keeping optimistic bodies for docs with writes in flight */
+  function apply(c: StoreCollection, docs: readonly DbSnapshotDoc[]): void {
+    const good = new Map<string, Body>(), skipped = new Map<string, string>();
+    for (const d of docs) {
+      let body: unknown;
+      try { body = d.data(); } catch { body = null; }
+      const why = validate(c, body);
+      if (why) skipped.set(d.id, why); else good.set(d.id, body as Body);
+    }
+    const prev = docsOf(c);
+    for (const [key, n] of inFlight) {
+      const [pc, pid = ''] = key.split('/');
+      const optimistic = prev.get(pid);
+      if (pc === c && n > 0 && optimistic && !good.has(pid) && !skipped.has(pid)) good.set(pid, optimistic);
+    }
+    raw.set(c, good); bad.set(c, skipped);
+    if (skipped.size) warn(`[lifeboard] skipped ${String(skipped.size)} invalid ${c} doc(s):`, Object.fromEntries(skipped));
+  }
+  /* A copy the db hasn't confirmed (a saved copy, or one sent while it can't be reached) makes the collection unconfirmed.
+     One that carries this page's own unconfirmed writes says nothing about the rest, so it leaves the mark as it was. */
+  function noteSource(c: StoreCollection, metadata: DbSnapshotMetadata | undefined): void {
+    if (metadata?.fromCache) confirmedAt.delete(c);
+    else if (!metadata?.hasPendingWrites) confirmedAt.set(c, now());
+  }
 
   function start(changed: () => void): void {
     onChange = changed;
@@ -60,22 +93,9 @@ export function createStore(options: StoreOptions) {
       db = adapter;
       for (const c of STORE_COLLECTIONS) {
         adapter.collection(c).onSnapshot((snap) => {
-          const good = new Map<string, Body>(), skipped = new Map<string, string>();
-          for (const d of snap.docs) {
-            let body: unknown;
-            try { body = d.data(); } catch { body = null; }
-            const why = validate(c, body);
-            if (why) skipped.set(d.id, why); else good.set(d.id, body as Body);
-          }
-          /* keep optimistic bodies for docs with writes still in flight */
-          const prev = docsOf(c);
-          for (const [key, n] of inFlight) {
-            const [pc, pid = ''] = key.split('/');
-            const optimistic = prev.get(pid);
-            if (pc === c && n > 0 && optimistic && !good.has(pid) && !skipped.has(pid)) good.set(pid, optimistic);
-          }
-          raw.set(c, good); bad.set(c, skipped);
-          if (skipped.size) warn(`[lifeboard] skipped ${String(skipped.size)} invalid ${c} doc(s):`, Object.fromEntries(skipped));
+          deliveries.set(c, (deliveries.get(c) ?? 0) + 1);
+          apply(c, snap.docs);
+          noteSource(c, snap.metadata);
           state.got.add(c);
           if (state.got.size === STORE_COLLECTIONS.length && (state.status === 'loading' || state.status === 'slow')) { clearTimeout(timer); state.status = 'ready'; }
           onChange();
@@ -178,6 +198,95 @@ export function createStore(options: StoreOptions) {
     docsOf(c).delete(id); onChange();
     return queue(c, id, () => requireDb().collection(c).doc(id).delete()).catch((e: unknown) => { rollback(c, id, before); throw e; });
   }
+  /**
+   * Writes a doc only if the db has none with that id, read from the db right before the write (the db has no
+   * create-if-absent). Resolves true when written, false when one exists (it then replaces any local copy). Rejects
+   * without writing when the db can't confirm the read. Not optimistic: nothing shows until the write is done. Two
+   * pages writing the same id between one's read and its write still both write, and the later write stands.
+   */
+  function createIfAbsent<C extends StoreCollection>(c: C, id: string, body: Partial<CollectionDoc<C>>): Promise<boolean> {
+    const full: Body = { ...body, created_at: (body as Body)['created_at'] ?? now() };
+    const err = invalid(c, full);
+    if (err) return Promise.reject(err);
+    return queue(c, id, async () => {
+      const ref = requireDb().collection(c).doc(id);
+      const found = await ref.get();
+      if (found.metadata?.fromCache) throw Object.assign(new Error(`${c}/${id}: the db could not confirm it is absent`), { code: 'unavailable' });
+      if (found.exists) {
+        let existing: unknown;
+        try { existing = found.data(); } catch { existing = null; }
+        if (!validate(c, existing)) { docsOf(c).set(id, existing as Body); onChange(); }
+        return false;
+      }
+      await ref.set(full);
+      docsOf(c).set(id, full); onChange();
+      return true;
+    });
+  }
+
+  /**
+   * Replaces a doc with `change(current)`, where `current` is the doc as the db holds it, read right before the write
+   * (null when there is none), so a change made elsewhere that this page never received is kept rather than overwritten
+   * by its stale copy. Shows `change(loaded copy)` at once and puts the loaded copy back if the write fails. Rejects
+   * without writing when the db can't confirm the read. `change` must be pure: it runs twice. Two pages rewriting the
+   * same doc between one's read and its write still both write, and the later write stands.
+   */
+  function rewrite<C extends StoreCollection>(c: C, id: string, change: (current: Body | null) => CollectionDoc<C> | Body, rec?: UndoRecord): Promise<unknown> {
+    const cur = docsOf(c).get(id) ?? null;
+    const shown = change(cur ? clone(cur) : null);
+    const err = invalid(c, shown);
+    if (err) return Promise.reject(err);
+    const before = cur ? clone(cur) : null;
+    note(rec, c, id, before);
+    docsOf(c).set(id, clone(shown as Body)); onChange();
+    return queue(c, id, async () => {
+      const ref = requireDb().collection(c).doc(id);
+      const found = await ref.get();
+      if (found.metadata?.fromCache) throw Object.assign(new Error(`${c}/${id}: the db could not confirm what it holds`), { code: 'unavailable' });
+      let stored: unknown = null;
+      if (found.exists) { try { stored = found.data(); } catch { stored = null; } }
+      const next = change(isPlainObject(stored) ? (stored as Body) : null);
+      const bad = invalid(c, next);
+      if (bad) throw bad;
+      await ref.set(next);
+      docsOf(c).set(id, clone(next as Body)); onChange();
+    }).catch((e: unknown) => { rollback(c, id, before); throw e; });
+  }
+
+  /**
+   * The instant (epoch ms) since which every collection is known to match the db: the oldest of their last confirmed
+   * deliveries. Null while any collection holds only an unconfirmed copy.
+   */
+  function confirmedSince(): number | null {
+    let oldest = Infinity;
+    for (const c of STORE_COLLECTIONS) {
+      const at = confirmedAt.get(c);
+      if (at == null) return null;
+      oldest = Math.min(oldest, at);
+    }
+    return Number.isFinite(oldest) ? oldest : null;
+  }
+
+  let resyncing: Promise<void> | null = null;
+  /**
+   * Reads every collection once from the db and loads what it confirms, so a page whose listeners went quiet (asleep,
+   * or a connection lost without notice) catches up. A collection whose listener delivered meanwhile keeps that delivery.
+   */
+  function resync(): Promise<void> {
+    if (resyncing) return resyncing;
+    const adapter = db;
+    if (!adapter) return Promise.resolve();
+    resyncing = Promise.allSettled(STORE_COLLECTIONS.map((c) => {
+      const before = deliveries.get(c) ?? 0;
+      return adapter.collection(c).get().then((snap) => {
+        if ((deliveries.get(c) ?? 0) !== before || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return;
+        apply(c, snap.docs);
+        confirmedAt.set(c, now());
+      });
+    })).then(() => { resyncing = null; onChange(); });
+    return resyncing;
+  }
+
   /** Puts every recorded doc back the way it was, newest first. */
   function undo(rec: UndoRecord): Promise<unknown[]> {
     return Promise.all(rec.slice().reverse().map(({ c, id, before }) => (before ? put(c, id, before) : remove(c, id))));
@@ -185,7 +294,7 @@ export function createStore(options: StoreOptions) {
 
   return {
     COLS: STORE_COLLECTIONS,
-    start, all, get, skipped, create, put, patch, remove, undo, newId,
+    start, all, get, skipped, create, createIfAbsent, rewrite, put, patch, remove, undo, newId, confirmedSince, resync,
     state,
     /** True once connected to a db. */
     get ready(): boolean { return !!db; },

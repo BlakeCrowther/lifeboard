@@ -17,7 +17,7 @@ export {
   type ReefEvent,
 } from './lib/reef.ts';
 export { eggsOf, exoticOwed, hatchSpecies, rareEggChance, type Egg, type EggDay, type EggOutcome } from './lib/eggs.ts';
-export { residentFates, residentMood, type ResidentDay, type ResidentFate, type ResidentMood, type ResidentRecord, type ResidentStatus, type Residents } from './lib/residents.ts';
+export { oneResidentPerSource, residentFates, residentMood, type ResidentDay, type ResidentFate, type ResidentMood, type ResidentRecord, type ResidentStatus, type Residents } from './lib/residents.ts';
 export { answerLesson, buildDeck, feedingOf, newLesson, rungOf, sourceDone, type Lesson, type LessonAction } from './lib/lessons.ts';
 export { BOARD_LOG_DAYS, nameOn, namesNow, recentLog, riddleLine, type BoardLogKind, type BoardLogLine, type BoardLogWhat } from './lib/board-log.ts';
 export { biomeHistory, type BiomeHistory } from './lib/biome-history.ts';

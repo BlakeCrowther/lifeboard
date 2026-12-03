@@ -59,7 +59,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`). **Fresh** species: ones no resident of that biome has yet; the daily routine keeps `pool.*` of them per rarity.
 - **Riddle** (`checks/riddles`): a line the daily routine writes about the next phase (or the next biome) that hints and never names. The Ecosystem shows it as a bottle marker; the board log shows it as a hint line.
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
-- **Moved on**: a resident that left because hunger reached four days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.
+- **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.
 - **Hard mode** (`checks/ui_prefs.hardMode`): an opt-in switch in the display menu. With it on, a resident that would move on **dies** instead. Kept as a history, so a switch counts from the next board day and never changes the past (SPEC.md, Residents).
 - **Died**: a resident that left in Hard mode. Same timing and finality as moving on; it leaves a memorial.
 - **Memorial**: what a death leaves in its biome's scene for the rest of the biome: an empty shell under water, a fallen feather in the air, small bones on land.
@@ -112,7 +112,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Board model** (`model`, built by `buildBoardModel`): everything the views read, rebuilt from the store's docs on every change. Its row types (`BoardTask`, `BoardHabit`, …) derive from the db docs.
 - **View state** (`viewState`): what the page shows now: tab, selected day, open sheet, sub-views. Not saved to the db.
-- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, Always show names, commit lock, Hard mode), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
+- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, Always show names, commit lock, Hard mode), or per browser in localStorage (folds, list sorts). A board pref change is written on top of the value the db holds, read just before (`store.rewrite`), so a device with a stale copy changes only its own key. See `shared/prefs.ts`.
 - **Redraw registry** (`shared/redraw.ts`): `render` / `scheduleRender` without importing the render loop, so views and actions avoid import cycles.
 - **Quick add** (`parseQuickAdd`): the sheet's one-line task box; reads a date, time and repeat out of plain text.
 - **Repeat preset** (`REPEAT_PRESETS`, `ruleForPreset`): an entry in the sheet's Repeats menu and the recurrence rule it starts from.

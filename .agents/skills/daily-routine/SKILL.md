@@ -17,6 +17,7 @@ ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `che
 - **Board time**: the zone of the last `checks/profile.zones` entry, else `checks/profile.tz`, else this machine's. Tonight is the board day in that zone.
 - **Week-start night**: tomorrow, in board time, is the weekday `checks/week_start` names.
 - **Freshness**: the board writes `game_status` only while it is open, when something changed; its `updated_at` (ms) says when. Older than 7 days: say so in the note and the report (the board hasn't been opened; the queue may be behind) and still act on it. Missing (never opened, or just reset by game-reset): the queue is unknown; build only what the files show is missing (no `biomes.json` entry for biome 0 → biome-brief; biome 0's scenery the roster lacks → scenery-make; fewer than `pool.common` and `pool.rare` (SPEC.md) creatures of the biome's own in the roster → creature-make), and no riddle.
+- **The week's arrival** is `value.arrival` (`common`, `rare`, `exotic`; null when bleached) for `value.arrivalWeek`. A page published before the arrival rename wrote `visitor` and `visitorWeek` instead: read those when the new keys are absent (the board rewrites the doc on its next load).
 - The **queue** is `value.queue` (SPEC.md "The board's queue"): `pool` (`{biome, fresh, need}` per rarity), `biome` (an id biomes.json lacks), `scenery` (`[{id, biome, phase}]`, phase null = the blight prop), `riddle` (`{biome, phase}`), `empty`. Plants are `value.garden.needs`.
 
 ## 2. Anything to do?

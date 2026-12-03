@@ -8,7 +8,7 @@ import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
 import { piece, type PieceInfo, type Three, type ThreeKit } from './kit.ts';
 import { biomeRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
 import {
-  atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
+  atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryChange, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
 } from './phases.ts';
 import {
   createSeededRandom, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
@@ -593,6 +593,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   let sizeStart = 0;
   /* a phase change the viewer hasn't seen yet: it plays once the scene is on screen */
   let momentWaiting = false;
+  /* the game biome the scenery last showed */
+  let shownBiome: number | null = null;
   let fogDensity = 0.042;
   /* the QA capture keeps the plain game camera, so a candidate is judged at the size players first meet it */
   const cameraStep = (): number => (hooks.inspectId ? 1 : sceneSize);
@@ -619,13 +621,13 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     newToday = [...new Set([...fresh.map(nameOf), ...thicker.map((field) => field.name)])];
     const upcoming = world.growth.filter((grown) => !isShownAt(piece(grown), target)).sort((a, b) => (piece(a).unlockAt ?? 0) - (piece(b).unlockAt ?? 0))[0];
     nextUp = upcoming ? nameOf(upcoming) + (piece(upcoming).landmark ? ' (landmark)' : '') : null;
-    const before = world.shownAt;
-    const first = !before;
-    if (before && before.phase !== target.phase && !reduce && !host.onScreen()) {
+    const change = sceneryChange(world.shownAt, shownBiome, target, view.reef.biome, reduce || host.onScreen());
+    if (change === 'wait') {
       momentWaiting = true;
       return;
     }
     momentWaiting = false;
+    const first = change === 'fresh';
     const instant = first || reduce;
     const now = performance.now();
     world.growth.forEach((grown) => {
@@ -664,6 +666,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       }
     });
     world.shownAt = target;
+    shownBiome = view.reef.biome;
     const size = sizeAt(world.sizes, target.phase);
     if (instant) {
       sceneSize = sizeFrom = sizeTo = size;

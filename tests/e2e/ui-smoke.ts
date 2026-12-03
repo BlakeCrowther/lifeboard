@@ -1,8 +1,9 @@
 /* UI smoke check: serves the repo, opens index.html in headless Chromium with dist/fake-db.js + a synthetic
    fixture standing in for the artifact db, clicks every tab, runs one db-writing action per tab, and fails on any page error,
    console error or failed local request. Then checks owner data stays in the board: the greeting
-   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Last, board time and
-   frozen days on a device in another zone.
+   uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them. Then the resident card.
+   Then board time and frozen days on a device in another zone; last, the hard mode switch on a page left idle, and prefs
+   changed from a stale copy.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -179,10 +180,54 @@ async function main(): Promise<void> {
     await routine.close();
     console.log('ui-smoke: riddle marker, riddle log line, queue and nudge checked');
 
+    /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
+       gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */
+    const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const cards = await browser.newPage();
+    cards.on('pageerror', (e) => errors.push(`resident card pageerror: ${e.message}`));
+    const counted = '01HZZRESIDENTAAAAAAAAAAAAA', copy = '01HZZRESIDENTBBBBBBBBBBBBB';
+    const residents = {
+      [counted]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', names: [{ name: '<b>Pip</b>', at: Date.now() - 86400000 }], created_at: 1 },
+      [copy]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', note: 'Hides at dusk', created_at: 2 },
+    };
+    await cards.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, residents, game_state: { game: { started: isoDay(-4) } } })};` });
+    await cards.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await cards.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await cards.waitForSelector('#tabs button', { timeout: 10000 });
+    const cardClick = async (sel: string): Promise<void> => { await cards.locator(sel).first().dispatchEvent('click', undefined, { timeout: 5000 }); await cards.waitForTimeout(300); };
+    const namesOf = (): Promise<string[]> => cards.evaluate((id) => ((window.MOCK?.['residents']?.[id] as { names?: { name: string }[] } | undefined)?.names ?? []).map((entry) => entry.name), counted);
+    try {
+      await cardClick('[data-act="tab"][data-val="grow"]');
+      await cardClick('[data-act="grow"][data-val="collection"]');
+      await cards.waitForSelector('[data-act="inspect"][data-id="now"]', { timeout: 10000 });
+      await cardClick('[data-act="inspect"][data-id="now"]');
+      const entries = cards.locator('.rc-list [data-act="resident"]');
+      if ((await entries.count()) !== 1) errors.push(`two copies of one hatch should list once, got ${String(await entries.count())}`);
+      if (await cards.locator('.rc-list b').count()) errors.push('a resident name was rendered as HTML in the Collection');
+      await cardClick('.rc-list [data-act="resident"]');
+      if (!(await cards.locator('.rcard').count())) throw new Error('tapping a resident in the Collection should open its card');
+      if ((await cards.inputValue('.rcard [name=note]')) !== 'Hides at dusk') errors.push('the counted record should show the note given to the other copy');
+      await cards.fill('.rcard [name=name]', 'Jeff');
+      await cards.press('.rcard [name=name]', 'Enter');
+      await cards.waitForTimeout(400);
+      if ((await namesOf()).join('|') !== '<b>Pip</b>|Jeff' || await cards.locator('.rcard').count()) errors.push(`saving the card should close it and append the name, got ${(await namesOf()).join('|')}`);
+      if (!(await cards.locator('#rc-h, .rc-list').first().innerText()).includes('Jeff (was <b>Pip</b>)')) errors.push('the Collection should show "Jeff (was <b>Pip</b>)" as text');
+      await cardClick('.rc-list [data-act="resident"]');
+      await cards.fill('.rcard [name=name]', '');
+      await cards.press('.rcard [name=name]', 'Enter');
+      await cards.waitForTimeout(400);
+      if ((await namesOf()).length !== 2) errors.push(`an empty name should keep the current one, got ${(await namesOf()).join('|')}`);
+      await cardClick('.rc-list [data-act="resident"]');
+      await cards.keyboard.press('Escape');
+      await cards.waitForTimeout(300);
+      if ((await cards.locator('.rcard').count()) || !(await cards.locator('.kmodal').count())) errors.push('Escape should close the resident card and leave the diorama open');
+    } catch (e) { errors.push(`resident card: ${message(e)}`); }
+    await cards.close();
+    console.log('ui-smoke: resident card named, kept and closed');
+
     /* board time and frozen days: a device in Los Angeles opens a board kept on Honolulu time. The board moves to the
        device's zone and says so, "Switch back" removes that entry for good on this device, and every closed day from the
-       game start is frozen while today is not. */
-    const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+       game start is frozen once that is answered, while today is not. */
     const traveller = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
     const away = await traveller.newPage();
     away.on('pageerror', (e) => errors.push(`board time pageerror: ${e.message}`));
@@ -195,11 +240,14 @@ async function main(): Promise<void> {
     const zonesNow = (): Promise<string> => away.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['profile'] as { value?: { zones?: unknown } } | undefined)?.value?.zones ?? ''));
     const moved = await zonesNow();
     if (!/Pacific\/Honolulu.*America\/Los_Angeles/.test(moved)) errors.push(`profile.zones should append the device zone, got ${moved}`);
-    const deviceToday = await away.evaluate(() => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
-    const frozen = await away.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
-    if (frozen.length < 3 || (frozen.at(-1) ?? '') >= deviceToday) errors.push(`closed days since the game start should be frozen and today (${deviceToday}) not, got [${frozen.join(', ')}]`);
+    const frozenDays = (): Promise<string[]> => away.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
+    const undecided = await frozenDays();
+    if (undecided.length) errors.push(`no day should be frozen while "Switch back" is unanswered, got [${undecided.join(', ')}]`);
     if (await away.locator('[data-act="zone-back"]').count()) await away.locator('[data-act="zone-back"]').dispatchEvent('click');
     await away.waitForTimeout(300);
+    const deviceToday = await away.evaluate(() => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+    const frozen = await frozenDays();
+    if (frozen.length < 3 || (frozen.at(-1) ?? '') >= deviceToday) errors.push(`closed days since the game start should be frozen and today (${deviceToday}) not, got [${frozen.join(', ')}]`);
     const back = await zonesNow();
     if (back.includes('Los_Angeles') || !back.includes('Honolulu') || await away.locator('.tznote').count()) errors.push(`"Switch back" should drop the new zone and the notice, got ${back}`);
     await away.reload({ waitUntil: 'domcontentloaded' });
@@ -208,6 +256,105 @@ async function main(): Promise<void> {
     if ((await away.locator('.tznote').count()) || (await zonesNow()).includes('Los_Angeles')) errors.push('a declined zone should not be appended again on this device');
     await traveller.close();
     console.log(`ui-smoke: board time followed and switched back, ${String(frozen.length)} days frozen`);
+
+    /* a device a day ahead of the board (Kiritimati, UTC+14, on a Pago Pago board, UTC-11) must not freeze the board's
+       today before "Switch back" is answered: once switched back, that day is open again and must stay unfrozen */
+    const ahead = await browser.newContext({ timezoneId: 'Pacific/Kiritimati' });
+    const early = await ahead.newPage();
+    early.on('pageerror', (e) => errors.push(`board time ahead pageerror: ${e.message}`));
+    await early.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Pago_Pago' } } }, game_state: { game: { started: isoDay(-4) } } })};` });
+    await early.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await early.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await early.waitForSelector('[data-act="zone-back"]', { timeout: 10000 }).catch(() => undefined);
+    await early.locator('[data-act="zone-back"]').dispatchEvent('click').catch(() => { errors.push('a device ahead of the board should offer "Switch back"'); });
+    await early.waitForTimeout(300);
+    const boardToday = await early.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Pago_Pago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+    const frozenAhead = await early.evaluate(() => Object.keys(window.MOCK?.['day_results'] ?? {}).sort());
+    if (!frozenAhead.length || frozenAhead.some((day) => day >= boardToday)) errors.push(`after "Switch back" the board's today (${boardToday}) should be open and the days before it frozen, got [${frozenAhead.join(', ')}]`);
+    await ahead.close();
+
+    /* a page asleep through midnight: its listeners stay quiet while another device ticks the day's only task at 23:55.
+       When the page's clock passes midnight it must re-read the db before freezing that day, so the tick counts. */
+    const sleeper = await browser.newContext({ timezoneId: 'UTC' });
+    await sleeper.clock.install({ time: new Date('2026-11-20T23:50:00Z') });
+    const asleep = await sleeper.newPage();
+    asleep.on('pageerror', (e) => errors.push(`asleep pageerror: ${e.message}`));
+    const lateTask = { title: 'Late tick', status: 'open', due_date: '2026-11-20', committed_days: ['2026-11-20'], sort_order: 1, created_at: Date.parse('2026-11-19T12:00:00Z') };
+    await asleep.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, tasks: { late: lateTask }, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
+    await asleep.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await asleep.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await asleep.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+    const frozenOn = (day: string): Promise<Doc | null> => asleep.evaluate((d) => (window.MOCK?.['day_results']?.[d] as Doc | undefined) ?? null, day);
+    const waitFrozen = async (day: string): Promise<Doc | null> => {
+      for (let tries = 0; tries < 50; tries++) {
+        const found = await frozenOn(day);
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return null;
+    };
+    if (!(await waitFrozen('2026-11-19'))) errors.push('the days before 2026-11-20 should be frozen on load');
+    await asleep.evaluate(async (task) => {
+      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; remoteWrite(c: string, id: string, body: object): void };
+      db.holdDeliveries(true);
+      db.remoteWrite('tasks', 'late', { ...task, status: 'done', completed_at: Date.parse('2026-11-20T23:55:00Z') });
+    }, lateTask);
+    await asleep.clock.fastForward('20:00');
+    const lateDay = await waitFrozen('2026-11-20');
+    if (lateDay?.['done'] !== 1) errors.push(`a page waking after midnight should freeze the day from the db, not its stale copy: want 1 done, got ${JSON.stringify(lateDay)}`);
+    await sleeper.close();
+    console.log('ui-smoke: a page asleep through midnight froze the day from fresh data');
+
+    /* hard mode switched on a page left open on Grow for two days (nothing re-rendered it): the switch takes effect from the
+       day after the real today, never from a day already closed, which would turn a past moving-on into a death */
+    const idle = await browser.newContext({ timezoneId: 'UTC' });
+    await idle.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
+    const left = await idle.newPage();
+    left.on('pageerror', (e) => errors.push(`hard mode pageerror: ${e.message}`));
+    await left.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
+    await left.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await left.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    await left.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
+    await left.locator('[data-act="tab"][data-val="grow"]').dispatchEvent('click');
+    await left.waitForTimeout(300);
+    await idle.clock.fastForward('48:00:00');
+    await left.locator('#themeBtn').dispatchEvent('click');
+    await left.waitForTimeout(200);
+    await left.locator('[data-act="set-hard"][data-val="on"]').dispatchEvent('click', undefined, { timeout: 5000 }).catch(() => { errors.push('the display menu should offer Hard mode while the Ecosystem is on'); });
+    /* the board prefs value the fake db holds, once it equals `want` (polled, so a slow machine waits rather than fails), else as it stands */
+    const prefsNow = (): Promise<string> => left.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['ui_prefs'] as { value?: unknown } | undefined)?.value ?? null));
+    const prefsOnce = async (want: object): Promise<string> => {
+      await left.waitForFunction((expected) => JSON.stringify((window.MOCK?.['checks']?.['ui_prefs'] as { value?: unknown } | undefined)?.value ?? null) === expected, JSON.stringify(want), { timeout: 3000 }).catch(() => undefined);
+      return prefsNow();
+    };
+    const switchedOn = { hardMode: [{ on: true, from: '2026-11-23' }] };
+    const hardMode = await prefsOnce(switchedOn);
+    if (hardMode !== JSON.stringify(switchedOn)) errors.push(`hard mode switched on 2026-11-22 should start 2026-11-23, got ${hardMode}`);
+    console.log('ui-smoke: hard mode switched after a long idle starts tomorrow');
+
+    /* another device's prefs this page never received: changing Tips, then hard mode, from the stale copy keeps them */
+    await left.evaluate(async () => {
+      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; remoteWrite(c: string, id: string, body: object): void };
+      db.holdDeliveries(true);
+      db.remoteWrite('checks', 'ui_prefs', { value: { names: true, hardMode: [{ on: true, from: '2026-11-19' }, { on: true, from: '2026-11-23' }] }, updated_at: Date.now() });
+    });
+    await left.locator('[data-act="set-tips"][data-val="off"]').dispatchEvent('click');
+    const tipsOffKept = { names: true, hardMode: [{ on: true, from: '2026-11-19' }, { on: true, from: '2026-11-23' }], tips: false };
+    const afterTips = await prefsOnce(tipsOffKept);
+    if (afterTips !== JSON.stringify(tipsOffKept)) errors.push(`Tips changed from a stale copy should keep another device's prefs, got ${afterTips}`);
+    await left.locator('[data-act="set-hard"][data-val="off"]').dispatchEvent('click');
+    const offKept = { names: true, hardMode: [{ on: true, from: '2026-11-19' }, { on: false, from: '2026-11-23' }], tips: false };
+    const afterOff = await prefsOnce(offKept);
+    if (afterOff !== JSON.stringify(offKept)) errors.push(`hard mode switched off from a stale copy should keep the entry another device stored, got ${afterOff}`);
+    /* offline: the db can't confirm the read, so nothing is written, the switch goes back and a toast says so */
+    await left.evaluate(async () => { ((await window.claude?.use('db')) as { readFromCache(on: boolean): void }).readFromCache(true); });
+    await left.locator('[data-act="set-tips"][data-val="on"]').dispatchEvent('click');
+    await left.waitForFunction(() => /didn't save/.test(document.getElementById('toast')?.textContent ?? ''), undefined, { timeout: 3000 }).catch(() => undefined);
+    await left.waitForSelector('[data-act="set-tips"][data-val="off"][aria-pressed="true"]', { state: 'attached', timeout: 3000 }).catch(() => undefined);
+    const offlinePrefs = await prefsNow(), tipsShown = await left.locator('[data-act="set-tips"][aria-pressed="true"]').getAttribute('data-val'), toastText = await left.locator('#toast').textContent();
+    if (offlinePrefs !== afterOff || tipsShown !== 'off' || !/didn't save/.test(toastText ?? '')) errors.push(`a pref changed offline should write nothing, show the saved value and say so: got ${offlinePrefs}, Tips ${String(tipsShown)}, toast ${String(toastText)}`);
+    await idle.close();
+    console.log('ui-smoke: a pref changed from a stale copy keeps what other devices stored; offline it is not saved and says so');
   } finally {
     await browser.close();
     server.close();
