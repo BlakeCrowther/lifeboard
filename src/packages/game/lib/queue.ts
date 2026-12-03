@@ -25,6 +25,9 @@ export interface PoolNeed {
   fresh: Record<Rarity, number>;
   /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh` */
   need: Record<Rarity, number>;
+  /** every pool species the board counted: a roster creature of the biome not listed here shipped after the queue was
+      written, so the routine takes it off `need` instead of building it again */
+  species: string[];
 }
 
 export interface BoardQueue {
@@ -55,10 +58,11 @@ export function poolNeed(biome: number, pool: ModelStock['pool'], hatched: reado
   const keep: Record<Rarity, number> = { common: RULES.pool.common, rare: RULES.pool.rare, exotic: exoticOwed ? 1 : 0 };
   const fresh = { common: 0, rare: 0, exotic: 0 };
   const need = { common: 0, rare: 0, exotic: 0 };
-  for (const species of new Map(pool.map((entry) => [entry.id, entry])).values()) if (!hatched.includes(species.id)) fresh[rarityOf(species.rarity)]++;
+  const species = [...new Map(pool.map((entry) => [entry.id, entry])).values()];
+  for (const entry of species) if (!hatched.includes(entry.id)) fresh[rarityOf(entry.rarity)]++;
   for (const rarity of waiting) fresh[rarity] = Math.max(0, fresh[rarity] - 1);
   for (const rarity of RARITIES) need[rarity] = Math.max(0, keep[rarity] - fresh[rarity]);
-  return { biome, fresh, need };
+  return { biome, fresh, need, species: species.map((entry) => entry.id) };
 }
 
 export interface QueueInput {

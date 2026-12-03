@@ -24,7 +24,7 @@ describe('the board\'s queue (SPEC.md Daily routine)', () => {
 
   it('counts a species as used once a resident of the biome has it, and a hatch waiting for a species as using one', () => {
     const residents = [{ species: 'crab', biome: 0 }, { species: 'ray', biome: 1 }, { species: '', biome: 0, pending: { rarity: 'rare' as const } }];
-    expect(poolNeed(0, stocked.pool, ['crab'], ['rare'], false)).toEqual({ biome: 0, fresh: { common: 1, rare: 0, exotic: 0 }, need: { common: RULES.pool.common - 1, rare: RULES.pool.rare, exotic: 0 } });
+    expect(poolNeed(0, [...stocked.pool, { id: 'crab' }], ['crab'], ['rare'], false)).toEqual({ biome: 0, fresh: { common: 1, rare: 0, exotic: 0 }, need: { common: RULES.pool.common - 1, rare: RULES.pool.rare, exotic: 0 }, species: ['crab', 'eel', 'ray'] });
     expect(boardQueue({ ...quiet, residents }).pool?.need).toEqual({ common: 1, rare: 1, exotic: 0 });
     expect(boardQueue({ ...quiet, residents }).empty).toBe(false);
   });
@@ -82,14 +82,14 @@ describe('the nudge block (SPEC.md Nudges)', () => {
     const nudge = boardNudge({ ...base, hour: RULES.tide.warnAt, ring: { committed: 4, done: 1 }, egg, residents });
     expect(nudge).toMatchObject({
       day: date(2), tasks: { committed: 4, done: 1, left: 3 }, egg: { rarity: 'common', outcome: 'waiting', atRisk: true },
-      residents: { living: 1, hunger: 1, hungerTonight: 2, toFeed: 1 }, dusk: { level: 'amber', warnAt: RULES.tide.warnAt, lastChanceAt: RULES.tide.lastChanceAt },
+      residents: { living: 1, hunger: 1, hungerTonight: 2, toFeed: 1, sulk: 'starts' }, dusk: { level: 'amber', warnAt: RULES.tide.warnAt, lastChanceAt: RULES.tide.lastChanceAt },
       actionable: true, updated_at: 1,
     });
   });
 
   it('names who moves on (or dies, in hard mode) tonight, and leaves the Ecosystem out when it is off', () => {
     const hungry = (hardMode: boolean) => residentFates([{ id: 'r1', species: 'crab', biome: 0, arrived: date(1) }], [1, 2, 3, 4].map((day) => ({ date: date(day), tide: dayTide(2, 0), biome: 0, hardMode })));
-    expect(boardNudge({ ...base, today: date(4), hour: 9, ring: { committed: 2, done: 0 }, egg: null, residents: hungry(false) }).residents?.leavesTonight).toEqual({ id: 'r1', name: 'Pip', dies: false });
+    expect(boardNudge({ ...base, today: date(4), hour: 9, ring: { committed: 2, done: 0 }, egg: null, residents: hungry(false) }).residents).toMatchObject({ leavesTonight: { id: 'r1', name: 'Pip', dies: false }, sulk: 'goesOn' });
     expect(boardNudge({ ...base, today: date(4), hour: 9, ring: { committed: 2, done: 0 }, egg: null, residents: hungry(true) }).residents?.leavesTonight).toEqual({ id: 'r1', name: 'Pip', dies: true });
     const off = boardNudge({ ...base, hour: 9, ring: null, egg: null, residents: null });
     expect(off).toMatchObject({ tasks: { committed: 0, done: 0, left: 0 }, egg: null, residents: null, dusk: { level: null }, actionable: false });

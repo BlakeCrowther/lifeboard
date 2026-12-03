@@ -18,7 +18,8 @@ ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `che
 - **Week-start night**: tomorrow, in board time, is the weekday `checks/week_start` names.
 - **Freshness**: the board writes `game_status` only while it is open, when something changed; its `updated_at` (ms) says when. Older than 7 days: say so in the note and the report (the board hasn't been opened; the queue may be behind) and still act on it. Missing (never opened, or just reset by game-reset): the queue is unknown; build only what the files show is missing (no `biomes.json` entry for biome 0 → biome-brief; biome 0's scenery the roster lacks → scenery-make; fewer than `pool.common` and `pool.rare` (SPEC.md) creatures of the biome's own in the roster → creature-make), and no riddle.
 - **The week's arrival** is `value.arrival` (`common`, `rare`, `exotic`; null when bleached) for `value.arrivalWeek`. A page published before the arrival rename wrote `visitor` and `visitorWeek` instead: read those when the new keys are absent (the board rewrites the doc on its next load).
-- The **queue** is `value.queue` (SPEC.md "The board's queue"): `pool` (`{biome, fresh, need}` per rarity), `biome` (an id biomes.json lacks), `scenery` (`[{id, biome, phase}]`, phase null = the blight prop), `riddle` (`{biome, phase}`), `empty`. Plants are `value.garden.needs`.
+- The **queue** is `value.queue` (SPEC.md "The board's queue"): `pool` (`{biome, fresh, need, species}`: `fresh` and `need` per rarity, `species` the pool ids the board counted), `biome` (an id biomes.json lacks), `scenery` (`[{id, biome, phase}]`, phase null = the blight prop), `riddle` (`{biome, phase}`), `empty`. Plants are `value.garden.needs`. A status with no `queue` (written by a page from before the queue) counts as missing, above.
+- **The queue is as of `updated_at`.** The board only writes it while open, so after a night that built something and before the owner opens the board again, it still asks for that work. Step 3 takes off what is done.
 
 ## 2. Anything to do?
 `queue.empty` and not the week-start night → stop here: no hydrate, no build, no note, no PR, no publish. The report says "nothing queued" and the status's age.
@@ -26,7 +27,12 @@ ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `che
 ## 3. Live drift check and hydrate (only when there is work)
 - **Live drift (page files only).** `pnpm build`, then pull the files `pnpm live-diff --list` names (`index.html`, `dist/app.js`, `dist/chunks/*`) from the live artifact (Artifact `read` with `paths`, `out_dir` under the scratchpad) and run `pnpm live-diff <dir>`. Exit 0: live matches `main`. Exit 1 on a clean `main` checkout: live is stale (a merge never got published); publish the page files (AGENTS.md "Publish"; only when this board's settings pre-approve publishing, otherwise leave it for the owner) and say so in the report. If a differing file is one `main` never had (a live-only edit), port it first or stop and report; never overwrite it.
 - **Hydrate.** The board's models live in its store and in `models/board/`; a fresh checkout or a cloud session has only the starter set, so the briefs, the duplicate checks and "what exists" would be wrong without this. Run `pnpm board seed` (a no-op when the board already has a roster). Then `Artifact read` the live `models/roster.json` and `models/biomes.json` into a scratch dir (`out_dir`), then the paths `pnpm -s board files --roster <dir>/models/roster.json` lists into the same dir, then `pnpm board hydrate <dir>`. It copies what the store has into `models/board/`, prints what was added or changed, and never deletes: board files the store lacks are reported (a model not yet published; model-ship publishes it). Every skill below runs after this step, or does it itself when run alone.
-- Re-check each queued item against the hydrated files and skip what is already there (the board may not have been opened since it shipped).
+- **Take off what is done** (an earlier night, or an earlier run tonight, may have shipped it since the board wrote the queue):
+  - pool: each roster creature of `queue.pool.biome` whose id is not in `queue.pool.species` shipped after the queue was written; take one off `need` of its rarity (never below 0);
+  - biome: skip it when `models/board/biomes.json` has that id; scenery: skip each id the roster has;
+  - riddle: skip it when `checks/riddles` (ArtifactData `get`) holds an entry for that `{biome, phase}`;
+  - plants: season-seeds skips a plot + gen the roster has.
+  Nothing left and not the week-start night → stop as in step 2 (the report says what was already done).
 
 ## 4. Build what is queued
 One branch for the night (`routine/<board day>`). In this order:
@@ -39,7 +45,8 @@ One branch for the night (`routine/<board day>`). In this order:
 Nothing queued for a step → skip it. A step that fails is reported and the rest still run; the queue asks again tomorrow night.
 
 ## 5. Week-start night only
-- The arrival (step 4.4).
+Done already when `checks/routine.week.from` is the new week's first day (an earlier run tonight): skip the arrival and the summary.
+- The arrival (step 4.4). Its rarity is `value.arrival` when `value.arrivalWeek` is the closing week's first day. An older `arrivalWeek` means the board wasn't opened this week, so its eggs are unknown: make a common arrival and say so in the report.
 - **The week's summary**: from `value.log` (the board log's last 14 days) and the plants pressed (`garden.pressed`), 2–4 plain lines on the week that is closing (full rings, eggs hatched or lost, who moved on, phases gained or lost), and 1–2 notes tied to something that happened ("the egg you saved on Thursday hatched"). No spoilers. They go in the note (step 7) as `week`.
 - SPEC.md "Daily routine" lists the weekly work still planned (habit-tweak suggestions, lesson rewrites, the weekly event, the season review); do it only once SPEC marks it built.
 

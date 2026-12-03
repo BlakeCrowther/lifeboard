@@ -2,7 +2,7 @@
    the owner off the board (the board-nudge skill). The board writes it to checks/game_status.nudge when it changes; a reader
    checks `day` and `updated_at` before trusting it. Pure. */
 import { RULES, type Rarity } from './rules.ts';
-import { duskWarning, tasksToFeed } from './dusk.ts';
+import { duskWarning, sulkTonight, tasksToFeed, type DuskWarning } from './dusk.ts';
 import type { Egg, EggOutcome } from './eggs.ts';
 import type { Residents } from './residents.ts';
 
@@ -35,6 +35,8 @@ export interface BoardNudge {
     toFeed: number;
     /** who leaves tonight if today ends as it stands; dies: it dies rather than moves on (hard mode), as the dusk warning says */
     leavesTonight: { id: string; name: string | null; dies: boolean } | null;
+    /** they sulk tomorrow if today ends as it stands (start, or go on sulking), as the dusk warning says; null when they don't */
+    sulk: DuskWarning['sulk'];
   } | null;
   /** the dusk warning at the time of writing, and the hours it turns amber and red (recompute it from the clock) */
   dusk: { level: 'amber' | 'red' | null; warnAt: number; lastChanceAt: number };
@@ -75,6 +77,7 @@ export function boardNudge(input: NudgeInput): BoardNudge {
     ? {
         living, hunger: residents.hunger, hungerTonight: atRisk.hunger, toFeed: ring.committed > 0 && living > 0 ? tasksToFeed(ring, atRisk.hunger) : 0,
         leavesTonight: atRisk.leaves ? { id: atRisk.leaves, name: input.nameOf(atRisk.leaves), dies: atRisk.dies } : null,
+        sulk: living > 0 ? sulkTonight(atRisk.hunger) : null,
       }
     : null;
   const dusk = duskWarning(input.hour, input.ring, atRisk);

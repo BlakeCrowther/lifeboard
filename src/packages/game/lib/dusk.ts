@@ -22,12 +22,15 @@ export interface DuskWarning {
 export const tasksToFeed = (ring: { committed: number; done: number }, hungerTonight: number): number =>
   hungerTonight > 0 ? Math.max(1, Math.ceil(RULES.resident.fedAt * ring.committed - ring.done)) : 0;
 
+/** Whether ending today with this hunger has the residents sulk tomorrow: they start, or (already sulking) they go on. */
+export const sulkTonight = (hungerTonight: number): DuskWarning['sulk'] =>
+  hungerTonight < RULES.resident.sulkAt ? null : hungerTonight - 1 >= RULES.resident.sulkAt ? 'goesOn' : 'starts';
+
 /** Null before tide.warnAt, or when today has nothing committed or its ring is full. `atRisk` is residentFates' (residents.ts):
     its hunger is above 0 only while today's ring is under resident.fedAt, and then counts today as a hungry day. */
 export function duskWarning(hour: number, ring: { committed: number; done: number } | null | undefined, atRisk: { hunger: number; leaves: string | null; dies?: boolean }): DuskWarning | null {
   if (!ring || ring.committed <= 0 || ring.done >= ring.committed) return null;
   const level = hour >= RULES.tide.lastChanceAt ? 'red' : hour >= RULES.tide.warnAt ? 'amber' : null;
   if (!level) return null;
-  const sulk = atRisk.hunger < RULES.resident.sulkAt ? null : atRisk.hunger - 1 >= RULES.resident.sulkAt ? 'goesOn' : 'starts';
-  return { level, left: ring.committed - ring.done, toFeed: tasksToFeed(ring, atRisk.hunger), hunger: atRisk.hunger, leaves: atRisk.leaves, dies: !!atRisk.leaves && !!atRisk.dies, sulk };
+  return { level, left: ring.committed - ring.done, toFeed: tasksToFeed(ring, atRisk.hunger), hunger: atRisk.hunger, leaves: atRisk.leaves, dies: !!atRisk.leaves && !!atRisk.dies, sulk: sulkTonight(atRisk.hunger) };
 }

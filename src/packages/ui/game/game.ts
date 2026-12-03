@@ -147,8 +147,12 @@ export function afterRenderGame(): void {
 /* checks/game_status, for the daily routine and any Claude session that reads the board: the ecosystem's biome/phase, the
    garden for season-seeds (`needs` = plots whose current plant (habit key + gen) has no 3D model yet, i.e. a new habit or
    a plant pressed this week), `log` (the board log's last BOARD_LOG_DAYS days), `queue` (what the routine has to build) and
-   `nudge` (what can still be done today). Written only when it changes; with the Ecosystem on, once its models have loaded. */
+   `nudge` (what can still be done today). Written only when it changes; with the Ecosystem on, once its models have loaded.
+   Only from data the db confirmed: the nightly routine acts on `queue` unattended, so a saved copy shown on opening (a riddle
+   or a resident it hasn't seen) must not ask it for work already done. The page owns the whole doc; the routine never
+   writes it. */
 function writeGameStatus(g: GameState, ecosystem: Ecosystem | null): void {
+  if (store.confirmedSince() == null) return;
   const r = g.reef, season = g.season, last = g.history.slice(-12);
   /* the plant growing now when it has no model, plus the next one for a plot showing a bloom/withered plant (pressed when the week starts) */
   const needs = g.plots.flatMap((p) => p.upcoming ? (p.upcoming.made ? [] : [{ plot: p.key, habit: p.name, gen: p.upcoming.gen, rarity: p.upcoming.rarity, mutated: false, biome: season.biome, sown: 'next Monday' }])

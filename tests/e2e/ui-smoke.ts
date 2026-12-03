@@ -177,6 +177,16 @@ async function main(): Promise<void> {
     else if (written.queue.riddle !== null || written.queue.empty || !written.queue.pool || written.queue.pool.need.rare < 1 || typeof written.nudge.tasks.left !== 'number' || !written.nudge.updated_at || !written.nudge.dusk.warnAt) {
       errors.push(`game_status queue/nudge unexpected: ${status ?? ''}`);
     }
+    /* a saved copy from before the riddle was written must not queue it again: the routine acts on the queue unattended */
+    await routine.evaluate(async () => {
+      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; deliverCached(c: string, docs: Record<string, object>): void };
+      const { riddles: _riddles, ...older } = window.MOCK?.['checks'] ?? {};
+      db.holdDeliveries(true);
+      db.deliverCached('checks', older);
+    });
+    await routine.waitForTimeout(1500);
+    const afterCopy = await routine.evaluate(() => (window.MOCK?.['checks']?.['game_status'] as { value?: { queue?: { riddle?: unknown } } } | undefined)?.value?.queue?.riddle);
+    if (afterCopy !== null) errors.push(`a saved copy without the riddle rewrote game_status.queue.riddle: ${JSON.stringify(afterCopy)}`);
     await routine.close();
     console.log('ui-smoke: riddle marker, riddle log line, queue and nudge checked');
 

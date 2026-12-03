@@ -9,7 +9,7 @@ description: Kind: creature (orchestrator). Makes one new 3D creature species fo
 
 Runs unattended. Do not ask the user anything; decide, log, and report.
 
-**Inputs** (from the caller): `biome` (index), `rarity` (`common`, `rare` or `exotic`) and a `run_id` (the daily-routine's, e.g. `2026-12-02-rare`; by hand, `<date>-<rarity>`). Run by hand, alone: do daily-routine steps 0 and 0c (preflight, hydrate) first, and read `biome` and the rarity from `checks/game_status` (`queue.pool.need`, else `arrival`).
+**Inputs** (from the caller): `biome` (index), `rarity` (`common`, `rare` or `exotic`) and a `run_id` (the daily-routine's, e.g. `2026-12-02-rare`; by hand, `<date>-<rarity>`). Run by hand, alone: do daily-routine step 0 (preflight) and the hydrate in step 3 first, and read `biome` and the rarity from `checks/game_status` (`queue.pool.need`, else `arrival`).
 
 **No spoilers.** The board reveals each new model; nothing else may. In every message the user can read (progress updates, the final report, questions), call the creature "a new <rarity> species" (or "this week's arrival") and a plant by its plot ("the Drumming plot's plant, gen 0"). Never write its species, common name, `name`, `lore`, colours, body plan, parts or any hint of them, and don't attach or link its contact sheet or renders. Ids and names stay in files, ledgers, commit bodies and judge prompts. Gate results, scores, budgets and fix notes are fine when the fix notes are summarised by criterion ("species_read: denser outgrowths" is a hint: say "species_read low").
 
@@ -39,7 +39,7 @@ Retry loop, driven by `report.json.fix_notes` (fix the cause: a trait the judges
 model-verify "Polish rounds" (shared by every kind).
 
 ## 4. Ship
-On PASS (after polish) → model-ship the best version. Budget spent without a PASS → model-ship the best attempt (fallback 2), marked below bar. Inside the daily-routine, model-ship's commit and publish happen once for the whole night (daily-routine step 7).
+On PASS (after polish) → model-ship the best version. Budget spent without a PASS → model-ship the best attempt (fallback 2), marked below bar. Inside the daily-routine, model-ship's commit and publish happen once for the whole night (daily-routine step 6).
 
 ## 5. Report (to the caller, or the run's final message when run alone)
 - **Made:** rarity, gates passed, attempts used, and whether it passed the judges or shipped below the bar (with its mean). No name, lore, look or contact sheet (see No spoilers): the board is the reveal.
