@@ -32,10 +32,18 @@ export function baseTokens(): { shared: string; light: string; dark: string } {
   ]);
   return { shared, light, dark };
 }
+/** Where a token set's light and dark halves apply: `light` always, `dark` when dark is picked, `deviceDark` on a dark device. */
+export interface ModeScope { readonly light: string; readonly dark: string; readonly deviceDark: string }
+/** The board's scope for a root selector: Mode (`data-theme`) light or dark wins over the device. */
+const boardScope = (root: string): ModeScope => ({ light: root, dark: `${root}[data-theme="dark"]`, deviceDark: `${root}:not([data-theme="light"])` });
+/** The one cascade both the board and the gallery use: light tokens, then dark ones for a dark device and for dark picked. */
+export const modeCss = (scope: ModeScope, light: string, dark: string): string =>
+  `${scope.light}{${light}}\n${DARK_QUERY}{${scope.deviceDark}{${dark}}}\n${scope.dark}{${dark}}`;
+
 /** Defaults for every optional token; a theme overrides any of them. */
 export function baseCss(): string {
   const { shared, light, dark } = baseTokens();
-  return `:root{${shared};${light}}\n${DARK_QUERY}{:root:not([data-theme="light"]){${dark}}}\n:root[data-theme="dark"]{${dark}}`;
+  return modeCss(boardScope(':root'), `${shared};${light}`, dark);
 }
 
 const paletteDecl = (p: Record<string, string | undefined>): string =>
@@ -56,7 +64,7 @@ export function themeTokens(theme: Theme): { fixed: string; light: string; dark:
 export function themeCss(theme: Theme): string {
   const root = theme.id === DEFAULT_THEME_ID ? `:root:is(:not([data-theme-id]),[data-theme-id="${theme.id}"])` : `:root[data-theme-id="${theme.id}"]`;
   const { fixed, light, dark } = themeTokens(theme);
-  return `${root}{${fixed};${light}}\n${DARK_QUERY}{${root}:not([data-theme="light"]){${dark}}}\n${root}[data-theme="dark"]{${dark}}`;
+  return modeCss(boardScope(root), `${fixed};${light}`, dark);
 }
 
 /** The whole generated token block: base, the default theme, then the rest. */

@@ -49,11 +49,12 @@ sound:
     - 360
 voice:
   tone: "A matter-of-fact engineer: precise and dry, a little proud of the build."
-  empty: Blank sheet. Nothing drawn up.
-  ringOpen: "{done} of {of} built. {left} more to close the arc."
-  ringClosed: "{done} of {of} built. Arc closed."
-  addTask: New task
-  stamp: Approved
+  labels:
+    empty: Blank sheet. Nothing drawn up.
+    ringOpen: "{done} of {of} built. {left} more to close the arc."
+    ringClosed: "{done} of {of} built. Arc closed."
+    addTask: New task
+    stamp: Approved
 light:
   bg: "#f4f1e8"
   surface: "#fbf9f2"

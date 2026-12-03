@@ -48,11 +48,12 @@ sound:
     - 220
 voice:
   tone: "A zine maker: punchy, casual, a little arty."
-  empty: Blank page. Nothing queued.
-  ringOpen: "{done} of {of} printed. {left} more to close the run."
-  ringClosed: "{done} of {of} printed. Run closed."
-  addTask: New task
-  stamp: Printed {done}/{of}
+  labels:
+    empty: Blank page. Nothing queued.
+    ringOpen: "{done} of {of} printed. {left} more to close the run."
+    ringClosed: "{done} of {of} printed. Run closed."
+    addTask: New task
+    stamp: Printed {done}/{of}
 light:
   bg: "#f4f0e4"
   surface: "#fffcf3"

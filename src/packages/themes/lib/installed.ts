@@ -29,11 +29,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Warm and plain, with a little glow: short sentences, no exclamation marks.",
-      "empty": "All clear. Enjoy the quiet.",
-      "ringOpen": "{done} of {of} done. {left} more to close today’s ring.",
-      "ringClosed": "{done} of {of} done. Today’s ring is closed.",
-      "addTask": "New task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "All clear. Enjoy the quiet.",
+        "ringOpen": "{done} of {of} done. {left} more to close today’s ring.",
+        "ringClosed": "{done} of {of} done. Today’s ring is closed.",
+        "addTask": "New task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Hanken Grotesk\",system-ui,-apple-system,\"Segoe UI\",sans-serif",
@@ -85,11 +87,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "A matter-of-fact engineer: precise and dry, a little proud of the build.",
-      "empty": "Blank sheet. Nothing drawn up.",
-      "ringOpen": "{done} of {of} built. {left} more to close the arc.",
-      "ringClosed": "{done} of {of} built. Arc closed.",
-      "addTask": "New task",
-      "stamp": "Approved"
+      "labels": {
+        "empty": "Blank sheet. Nothing drawn up.",
+        "ringOpen": "{done} of {of} built. {left} more to close the arc.",
+        "ringClosed": "{done} of {of} built. Arc closed.",
+        "addTask": "New task",
+        "stamp": "Approved"
+      }
     },
     "wordmark": {
       "family": "\"Architects Daughter\",\"Comic Sans MS\",cursive",
@@ -141,11 +145,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Calm and patient, like a gardener: gentle, unhurried, a little earthy.",
-      "empty": "Nothing to tend. Let it grow.",
-      "ringOpen": "{done} of {of} tended. {left} more and today’s ring grows in.",
-      "ringClosed": "{done} of {of} tended. Today’s ring has grown in.",
-      "addTask": "Plant a task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "Nothing to tend. Let it grow.",
+        "ringOpen": "{done} of {of} tended. {left} more and today’s ring grows in.",
+        "ringClosed": "{done} of {of} tended. Today’s ring has grown in.",
+        "addTask": "Plant a task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Young Serif\",Georgia,serif",
@@ -197,11 +203,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "A retro game narrator: playful, quest-flavored, short lines.",
-      "empty": "No quests. Area cleared.",
-      "ringOpen": "{done} of {of} cleared. {left} more for a full heart row.",
-      "ringClosed": "{done} of {of} cleared. Full hearts!",
-      "addTask": "New quest",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "No quests. Area cleared.",
+        "ringOpen": "{done} of {of} cleared. {left} more for a full heart row.",
+        "ringClosed": "{done} of {of} cleared. Full hearts!",
+        "addTask": "New quest",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Press Start 2P\",ui-monospace,Menlo,monospace",
@@ -252,11 +260,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Dry and exact, like a good bookkeeper: numbers first, no flourish.",
-      "empty": "0 items. Nothing due.",
-      "ringOpen": "{done}/{of} complete. {left} remaining.",
-      "ringClosed": "{done}/{of} complete. Day closed.",
-      "addTask": "New task",
-      "stamp": "Closed {done}/{of}"
+      "labels": {
+        "empty": "0 items. Nothing due.",
+        "ringOpen": "{done}/{of} complete. {left} remaining.",
+        "ringClosed": "{done}/{of} complete. Day closed.",
+        "addTask": "New task",
+        "stamp": "Closed {done}/{of}"
+      }
     },
     "wordmark": {
       "family": "\"IBM Plex Sans Condensed\",system-ui,-apple-system,\"Segoe UI\",sans-serif",
@@ -309,11 +319,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Quiet and curious: calm, precise, with a touch of the night sky.",
-      "empty": "Clear skies. Nothing in orbit.",
-      "ringOpen": "{done} of {of} done. {left} more to a full moon.",
-      "ringClosed": "{done} of {of} done. Full moon.",
-      "addTask": "New task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "Clear skies. Nothing in orbit.",
+        "ringOpen": "{done} of {of} done. {left} more to a full moon.",
+        "ringClosed": "{done} of {of} done. Full moon.",
+        "addTask": "New task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Instrument Serif\",Georgia,serif",
@@ -365,11 +377,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "A zine maker: punchy, casual, a little arty.",
-      "empty": "Blank page. Nothing queued.",
-      "ringOpen": "{done} of {of} printed. {left} more to close the run.",
-      "ringClosed": "{done} of {of} printed. Run closed.",
-      "addTask": "New task",
-      "stamp": "Printed {done}/{of}"
+      "labels": {
+        "empty": "Blank page. Nothing queued.",
+        "ringOpen": "{done} of {of} printed. {left} more to close the run.",
+        "ringClosed": "{done} of {of} printed. Run closed.",
+        "addTask": "New task",
+        "stamp": "Printed {done}/{of}"
+      }
     },
     "wordmark": {
       "family": "\"Archivo Black\",system-ui,-apple-system,\"Segoe UI\",sans-serif",
@@ -423,11 +437,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Bright and cheerful: upbeat and friendly; the odd exclamation mark is fine.",
-      "empty": "All done! Nothing left here.",
-      "ringOpen": "{done} of {of} done. {left} more petals to go!",
-      "ringClosed": "{done} of {of} done. Full bloom!",
-      "addTask": "Add a thing",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "All done! Nothing left here.",
+        "ringOpen": "{done} of {of} done. {left} more petals to go!",
+        "ringClosed": "{done} of {of} done. Full bloom!",
+        "addTask": "Add a thing",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Fredoka\",system-ui,-apple-system,\"Segoe UI\",sans-serif",
@@ -478,11 +494,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Spare and calm: few words, unhurried, no exclamation marks.",
-      "empty": "Empty. Rest here.",
-      "ringOpen": "{done} of {of} done. {left} more strokes to close the circle.",
-      "ringClosed": "{done} of {of} done. The circle is closed.",
-      "addTask": "New task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "Empty. Rest here.",
+        "ringOpen": "{done} of {of} done. {left} more strokes to close the circle.",
+        "ringClosed": "{done} of {of} done. The circle is closed.",
+        "addTask": "New task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Yuji Syuku\",Georgia,serif",
@@ -534,11 +552,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "Easygoing and coastal: relaxed, short, a little dreamy.",
-      "empty": "Low tide. Nothing washed up.",
-      "ringOpen": "{done} of {of} done. {left} more and the tide comes in.",
-      "ringClosed": "{done} of {of} done. High tide.",
-      "addTask": "New task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "Low tide. Nothing washed up.",
+        "ringOpen": "{done} of {of} done. {left} more and the tide comes in.",
+        "ringClosed": "{done} of {of} done. High tide.",
+        "addTask": "New task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Bricolage Grotesque\",system-ui,-apple-system,\"Segoe UI\",sans-serif",
@@ -591,11 +611,13 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
     },
     "voice": {
       "tone": "A steady trail guide: practical and encouraging, with a little of the outdoors in it.",
-      "empty": "Trail’s clear. Nothing ahead.",
-      "ringOpen": "{done} of {of} done. {left} more to reach today’s summit.",
-      "ringClosed": "{done} of {of} done. Summit reached.",
-      "addTask": "New task",
-      "stamp": "Closed"
+      "labels": {
+        "empty": "Trail’s clear. Nothing ahead.",
+        "ringOpen": "{done} of {of} done. {left} more to reach today’s summit.",
+        "ringClosed": "{done} of {of} done. Summit reached.",
+        "addTask": "New task",
+        "stamp": "Closed"
+      }
     },
     "wordmark": {
       "family": "\"Big Shoulders Display\",system-ui,-apple-system,\"Segoe UI\",sans-serif",

@@ -13,7 +13,7 @@ import { gardenOn } from '../shared/prefs.ts';
 import { goLink, sectionHeader } from '../shared/sections.ts';
 import { tipGarden, tipRow } from '../shared/tips.ts';
 import { viewState } from '../shared/state.ts';
-import { sessionMarkPath } from '../../themes/index.ts';
+import { sessionMarkBonus, sessionMarkPath } from '../../themes/index.ts';
 import { currentTheme } from '../shared/theme.ts';
 import { daysBetween } from '../../dates/index.ts';
 
@@ -50,7 +50,7 @@ function honeyPip(on: boolean, { floorSlot = false, extra = false, hot = false }
   const weekly = currentTheme().slots.weekly, mark = sessionMarkPath(weekly);
   let s = `<path d="${mark}" class="${extra ? 'hx' : on ? 'hf' : 'he'}"/>`;
   if (floorSlot) s += `<path d="${mark}" class="hs${on ? ' on' : ''}"/>`;
-  if (extra && weekly === 'hex') s += '<path d="M13 19v3a1.5 1.5 0 0 0 3 0v-5z" class="hx"/><ellipse cx="14.5" cy="6" rx="3.2" ry="2.2" class="bee"/><path d="M13.5 4v4M15.5 4v4" class="bs"/><ellipse cx="13.5" cy="3.4" rx="1.8" ry="1.2" class="bw"/>';
+  if (extra) s += sessionMarkBonus(weekly);
   return pipSvg(s, hot ? ' hot' : '', '2 2 16 20');
 }
 export function habitPips(h: BoardHabit, st: HabitStats, hot = -1): string {

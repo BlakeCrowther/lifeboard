@@ -50,11 +50,12 @@ sound:
     - 1047
 voice:
   tone: "Bright and cheerful: upbeat and friendly; the odd exclamation mark is fine."
-  empty: All done! Nothing left here.
-  ringOpen: "{done} of {of} done. {left} more petals to go!"
-  ringClosed: "{done} of {of} done. Full bloom!"
-  addTask: Add a thing
-  stamp: Closed
+  labels:
+    empty: All done! Nothing left here.
+    ringOpen: "{done} of {of} done. {left} more petals to go!"
+    ringClosed: "{done} of {of} done. Full bloom!"
+    addTask: Add a thing
+    stamp: Closed
 light:
   bg: "#f6eff7"
   surface: "#fffaff"

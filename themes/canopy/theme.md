@@ -48,11 +48,12 @@ sound:
     - 440
 voice:
   tone: "Calm and patient, like a gardener: gentle, unhurried, a little earthy."
-  empty: Nothing to tend. Let it grow.
-  ringOpen: "{done} of {of} tended. {left} more and today’s ring grows in."
-  ringClosed: "{done} of {of} tended. Today’s ring has grown in."
-  addTask: Plant a task
-  stamp: Closed
+  labels:
+    empty: Nothing to tend. Let it grow.
+    ringOpen: "{done} of {of} tended. {left} more and today’s ring grows in."
+    ringClosed: "{done} of {of} tended. Today’s ring has grown in."
+    addTask: Plant a task
+    stamp: Closed
 light:
   bg: "#edf0e2"
   surface: "#f8f9f0"

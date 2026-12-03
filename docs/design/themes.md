@@ -87,7 +87,7 @@ icons: { style: line, stroke: 1.5, cap: round, join: round, treatment: glow }
 slots: { progress: moon, pips: { daily: star, weekly: comet }, header: rule, celebration: twinkle }
 motion: { duration: 420, easing: "cubic-bezier(.2,.6,.2,1)", bounce: false }
 sound: { notes: [880, 1320], wave: sine, decay: 0.9 }
-voice: { empty-list: "Clear skies.", ring-closed: "Full moon." }
+voice: { tone: "Quiet and starry.", labels: { empty: "Clear skies.", ringClosed: "Full moon." } }
 ---
 Mood, what to do, what to avoid, and the icon recipe in words, with the example icons.
 ```

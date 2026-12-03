@@ -17,7 +17,7 @@ Ask for the feeling in the owner's words and one or two references (a place, a p
 2. Fill the front matter. Slot values come from the lists in `src/packages/themes/lib/slots.ts`; pick the ones that carry the idea (a mountain theme fills a summit, not a ring). If no value fits, add one (README "Add a slot value") rather than settling.
 3. Palette: write light and dark as two designed palettes, not an inversion. Text needs 4.5:1 on `bg`, `surface` and `sunk`; `muted`, `ink`, `bad` and `on`-on-`fill` need 3:1.
 4. Fonts: Google Fonts families only, listed in `fonts.google` with the weights used. Keep it to two or three families.
-5. Voice: `tone` is one sentence on how Claude should write for a board in this theme (it becomes the board's voice until the owner picks another). The labels are in that tone: short, in the theme's character, never cute at the cost of clarity. `ringOpen` and `ringClosed` use `{done}`, `{of}`, `{left}`; length caps are in `VOICE_STRING_MAX`.
+5. Voice: `tone` is one sentence on how Claude should write for a board in this theme (it becomes the board's voice until the owner picks another). `labels` (under `voice`) are in that tone: short, in the theme's character, never cute at the cost of clarity. `ringOpen` and `ringClosed` use `{done}`, `{of}`, `{left}`; length caps are in `VOICE_STRING_MAX`.
 6. Under the front matter, write three to six lines on the mood and what to keep if someone edits it.
 
 ## 3. Install and check

@@ -49,11 +49,12 @@ sound:
     - 659
 voice:
   tone: "A steady trail guide: practical and encouraging, with a little of the outdoors in it."
-  empty: Trail’s clear. Nothing ahead.
-  ringOpen: "{done} of {of} done. {left} more to reach today’s summit."
-  ringClosed: "{done} of {of} done. Summit reached."
-  addTask: New task
-  stamp: Closed
+  labels:
+    empty: Trail’s clear. Nothing ahead.
+    ringOpen: "{done} of {of} done. {left} more to reach today’s summit."
+    ringClosed: "{done} of {of} done. Summit reached."
+    addTask: New task
+    stamp: Closed
 light:
   bg: "#eee1c4"
   surface: "#f9f1de"

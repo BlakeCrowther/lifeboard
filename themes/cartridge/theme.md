@@ -48,11 +48,12 @@ sound:
     - 1319
 voice:
   tone: "A retro game narrator: playful, quest-flavored, short lines."
-  empty: No quests. Area cleared.
-  ringOpen: "{done} of {of} cleared. {left} more for a full heart row."
-  ringClosed: "{done} of {of} cleared. Full hearts!"
-  addTask: New quest
-  stamp: Closed
+  labels:
+    empty: No quests. Area cleared.
+    ringOpen: "{done} of {of} cleared. {left} more for a full heart row."
+    ringClosed: "{done} of {of} cleared. Full hearts!"
+    addTask: New quest
+    stamp: Closed
 light:
   bg: "#dfe7ee"
   surface: "#ffffff"

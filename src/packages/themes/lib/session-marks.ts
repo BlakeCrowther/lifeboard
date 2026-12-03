@@ -19,3 +19,23 @@ const PATHS: Readonly<Record<SessionMark, string>> = {
 };
 /** SVG path data for a session mark. */
 export const sessionMarkPath = (mark: SessionMark): string => PATHS[mark];
+
+/* What a session over a weekly target adds on top of its cell, one per shape, in the same box. Classes are styled by
+   the page: x-dark / x-light / x-red fills, x-line (light) / x-ink (dark) strokes; the hex keeps its honey drip and bee. */
+const BONUS: Readonly<Record<SessionMark, string>> = {
+  hex: '<path d="M13 19v3a1.5 1.5 0 0 0 3 0v-5z" class="x-deep"/><ellipse cx="14.5" cy="6" rx="3.2" ry="2.2" class="x-dark"/><path d="M13.5 4v4M15.5 4v4" class="x-band"/><ellipse cx="13.5" cy="3.4" rx="1.8" ry="1.2" class="x-wing"/>',
+  drop: '<path d="M6.5 15.5a3.5 3.5 0 0 1 1.8-3.6" class="x-line"/><path d="M15.6 2.6s-1.7 2.2-1.7 3.2a1.7 1.7 0 0 0 3.4 0c0-1-1.7-3.2-1.7-3.2Z" class="x-dark"/>',
+  leaf: '<circle cx="10.4" cy="12.6" r="2.8" class="x-red"/><circle cx="12.4" cy="10.4" r="1.2" class="x-dark"/><path d="M8.4 14.6l4-4" class="x-ink"/><circle cx="9.2" cy="12" r=".6" class="x-dark"/><circle cx="11.2" cy="14" r=".6" class="x-dark"/>',
+  peak: '<path d="M10 3.5L12.9 9.6 11.3 8.6 10 10 8.7 8.6 7.1 9.6Z" class="x-light"/>',
+  circle: '<ellipse cx="10" cy="12" rx="9.4" ry="2.4" transform="rotate(-18 10 12)" class="x-ink"/>',
+  square: '<path d="M10 5v14M3 12h14" class="x-line"/><path d="M10 5c-1.6-2.6-4.6-1.4-2.4 0ZM10 5c1.6-2.6 4.6-1.4 2.4 0Z" class="x-ink"/>',
+  seal: '<path d="M6.5 12.5l2.4 2.4 4.8-5.4" class="x-line"/><path d="M7 19.4l-1.2 2.6 1.6-.6.9 1.2.9-3.2ZM13 19.4l1.2 2.6-1.6-.6-.9 1.2-.9-3.2Z" class="x-red"/>',
+  star: '<circle cx="10" cy="12" r="1.6" class="x-light"/><path d="M16 2.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6Z" class="x-dark"/>',
+  tally: '<path d="M3.2 17.5L16.8 6.5" class="x-ink"/>',
+  pill: '<path d="M4.5 12h11v3.5a5.5 5.5 0 0 1-11 0Z" class="x-light"/><path d="M7 6.8a3 3 0 0 1 2-1.4" class="x-line"/>',
+  diamond: '<path d="M5.6 8h8.8M7.4 8L10 20.4 12.6 8" class="x-line"/>',
+  moon: '<circle cx="7.2" cy="13.2" r="1.4" class="x-light"/><path d="M15.4 3.4l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5Z" class="x-dark"/>',
+  heart: '<path d="M3 18.5L16.6 6.4" class="x-ink"/><path d="M16.6 6.4l-2.8.2M16.6 6.4l-.2 2.8M3 18.5l-.6-2M3 18.5l2-.6" class="x-ink"/><path d="M5.6 10.4a2.4 2.4 0 0 1 2.2-1.8" class="x-line"/>',
+};
+/** Inner SVG drawn over a weekly cell for each session past the target: a small mark of the shape's own. */
+export const sessionMarkBonus = (mark: SessionMark): string => BONUS[mark];

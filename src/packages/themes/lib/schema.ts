@@ -42,7 +42,7 @@ export const themeSchema = z.object({
   slots: z.object({ progress: z.enum(PROGRESS_MARKS), daily: z.enum(SESSION_MARKS), weekly: z.enum(SESSION_MARKS), headers: z.enum(HEADER_STYLES), flourish: z.enum(FLOURISHES).default('none'), celebration: z.enum(CELEBRATIONS) }).strict(),
   motion: z.object({ ease: cssValue.default('cubic-bezier(.2,.8,.2,1)') }).strict().default({ ease: 'cubic-bezier(.2,.8,.2,1)' }),
   sound: z.object({ wave: z.enum(SOUND_WAVES), notes: z.array(z.number().positive()).min(1).max(6) }).strict(),
-  voice: z.object({ tone: z.string().min(1).max(VOICE_MAX), empty: z.string().min(1), ringOpen: z.string().min(1), ringClosed: z.string().min(1), addTask: z.string().min(1), stamp: z.string().min(1).default('Closed') }).strict(),
+  voice: z.object({ tone: z.string().min(1).max(VOICE_MAX), labels: z.object({ empty: z.string().min(1), ringOpen: z.string().min(1), ringClosed: z.string().min(1), addTask: z.string().min(1), stamp: z.string().min(1).default('Closed') }).strict() }).strict(),
   light: palette,
   dark: palette,
 }).strict();
@@ -87,6 +87,6 @@ export function themeProblems(theme: Theme): string[] {
   const loaded = new Set(theme.fonts.google.map((g) => g.split(':')[0]?.replaceAll('+', ' ')));
   const named = [theme.fonts.wordmark.family, theme.fonts.display, theme.fonts.body, theme.fonts.numerals ?? '', theme.fonts.labels ?? ''].flatMap((f) => f.split(',')).map((f) => f.trim().replace(/^"|"$/g, '')).filter(Boolean);
   for (const f of new Set(named)) if (!SYSTEM_FONTS.has(f) && !loaded.has(f)) out.push(`font "${f}" is named but not in fonts.google`);
-  out.push(...voiceStringProblems(theme.voice));
+  out.push(...voiceStringProblems(theme.voice.labels));
   return out;
 }

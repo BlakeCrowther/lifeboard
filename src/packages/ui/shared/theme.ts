@@ -34,10 +34,17 @@ function drawAppIcon(): void {
   if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link); }
   link.href = canvas.toDataURL('image/png');
 }
-/** Redraws what follows the palette but lives outside CSS (favicon, browser bar): call after the theme or mode changes. */
+let chromeQueued = false;
+/** Redraws what follows the palette but lives outside CSS (favicon, browser bar): call after the theme or mode changes.
+    Calls in one task share one redraw, plus one more once the theme's fonts have loaded. */
 export function refreshThemeChrome(): void {
-  drawAppIcon();
-  void document.fonts.ready.then(drawAppIcon);
+  if (chromeQueued) return;
+  chromeQueued = true;
+  queueMicrotask(() => {
+    chromeQueued = false;
+    drawAppIcon();
+    if (document.fonts.status !== 'loaded') void document.fonts.ready.then(drawAppIcon);
+  });
 }
 
 /** Shows a theme (unknown ids fall back to the default) and remembers it on this device. */
@@ -53,7 +60,7 @@ export function applyTheme(id: string | null | undefined): void {
   if (!document.querySelector('#lbFx')) document.body.insertAdjacentHTML('beforeend', THEME_FILTERS);
   let backdrop = document.querySelector<HTMLElement>('#themeFlourish');
   if (!backdrop) { backdrop = document.createElement('div'); backdrop.id = 'themeFlourish'; backdrop.setAttribute('aria-hidden', 'true'); document.body.prepend(backdrop); }
-  backdrop.innerHTML = flourish(current.slots.flourish);
+  if (backdrop.dataset['flourish'] !== current.slots.flourish) { backdrop.dataset['flourish'] = current.slots.flourish; backdrop.innerHTML = flourish(current.slots.flourish); }
   setIconStyle(current.icons.style);
   refreshThemeChrome();
 }

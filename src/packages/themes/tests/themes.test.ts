@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { themeCss } from '../css.ts';
-import { DEFAULT_THEME_ID, INSTALLED_THEMES, VOICE_PRESETS, fillVoiceString, progressMark, resolveVoice, sessionMarkPath, slotAttributes, voicePromptLine, voiceStringProblems } from '../index.ts';
-import { contrastRatio, themeProblems, themeSchema, type Theme } from '../schema.ts';
+import { DEFAULT_THEME_ID, INSTALLED_THEMES, VOICE_PRESETS, fillVoiceString, progressMark, resolveVoice, sessionMarkBonus, sessionMarkPath, slotAttributes, voicePromptLine, voiceStringProblems } from '../index.ts';
+import { PROGRESS_MARKS, SESSION_MARKS, contrastRatio, themeProblems, themeSchema, type Theme } from '../schema.ts';
 import { loadThemes } from '../../../../tools/themes.ts';
 
 const themes = loadThemes();
@@ -65,6 +65,13 @@ describe('slot renderers', () => {
     }
   });
 
+  it('draws each progress, session and bonus mark differently, so no two themes share a look by accident', () => {
+    const noIds = (svg: string): string => svg.replace(/\bpm\d+\b/g, 'pm');
+    for (const fraction of [0.4, 1]) expect(new Set(PROGRESS_MARKS.map((k) => noIds(progressMark(k, fraction, 5)))).size).toBe(PROGRESS_MARKS.length);
+    expect(new Set(SESSION_MARKS.map(sessionMarkPath)).size).toBe(SESSION_MARKS.length);
+    expect(new Set(SESSION_MARKS.map(sessionMarkBonus)).size).toBe(SESSION_MARKS.length);
+  });
+
   it('draws a closed ring in the done color, and an open one in the accent', () => {
     expect(progressMark('ring', 1, 3)).toContain('var(--good)');
     expect(progressMark('ring', 0.5, 2)).not.toContain('var(--good)');
@@ -74,7 +81,7 @@ describe('slot renderers', () => {
 describe('board voice', () => {
   const theme = ember().voice;
   it('follows the theme until the owner picks, then uses the pick and its labels', () => {
-    expect(resolveVoice(null, null, theme)).toMatchObject({ key: 'theme', tone: theme.tone, strings: { addTask: theme.addTask } });
+    expect(resolveVoice(null, null, theme)).toMatchObject({ key: 'theme', tone: theme.tone, strings: { addTask: theme.labels.addTask } });
     const deadpan = VOICE_PRESETS.find((p) => p.key === 'deadpan');
     expect(resolveVoice(deadpan?.tone ?? '', null, theme)).toEqual({ key: 'deadpan', tone: deadpan?.tone, strings: deadpan?.strings });
     expect(resolveVoice('', null, theme)).toMatchObject({ key: 'plain', tone: '' });
@@ -82,7 +89,7 @@ describe('board voice', () => {
   it("uses Claude's labels for the owner's own sentence, else the theme's", () => {
     const own = { empty: 'Nil.', ringOpen: '{done}/{of}, {left} left', ringClosed: '{done}/{of}', addTask: 'Task', stamp: 'Done' };
     expect(resolveVoice('Like a pirate.', own, theme)).toEqual({ key: 'custom', tone: 'Like a pirate.', strings: own });
-    expect(resolveVoice('Like a pirate.', null, theme).strings.addTask).toBe(theme.addTask);
+    expect(resolveVoice('Like a pirate.', null, theme).strings.addTask).toBe(theme.labels.addTask);
   });
   it('every preset and theme has usable labels', () => {
     for (const p of VOICE_PRESETS) expect(voiceStringProblems(p.strings), p.key).toEqual([]);

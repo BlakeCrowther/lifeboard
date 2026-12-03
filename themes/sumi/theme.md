@@ -48,11 +48,12 @@ sound:
     - 392
 voice:
   tone: "Spare and calm: few words, unhurried, no exclamation marks."
-  empty: Empty. Rest here.
-  ringOpen: "{done} of {of} done. {left} more strokes to close the circle."
-  ringClosed: "{done} of {of} done. The circle is closed."
-  addTask: New task
-  stamp: Closed
+  labels:
+    empty: Empty. Rest here.
+    ringOpen: "{done} of {of} done. {left} more strokes to close the circle."
+    ringClosed: "{done} of {of} done. The circle is closed."
+    addTask: New task
+    stamp: Closed
 light:
   bg: "#f3efe4"
   surface: "#faf7ee"

@@ -16,8 +16,9 @@ export const VOICE_STRING_MAX: Readonly<Record<keyof VoiceStrings, number>> = { 
 export const VOICE_MAX = 300;
 
 /** A theme's voice: its tone sentence and its labels. */
-export interface ThemeVoice extends VoiceStrings {
+export interface ThemeVoice {
   readonly tone: string;
+  readonly labels: VoiceStrings;
 }
 
 interface VoicePreset {
@@ -43,11 +44,11 @@ export function voiceStringProblems(strings: Partial<Record<keyof VoiceStrings, 
   const out: string[] = [];
   for (const k of VOICE_STRING_KEYS) {
     const s = strings[k];
-    if (typeof s !== 'string' || !s.trim()) out.push(`voice.${k} is missing`);
-    else if (s.length > VOICE_STRING_MAX[k]) out.push(`voice.${k} is ${String(s.length)} characters, max ${String(VOICE_STRING_MAX[k])}`);
+    if (typeof s !== 'string' || !s.trim()) out.push(`voice.labels.${k} is missing`);
+    else if (s.length > VOICE_STRING_MAX[k]) out.push(`voice.labels.${k} is ${String(s.length)} characters, max ${String(VOICE_STRING_MAX[k])}`);
   }
-  if (typeof strings.ringOpen === 'string' && !strings.ringOpen.includes('{left}')) out.push('voice.ringOpen must say how many are left: include {left}');
-  if (typeof strings.ringClosed === 'string' && !strings.ringClosed.includes('{done}')) out.push('voice.ringClosed must include {done}');
+  if (typeof strings.ringOpen === 'string' && !strings.ringOpen.includes('{left}')) out.push('voice.labels.ringOpen must say how many are left: include {left}');
+  if (typeof strings.ringClosed === 'string' && !strings.ringClosed.includes('{done}')) out.push('voice.labels.ringClosed must include {done}');
   return out;
 }
 
@@ -74,12 +75,12 @@ export function parseVoiceStrings(x: unknown): VoiceStrings | null {
  * @param ownStrings labels Claude wrote for the owner's own sentence (`checks/profile.voice_strings`), used only with that sentence
  */
 export function resolveVoice(chosen: string | null, ownStrings: VoiceStrings | null, theme: ThemeVoice): BoardVoice {
-  if (chosen == null) return { key: 'theme', tone: theme.tone, strings: pickStrings(theme) };
+  if (chosen == null) return { key: 'theme', tone: theme.tone, strings: theme.labels };
   const tone = chosen.trim().slice(0, VOICE_MAX);
   const preset = VOICE_PRESETS.find((p) => p.tone === tone);
   if (preset) return { key: preset.key, tone, strings: preset.strings };
-  if (tone === theme.tone.trim()) return { key: 'theme', tone, strings: pickStrings(theme) };
-  return { key: 'custom', tone, strings: ownStrings && !voiceStringProblems(ownStrings).length ? pickStrings(ownStrings) : pickStrings(theme) };
+  if (tone === theme.tone.trim()) return { key: 'theme', tone, strings: theme.labels };
+  return { key: 'custom', tone, strings: ownStrings && !voiceStringProblems(ownStrings).length ? ownStrings : theme.labels };
 }
 
 /** The prompt line that asks Claude to write in the board's voice; '' when plain. Wording only: facts and safety stay as they are. */

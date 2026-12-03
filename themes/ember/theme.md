@@ -49,11 +49,12 @@ sound:
     - 784
 voice:
   tone: "Warm and plain, with a little glow: short sentences, no exclamation marks."
-  empty: All clear. Enjoy the quiet.
-  ringOpen: "{done} of {of} done. {left} more to close today’s ring."
-  ringClosed: "{done} of {of} done. Today’s ring is closed."
-  addTask: New task
-  stamp: Closed
+  labels:
+    empty: All clear. Enjoy the quiet.
+    ringOpen: "{done} of {of} done. {left} more to close today’s ring."
+    ringClosed: "{done} of {of} done. Today’s ring is closed."
+    addTask: New task
+    stamp: Closed
 light:
   bg: "#faf6ec"
   surface: "#fffcf6"
