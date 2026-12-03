@@ -1,5 +1,5 @@
 /* Today's Habits card: rings (one per habit, toward the weekly target) or, with the Garden on, one plot per habit.
-   Habit pips (SPEC.md "Habit pips"): daily = a water drop per day, weekly = a honey cell per session.
+   Habit pips (SPEC.md "Habit pips"): daily = one mark per day, weekly = one per session; the theme picks the shapes.
    Fill: 0..floor fills the bottom half, floor..target the top half. */
 import type { HabitStats } from '../../habits/index.ts';
 import { currentGame } from '../game/game.ts';
@@ -35,7 +35,7 @@ function pipFill(n: number, floor: number, target: number): number {
   return t <= f ? 1 : Math.min(1, 0.5 + 0.5 * (n - f) / (t - f));
 }
 const pipSvg = (inner: string, cls = '', viewBox = '1 1 18 23'): string => `<svg class="pip${cls}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
-function dropPip(n: number, floor: number, target: number, { future = false, today = false }: { future?: boolean; today?: boolean } = {}): string {
+function dailyPip(n: number, floor: number, target: number, { future = false, today = false }: { future?: boolean; today?: boolean } = {}): string {
   const fr = future ? 0 : pipFill(n, floor, target), id = 'pd' + String(++pipCount), y = (22 - 20 * fr).toFixed(2);
   const miss = !future && !today && n < floor, above = !future && n > target;
   let s = above ? '<g class="rb" fill="none" stroke-width="2"><path d="M-4 16a14 14 0 0 1 28 0" class="r1"/><path d="M-2 16a12 12 0 0 1 24 0" class="r2"/><path d="M0 16a10 10 0 0 1 20 0" class="r3"/></g>' : '';
@@ -46,7 +46,7 @@ function dropPip(n: number, floor: number, target: number, { future = false, tod
   if (!future) s += `<path d="${mark}" class="${miss ? 'dm' : fr >= 0.5 ? 'dok' : 'do'}"/>`;
   return pipSvg(s, today ? ' today' : '');
 }
-function honeyPip(on: boolean, { floorSlot = false, extra = false, hot = false } = {}): string {
+function weeklyPip(on: boolean, { floorSlot = false, extra = false, hot = false } = {}): string {
   const weekly = currentTheme().slots.weekly, mark = sessionMarkPath(weekly);
   let s = `<path d="${mark}" class="${extra ? 'hx' : on ? 'hf' : 'he'}"/>`;
   if (floorSlot) s += `<path d="${mark}" class="hs${on ? ' on' : ''}"/>`;
@@ -54,10 +54,10 @@ function honeyPip(on: boolean, { floorSlot = false, extra = false, hot = false }
   return pipSvg(s, hot ? ' hot' : '', '2 2 16 20');
 }
 export function habitPips(h: BoardHabit, st: HabitStats, hot = -1): string {
-  if (h.daily) return '<span class="pips dly">' + st.days.map((x) => `<span class="pd${x.today ? ' td' : ''}">${dropPip(x.n, h.floor, h.target, x)}<small>${'SMTWTFS'[new Date(x.d + 'T12:00').getDay()] ?? ''}</small></span>`).join('') + '</span>';
+  if (h.daily) return '<span class="pips dly">' + st.days.map((x) => `<span class="pd${x.today ? ' td' : ''}">${dailyPip(x.n, h.floor, h.target, x)}<small>${'SMTWTFS'[new Date(x.d + 'T12:00').getDay()] ?? ''}</small></span>`).join('') + '</span>';
   const n = Math.max(h.target, st.week);
   let p = '';
-  for (let i = 0; i < n; i++) p += honeyPip(i < st.week, { floorSlot: i < h.floor, extra: i >= h.target, hot: i === hot });
+  for (let i = 0; i < n; i++) p += weeklyPip(i < st.week, { floorSlot: i < h.floor, extra: i >= h.target, hot: i === hot });
   return `<span class="pips wk" style="--n:${String(n)}">${p}</span>`;
 }
 /** Streak badge: solid = safe this week, outlined = still needs the floor, red = at risk. */
