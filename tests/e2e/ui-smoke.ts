@@ -8,8 +8,9 @@
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { createStaticServer } from '../../models/shared/tools/static-server.ts';
+import type { FakeDb } from '../../src/packages/db/fake.ts';
 import { board } from './fixture.ts';
 
 type Doc = Record<string, unknown>;
@@ -28,6 +29,15 @@ async function main(): Promise<void> {
   const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
   const browser = await chromium.launch(process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {});
   const errors: string[] = [];
+  /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under `label` */
+  const openBoard = async (target: Browser | BrowserContext, label: string, mock: unknown): Promise<Page> => {
+    const opened = await target.newPage();
+    opened.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
+    await opened.addInitScript({ content: `window.MOCK = ${JSON.stringify(mock)};` });
+    await opened.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await opened.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    return opened;
+  };
   try {
     const page = await browser.newPage();
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -96,11 +106,7 @@ async function main(): Promise<void> {
       await click('[data-act="tip"]');
       if ((await tipButton.getAttribute('aria-expanded')) !== 'true' || !(await page.locator(`#${controls}`).isVisible())) errors.push('clicking an info button should open its note');
     }
-    const tipsOff = await browser.newPage();
-    tipsOff.on('pageerror', (e) => errors.push(`tips-off pageerror: ${e.message}`));
-    await tipsOff.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { ...board.checks, ui_prefs: { value: { tips: false }, updated_at: Date.now() } } })};` });
-    await tipsOff.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await tipsOff.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const tipsOff = await openBoard(browser, 'tips-off', { ...board, checks: { ...board.checks, ui_prefs: { value: { tips: false }, updated_at: Date.now() } } });
     await tipsOff.waitForSelector('.card.rings', { timeout: 10000 });
     if (await tipsOff.locator('[data-act="tip"]').count()) errors.push('ui_prefs.tips === false but an info button rendered');
     await tipsOff.close();
@@ -114,11 +120,7 @@ async function main(): Promise<void> {
     if (backdated === '2020-01-01') errors.push('a task given a past due date was committed before it existed (fakes age for old-task arrivals)');
     if (await page.evaluate(() => !!window.MOCK?.['checks']?.['starter'])) errors.push('starter tasks seeded on a board that already has data');
 
-    const empty = await browser.newPage();
-    empty.on('pageerror', (e) => errors.push(`empty board pageerror: ${e.message}`));
-    await empty.addInitScript({ content: 'window.MOCK = {};' });
-    await empty.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await empty.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const empty = await openBoard(browser, 'empty board', {});
     await empty.waitForFunction(() => Object.keys(window.MOCK?.['tasks'] ?? {}).length > 0, null, { timeout: 10000 }).catch(() => undefined);
     await empty.waitForSelector('.greet', { timeout: 5000 }).catch(() => undefined);
     const seeded = await empty.evaluate(() => Object.keys(window.MOCK?.['tasks'] ?? {}).filter((k) => k.startsWith('starter-')).length);
@@ -129,11 +131,7 @@ async function main(): Promise<void> {
 
     /* demo board: checks/profile.demo shows the Demo badge and retitles the page; a real board shows neither */
     const demoBadge = (b: typeof board): Promise<{ shown: boolean; barShown: boolean; title: string }> => (async () => {
-      const demo = await browser.newPage();
-      demo.on('pageerror', (e) => errors.push(`demo board pageerror: ${e.message}`));
-      await demo.addInitScript({ content: `window.MOCK = ${JSON.stringify(b)};` });
-      await demo.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-      await demo.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+      const demo = await openBoard(browser, 'demo board', b);
       /* .greet is hidden by CSS: wait for it to exist, and let a page that never boots fail here */
       await demo.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
       const shown = await demo.locator('#demoBadge').isVisible();
@@ -151,12 +149,8 @@ async function main(): Promise<void> {
 
     /* daily routine: a riddle stored for the next phase shows behind the scene's marker (a tap opens it, never full screen)
        and as a line in the board log, and checks/game_status carries the queue and the nudge block */
-    const routine = await browser.newPage();
-    routine.on('pageerror', (e) => errors.push(`routine pageerror: ${e.message}`));
     const riddle = 'Where the grass thins, something old keeps watch.';
-    await routine.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { ...board.checks, riddles: { value: [{ biome: 0, phase: 1, text: riddle, written_at: Date.now() }], updated_at: Date.now() } } })};` });
-    await routine.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await routine.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const routine = await openBoard(browser, 'routine', { ...board, checks: { ...board.checks, riddles: { value: [{ biome: 0, phase: 1, text: riddle, written_at: Date.now() }], updated_at: Date.now() } } });
     const marker = routine.locator('.hab-riddle');
     await marker.waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined);
     if (!(await marker.isVisible()) || (await marker.getAttribute('aria-label')) !== 'Riddle for phase 2: a hint at what comes next') errors.push(`a stored riddle should show the marker, got label "${String(await marker.getAttribute('aria-label').catch(() => null))}"`);
@@ -179,7 +173,7 @@ async function main(): Promise<void> {
     }
     /* a saved copy from before the riddle was written must not queue it again: the routine acts on the queue unattended */
     await routine.evaluate(async () => {
-      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; deliverCached(c: string, docs: Record<string, object>): void };
+      const db = (await window.claude?.use('db')) as FakeDb;
       const { riddles: _riddles, ...older } = window.MOCK?.['checks'] ?? {};
       db.holdDeliveries(true);
       db.deliverCached('checks', older);
@@ -193,16 +187,12 @@ async function main(): Promise<void> {
     /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
        gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */
     const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-    const cards = await browser.newPage();
-    cards.on('pageerror', (e) => errors.push(`resident card pageerror: ${e.message}`));
     const counted = '01HZZRESIDENTAAAAAAAAAAAAA', copy = '01HZZRESIDENTBBBBBBBBBBBBB';
     const residents = {
       [counted]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', names: [{ name: '<b>Pip</b>', at: Date.now() - 86400000 }], created_at: 1 },
       [copy]: { species: 'reef-goby', biome: 0, arrived: isoDay(-2), source: 'arrival:demo', rarity: 'common', note: 'Hides at dusk', created_at: 2 },
     };
-    await cards.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, residents, game_state: { game: { started: isoDay(-4) } } })};` });
-    await cards.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await cards.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const cards = await openBoard(browser, 'resident card', { ...board, residents, game_state: { game: { started: isoDay(-4) } } });
     await cards.waitForSelector('#tabs button', { timeout: 10000 });
     const cardClick = async (sel: string): Promise<void> => { await cards.locator(sel).first().dispatchEvent('click', undefined, { timeout: 5000 }); await cards.waitForTimeout(300); };
     const namesOf = (): Promise<string[]> => cards.evaluate((id) => ((window.MOCK?.['residents']?.[id] as { names?: { name: string }[] } | undefined)?.names ?? []).map((entry) => entry.name), counted);
@@ -239,11 +229,7 @@ async function main(): Promise<void> {
        device's zone and says so, "Switch back" removes that entry for good on this device, and every closed day from the
        game start is frozen once that is answered, while today is not. */
     const traveller = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
-    const away = await traveller.newPage();
-    away.on('pageerror', (e) => errors.push(`board time pageerror: ${e.message}`));
-    await away.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Honolulu' } } }, game_state: { game: { started: isoDay(-4) } } })};` });
-    await away.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await away.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const away = await openBoard(traveller, 'board time', { ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Honolulu' } } }, game_state: { game: { started: isoDay(-4) } } });
     const note = await away.waitForSelector('.tznote', { timeout: 10000 }).then((el) => el.innerText()).catch(() => '');
     if (!note.includes('Board time is now Los Angeles')) errors.push(`a device in another zone should move the board and say so, got "${note}"`);
     /* the profile's zones as JSON ('' when it has none) */
@@ -270,11 +256,7 @@ async function main(): Promise<void> {
     /* a device a day ahead of the board (Kiritimati, UTC+14, on a Pago Pago board, UTC-11) must not freeze the board's
        today before "Switch back" is answered: once switched back, that day is open again and must stay unfrozen */
     const ahead = await browser.newContext({ timezoneId: 'Pacific/Kiritimati' });
-    const early = await ahead.newPage();
-    early.on('pageerror', (e) => errors.push(`board time ahead pageerror: ${e.message}`));
-    await early.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Pago_Pago' } } }, game_state: { game: { started: isoDay(-4) } } })};` });
-    await early.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await early.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const early = await openBoard(ahead, 'board time ahead', { ...board, checks: { profile: { value: { name: 'Sam', tz: 'Pacific/Pago_Pago' } } }, game_state: { game: { started: isoDay(-4) } } });
     await early.waitForSelector('[data-act="zone-back"]', { timeout: 10000 }).catch(() => undefined);
     await early.locator('[data-act="zone-back"]').dispatchEvent('click').catch(() => { errors.push('a device ahead of the board should offer "Switch back"'); });
     await early.waitForTimeout(300);
@@ -287,12 +269,8 @@ async function main(): Promise<void> {
        When the page's clock passes midnight it must re-read the db before freezing that day, so the tick counts. */
     const sleeper = await browser.newContext({ timezoneId: 'UTC' });
     await sleeper.clock.install({ time: new Date('2026-11-20T23:50:00Z') });
-    const asleep = await sleeper.newPage();
-    asleep.on('pageerror', (e) => errors.push(`asleep pageerror: ${e.message}`));
     const lateTask = { title: 'Late tick', status: 'open', due_date: '2026-11-20', committed_days: ['2026-11-20'], sort_order: 1, created_at: Date.parse('2026-11-19T12:00:00Z') };
-    await asleep.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, tasks: { late: lateTask }, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
-    await asleep.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await asleep.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const asleep = await openBoard(sleeper, 'asleep', { ...board, tasks: { late: lateTask }, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } });
     await asleep.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
     const frozenOn = (day: string): Promise<Doc | null> => asleep.evaluate((d) => (window.MOCK?.['day_results']?.[d] as Doc | undefined) ?? null, day);
     const waitFrozen = async (day: string): Promise<Doc | null> => {
@@ -305,7 +283,7 @@ async function main(): Promise<void> {
     };
     if (!(await waitFrozen('2026-11-19'))) errors.push('the days before 2026-11-20 should be frozen on load');
     await asleep.evaluate(async (task) => {
-      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; remoteWrite(c: string, id: string, body: object): void };
+      const db = (await window.claude?.use('db')) as FakeDb;
       db.holdDeliveries(true);
       db.remoteWrite('tasks', 'late', { ...task, status: 'done', completed_at: Date.parse('2026-11-20T23:55:00Z') });
     }, lateTask);
@@ -319,11 +297,7 @@ async function main(): Promise<void> {
        day after the real today, never from a day already closed, which would turn a past moving-on into a death */
     const idle = await browser.newContext({ timezoneId: 'UTC' });
     await idle.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
-    const left = await idle.newPage();
-    left.on('pageerror', (e) => errors.push(`hard mode pageerror: ${e.message}`));
-    await left.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } })};` });
-    await left.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
-    await left.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const left = await openBoard(idle, 'hard mode', { ...board, checks: { profile: { value: { name: 'Sam', tz: 'UTC' } } }, game_state: { game: { started: '2026-11-18' } } });
     await left.waitForSelector('.greet', { state: 'attached', timeout: 10000 });
     await left.locator('[data-act="tab"][data-val="grow"]').dispatchEvent('click');
     await left.waitForTimeout(300);
@@ -344,7 +318,7 @@ async function main(): Promise<void> {
 
     /* another device's prefs this page never received: changing Tips, then hard mode, from the stale copy keeps them */
     await left.evaluate(async () => {
-      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; remoteWrite(c: string, id: string, body: object): void };
+      const db = (await window.claude?.use('db')) as FakeDb;
       db.holdDeliveries(true);
       db.remoteWrite('checks', 'ui_prefs', { value: { names: true, hardMode: [{ on: true, from: '2026-11-19' }, { on: true, from: '2026-11-23' }] }, updated_at: Date.now() });
     });
@@ -357,7 +331,7 @@ async function main(): Promise<void> {
     const afterOff = await prefsOnce(offKept);
     if (afterOff !== JSON.stringify(offKept)) errors.push(`hard mode switched off from a stale copy should keep the entry another device stored, got ${afterOff}`);
     /* offline: the db can't confirm the read, so nothing is written, the switch goes back and a toast says so */
-    await left.evaluate(async () => { ((await window.claude?.use('db')) as { readFromCache(on: boolean): void }).readFromCache(true); });
+    await left.evaluate(async () => { ((await window.claude?.use('db')) as FakeDb).readFromCache(true); });
     await left.locator('[data-act="set-tips"][data-val="on"]').dispatchEvent('click');
     await left.waitForFunction(() => /didn't save/.test(document.getElementById('toast')?.textContent ?? ''), undefined, { timeout: 3000 }).catch(() => undefined);
     await left.waitForSelector('[data-act="set-tips"][data-val="off"][aria-pressed="true"]', { state: 'attached', timeout: 3000 }).catch(() => undefined);

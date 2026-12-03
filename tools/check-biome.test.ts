@@ -25,12 +25,16 @@ cpSync(join(REPO, 'models/starter/roster.json'), join(sandbox, 'models/board/ros
 const starter = JSON.parse(readFileSync(join(REPO, 'models/starter/biomes.json'), 'utf8')) as { biomes: Biome[] };
 afterAll(() => { rmSync(sandbox, { recursive: true, force: true }); });
 
-/** check_biome.py's verdict and output for the starter with `change` applied to its first biome */
-function check(change: (biome: Biome) => void): { pass: boolean; out: string } {
+/** writes the board's biomes.json: the starter with `change` applied to its first biome */
+function writeStarter(change: (biome: Biome) => void): void {
   const file = structuredClone(starter);
   const first = file.biomes[0];
   if (first) change(first);
   writeFileSync(join(sandbox, 'models/board/biomes.json'), JSON.stringify(file));
+}
+/** check_biome.py's verdict and output for the starter with `change` applied to its first biome */
+function check(change: (biome: Biome) => void): { pass: boolean; out: string } {
+  writeStarter(change);
   const run = spawnSync('python3', ['-I', join(sandbox, 'models/shared/tools/check_biome.py')], { encoding: 'utf8' });
   return { pass: run.status === 0, out: run.stdout + run.stderr };
 }
@@ -72,10 +76,7 @@ describe('check_biome.py', () => {
 describe('card_view.py', () => {
   /** the card-size scale card_view.py gives scenery piece `id` of biome 0, with `change` applied to the starter's first biome */
   function cardScale(id: string, change: (biome: Biome) => void = () => undefined): string {
-    const file = structuredClone(starter);
-    const first = file.biomes[0];
-    if (first) change(first);
-    writeFileSync(join(sandbox, 'models/board/biomes.json'), JSON.stringify(file));
+    writeStarter(change);
     const spec = join(sandbox, 'spec.json');
     writeFileSync(spec, JSON.stringify({ id, kind: 'scenery', biome: 0 }));
     const run = spawnSync('python3', ['-I', join(sandbox, 'models/shared/tools/card_view.py'), join(sandbox, 'models'), spec], { encoding: 'utf8' });

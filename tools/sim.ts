@@ -20,7 +20,6 @@ import {
   residentFates,
   sourceDone,
   weekResult,
-  type DayTide,
   type Egg,
   type EggDay,
   type ResidentDay,
@@ -198,7 +197,6 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   for (let week = 0; week < WEEKS; week++) {
     const weekWeights = persona.mode(week, moodState, random);
     const weekMood = pick(random, weekWeights);
-    const tides: (DayTide | null)[] = [];
     if (week % 4 === 0) for (let book = 0; book < booksPerMonth; book++) ingest(week * 7 + (Math.floor((book * 28) / Math.max(1, booksPerMonth)) % 28), 'book');
     for (let weekday = 0; weekday < 7; weekday++) {
       const day = week * 7 + weekday;
@@ -237,7 +235,6 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
         done += persona.tiny;
       }
       const tide = dayTide(committed, done);
-      tides.push(tide);
       if (!tide) metrics.neutral++;
       else {
         metrics.ringSum += tide.pct;
