@@ -2,7 +2,7 @@
    writes (rolled back if the db refuses), one write at a time per document, and undo. It also knows since when every
    collection is confirmed by the db (not a saved copy), and can re-read them all, for writes that must not come from
    stale data (frozen days); a doc several devices change (board prefs) is rewritten from the db's copy, read just before. */
-import type { DbAdapter, DbSnapshotDoc, DbSnapshotMetadata } from './adapter.ts';
+import type { DbAdapter, DbDocRef, DbSnapshotDoc, DbSnapshotMetadata } from './adapter.ts';
 import { STORE_COLLECTIONS, type CollectionDoc, type StoreCollection } from './schemas.ts';
 import { validate } from './validate.ts';
 
@@ -40,6 +40,16 @@ export interface StoreOptions {
 
 const clone = <T>(o: T): T => (o == null ? o : (JSON.parse(JSON.stringify(o)) as T));
 const isPlainObject = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v);
+/** A delivered doc's body; null when reading it throws. */
+const bodyOf = (doc: { data(): unknown }): unknown => {
+  try { return doc.data(); } catch { return null; }
+};
+/** Reads a doc from the db now; rejects with code 'unavailable' (and `unconfirmed` as the message) when the db can't confirm the read. */
+async function readConfirmed(ref: DbDocRef, unconfirmed: string): Promise<{ exists: boolean; body: unknown }> {
+  const found = await ref.get();
+  if (found.metadata?.fromCache) throw Object.assign(new Error(unconfirmed), { code: 'unavailable' });
+  return { exists: found.exists, body: found.exists ? bodyOf(found) : null };
+}
 
 export function createStore(options: StoreOptions) {
   const { connect, slowAfterMs = 10000, warn = (m, d) => { console.warn(m, d); }, now = Date.now } = options;
@@ -58,8 +68,7 @@ export function createStore(options: StoreOptions) {
   function apply(c: StoreCollection, docs: readonly DbSnapshotDoc[]): void {
     const good = new Map<string, Body>(), skipped = new Map<string, string>();
     for (const d of docs) {
-      let body: unknown;
-      try { body = d.data(); } catch { body = null; }
+      const body = bodyOf(d);
       const why = validate(c, body);
       if (why) skipped.set(d.id, why); else good.set(d.id, body as Body);
     }
@@ -210,12 +219,9 @@ export function createStore(options: StoreOptions) {
     if (err) return Promise.reject(err);
     return queue(c, id, async () => {
       const ref = requireDb().collection(c).doc(id);
-      const found = await ref.get();
-      if (found.metadata?.fromCache) throw Object.assign(new Error(`${c}/${id}: the db could not confirm it is absent`), { code: 'unavailable' });
-      if (found.exists) {
-        let existing: unknown;
-        try { existing = found.data(); } catch { existing = null; }
-        if (!validate(c, existing)) { docsOf(c).set(id, existing as Body); onChange(); }
+      const existing = await readConfirmed(ref, `${c}/${id}: the db could not confirm it is absent`);
+      if (existing.exists) {
+        if (!validate(c, existing.body)) { docsOf(c).set(id, existing.body as Body); onChange(); }
         return false;
       }
       await ref.set(full);
@@ -241,10 +247,7 @@ export function createStore(options: StoreOptions) {
     docsOf(c).set(id, clone(shown as Body)); onChange();
     return queue(c, id, async () => {
       const ref = requireDb().collection(c).doc(id);
-      const found = await ref.get();
-      if (found.metadata?.fromCache) throw Object.assign(new Error(`${c}/${id}: the db could not confirm what it holds`), { code: 'unavailable' });
-      let stored: unknown = null;
-      if (found.exists) { try { stored = found.data(); } catch { stored = null; } }
+      const { body: stored } = await readConfirmed(ref, `${c}/${id}: the db could not confirm what it holds`);
       const next = change(isPlainObject(stored) ? (stored as Body) : null);
       const bad = invalid(c, next);
       if (bad) throw bad;
