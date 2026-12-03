@@ -16,7 +16,7 @@ Runs unattended every night at 22:43 board time (template `.claude/scheduled/dai
 ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `checks/week_start` (0 Sunday … 6 Saturday; missing = 1 Monday) and `checks/profile`.
 - **Board time**: the zone of the last `checks/profile.zones` entry, else `checks/profile.tz`, else this machine's. Tonight is the board day in that zone.
 - **Week-start night**: tomorrow, in board time, is the weekday `checks/week_start` names.
-- **Freshness**: the board writes `game_status` only while it is open, when something changed; its `updated_at` (ms) says when. Older than 7 days: say so in the note and the report (the board hasn't been opened; the queue may be behind) and still act on it. Missing (never opened, or just reset by game-reset): the queue is unknown; build only what the files show is missing (no `biomes.json` entry for biome 0 → biome-brief; biome 0's scenery the roster lacks → scenery-make; fewer than `pool.common` and `pool.rare` (SPEC.md) creatures of the biome's own in the roster → creature-make), and no riddle.
+- **Freshness**: the board writes `game_status` only while it is open, when something changed; its `updated_at` (ms) says when. Older than 7 days: say so in the note and the report (the board hasn't been opened; the queue may be behind) and still act on it. Missing (never opened, or just reset by game-reset): the queue is unknown; build only what the files show is missing for the status's `value.biome` (0 with no status) (no `biomes.json` entry for it → biome-brief; its scenery the roster lacks → scenery-make; fewer than `pool.common` and `pool.rare` (SPEC.md) creatures of the biome's own in the roster → creature-make), and no riddle.
 - **The week's arrival** is `value.arrival` (`common`, `rare`, `exotic`; null when bleached) for `value.arrivalWeek`. A page published before the arrival rename wrote `visitor` and `visitorWeek` instead: read those when the new keys are absent (the board rewrites the doc on its next load).
 - The **queue** is `value.queue` (SPEC.md "The board's queue"): `pool` (`{biome, fresh, need, species}`: `fresh` and `need` per rarity, `species` the pool ids the board counted), `biome` (an id biomes.json lacks), `scenery` (`[{id, biome, phase}]`, phase null = the blight prop), `riddle` (`{biome, phase}`), `empty`. Plants are `value.garden.needs`. A status with no `queue` (written by a page from before the queue) counts as missing, above.
 - **The queue is as of `updated_at`.** The board only writes it while open, so after a night that built something and before the owner opens the board again, it still asks for that work. Step 3 takes off what is done.
@@ -35,7 +35,7 @@ ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `che
   Nothing left and not the week-start night → stop as in step 2 (the report says what was already done).
 
 ## 4. Build what is queued
-One branch for the night (`routine/<board day>`). In this order:
+One branch for the night (`routine/<board day>`). An earlier run tonight may have left that branch or a run ledger (`ledger.py start` refuses an existing run_id: a run's budget is never reset): then branch from `main` as `routine/<board day>-<n>` and give each creature-make the next free run_id suffix `-<n>`. In this order:
 1. **Biome**: `queue.biome` → **biome-brief** for that id (no build budget). If it fails twice, report it and go on.
 2. **Scenery**: `queue.scenery`, plus anything biome-brief just listed → **scenery-make** for those ids (its own ledger per piece).
 3. **Plants**: `garden.needs` non-empty → **season-seeds**. Spawn its plant subagents now (they run in the background, one ledger each) and do its step 3b when they return; they share the machine's build slots (`shared/tools/slots.py`) with the creatures below instead of waiting for them.
@@ -52,11 +52,12 @@ Done already when `checks/routine.week.from` is the new week's first day (an ear
 
 ## 6. Ship, verify and merge
 - Everything made tonight ships through **model-ship** steps 4–5 once: one commit on the night's branch, one model-only publish with every id (only when this board's settings pre-approve publishing; otherwise commit and say in the report that it waits for a publish).
+- **Write the note (step 7) now**, before the PR: on the week-start night its `week.from` is what tells a later run tonight the arrival is made (step 5), so a run that dies while waiting for the PR's check never makes a second arrival.
 - Open a PR to `main`, wait for its verify check, and squash-merge it when it passes, so `main` holds the board's models for tomorrow. Never merge a red check; fix the cause on the branch.
 - Riddles and the note are db writes, not files: they need no PR.
 
 ## 7. The note
-ArtifactData `update` `checks/routine` (create it when missing) = `{value: {date: <board day>, note, made: {biome, scenery, species, plants, riddle}, week}, updated_at: <ms>}`:
+Written in step 6 right after the ship (on a night that ships nothing, here). ArtifactData `get` `checks/routine`, then `update` it pinned with that `if_version` (`set` without one when missing) = `{value: {date: <board day>, note, made: {biome, scenery, species, plants, riddle}, week}, updated_at: <ms>}`:
 - `note`: one or two plain lines on what tonight did ("Two new species for the pool and a riddle for phase 3."), or why it did less (Blender missing, a gate failed). No spoilers.
 - `made`: counts (`biome` and `riddle` true or false).
 - `week`: on the week-start night `{from: <the new week's first day>, summary, notes}` (step 5); otherwise keep the stored one.

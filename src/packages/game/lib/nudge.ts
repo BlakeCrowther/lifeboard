@@ -77,7 +77,7 @@ export function boardNudge(input: NudgeInput): BoardNudge {
     ? {
         living, hunger: residents.hunger, hungerTonight: atRisk.hunger, toFeed: ring.committed > 0 && living > 0 ? tasksToFeed(ring, atRisk.hunger) : 0,
         leavesTonight: atRisk.leaves ? { id: atRisk.leaves, name: input.nameOf(atRisk.leaves), dies: atRisk.dies } : null,
-        sulk: living > 0 ? sulkTonight(atRisk.hunger) : null,
+        sulk: living > 0 ? sulkTonight(residents.hunger, atRisk.hunger) : null,
       }
     : null;
   const dusk = duskWarning(input.hour, input.ring, atRisk);
