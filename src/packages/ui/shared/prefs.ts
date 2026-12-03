@@ -4,6 +4,7 @@
    changes only its own key. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { hardModeHistoryOf, switchHardMode, type HardModeEntry } from '../../game/index.ts';
 import { todayDate } from '../../dates/clock.ts';
+import { objectOf } from './format.ts';
 import { scheduleRender } from './redraw.ts';
 import { store } from './state.ts';
 import { toast } from './toast.ts';
@@ -61,12 +62,13 @@ interface BoardPrefs {
   /** hard mode's history, [{ on, from }] (game package hard-mode.ts) */
   hardMode?: unknown;
 }
-const prefsValueOf = (doc: { value?: unknown } | null | undefined): BoardPrefs | null => {
-  const v = doc?.value;
-  return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
-};
+const prefsValueOf = (doc: { value?: unknown } | null | undefined): BoardPrefs | null => objectOf(doc?.value);
 const boardPrefsValue = (): BoardPrefs | null => prefsValueOf(store.get('checks', 'ui_prefs'));
 let boardPrefsSeen = 0;
+function applyTipsAndNames(v: BoardPrefs | null): void {
+  tipsEnabled = v?.tips !== false;
+  namesAlways = v?.names === true;
+}
 /** Applies checks/ui_prefs if it changed since last seen; true when the Ecosystem or Garden switch changed. */
 export function applyBoardPrefs(): boolean {
   const d = store.get('checks', 'ui_prefs'), v = boardPrefsValue();
@@ -81,9 +83,7 @@ export function applyBoardPrefs(): boolean {
     switched = true;
   }
   if (typeof v.theme === 'string' && v.theme) setTheme(v.theme);
-  const tips = v.tips !== false;
-  tipsEnabled = tips;
-  namesAlways = v.names === true;
+  applyTipsAndNames(v);
   return switched;
 }
 export function setTips(on: boolean): void {
@@ -119,7 +119,8 @@ export function saveBoardPrefs(change: BoardPrefs | ((stored: BoardPrefs | null)
   }).catch((e: unknown) => {
     console.warn('[prefs]', e);
     boardPrefsSeen = 0;
-    if (!applyBoardPrefs()) { tipsEnabled = boardPrefsValue()?.tips !== false; namesAlways = boardPrefsValue()?.names === true; }
+    applyBoardPrefs();
+    applyTipsAndNames(boardPrefsValue());
     scheduleRender();
     toast("That setting didn't save because the board couldn't reach its data. Try again.");
   });

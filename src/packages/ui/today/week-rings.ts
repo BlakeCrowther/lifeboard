@@ -15,7 +15,7 @@ import { tipEarnPoints, tipLosePoints, tipRow } from '../shared/tips.ts';
 import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
-import { boardRingTally } from '../shared/rings.ts';
+import { boardRingTally, doneDateOf } from '../shared/rings.ts';
 import { sectionHeader } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
 import { taskRow, type TaskRowOptions } from '../shared/task-row.ts';
@@ -26,7 +26,6 @@ import { weekdayOf } from '../../dates/index.ts';
 let lastDoneToday: number | null = null;
 /* completion step for ring color: p1 under a third, p2 under two thirds, p3 almost there, p4 done */
 const ringStep = (f: number): string => (f >= 1 ? 'p4' : f >= 2 / 3 ? 'p3' : f >= 1 / 3 ? 'p2' : 'p1');
-const doneDateOf = (t: BoardTask): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
 /* tasks a past day committed to (committed_days, else its current date for tasks never tracked) */
 const committedOn = (t: BoardTask, d: DateString): boolean => (t.days.length ? t.days.includes(d) : effectiveDateOf(t) === d);
 /* a missed task's status now: done late, moved to another date, or still sitting on a past date (overdue/slipped) */
