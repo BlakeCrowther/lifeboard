@@ -2,6 +2,7 @@
    never stored as a collection. Each line has a day, a kind, a stable code (`what`) for agents and a plain sentence for
    people. Lines about a resident carry its id and its name as of that line's day. A hint line passes on something the
    daily routine wrote for the board (a riddle). */
+import { dateOfDayNumber, dayNumber } from './day-history.ts';
 
 type DateString = string;
 
@@ -45,7 +46,7 @@ export const sortLog = (lines: BoardLogLine[]): BoardLogLine[] =>
 
 /** The lines of the last `days` days up to today (today included). */
 export function recentLog(lines: readonly BoardLogLine[], today: DateString, days = BOARD_LOG_DAYS): BoardLogLine[] {
-  const from = new Date(Date.parse(today + 'T00:00:00Z') - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const from = dateOfDayNumber(dayNumber(today) - (days - 1));
   return lines.filter((line) => line.date >= from && line.date <= today);
 }
 

@@ -42,7 +42,9 @@ export interface DayHistoryInput {
   dayResults?: Readonly<Record<DateString, DayResult>> | null;
 }
 
-const MS_PER_DAY = 864e5;
+export const MS_PER_DAY = 864e5;
+/** a board day, 'YYYY-MM-DD' */
+export const BOARD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** day number (days since 1970-01-01) of a date */
 export const dayNumber = (date: DateString): number => Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / MS_PER_DAY);
 export const dateOfDayNumber = (day: number): DateString => new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
@@ -73,7 +75,7 @@ export function dayHistory(input: DayHistoryInput) {
   /* a frozen day with nothing on it doesn't start the history, so freezing the empty days after the game start leaves
      the first day (and the dates and day counts measured from it) where the tasks put it */
   for (const [date, result] of Object.entries(frozen)) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < input.today && (result.committed > 0 || result.done > 0)) first = Math.min(first, dayNumber(date));
+    if (BOARD_DAY.test(date) && date < input.today && (result.committed > 0 || result.done > 0)) first = Math.min(first, dayNumber(date));
   }
   first = Math.max(notBeforeStart(first), today - HISTORY_DAYS);
 
