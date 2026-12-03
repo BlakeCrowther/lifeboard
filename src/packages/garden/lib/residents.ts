@@ -1,7 +1,7 @@
 /* Residents in Grow → Collection and the resident card (SPEC.md Residents): what each biome held, and one resident's card
    with its name (and the one before it), stats, mood and the owner's note. Everything but the name and note is derived. */
 import type { GameState } from '../../game/derive.ts';
-import type { Rarity, ResidentFate } from '../../game/index.ts';
+import type { Rarity, ResidentFate, ResidentStatus } from '../../game/index.ts';
 import { RARITY_LABELS, capitalize, escapeHtml, formatShortDate } from './labels.ts';
 import { biomeById, modelName } from './roster.ts';
 
@@ -14,14 +14,13 @@ function titleOf(resident: ResidentFate): { name: string; was: string | null; na
   return { name: resident.name ?? speciesOf(resident), was: resident.was, named: !!resident.name };
 }
 
-/* statuses this board knows; one it doesn't (from a newer board) shows as its own word */
-const STATUS_TEXT: Readonly<Partial<Record<string, (resident: ResidentFate) => string>>> = {
+const STATUS_TEXT: Readonly<Record<ResidentStatus, (resident: ResidentFate) => string>> = {
   living: () => 'Living here',
   movedOn: (resident) => `Moved on ${formatShortDate(resident.left)}`,
   died: (resident) => `Died ${formatShortDate(resident.left)}`,
   livedHere: () => 'Lived here',
 };
-const statusText = (resident: ResidentFate): string => STATUS_TEXT[resident.status]?.(resident) ?? capitalize(resident.status.replace(/([A-Z])/g, ' $1').toLowerCase());
+const statusText = (resident: ResidentFate): string => STATUS_TEXT[resident.status](resident);
 /* gone from the scene: greyed in the lists */
 const isGone = (resident: ResidentFate): boolean => resident.status === 'movedOn' || resident.status === 'died';
 
@@ -32,10 +31,10 @@ const MEMORIAL_PATHS: Readonly<Record<string, { name: string; svg: string }>> = 
   air: { name: 'a fallen feather', svg: '<path d="M3.5 13.5C4 8 8 3.6 13.6 2.4 12.6 8.4 8.6 12.6 3.5 13.5Z" fill="currentColor" opacity=".35"/><path d="M3.5 13.5C4 8 8 3.6 13.6 2.4 12.6 8.4 8.6 12.6 3.5 13.5ZM2 15 12.4 3.6M6 10.2 4.6 8.4M8.4 7.6 7.4 5.6M7.6 11 9.6 11.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>' },
   land: { name: 'small bones', svg: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><g fill="currentColor"><circle cx="3.2" cy="4.4" r="1.3"/><circle cx="4.4" cy="3.2" r="1.3"/><circle cx="12.8" cy="11.6" r="1.3"/><circle cx="11.6" cy="12.8" r="1.3"/><circle cx="12.8" cy="4.4" r="1.3"/><circle cx="11.6" cy="3.2" r="1.3"/><circle cx="3.2" cy="11.6" r="1.3"/><circle cx="4.4" cy="12.8" r="1.3"/></g>' },
 };
-const memorialOf = (biome: number): { name: string; svg: string } => MEMORIAL_PATHS[biomeById(biome).medium ?? 'water'] ?? MEMORIAL_PATHS['water'] ?? { name: 'a memorial', svg: '' };
+const memorialOf = (medium: string | undefined): { name: string; svg: string } => MEMORIAL_PATHS[medium ?? 'water'] ?? MEMORIAL_PATHS['water'] ?? { name: 'a memorial', svg: '' };
 /** The memorial icon for a biome's medium, with its words for screen readers. */
-export const memorialIcon = (biome: number, size = 15): string => {
-  const memorial = memorialOf(biome);
+const memorialIcon = (medium: string | undefined, size: number): string => {
+  const memorial = memorialOf(medium);
   return `<svg class="rc-mem" viewBox="0 0 16 16" width="${String(size)}" height="${String(size)}" role="img" aria-label="Memorial: ${memorial.name}">${memorial.svg}</svg>`;
 };
 
@@ -50,7 +49,7 @@ export function residentListHTML(residents: readonly ResidentFate[]): string {
     const inner = `<span class="rc-n">${escapeHtml(title.name)}${title.was ? ` <span class="rc-was">(was ${escapeHtml(title.was)})</span>` : ''}</span>`
       + `<span class="rc-s">${title.named ? `${escapeHtml(speciesOf(resident))} ` : ''}${rarityChip(rarityOf(resident))}</span>`
       + `<span class="rc-d">Arrived ${formatShortDate(resident.arrived)} · ${plural(resident.daysWithYou, 'day')} with you</span>`
-      + `<span class="rc-x">${resident.status === 'died' ? memorialIcon(resident.biome, 14) : ''}${resident.pending ? 'Settling in' : escapeHtml(statusText(resident))}</span>`;
+      + `<span class="rc-x">${resident.status === 'died' ? memorialIcon(biomeById(resident.biome).medium, 14) : ''}${resident.pending ? 'Settling in' : escapeHtml(statusText(resident))}</span>`;
     const gone = isGone(resident) ? ' gone' : '';
     return resident.pending
       ? `<li><div class="rc-t${gone}">${inner}</div></li>`
@@ -80,6 +79,7 @@ export function residentCardHTML(game: GameState, id: string, note: string | nul
   if (!resident) return '';
   const title = titleOf(resident);
   const species = speciesOf(resident);
+  const biome = biomeById(resident.biome);
   const living = resident.status === 'living';
   const stats: [string, string][] = [
     ['Arrived', formatShortDate(resident.arrived)],
@@ -87,10 +87,10 @@ export function residentCardHTML(game: GameState, id: string, note: string | nul
     ['Sulked', resident.sulks ? plural(resident.sulks, 'time') : 'Never'],
   ];
   const mood = living ? moodLines(game, resident) : [];
-  const memorial = resident.status === 'died' ? `<p class="dio-l rc-memline">${memorialIcon(resident.biome, 18)}<span>It went hungry too long and died. ${escapeHtml(capitalize(memorialOf(resident.biome).name))} marks the spot in the ${escapeHtml(biomeById(resident.biome).name)}.</span></p>` : '';
+  const memorial = resident.status === 'died' ? `<p class="dio-l rc-memline">${memorialIcon(biome.medium, 18)}<span>It went hungry too long and died. ${escapeHtml(capitalize(memorialOf(biome.medium).name))} marks the spot in the ${escapeHtml(biome.name)}.</span></p>` : '';
   return `<div class="kmodal rcard${animate ? ' in' : ''}" role="dialog" aria-modal="true" aria-labelledby="rc-h"><button class="km-bg" data-act="resident-close" aria-label="Close" tabindex="-1"></button>
       <article class="km-card"><button class="km-x" data-act="resident-close" aria-label="Close">${CLOSE_ICON}</button>
-      <div class="dio-info"><p class="dio-k">Resident · ${escapeHtml(biomeById(resident.biome).name)}</p>
+      <div class="dio-info"><p class="dio-k">Resident · ${escapeHtml(biome.name)}</p>
       <h2 class="dio-h" id="rc-h">${escapeHtml(title.name)}${title.was ? ` <span class="rc-was">(was ${escapeHtml(title.was)})</span>` : ''}</h2>
       <p class="gal-c">${title.named ? `<span class="chip">${escapeHtml(species)}</span>` : ''}${rarityChip(rarityOf(resident))}<span class="chip${isGone(resident) ? ' gwarn' : living ? ' gok' : ''}">${escapeHtml(statusText(resident))}</span></p>
       <dl class="dio-st">${stats.map(([term, value]) => `<div><dt>${term}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>${memorial}

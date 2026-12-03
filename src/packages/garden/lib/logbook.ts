@@ -1,4 +1,5 @@
 import type { GameState } from '../../game/derive.ts';
+import type { ReefEvent } from '../../game/index.ts';
 import { REEF_EVENT_LABELS, RARITY_LABELS, escapeHtml, formatShortDate, lookLabel } from './labels.ts';
 
 /** d: 'YYYY-MM-DD', t: text, c: row class ('good' | 'bad' | '') */
@@ -7,6 +8,9 @@ export interface LogbookItem {
   t: string;
   c: string;
 }
+
+/** events listed as losses */
+const BAD_EVENTS: ReadonlySet<ReefEvent> = new Set(['bleach', 'phaseLost', 'residentLeft', 'residentDied']);
 
 /** Finished plants, ecosystem events, garden opening and game start, newest first. */
 export function logbookItems(game: GameState): LogbookItem[] {
@@ -20,7 +24,7 @@ export function logbookItems(game: GameState): LogbookItem[] {
     log.push({ d: plant.to, t: text, c: plant.bloomed ? 'good' : plant.died ? 'bad' : '' });
   }
   for (const day of game.events) {
-    for (const event of day.ev) log.push({ d: day.date, t: REEF_EVENT_LABELS[event], c: event === 'bleach' || event === 'phaseLost' || event === 'residentLeft' || event === 'residentDied' ? 'bad' : event === 'phase' || event === 'biome' ? 'good' : '' });
+    for (const event of day.ev) log.push({ d: day.date, t: REEF_EVENT_LABELS[event], c: BAD_EVENTS.has(event) ? 'bad' : event === 'phase' || event === 'biome' ? 'good' : '' });
   }
   if (game.season.opens) log.push({ d: game.season.opens, t: 'Garden opens: seeds go in', c: '' });
   if (game.start) log.push({ d: game.start, t: 'Game started: everything at zero', c: '' });
