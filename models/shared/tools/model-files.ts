@@ -24,12 +24,13 @@ export function modelDir(root: string = MODELS_ROOT): string {
 }
 
 /** Local path of a path relative to `models/` as published (`roster.json`, `assets/x-glb.js`): the first existing of
- *  board, starter, then `models/` itself. Undefined when none exists. */
+ *  board, starter, then `models/` itself (`starterOnly` skips board, for a demo board). Undefined when none exists. */
 export function resolveModelFile(
   rel: string,
   root: string = MODELS_ROOT,
+  { starterOnly = false }: { starterOnly?: boolean } = {},
 ): string | undefined {
-  return [boardDir(root), starterDir(root), root]
+  return [...(starterOnly ? [] : [boardDir(root)]), starterDir(root), root]
     .map((dir) => path.join(dir, rel))
     .find((file) => existsSync(file));
 }

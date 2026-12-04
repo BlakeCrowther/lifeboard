@@ -3,8 +3,9 @@
 //   node tools/board.ts files [--roster <path>]    published paths of the board's model files, one per line
 //   node tools/board.ts hydrate <dir>              copy files pulled from the store (<dir>/models/...) into models/board
 //   node tools/board.ts merge-roster <live.json>   add the live roster's entries the board lacks; exit 1 on an id that differs
-//   node tools/board.ts publish-set [--ids a,b] [--biomes] [--all] [--live-count n] [--live-bytes n]
+//   node tools/board.ts publish-set [--ids a,b] [--biomes] [--all] [--starter] [--live-count n] [--live-bytes n]
 //                                                  JSON {published path: local path}; exit 1 at the Artifact version limits
+//                                                  --starter: the starter set only, never models/board (a demo board)
 // Layout: models/README.md "Layout". Exit 0 ok, 1 refused (conflict or limit), 2 bad usage.
 import {
   cpSync,
@@ -298,6 +299,8 @@ export interface PublishOptions {
   ids?: string[];
   biomes?: boolean;
   all?: boolean;
+  /** Read the starter set only, never `models/board/`: a demo board's models. */
+  starter?: boolean;
   liveCount?: number;
   liveBytes?: number;
 }
@@ -314,9 +317,14 @@ export function publishSet(
   opts: PublishOptions,
   models: string = MODELS_ROOT,
 ): PublishSet {
+  const resolve = (rel: string): string | undefined =>
+    resolveModelFile(rel, models, { starterOnly: opts.starter ?? false });
   const roster = readRoster(
-    resolveModelFile("roster.json", models) ??
-      path.join(modelDir(models), "roster.json"),
+    resolve("roster.json") ??
+      path.join(
+        opts.starter ? starterDir(models) : modelDir(models),
+        "roster.json",
+      ),
   );
   const ids = opts.all ? roster.models.map((m) => m.id) : (opts.ids ?? []);
   const unknown = ids.filter((id) => !roster.models.some((m) => m.id === id));
@@ -333,7 +341,7 @@ export function publishSet(
   const files: Record<string, string> = {};
   let bytes = 0;
   for (const pub of wanted) {
-    const local = resolveModelFile(pub.slice("models/".length), models);
+    const local = resolve(pub.slice("models/".length));
     if (!local) throw new Error(`${pub} has no local file`);
     files[pub] = path.relative(path.dirname(models), local);
     bytes += statSync(local).size;
@@ -427,6 +435,7 @@ export function main(argv: string[]): number {
           ...(ids ? { ids } : {}),
           biomes: args.includes("--biomes"),
           all: args.includes("--all"),
+          starter: args.includes("--starter"),
           ...(liveCount !== undefined ? { liveCount } : {}),
           ...(liveBytes !== undefined ? { liveBytes } : {}),
         });
@@ -436,7 +445,7 @@ export function main(argv: string[]): number {
       }
       default:
         console.error(
-          "usage: board.ts seed | files [--roster p] | hydrate <dir> | merge-roster <live.json> | publish-set [--ids a,b] [--biomes] [--all] [--live-count n] [--live-bytes n]",
+          "usage: board.ts seed | files [--roster p] | hydrate <dir> | merge-roster <live.json> | publish-set [--ids a,b] [--biomes] [--all] [--starter] [--live-count n] [--live-bytes n]",
         );
         return 2;
     }
