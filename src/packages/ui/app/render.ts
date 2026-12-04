@@ -103,7 +103,7 @@ function renderPage(): void {
   }
   for (const id of ['displayBtn', 'barDisplay']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
   /* an open Settings sheet shows saved values; not while a field in it is being typed in */
-  if (viewState.sheet?.kind === 'settings' && !document.activeElement?.closest('#sheet input')) renderSheet();
+  if (viewState.sheet?.kind === 'settings' && !document.activeElement?.closest('#sheet :is(input,textarea,select)')) renderSheet();
   const title = byId('ltitle');
   const subName = viewState.tab === 'lists' ? (boardListKinds().find((l) => l.key === viewState.listKey)?.title ?? 'Groceries')
     : viewState.tab === 'life' ? LIFE_AREAS.find((x) => x.id === viewState.lifeArea)?.label ?? ''

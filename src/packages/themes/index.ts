@@ -5,5 +5,7 @@ export type { InstalledTheme } from './lib/slots.ts';
 export { progressMark } from './lib/progress-marks.ts';
 export { sessionMarkBonus, sessionMarkPath, sessionMarkSpan } from './lib/session-marks.ts';
 export { THEME_FILTERS, flourish } from './lib/flourish.ts';
+export { SOUND_CUES, soundCue } from './lib/sound-cues.ts';
+export type { CueNote, SoundCue } from './lib/sound-cues.ts';
 export { VOICE_MAX, VOICE_PRESETS, fillVoiceString, parseVoiceStrings, resolveVoice, voicePromptLine, voiceStringProblems, voiceStringsPrompt } from './lib/voice.ts';
 export type { BoardVoice, VoiceStrings } from './lib/voice.ts';

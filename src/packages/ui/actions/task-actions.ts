@@ -17,6 +17,7 @@ import { bucketOf, bucketsOf, effectiveDateOf, type Bucket } from '../shared/tas
 import { dropDates, type DropSection } from '../drop-target.ts';
 import { toast } from '../shared/toast.ts';
 import { nextDueAfter, runWrite, spawnSuccessor } from '../shared/writes.ts';
+import { playCue } from '../shared/theme.ts';
 
 const taskById = (id: string): BoardTask | undefined => model.tasks.find((x) => x.id === id);
 
@@ -24,6 +25,7 @@ export function toggleTask(id: string, button: Element | null): void {
   const t = taskById(id);
   if (!t) return;
   const d = t.doc;
+  playCue(t.done ? 'undo' : 'task');
   const finish = (): void => {
     if (t.done) { void runWrite((rec) => store.patch('tasks', id, { status: 'open', completed_at: null }, rec), 'Marked not done'); return; }
     const next = d.recurrence_rule && !d.recurrence_spawned ? nextDueAfter(d.recurrence_rule, d, clock.today) : null;

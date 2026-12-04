@@ -43,6 +43,7 @@ let lastFocus: Element | null = null;
 export function openSheet(config: Sheet): void {
   lastFocus = document.activeElement;
   viewState.sheet = { ...config };
+  delete sheetEl()?.dataset['sheetKey'];
   renderSheet();
   const sh = sheetEl();
   if (!sh) return;
@@ -159,11 +160,15 @@ export function renderSheet(): void {
       <button type="button" class="link" data-act="sheet-kind" data-val="habit" style="margin-top:6px">${icon('plus', 16)} New habit</button>`;
   }
   const eh = editingHabit;
+  // A redraw of the same open sheet keeps its scroll, so a tap low in Settings doesn't jump to the top (renderPage restores focus).
+  const key = `${c.kind}:${c.id ?? ''}`, scroll = sh.dataset['sheetKey'] === key ? sh.querySelector('.sh-b')?.scrollTop ?? 0 : 0;
+  sh.dataset['sheetKey'] = key;
   sh.innerHTML = `<div class="grab" aria-hidden="true"></div><form data-form="sheet" novalidate style="display:contents">
     <div class="sh-h"><h2 id="sheetT">${title}</h2><button type="button" class="iconbtn" data-act="sheet-close" aria-label="Close">${icon('x')}</button></div>
     <div class="sh-b">${kinds}${fields}</div>
     ${submit ? `<div class="sh-f">${editing ? `<button type="button" class="btn" data-act="sheet-del" data-id="${editing.id}" aria-label="Delete task">${icon('trash', 18)}</button>` : ''}${eh ? `<button type="button" class="btn" data-act="habit-del" data-id="${eh.id}" aria-label="Remove habit ${escapeHtml(eh.name)}">${icon('trash', 18)}Remove</button><button type="button" class="btn" data-act="habit-hide" data-id="${eh.id}" aria-label="Hide habit ${escapeHtml(eh.name)}">Hide</button>` : ''}<button type="submit" class="btn primary" id="sheetSubmit">${submit}</button></div>` : ''}
   </form>`;
+  if (scroll) { const body = sh.querySelector('.sh-b'); if (body) body.scrollTop = scroll; }
   quickSync(true);
 }
 
