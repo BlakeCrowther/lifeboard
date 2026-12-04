@@ -12,7 +12,7 @@
     "test:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts",
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/build.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "prettier --check --cache . && eslint --cache . && pnpm lint:boundaries",
+    "lint": "prettier --check --cache . && eslint --cache --cache-location node_modules/.cache/eslint/ . && pnpm lint:boundaries",
     "format": "tools/format.sh",
     "lint:boundaries": "depcruise src",
     "test": "vitest run && pnpm -s spec-check && pnpm -s sim 20 8 > /dev/null",

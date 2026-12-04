@@ -189,7 +189,9 @@ def main(argv: list[str]) -> int:
     fresh = render()
     if "--check" not in argv:
         PAGE.write_text(page[: m.start(2)] + fresh + page[m.end(2) :])
-        print(f"wrote {PAGE.relative_to(REPO)} data block")
+        print(
+            f"wrote {PAGE.relative_to(REPO)} data block; run pnpm format before committing"
+        )
         return 0
     problems = []
     # Compared parsed, so Prettier's layout of the block passes; unparsable counts as stale.
@@ -199,7 +201,7 @@ def main(argv: list[str]) -> int:
         stale = True
     if stale:
         problems.append(
-            "data block is stale: run python3 models/shared/tools/render_pipeline_map.py, then check the diagram and callouts still match"
+            "data block is stale: run python3 models/shared/tools/render_pipeline_map.py and pnpm format, then check the diagram and callouts still match"
         )
     diff = changed_vs_main()
     if diff and diff[0] and not diff[1]:

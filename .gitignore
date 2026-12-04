@@ -10,5 +10,3 @@ evals/out/
 
 # PR evidence (screenshots, pages): attached to the PR, never committed
 .artifacts/
-.venv/
-.eslintcache

@@ -2,7 +2,9 @@
 # Rewrites files to the formatters' default style: Prettier for everything it supports, Ruff for models/**/*.py.
 # `pnpm lint` and `pnpm lint:py` only check. Skips Python when uv is missing.
 cd "$(dirname "$0")/.." || exit 2
-# Twice: Prettier's first pass over a long method chain can leave a layout its second pass changes again,
-# and `pnpm lint` checks against the stable one.
-for _ in 1 2; do prettier --write --cache --log-level warn . || exit 1; done
+prettier=node_modules/.bin/prettier
+changed=$($prettier --write --cache --list-different .) || exit 1
+# A file Prettier just rewrote can change again on a second pass (long method chains). Re-run only those, uncached:
+# the cache marks a written file as already formatted.
+[ -z "$changed" ] || printf '%s\n' "$changed" | xargs "$prettier" --write --log-level warn || exit 1
 if command -v uv >/dev/null; then uv run ruff check --fix --quiet && uv run ruff format --quiet; else echo "SKIP  ruff (uv not installed)"; fi
