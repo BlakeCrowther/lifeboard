@@ -40,7 +40,7 @@ describe('demo seed', () => {
     const existing = new Map([
       ['tasks', new Map([['task-walk', 4], ['starter-1', 2], ['starter-7', 9]])],
       ['checks', new Map([['profile', 3]])],
-      ['groceries', new Map([['g1', 1]])],
+      ['logs', new Map([['l1', 1]])],
     ]);
     const out = reconcile(ops, existing);
     expect(out.find((o) => o.doc_id === 'task-walk')).toMatchObject({ op: 'set', if_version: 4 });

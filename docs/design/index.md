@@ -7,3 +7,4 @@
 - [Plugin and git tiers](plugin-and-git-tiers.md): a settings-only plugin tier and a git tier where each user owns a private copy; Claude merges upstream releases on request, and make-it-mine moves a user from one to the other.
 - [Ecosystem stakes](ecosystem-stakes.md): residents that get hungry and move on, Growth that can be lost, pushes that foul the water, and a dusk warning, so open tasks pull you back.
 - [UI components](ui-components.md): whether to move the page to React with Radix or shadcn/ui, and a stepwise path.
+- [Themes](themes.md): composable themes a board picks at setup or has Claude make; file format, build phases, a verification walk and guidance for custom themes.
