@@ -4,6 +4,7 @@
 // Run directly: node tools/build.ts (Node 22.18+ strips types).
 import { statSync } from 'node:fs';
 import { build, context, type BuildOptions } from 'esbuild';
+import { installThemes } from './themes.ts';
 
 const shared: BuildOptions = {
   outdir: 'dist',
@@ -25,6 +26,9 @@ const pages: BuildOptions = {
   chunkNames: 'chunks/[name]',
 };
 const fakeDb: BuildOptions = { ...shared, entryPoints: { 'fake-db': 'src/fake-db-page.ts' }, format: 'iife' };
+
+// The page's theme tokens and the installed list come from themes/<id>/theme.md; the bundle imports the list.
+installThemes();
 
 if (process.argv.includes('--watch')) {
   for (const options of [pages, fakeDb]) await (await context(options)).watch();

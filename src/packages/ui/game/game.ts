@@ -14,6 +14,7 @@ import { deriveGame, type GameState } from '../../game/derive.ts';
 import { RULES } from '../../game/index.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import type { SceneView } from '../../ecosystem/index.ts';
+import { playCue } from '../shared/theme.ts';
 
 export const gameRun = {
   loading: null as Promise<void> | null,
@@ -217,6 +218,10 @@ async function recordArrival(g: GameState): Promise<void> {
     }
     const settled = records.some((record) => record.source === 'arrival:' + g.arrivalWeek);
     if (!settled && g.residents.room) await settleResident(loadedEcosystem()?.newestSpecies ?? who, g.reef.biome, g.arrivalWeek, g.arrival);
-    if (firstMeeting) toast(settled || g.residents.room ? `A new resident arrived in your Ecosystem: ${who}` : `${who} passed through: your Ecosystem is full`);
+    if (firstMeeting) {
+      const arrived = settled || g.residents.room;
+      toast(arrived ? `A new resident arrived in your Ecosystem: ${who}` : `${who} passed through: your Ecosystem is full`);
+      if (arrived) playCue('resident');
+    }
   } catch { /* preview only: never block the board */ }
 }
