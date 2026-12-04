@@ -110,6 +110,13 @@ module.exports = {
       to: { path: `^${R}/ui/` },
     },
     {
+      name: "themes-imports-no-package",
+      comment: "themes is look-and-feel data and pure SVG/CSS strings: it imports no other package (ui and tools read it).",
+      severity: "error",
+      from: { path: `^${R}/themes/` },
+      to: { path: `^${R}/[^/]+/`, pathNot: `^${R}/themes/` },
+    },
+    {
       name: "db-independent-of-domain",
       severity: "error",
       from: { path: `^${R}/db/` },

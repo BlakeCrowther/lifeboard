@@ -400,3 +400,54 @@ export function scenePace(view: Pick<SceneView, 'breaks' | 'residents'> | null):
   if (view.breaks.sad || view.residents?.mood === 'sulking') return 0.45;
   return view.residents?.mood === 'hungry' ? 0.75 : 1;
 }
+
+/** What a creature does about hiding this frame: `hide` = tuck in by its shelter, `emerge` = come back out, `none` = nothing.
+ *  Hiding applies from `roam` and from `enter` (a new resident swimming in), never to rooted creatures, and food brings everyone out. */
+export function hideAction(input: { state: string; hiding: boolean; hasFood: boolean; rooted: boolean }): 'hide' | 'emerge' | 'none' {
+  if (input.hiding && !input.hasFood && !input.rooted && (input.state === 'roam' || input.state === 'enter')) return 'hide';
+  if (input.state === 'hide' && (!input.hiding || input.hasFood)) return 'emerge';
+  return 'none';
+}
+
+/** Where `feedDropPoint` aims: the column's height in the view (NDC, 1 = top edge) and its widest sideways reach. Below the chips along the top. */
+export const FEED_VIEW = { top: 0.5, side: 0.6 };
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Where food starts falling so the drop is on screen at any card shape: above the creatures' column, at `FEED_VIEW.top` of the way
+ * up the camera's view, and no further sideways than `FEED_VIEW.side`. `forward` is the camera's unit view direction, `fov` its vertical
+ * field of view (degrees), `aspect` width / height. World up is +Y. Null when the camera looks straight up or down.
+ */
+export function feedDropPoint(camera: Vec3, forward: Vec3, fov: number, aspect: number, column: { x: number; z: number }, anchor: { x: number; z: number }): Vec3 | null {
+  const length = Math.hypot(forward.x, forward.z);
+  if (length < 1e-6) return null;
+  const tanV = Math.tan((fov * Math.PI) / 360);
+  const tanH = tanV * aspect;
+  /* camera basis: right = forward x up, up = right x forward */
+  const right = { x: -forward.z / length, y: 0, z: forward.x / length };
+  const up = { x: -forward.y * right.z, y: right.z * forward.x - right.x * forward.z, z: forward.y * right.x };
+  const at = { x: column.x, z: column.z };
+  const view = (point: Vec3): { x: number; y: number; depth: number } => {
+    const d = { x: point.x - camera.x, y: point.y - camera.y, z: point.z - camera.z };
+    return { x: d.x * right.x + d.z * right.z, y: d.x * up.x + d.y * up.y + d.z * up.z, depth: d.x * forward.x + d.y * forward.y + d.z * forward.z };
+  };
+  /* pull the column toward the anchor until it fits sideways */
+  for (let i = 0; i < 8; i++) {
+    const probe = view({ x: at.x, y: camera.y, z: at.z });
+    if (probe.depth > 0.5 && Math.abs(probe.x / (probe.depth * tanH)) <= FEED_VIEW.side) break;
+    at.x += (anchor.x - at.x) * 0.3;
+    at.z += (anchor.z - at.z) * 0.3;
+  }
+  const dx = at.x - camera.x;
+  const dz = at.z - camera.z;
+  const k = FEED_VIEW.top * tanV;
+  const denominator = up.y - k * forward.y;
+  if (Math.abs(denominator) < 1e-6) return null;
+  const y = camera.y + (k * (dx * forward.x + dz * forward.z) - (dx * up.x + dz * up.z)) / denominator;
+  return { x: at.x, y, z: at.z };
+}

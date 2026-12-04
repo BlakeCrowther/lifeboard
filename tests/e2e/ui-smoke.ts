@@ -5,29 +5,22 @@
    Then board time and frozen days on a device in another zone; last, the hard mode switch on a page left idle, and prefs
    changed from a stale copy.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
-import { createStaticServer } from '../../models/shared/tools/static-server.ts';
+import type { Browser, BrowserContext, Page } from 'playwright';
 import type { FakeDb } from '../../src/packages/db/fake.ts';
+import { ROOT, failAfter, launchChromium, startServer } from './browser.ts';
 import { board } from './fixture.ts';
 
 type Doc = Record<string, unknown>;
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-const server = createStaticServer(ROOT);
-
 /* fail loudly instead of hanging verify: a normal run takes ~10s */
-setTimeout(() => { console.error('ui-smoke: FAIL, timed out after 120s'); process.exit(1); }, 120000).unref();
+failAfter('ui-smoke', 120);
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 async function main(): Promise<void> {
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-  const browser = await chromium.launch(process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {});
+  const { base, close } = await startServer();
+  const browser = await launchChromium();
   const errors: string[] = [];
   /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under `label` */
   const openBoard = async (target: Browser | BrowserContext, label: string, mock: unknown): Promise<Page> => {
@@ -85,6 +78,8 @@ async function main(): Promise<void> {
         async () => (await docs('checks')).length > 1],
       ['grow: finish a goal', async () => { await click('[data-act="tab"][data-val="grow"]'); await click('[data-act="grow"][data-val="goals"]'); await click('[data-act="goal-done"]'); },
         async () => (await docs('goals')).some((g) => g['status'] === 'completed')],
+      ['settings: set the commit lock', async () => { await click('#displayBtn'); await click('#sheet [data-act="set-commit-lock"][data-val="180"]'); await click('#sheet [data-act="sheet-close"]'); },
+        async () => (await docs('checks')).some((c) => (c['value'] as { commitLock?: unknown } | undefined)?.commitLock === 180)],
     ];
     for (const [name, act, landed] of tabActions) {
       try {
@@ -96,6 +91,19 @@ async function main(): Promise<void> {
       } catch (e) { errors.push(`${name}: ${message(e)}`); }
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
+
+    /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
+       type, let another device write, then press the form's button with a real pointer */
+    await click('[data-act="tab"][data-val="lists"]');
+    await page.fill('#qaG', 'figs');
+    await page.evaluate(async () => { const db = (await window.claude?.use('db')) as { collection: (c: string) => { doc: (id: string) => { set: (v: unknown) => Promise<void> } } } | null; await db?.collection('checks').doc('other_device').set({ value: 1, updated_at: Date.now() }); });
+    await page.waitForTimeout(100);
+    const box = await page.locator('[data-form="groc"] button[type=submit]').boundingBox();
+    if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); }
+    let added = false;
+    for (let t = 0; t < 15 && !added; t++) { added = (await docs('groceries')).some((g) => /^figs$/i.test(String(g['name']))); if (!added) await page.waitForTimeout(200); }
+    if (!added) errors.push('clicking a form button while a redraw was waiting lost the submit');
+    console.log('ui-smoke: a waiting redraw keeps the submit click');
 
     /* tips: on by default (a board with no tips pref), and the note opens on click */
     await click('[data-act="tab"][data-val="today"]');
@@ -352,7 +360,7 @@ async function main(): Promise<void> {
     console.log('ui-smoke: a pref changed from a stale copy keeps what other devices stored; offline it is not saved and says so');
   } finally {
     await browser.close();
-    server.close();
+    close();
   }
   if (errors.length) { console.error('ui-smoke: FAIL\n- ' + errors.join('\n- ')); process.exit(1); }
   console.log('ui-smoke: ok');

@@ -8,6 +8,7 @@ import { iconForTitle } from '../../tasks/icons.ts';
 import { errorCode } from './artifact-runtime.ts';
 import { profile, store } from './state.ts';
 import { toast } from './toast.ts';
+import { playCue } from './theme.ts';
 
 /* Stored rules carry nullable extras (basis: null) the recurrence package reads as absent; numbers go through Number() there. */
 const asRule = (rule: StoredRule): RecurrenceRule => rule as unknown as RecurrenceRule;
@@ -32,7 +33,7 @@ export function runWrite(write: (rec: UndoRecord) => unknown, message?: string |
   try { p = Promise.resolve(write(rec)); } catch (e) { p = Promise.reject(e instanceof Error ? e : new Error('write failed')); }
   p.catch(showSaveError);
   const text = typeof message === 'function' ? message() : message;
-  if (text) toast(text, undoable ? () => { store.undo(rec).then(() => { toast('Undone'); }, showSaveError); } : null);
+  if (text) toast(text, undoable ? () => { playCue('undo'); store.undo(rec).then(() => { toast('Undone'); }, showSaveError); } : null);
   return p;
 }
 export const deleteDoc = (collection: Parameters<typeof store.remove>[0], id: string, message: string): Promise<unknown> | undefined =>

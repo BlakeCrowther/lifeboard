@@ -65,4 +65,4 @@ The board doesn't show `checks/routine` yet (SPEC.md "Daily routine"); any Claud
 
 ## 8. Retro and report
 - Retro (AGENTS.md "Improve as you go"): fix what tonight tripped on in the skill, gate or tool that owns it, in the same commit, and log it in `LESSONS.md`.
-- Final message: week-start night or not; the status's age; per step what was built (counts and rarities, plants by plot and gen, scenery by phase, biome designed, riddle written), each creature-make and season-seeds report (gates, ledger status), what failed and stays queued, retro fixes, the PR link, published or waiting. No spoilers.
+- Final message: week-start night or not; the status's age; per step what was built (counts and rarities, plants by plot and gen, scenery by phase, biome designed, riddle written), each creature-make and season-seeds report (gates, ledger status), what failed and stays queued, retro fixes, the PR link, published or waiting. No spoilers. Word it in the board's voice (GLOSSARY "Voice": `checks/profile.voice`, else the theme's `voice.tone`; empty is plain); numbers, gate names and paths stay exact.
