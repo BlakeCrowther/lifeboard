@@ -37,6 +37,7 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - **This board's settings are the copy's own, always.** In `AGENTS.md`, every line of the "This board's settings" section keeps the copy's value (take ours for that section, upstream's for the rest of the file). A copy that has no such section yet gets upstream's, then its old values carried over: `Publishing pre-approved: yes` when the copy's old Publish text said publishing is pre-approved, and its old subagent model. Say so in the report.
 - **Other conflicts:** resolve by intent. The owner's change stays; upstream's change is applied on top of it, guided by the release's upgrade notes and the commit messages. Never drop a feature the owner added. If a conflict can't be resolved with confidence, `git merge --abort`, delete the branch and report the files.
 - Finish the merge commit (`git commit --no-edit` if the merge stopped).
+- **The board's own code files meet upstream's new format gates.** Upstream may add or tighten a formatter (prettier, `ruff format`); files only this copy has (its archetypes under `models/<kind>/archetypes/`) were never formatted by it. Run `pnpm format`, and commit any change it makes on the branch as `style: format board files for upstream's formatters`.
 
 ## 5. Check
 
