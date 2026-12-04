@@ -3,6 +3,7 @@
 Autonomous pipelines that design, build, animate, verify and ship 3D models for lifeboard, with no human in the loop. Two **kinds** share one toolchain: **creatures** (Ecosystem residents, made by the daily routine when a biome's pool needs a species) and **plants** (one species per garden plant, made just in time for the plots that need one; rare ones get a habit accessory; first archetype `stem_bloom`). A model ships only after every gate passes; otherwise the run falls back to a safe variant or ships nothing.
 
 ## Terms
+
 - **Kind**: what sort of model: `creature` (an animal that visits the Ecosystem), `plant` (one garden plant: a habit's plot, generation `gen`) or `scenery` (one backdrop prop a biome places many times: a grass tuft, a shell; skill `scenery-make`). Each kind has its own contract, QA and archetypes under `models/<kind>/`.
 - **Creature**: one species that visits, e.g. the clownfish or the Gulf pipefish. Its **spec** (`creature/specs/<id>.json`) is the design: species reference, size, palette, pattern, motion personality, lore. One spec → one shipped `.glb` with `idle`, `feed` and `sulk` animations.
 - **Body plan**: the anatomy a species is built on, independent of species or biome: "torpedo body + fins + tail", "soft slug on a foot", "pencil-thin tube with a snout", "eight arms", "shell + four flippers". Many species share a body plan (clownfish, tuna and sheepshead are all torpedo swimmers).
@@ -32,12 +33,14 @@ models/
 Every spec has `kind` (`creature` default | `plant`). Shared code dispatches on it: `build.py` loads `models/<kind>/archetypes/<archetype>.py`; `qa_structural.py` runs the shared gates (tris, materials, texture, NaN, armature, weights, eye meta, rest-pose bbox) and then `models/<kind>/qa.py` (creature: body-plan axes/symmetry, mouth, idle/feed/reach; plant: soil origin, stage nodes, sway/tend); `check_spec.py` and `verify.sh` likewise.
 
 Skills (`.agents/skills/`), shared steps reused by every kind, kind steps isolated:
+
 ```
 shared:   lifeboard-setup · model-build · model-verify · model-ship
 nightly:  daily-routine (orchestrator) → biome-brief · scenery-make · creature-make · season-seeds · riddle-write, only what the board queued
 creature: creature-make → creature-brief → model-build → creature-animate → model-verify → model-ship
 plant:    season-seeds (orchestrator) → plant-brief → model-build → plant-grow → model-verify → model-ship
 ```
+
 Each step is its own skill, so steps can be re-run alone (e.g. re-animate without re-modeling). season-seeds runs one subagent per plant in parallel; every Blender job holds a build slot (`shared/tools/slots.py`, `LB_BUILD_SLOTS`), and time queued for one is credited back to the run ledger.
 
 ## Gates
@@ -54,11 +57,13 @@ Six gates a model must pass to ship (names appear in `report.json`, `qa/*.json`,
 Shape-check and motion-check share one output file, `qa/shape-motion-check.json`.
 
 ## Pipeline map
+
 [`pipeline.html`](pipeline.html) is the living map: open it in a browser, or with the repo preview at `/models/pipeline.html` (`?kind=creature|plant|scenery`). It shows every stage, what each gate checks (generated from the code), how the judge panel turns scores into a verdict, the run budget and loops, and the open weak spots. Change the pipeline: update the page in the same commit and run `python3 models/shared/tools/render_pipeline_map.py`; `pnpm verify` checks it. Design and open plan: [docs/design/model-pipeline.md](../docs/design/model-pipeline.md).
 
 Judge-panel criteria, floor, bar and panel size per kind live only in `<kind>/qa_calibration.json` `pass_rule`; `judge_verdict.py` is the only thing that applies them, and `shared/tools/check_judge_rule.py` (run by `./setup.sh --check`) fails if a doc restates a rule number.
 
 ## Docs
+
 - `creature/CONTRACT.md`, `plant/CONTRACT.md`: what each kind's file must contain so the runtime can use it (axes, scale, node names, animation names, loop rules, budgets). Shared rules live in the creature contract + `STYLE.md`; the plant contract refers to them.
 - `STYLE.md`: the art-direction lock: what is fixed vs. what is free to vary (all kinds).
 - `roster.json`: shipped models, `{"models": [{id, kind, spec, glb, js, ...}]}` (the runtime reads this; paths relative to `models/` as published, to `models/board/` on disk).
@@ -68,50 +73,55 @@ Judge-panel criteria, floor, bar and panel size per kind live only in `<kind>/qa
 Creature pipeline detail follows.
 
 ## Blender stages (expert order, all scripted, `blender -b` headless)
-| # | Stage | What happens | Script |
-|---|---|---|---|
-| 1 | Reference | Brief names real-world species/traits, silhouette notes, palette | spec JSON |
-| 2 | Blockout | Optional: if the archetype defines `blockout(spec)`, build.py renders `blockout_side.png` / `blockout_top.png` silhouettes; otherwise skipped | `creature/archetypes/<a>.py: blockout()` |
-| 3 | Model | Cage mesh with clean edge loops + Subdivision Surface; appendages (fins, wings, legs, tentacles) as separate parts then joined | `model()` |
-| 4 | Optimize topology | Apply subdiv at export level, decimate to tri budget, merge by distance, recalc normals | `shared/blender/lib.py` |
-| 5 | UV | Smart UV project (seams for tubes/tentacles) with margin | lib |
-| 6 | Material / look-dev | Procedural Principled BSDF from spec palette + pattern nodes | `material()` |
-| 7 | Bake | Bake base color (+ roughness) to one 1024 texture; replace with single glTF-friendly PBR material | lib |
-| 8 | Rig | Armature chains by archetype (spine, tail, fin/wing, tentacle, leg, neck); automatic weights; ≤4 influences, normalized | `rig()` |
-| 9 | Animate | `idle` loop and `feed` action; cyclic F-curves; secondary motion (follow-through) on chains | `animate()` |
-| 10 | QA lighting + renders | Fixed three-point + water-world rig, turntable + animation strips + side-by-side with golden refs | `shared/blender/qa_render.py` + `shared/tools/verify.sh` (contact sheet: card-size row first for creatures and scenery (scale from `shared/card_view.json`), turntable, idle/feed strips, onion-skin motion panels, each view framed to the silhouette +15%; golden side-by-side at true scale, plus a "magnified to same length" panel when the new creature is < 50% of the golden's length) |
-| 11 | Export | glTF binary, actions as animations, +Y up, WEBP texture | lib |
-| 12 | Validate | Structural, animation, export, visual (judge), runtime gates | `shared/tools/verify.sh` |
+
+| #   | Stage                 | What happens                                                                                                                                  | Script                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Reference             | Brief names real-world species/traits, silhouette notes, palette                                                                              | spec JSON                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2   | Blockout              | Optional: if the archetype defines `blockout(spec)`, build.py renders `blockout_side.png` / `blockout_top.png` silhouettes; otherwise skipped | `creature/archetypes/<a>.py: blockout()`                                                                                                                                                                                                                                                                                                                                                       |
+| 3   | Model                 | Cage mesh with clean edge loops + Subdivision Surface; appendages (fins, wings, legs, tentacles) as separate parts then joined                | `model()`                                                                                                                                                                                                                                                                                                                                                                                      |
+| 4   | Optimize topology     | Apply subdiv at export level, decimate to tri budget, merge by distance, recalc normals                                                       | `shared/blender/lib.py`                                                                                                                                                                                                                                                                                                                                                                        |
+| 5   | UV                    | Smart UV project (seams for tubes/tentacles) with margin                                                                                      | lib                                                                                                                                                                                                                                                                                                                                                                                            |
+| 6   | Material / look-dev   | Procedural Principled BSDF from spec palette + pattern nodes                                                                                  | `material()`                                                                                                                                                                                                                                                                                                                                                                                   |
+| 7   | Bake                  | Bake base color (+ roughness) to one 1024 texture; replace with single glTF-friendly PBR material                                             | lib                                                                                                                                                                                                                                                                                                                                                                                            |
+| 8   | Rig                   | Armature chains by archetype (spine, tail, fin/wing, tentacle, leg, neck); automatic weights; ≤4 influences, normalized                       | `rig()`                                                                                                                                                                                                                                                                                                                                                                                        |
+| 9   | Animate               | `idle` loop and `feed` action; cyclic F-curves; secondary motion (follow-through) on chains                                                   | `animate()`                                                                                                                                                                                                                                                                                                                                                                                    |
+| 10  | QA lighting + renders | Fixed three-point + water-world rig, turntable + animation strips + side-by-side with golden refs                                             | `shared/blender/qa_render.py` + `shared/tools/verify.sh` (contact sheet: card-size row first for creatures and scenery (scale from `shared/card_view.json`), turntable, idle/feed strips, onion-skin motion panels, each view framed to the silhouette +15%; golden side-by-side at true scale, plus a "magnified to same length" panel when the new creature is < 50% of the golden's length) |
+| 11  | Export                | glTF binary, actions as animations, +Y up, WEBP texture                                                                                       | lib                                                                                                                                                                                                                                                                                                                                                                                            |
+| 12  | Validate              | Structural, animation, export, visual (judge), runtime gates                                                                                  | `shared/tools/verify.sh`                                                                                                                                                                                                                                                                                                                                                                       |
 
 Runtime lighting belongs to each Ecosystem page (e.g. the reef's caustics, fog, absorption). Blender lighting exists only to make QA renders comparable week to week.
 
 ## Archetypes
+
 Builders are parametric generators per body plan in `creature/archetypes/` (start: `streamlined_swimmer`). The brief picks an existing archetype + parameters (safe path) or asks for a new archetype (novel path: the agent writes a new generator; same gates, plus one extra retry). Proven archetypes accumulate, so the library grows and the safe path gets richer.
 
 Archetypes are named by **body plan**, not species or biome, so one generator serves many biomes. Planned:
 
-| Archetype | Examples |
-|---|---|
+| Archetype                     | Examples                                        |
+| ----------------------------- | ----------------------------------------------- |
 | `streamlined_swimmer` (built) | clownfish, tuna, dolphin, squid mantle, tadpole |
-| `flat_disc_swimmer` | tang, angelfish, butterflyfish |
-| `undulating_flat` | ray, flounder, cuttlefish fin |
-| `serpentine` | eel, snake, worm |
-| `many_armed` | octopus, starfish, brittle star |
-| `radial_drifter` | jellyfish, comb jelly, dandelion seed |
-| `legged_crawler` | crab, beetle, lizard, spider |
-| `shelled_paddler` | turtle, tortoise |
-| `winged_flyer` | bird, butterfly, bat, flying fish |
-| `rooted` | anemone, coral polyp, flower, mushroom |
-| `soft_glider` (built) | nudibranch, slug, snail |
-| `slender_tube` (built) | pipefish, trumpetfish, stick insect |
+| `flat_disc_swimmer`           | tang, angelfish, butterflyfish                  |
+| `undulating_flat`             | ray, flounder, cuttlefish fin                   |
+| `serpentine`                  | eel, snake, worm                                |
+| `many_armed`                  | octopus, starfish, brittle star                 |
+| `radial_drifter`              | jellyfish, comb jelly, dandelion seed           |
+| `legged_crawler`              | crab, beetle, lizard, spider                    |
+| `shelled_paddler`             | turtle, tortoise                                |
+| `winged_flyer`                | bird, butterfly, bat, flying fish               |
+| `rooted`                      | anemone, coral polyp, flower, mushroom          |
+| `soft_glider` (built)         | nudibranch, slug, snail                         |
+| `slender_tube` (built)        | pipefish, trumpetfish, stick insect             |
 
 ## Lessons → feed
+
 Doing a lesson drops food into the Ecosystem. Every creature within range plays `feed` aimed at the food (runtime steers the root toward the food, `feed` supplies the body action). That's why every creature must have a `feed` action and a `mouth` node, whatever its body plan (swimmer lunge-bite, octopus arm curl-to-mouth, jelly tentacle wrap, crab claw-to-mouth, anemone tentacle close, bird peck, bee land-and-sip).
 
 ## Run ledger (budget)
+
 `shared/tools/ledger.py` is the only budget counter: `start <run>` (judge rounds are the token cost, so they are the limit, with a wall-clock cap; defaults and the free `preflight.sh` trial-build allowance are in `ledger.py`), every build is `build.py ... --run <run>` (exits 4 `BUDGET EXHAUSTED`; pre-build spec-check failures don't count), every judge is `ledger.py judge <run> <id> <agent_id> --reply '<json>'` (a reused agent id is refused; `judge_verdict.py <kind> <run> <id>` reads the replies for the verdict), `status <run>`. Run log: judges tag each fix with the criterion it raises; `notes` lists each judged build's medians and the fixes by criterion; `plan` (required before rebuilding a judged build, build.py exits 6 otherwise) must take on a lowest-median criterion, caps polish at 2 rounds (failed-build retries don't count) and snapshots a passing build; `best` names the version to ship. `preflight.sh` is an uncounted trial build + code gates (counts minutes, not builds; swaying scenery also gets the Ecosystem sway check), so size/bones/height/motion never cost a counted build. Scenery sways in the Ecosystem package (src/packages/ecosystem)'s vertex shader (per-point weights baked by the build, no bones) and is seated by its spec's reasoned `sit` mode; see `scenery/CONTRACT.md`. State: `out/runs/<run>.json`.
 
 ## Failure policy
+
 - Each gate failure returns machine-readable reasons; the failing step retries with them (max 2 retries, 3 for novel archetypes).
 - Still failing → fall back to a safe-path variant (proven archetype, new params/palette) and re-verify.
 - Budget spent and still no judge-panel PASS → ship the best judged attempt anyway, marked below bar (`ledger.py best <run> <id> --below-bar`); every automated gate must still pass. A night is never left empty-handed over looks.
@@ -119,7 +129,9 @@ Doing a lesson drops food into the Ecosystem. Every creature within range plays 
 - Every run writes `out/<id>/report.json` and a contact sheet, so a human can audit later without being needed now.
 
 ## Where it runs
+
 Locally on the Mac via the desktop app's scheduled task (Blender is a local app). Headless CLI only (`blender -b`); the Blender MCP is for interactive development, not the daily routine. The Mac must be awake at run time.
 
 ## Solid scenery (runtime)
+
 Creatures never pass through the ground, each other, or solid scenery. In the Ecosystem package (`src/packages/ecosystem`) every scenery piece registers with `solid(kind, mesh)`; all kinds are solid by default. A biome opts specific kinds out with `pass_through` in `biomes.json` (e.g. kelp forest: `["kelp"]`, cloud canopy: `["cloud"]`). New scenery: register it with a kind, and only add the kind to `pass_through` where swimming/flying through it looks natural. Thin dressing (grass blades, rays, particles) is not registered. Clips themselves must not self-intersect (creature-animate).

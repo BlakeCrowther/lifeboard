@@ -4,13 +4,13 @@ An **eval** runs one skill against a fixed input (a **case**) in a throwaway san
 
 Only skills whose output a script can grade have evals:
 
-| Skill | Output graded | Script grader reused |
-|---|---|---|
-| `creature-brief` | creature spec JSON | `models/shared/tools/check_spec.py` |
-| `plant-brief` | plant spec JSON | `models/shared/tools/check_spec.py` |
-| `biome-brief` | a new `biomes.json` entry | `models/shared/tools/check_biome.py` |
-| `lesson-make` | `sources` + `lessons` rows | `src/packages/db/schema.ts` (`validate`) |
-| `riddle-write` | the `checks/riddles` doc | `src/packages/db/schema.ts` (`validateCheckValue`) |
+| Skill            | Output graded              | Script grader reused                               |
+| ---------------- | -------------------------- | -------------------------------------------------- |
+| `creature-brief` | creature spec JSON         | `models/shared/tools/check_spec.py`                |
+| `plant-brief`    | plant spec JSON            | `models/shared/tools/check_spec.py`                |
+| `biome-brief`    | a new `biomes.json` entry  | `models/shared/tools/check_biome.py`               |
+| `lesson-make`    | `sources` + `lessons` rows | `src/packages/db/schema.ts` (`validate`)           |
+| `riddle-write`   | the `checks/riddles` doc   | `src/packages/db/schema.ts` (`validateCheckValue`) |
 
 Not here: the model skills whose output is a 3D model. Their judge-panel goldens (`models/<kind>/qa_calibration.json` plus `calibration/*/contact.png`) already act as that eval set; see `models/README.md`.
 

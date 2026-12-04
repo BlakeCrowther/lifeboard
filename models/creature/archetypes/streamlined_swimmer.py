@@ -15,11 +15,16 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import lib
 from mathutils import Matrix, Vector
 
-NOSE, BASE = 0.5, -0.34  # body spans x = +0.5L (nose) … -0.34L (tail base); tail fin reaches ~-0.52L
+NOSE, BASE = (
+    0.5,
+    -0.34,
+)  # body spans x = +0.5L (nose) … -0.34L (tail base); tail fin reaches ~-0.52L
 DEFAULT_PROFILE = [
     (0, 0.0),
     (0.03, 0.36),
@@ -117,7 +122,9 @@ def blockout(spec):
         ]
         for i in range(1, nu)
     ]
-    body = lib.loft("body", rings, cap_front=(NOSE * L, 0, 0), cap_back=(BASE * L, 0, 0))
+    body = lib.loft(
+        "body", rings, cap_front=(NOSE * L, 0, 0), cap_back=(BASE * L, 0, 0)
+    )
     t = TAIL.get(spec.get("parts", {}).get("tail", "rounded"), TAIL["rounded"])
     tail = lib.flat_part(
         "tail",
@@ -128,7 +135,10 @@ def blockout(spec):
     return {"body": body, "tail": tail}
 
 
-PEC_U, PEC_Z = 0.3, -0.15  # pectoral root: along the body (u) and down the flank (x half-depth)
+PEC_U, PEC_Z = (
+    0.3,
+    -0.15,
+)  # pectoral root: along the body (u) and down the flank (x half-depth)
 PEC_FLARE = 25  # degrees the fin opens from the flank at rest; idle, feed and sulk turn it about its root
 PEC_SLANT = 30  # degrees the root line leans back from vertical, within the flank: the fin angles down-back
 # and its outer face tips up to the light, while the whole root stays on the surface
@@ -142,15 +152,21 @@ def _pec_mount(spec, body, sgn, root_thickness):
     the flank. Rooted along the surface, the whole fin stays outside the body: a fin tilted through the flank shows as
     a slot, and one tilted about its own trailing edge lifts an end of its root off the body."""
     L, hh, hw = _dims(spec)
-    hit, n = lib.surface_hit(body, (_x(PEC_U) * L, sgn * 2 * hw, PEC_Z * hh), (0, -sgn, 0))
+    hit, n = lib.surface_hit(
+        body, (_x(PEC_U) * L, sgn * 2 * hw, PEC_Z * hh), (0, -sgn, 0)
+    )
     up, back = Vector((0, 0, 1)), Vector((-1, 0, 0))
     ev = (up - up.dot(n) * n).normalized()  # vertical, in the flank
-    eb = (back - back.dot(n) * n - back.dot(ev) * ev).normalized()  # straight back, in the flank
+    eb = (
+        back - back.dot(n) * n - back.dot(ev) * ev
+    ).normalized()  # straight back, in the flank
     sl, f = math.radians(PEC_SLANT), math.radians(PEC_FLARE)
     ez = ev * math.cos(sl) + eb * math.sin(sl)  # root line
     trail = (eb * math.cos(sl) - ev * math.sin(sl)) * math.cos(f) + n * math.sin(f)
     ex = -trail
-    frame = Matrix((ex, ez.cross(ex), ez)).transposed()  # outline -X trails, outline Z is the root line
+    frame = Matrix(
+        (ex, ez.cross(ex), ez)
+    ).transposed()  # outline -X trails, outline Z is the root line
     return hit - n * 0.6 * root_thickness, frame
 
 
@@ -170,16 +186,27 @@ def model(spec):
         r = _r(spec, u)
         rings.append(
             [
-                (_x(u) * L, math.cos(2 * math.pi * k / seg) * hw * r, math.sin(2 * math.pi * k / seg) * hh * r)
+                (
+                    _x(u) * L,
+                    math.cos(2 * math.pi * k / seg) * hw * r,
+                    math.sin(2 * math.pi * k / seg) * hh * r,
+                )
                 for k in range(seg)
             ]
         )
-    body = lib.loft("body", rings, cap_front=(NOSE * L * 1.01, 0, -0.04 * hh), cap_back=(BASE * L * 1.02, 0, 0))
+    body = lib.loft(
+        "body",
+        rings,
+        cap_front=(NOSE * L * 1.01, 0, -0.04 * hh),
+        cap_back=(BASE * L * 1.02, 0, 0),
+    )
     lib.subsurf(body, 2)
     parts["body"] = body
     th = 0.012 * L
     pd = spec.get("parts", {})
-    t = [(0.03, -0.05), (0.03, 0.05)] + TAIL.get(pd.get("tail", "rounded"), TAIL["rounded"])[1:]  # root edge first
+    t = [(0.03, -0.05), (0.03, 0.05)] + TAIL.get(
+        pd.get("tail", "rounded"), TAIL["rounded"]
+    )[1:]  # root edge first
     tail = lib.flat_part(
         "tail",
         [(x * L, z * L * spec["size"].get("height_ratio", 0.45) / 0.45) for x, z in t],
@@ -194,8 +221,13 @@ def model(spec):
         n = len(heights)
         us = [u0 + (u1 - u0) * i / (n - 1) for i in range(n)]
         sg = 1 if top else -1
-        base = [(_x(u) * L, sg * _r(spec, u) * hh * 0.55) for u in us]  # sunk in the body: the fin's root
-        edge = [(_x(u) * L, sg * (_r(spec, u) * hh * 0.8 + h * hh * scale)) for u, h in zip(us, heights)]
+        base = [
+            (_x(u) * L, sg * _r(spec, u) * hh * 0.55) for u in us
+        ]  # sunk in the body: the fin's root
+        edge = [
+            (_x(u) * L, sg * (_r(spec, u) * hh * 0.8 + h * hh * scale))
+            for u, h in zip(us, heights)
+        ]
         o = lib.flat_part(name, base + edge[::-1], th, rim=RIM * L, root=n - 1)
         parts[name] = o
 
@@ -204,18 +236,40 @@ def model(spec):
         ridge("dorsal", 0.3, 0.85, SAIL.get(d, SAIL["rounded"]), True)
     a = pd.get("anal", "rounded")
     if a != "none":
-        ridge("anal", 0.6, 0.9, SAIL["pointed" if a == "pointed" else "rounded"][:5], False, 0.45)
+        ridge(
+            "anal",
+            0.6,
+            0.9,
+            SAIL["pointed" if a == "pointed" else "rounded"][:5],
+            False,
+            0.45,
+        )
     PEC_MOUNT.clear()
     if pd.get("pectoral", "paddle") != "none":
-        ps = pd.get("pectoral_scale", 1.5)  # paddle size multiplier (default 1.5: reads at card size)
+        ps = pd.get(
+            "pectoral_scale", 1.5
+        )  # paddle size multiplier (default 1.5: reads at card size)
         shape = [
             (x * L * ps, z * L * ps)
-            for x, z in ((0, -0.02), (0, 0.02), (-0.05, 0.045), (-0.11, 0.03), (-0.12, -0.015), (-0.06, -0.035))
+            for x, z in (
+                (0, -0.02),
+                (0, 0.02),
+                (-0.05, 0.045),
+                (-0.11, 0.03),
+                (-0.12, -0.015),
+                (-0.06, -0.035),
+            )
         ]
         for side, sgn in (("pecL", 1), ("pecR", -1)):
             at, frame = _pec_mount(spec, body, sgn, th * 0.8)
             parts[side] = lib.flat_part(
-                side, shape, th * 0.8, at=tuple(at), rot=tuple(frame.to_euler()), rim=RIM * L * 0.7, root=1
+                side,
+                shape,
+                th * 0.8,
+                at=tuple(at),
+                rot=tuple(frame.to_euler()),
+                rim=RIM * L * 0.7,
+                root=1,
             )
             PEC_MOUNT[side] = (at, frame.col[2].copy(), -frame.col[0])
     # eyes (shared STYLE eye: glossy dark sphere, ~10% body depth)
@@ -253,13 +307,22 @@ def material(spec, parts):
             nt, 0, -1 / ((NOSE - BASE + 0.18) * L), NOSE / (NOSE - BASE + 0.18)
         )  # 0 nose → 1 tail tip
         u_out = lib.wobble(nt, u_out, tc, 0.02 * (1 / L) * L)
-        body, band, edge = main[0], (main[1] if len(main) > 1 else (0.95, 0.95, 0.92, 1)), acc
+        body, band, edge = (
+            main[0],
+            (main[1] if len(main) > 1 else (0.95, 0.95, 0.92, 1)),
+            acc,
+        )
         e = pat.get("edge_w", 0.008)
         stops = [(0, body)]
         for bd in sorted(pat.get("bands", []), key=lambda q: q["u"]):
             c, w = bd["u"], bd["w"] / 2
             if pat.get("edge"):
-                stops += [(c - w - e, edge), (c - w, band), (c + w, edge), (c + w + e, body)]
+                stops += [
+                    (c - w - e, edge),
+                    (c - w, band),
+                    (c + w, edge),
+                    (c + w + e, body),
+                ]
             else:
                 stops += [(c - w, band), (c + w, body)]
         nt.links.new(lib.constant_ramp(nt, u_out, stops), b.inputs["Base Color"])
@@ -323,11 +386,16 @@ def rig(spec, mesh):
         ("spine3", (X(0.78), 0, 0), (BASE * L, 0, 0), "spine2"),
         ("tail", (BASE * L, 0, 0), ((BASE - 0.17) * L, 0, 0), "spine3"),
     ]
-    for side, (
-        at,
-        axis,
-        trail,
-    ) in PEC_MOUNT.items():  # pivot on the fin's root, so turning it never swings it into the flank
+    for (
+        side,
+        (
+            at,
+            axis,
+            trail,
+        ),
+    ) in (
+        PEC_MOUNT.items()
+    ):  # pivot on the fin's root, so turning it never swings it into the flank
         bones.append((side, tuple(at), tuple(at + trail * 0.1 * L), "root"))
     bones.append(lib.jaw_bone("head"))
     bones += lib.mouth_corner_bones()
@@ -355,7 +423,9 @@ def rig(spec, mesh):
         return lib.lerp_weights(co.x, stations)
 
     lib.skin(mesh, arm, wf)
-    mouth = lib.empty("mouth", lib.MOUTHS[-1]["tip"], "head", arm)  # at the mouth part's opening
+    mouth = lib.empty(
+        "mouth", lib.MOUTHS[-1]["tip"], "head", arm
+    )  # at the mouth part's opening
     return arm, mouth
 
 
@@ -380,7 +450,9 @@ def _idle_pose(spec, f):
         (Xax, math.radians(5) * math.sin(2 * math.pi * k * f / N + 1.1)),
     ]
     for side, sgn in (("pecL", 1), ("pecR", -1)):
-        rots[side] = _pec_open(sgn, 12 * math.sin(2 * math.pi * 2 * k * f / N + (0 if sgn > 0 else 0.6)))
+        rots[side] = _pec_open(
+            sgn, 12 * math.sin(2 * math.pi * 2 * k * f / N + (0 if sgn > 0 else 0.6))
+        )
     return rots
 
 
@@ -390,7 +462,17 @@ def _idle_locs(spec, f):
     N, k = mi["frames"], mi["cycles"]
     L = spec["size"]["length_m"]
     return {
-        "root": Vector((0, 0, L * (0.03 * math.sin(2 * math.pi * f / N) + 0.012 * math.sin(2 * math.pi * k * f / N))))
+        "root": Vector(
+            (
+                0,
+                0,
+                L
+                * (
+                    0.03 * math.sin(2 * math.pi * f / N)
+                    + 0.012 * math.sin(2 * math.pi * k * f / N)
+                ),
+            )
+        )
     }
 
 
@@ -435,7 +517,11 @@ def animate(spec, arm):
         ]  # whole-body nose-up tuck on anticipation (reads side-on)
         for i, bn in enumerate(CHAIN):
             rots[bn] = rots[bn] + [
-                (Z, sweep * amp * (0.4 + 0.25 * i) + sc * math.radians(26) * (1 if i % 2 == 0 else -1))
+                (
+                    Z,
+                    sweep * amp * (0.4 + 0.25 * i)
+                    + sc * math.radians(26) * (1 if i % 2 == 0 else -1),
+                )
             ]
         for side, sgn in (("pecL", 1), ("pecR", -1)):
             rots[side] = rots[side] + _pec_open(sgn, 25 * max(sc, 0))
@@ -465,9 +551,7 @@ def animate(spec, arm):
     return acts
 
 
-SULK_DROOP_MIN = (
-    30  # degrees nose-down; the 14 degree hang this archetype used to default to reads as idle at card size
-)
+SULK_DROOP_MIN = 30  # degrees nose-down; the 14 degree hang this archetype used to default to reads as idle at card size
 
 
 def _sulk(spec, arm):
@@ -485,9 +569,12 @@ def _sulk(spec, arm):
     act = lib.new_action(arm, "sulk")
     for f in range(0, N + 1):
         rots = {
-            bn: [(Z, amp * (0.6 + 0.3 * i) * w(k, f - 4 * i)), (Y, -droop * 0.06)] for i, bn in enumerate(CHAIN)
+            bn: [(Z, amp * (0.6 + 0.3 * i) * w(k, f - 4 * i)), (Y, -droop * 0.06)]
+            for i, bn in enumerate(CHAIN)
         }  # limp tail
-        rots["root"] = [(Y, droop + math.radians(1.5) * w(1, f))]  # nose down, slow sigh
+        rots["root"] = [
+            (Y, droop + math.radians(1.5) * w(1, f))
+        ]  # nose down, slow sigh
         rots["head"] = [(Y, droop * 0.4)]
         for side, sgn in (("pecL", 1), ("pecR", -1)):
             rots[side] = _pec_open(sgn, -12 + 2 * w(k, f))  # clamped to the flank

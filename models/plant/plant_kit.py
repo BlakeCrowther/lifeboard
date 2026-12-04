@@ -51,7 +51,10 @@ def height(spec):
 
 
 def heights(spec):
-    return [f * height(spec) for f in spec.get("shape", {}).get("stage_heights", [0.07, 0.3, 0.6, 0.85, 1.0])]
+    return [
+        f * height(spec)
+        for f in spec.get("shape", {}).get("stage_heights", [0.07, 0.3, 0.6, 0.85, 1.0])
+    ]
 
 
 def thickness(spec):
@@ -108,7 +111,12 @@ def ribbon(name, path, widths, thick, side=None, segs=8):
         )
     t0 = (path[1] - path[0]).normalized()
     t1 = (path[-1] - path[-2]).normalized()
-    return lib.loft(name, rings, cap_front=tuple(path[0] - t0 * thick * 0.3), cap_back=tuple(path[-1] + t1 * thick))
+    return lib.loft(
+        name,
+        rings,
+        cap_front=tuple(path[0] - t0 * thick * 0.3),
+        cap_back=tuple(path[-1] + t1 * thick),
+    )
 
 
 def chain_bones(prefix, pts, k, parent=None):
@@ -137,10 +145,18 @@ def materials(spec, parts, role):
     main = [lib.hex_rgba(c) for c in pal["main"]]
     mats = {
         "stem": lib.principled("stem", main[0], 0.45, 0.2)[0],
-        "leaf": lib.principled("leaf", main[1] if len(main) > 1 else main[0], 0.4, 0.25)[0],
-        "head": lib.principled("head", lib.hex_rgba(pal.get("accent", pal["main"][0])), 0.35, 0.3)[0],
-        "disc": lib.principled("disc", lib.hex_rgba(pal["disc"]) if pal.get("disc") else main[0], 0.4, 0.3)[0],
-        "seed": lib.principled("seed", lib.hex_rgba(pal.get("seed", "#b08a5a")), 0.45, 0.2)[0],
+        "leaf": lib.principled(
+            "leaf", main[1] if len(main) > 1 else main[0], 0.4, 0.25
+        )[0],
+        "head": lib.principled(
+            "head", lib.hex_rgba(pal.get("accent", pal["main"][0])), 0.35, 0.3
+        )[0],
+        "disc": lib.principled(
+            "disc", lib.hex_rgba(pal["disc"]) if pal.get("disc") else main[0], 0.4, 0.3
+        )[0],
+        "seed": lib.principled(
+            "seed", lib.hex_rgba(pal.get("seed", "#b08a5a")), 0.45, 0.2
+        )[0],
     }
     for n, o in parts.items():
         o.data.materials.append(mats["seed"] if n == "s0_seed" else mats[role(n)])
@@ -158,7 +174,11 @@ def split_stages(mesh):
         bm = bmesh.new()
         bm.from_mesh(o.data)
         dl = bm.verts.layers.deform.verify()
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not any(gr in keep for gr in v[dl].keys())], context="VERTS")
+        bmesh.ops.delete(
+            bm,
+            geom=[v for v in bm.verts if not any(gr in keep for gr in v[dl].keys())],
+            context="VERTS",
+        )
         bm.to_mesh(o.data)
         bm.free()
         out.append(o)
@@ -168,8 +188,12 @@ def split_stages(mesh):
 
 def rig(spec, mesh, bones, weight_fn):
     """bones: lib.armature entries; weight_fn(co, part_name) -> {bone: w}. The seed part goes to s0_seed."""
-    if len(bones) > MAX_BONES:  # shape-check's cap; every bone also costs animation keys in the file
-        raise SystemExit(f"BUILD FAIL rig: {len(bones)} bones > {MAX_BONES}: group parts onto shared bones (kit.group)")
+    if (
+        len(bones) > MAX_BONES
+    ):  # shape-check's cap; every bone also costs animation keys in the file
+        raise SystemExit(
+            f"BUILD FAIL rig: {len(bones)} bones > {MAX_BONES}: group parts onto shared bones (kit.group)"
+        )
     arm = lib.armature(spec["id"] + "_rig", bones)
 
     def wf(co, part_names):
@@ -218,7 +242,11 @@ def _index(bone):
 
 def _chain(bone):
     """Chain a stalk/blade bone belongs to: s2_stem3 -> s2_stem, s4_blade2_1 -> s4_blade2."""
-    return re.sub(r"_?\d+$", "", bone) if role(bone) == "blade" else re.sub(r"\d+$", "", bone)
+    return (
+        re.sub(r"_?\d+$", "", bone)
+        if role(bone) == "blade"
+        else re.sub(r"\d+$", "", bone)
+    )
 
 
 def _sway(spec, n, f, arm):
@@ -230,7 +258,9 @@ def _sway(spec, n, f, arm):
     lag = ms.get("lag_frames", 8 if water else 3)
 
     def w(kk, ff, ph=0.0):
-        return math.sin(2 * math.pi * kk * ff / N + ph) - math.sin(2 * math.pi * kk * (ff - f) / N + ph)
+        return math.sin(2 * math.pi * kk * ff / N + ph) - math.sin(
+            2 * math.pi * kk * (ff - f) / N + ph
+        )
 
     rots = {}
     for b in arm.data.bones:
@@ -242,16 +272,32 @@ def _sway(spec, n, f, arm):
             rots[b.name] = [(Y, amp * 0.6 * w(k, f)), (X, amp * 0.3 * w(k, f, 1.1))]
         elif r == "stem":
             gg = 1.0 + 0.25 * d
-            rots[b.name] = [(X, amp * gg * w(k, ff)), (Y, amp * 0.45 * gg * w(k, ff, 1.7))]
-        elif r == "blade":  # each blade of a clump on its own phase, so the tuft ripples instead of tilting as one
+            rots[b.name] = [
+                (X, amp * gg * w(k, ff)),
+                (Y, amp * 0.45 * gg * w(k, ff, 1.7)),
+            ]
+        elif (
+            r == "blade"
+        ):  # each blade of a clump on its own phase, so the tuft ripples instead of tilting as one
             gg = 1.1 + 0.35 * d
             ph = i * 1.9
-            rots[b.name] = [(X, amp * gg * w(k, ff, ph)), (Y, amp * 0.6 * gg * w(k, ff, ph + 1.3))]
+            rots[b.name] = [
+                (X, amp * gg * w(k, ff, ph)),
+                (Y, amp * 0.6 * gg * w(k, ff, ph + 1.3)),
+            ]
         elif r == "head":
-            rots[b.name] = [(X, amp * 1.3 * w(k, ff, i * 0.8)), (Y, amp * 0.8 * w(k, ff, 0.9 + i * 0.8))]
+            rots[b.name] = [
+                (X, amp * 1.3 * w(k, ff, i * 0.8)),
+                (Y, amp * 0.8 * w(k, ff, 0.9 + i * 0.8)),
+            ]
         else:
-            kk = k if water else 2 * k  # wind flutters faster than the stem, water drifts with it
-            rots[b.name] = [(Z, amp * 1.4 * w(kk, ff, i * 1.3)), (X, amp * 0.8 * w(kk, ff, i * 0.7))]
+            kk = (
+                k if water else 2 * k
+            )  # wind flutters faster than the stem, water drifts with it
+            rots[b.name] = [
+                (Z, amp * 1.4 * w(kk, ff, i * 1.3)),
+                (X, amp * 0.8 * w(kk, ff, i * 0.7)),
+            ]
     return rots
 
 
@@ -272,7 +318,9 @@ def animate(spec, arm):
         act = lib.new_action(arm, f"sway_{n}")
         for f in range(0, N + 1):
             lib.key_pose(arm, 1 + f, _sway(spec, n, f, arm))
-        _key_scale(arm, scaled, 1, 1.0)  # scale channels exist in every clip (tend scales these)
+        _key_scale(
+            arm, scaled, 1, 1.0
+        )  # scale channels exist in every clip (tend scales these)
         _key_scale(arm, scaled, 1 + N, 1.0)
         lib.ease_all(act)
         acts.append(act)
@@ -306,8 +354,15 @@ def animate(spec, arm):
                 rots[b.name] = [(Y, -lift * 0.6 * sp)]
             elif r == "stem":
                 rots[b.name] = [(Y, -lift * 0.4 * sp)]
-            elif r in ("blade", "leaf") and hinge.length > 1e-3:  # lift about its own hinge (across the blade, level)
-                rots[b.name] = [(tuple(hinge.normalized()), -lift * (1.0 if r == "blade" else 1.5) * ll)]
+            elif (
+                r in ("blade", "leaf") and hinge.length > 1e-3
+            ):  # lift about its own hinge (across the blade, level)
+                rots[b.name] = [
+                    (
+                        tuple(hinge.normalized()),
+                        -lift * (1.0 if r == "blade" else 1.5) * ll,
+                    )
+                ]
         lib.key_pose(arm, frame, rots)
         _key_scale(arm, [b for b in names if role(b) == "head"], frame, 1 + op * ho)
         for bn in chains:  # stretch along the bone (local Y), shared along its chain: the plant rises, then settles

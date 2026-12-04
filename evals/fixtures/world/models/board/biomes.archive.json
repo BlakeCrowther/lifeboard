@@ -5,12 +5,7 @@
       "name": "Coral shallows",
       "medium": "water",
       "light": "bright, caustics",
-      "locomotion": [
-        "swim",
-        "drift",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["swim", "drift", "crawl", "rooted"],
       "examples": [
         "clownfish",
         "tang",
@@ -21,12 +16,7 @@
       "scene": "reef",
       "look": {
         "shape": "branching and plated: antler corals, tables, fans, round brain domes",
-        "palette": [
-          "#3fd0e4",
-          "#0a5a86",
-          "#e9d3a6",
-          "#ff7f6b"
-        ],
+        "palette": ["#3fd0e4", "#0a5a86", "#e9d3a6", "#ff7f6b"],
         "ground": "bright white sand with ripples",
         "owns": [
           "branching coral",
@@ -46,12 +36,7 @@
       "name": "Kelp forest",
       "medium": "water",
       "light": "green-gold shafts",
-      "locomotion": [
-        "swim",
-        "drift",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["swim", "drift", "crawl", "rooted"],
       "examples": [
         "garibaldi",
         "sea otter",
@@ -59,24 +44,13 @@
         "octopus",
         "leafy seadragon"
       ],
-      "pass_through": [
-        "kelp"
-      ],
+      "pass_through": ["kelp"],
       "scene": "kelp",
       "look": {
         "shape": "vertical ribbons floor to surface; long gas-bladdered stipes",
-        "palette": [
-          "#5fb89a",
-          "#0d4a3a",
-          "#4a4038",
-          "#ff8a2a"
-        ],
+        "palette": ["#5fb89a", "#0d4a3a", "#4a4038", "#ff8a2a"],
         "ground": "dark cobble and boulders, urchin barrens",
-        "owns": [
-          "giant kelp",
-          "sea urchin",
-          "cold boulders"
-        ],
+        "owns": ["giant kelp", "sea urchin", "cold boulders"],
         "creatures": "elongated, camouflaged or single loud color (garibaldi orange); leaf-like flaps, bristles, spines; olive, gold, rust",
         "plants": "long blades, bladders, holdfasts in olive, amber and brown",
         "motion": "slow sway with the swell, hanging in the current"
@@ -88,12 +62,7 @@
       "name": "Tide pools",
       "medium": "water",
       "light": "shallow, sparkly",
-      "locomotion": [
-        "swim",
-        "crawl",
-        "rooted",
-        "walk"
-      ],
+      "locomotion": ["swim", "crawl", "rooted", "walk"],
       "examples": [
         "hermit crab",
         "sea star",
@@ -104,18 +73,9 @@
       "scene": "tidepool",
       "look": {
         "shape": "rock rims and round pools seen close; clustered shells",
-        "palette": [
-          "#8ff0f5",
-          "#3a9fc0",
-          "#8a7a6a",
-          "#e0407a"
-        ],
+        "palette": ["#8ff0f5", "#3a9fc0", "#8a7a6a", "#e0407a"],
         "ground": "dark wet granite with pools of clear water",
-        "owns": [
-          "sea star",
-          "barnacle and mussel clusters",
-          "green anemone"
-        ],
+        "owns": ["sea star", "barnacle and mussel clusters", "green anemone"],
         "creatures": "small, low and sticky: crabs, stars, slugs, sculpins; frilly nudibranch ruffles; electric purple, ochre, hot pink, emerald",
         "plants": "encrusting, tufted, rubbery: coralline pink, surfgrass, sea lettuce",
         "motion": "still, then a quick scuttle; clinging"
@@ -127,12 +87,7 @@
       "name": "Mangrove edge",
       "medium": "water",
       "light": "dappled, murky",
-      "locomotion": [
-        "swim",
-        "walk",
-        "crawl",
-        "fly"
-      ],
+      "locomotion": ["swim", "walk", "crawl", "fly"],
       "examples": [
         "mudskipper",
         "archerfish",
@@ -143,18 +98,9 @@
       "scene": "mangrove",
       "look": {
         "shape": "arching prop roots and tangled verticals over mud",
-        "palette": [
-          "#9ab87a",
-          "#2c4a30",
-          "#5a4632",
-          "#ffd060"
-        ],
+        "palette": ["#9ab87a", "#2c4a30", "#5a4632", "#ffd060"],
         "ground": "soft brown mud, leaf litter, tannin water",
-        "owns": [
-          "prop roots",
-          "oysters on roots",
-          "floating leaves"
-        ],
+        "owns": ["prop roots", "oysters on roots", "floating leaves"],
         "creatures": "amphibious and bug-eyed: mudskippers, crabs with one big claw, archers; mottled mud browns with one bright flash (blue, yellow)",
         "plants": "leathery waxy leaves, pencil roots, seed pods in olive and tan",
         "motion": "perch, hop, pause; lazy in murky water"
@@ -166,10 +112,7 @@
       "name": "Twilight deep",
       "medium": "water",
       "light": "dark, bioluminescent",
-      "locomotion": [
-        "swim",
-        "drift"
-      ],
+      "locomotion": ["swim", "drift"],
       "examples": [
         "anglerfish",
         "comb jelly",
@@ -180,19 +123,9 @@
       "scene": "deep",
       "look": {
         "shape": "translucent bells, long trailing strings, sparse points of light in black",
-        "palette": [
-          "#1a3f6a",
-          "#020a1a",
-          "#1a1f2a",
-          "#6af0ff"
-        ],
+        "palette": ["#1a3f6a", "#020a1a", "#1a1f2a", "#6af0ff"],
         "ground": "near-black silt, almost no floor visible",
-        "owns": [
-          "jellies",
-          "glow lures",
-          "glass sponges",
-          "bioluminescence"
-        ],
+        "owns": ["jellies", "glow lures", "glass sponges", "bioluminescence"],
         "creatures": "translucent, gelatinous, big-mouthed or long-bodied; glowing photophores and lures; black, deep red, violet, with cyan points of light",
         "plants": "pale glass spires, ghostly stalks, whip coral",
         "motion": "drift and pulse, very slow, long pauses"
@@ -204,12 +137,7 @@
       "name": "Wildflower meadow",
       "medium": "land",
       "light": "warm sun",
-      "locomotion": [
-        "walk",
-        "fly",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["walk", "fly", "crawl", "rooted"],
       "examples": [
         "bumblebee",
         "ladybug",
@@ -220,12 +148,7 @@
       "scene": "meadow",
       "look": {
         "shape": "soft rolling mounds and upright stems with round flower heads",
-        "palette": [
-          "#9fd4f2",
-          "#f2e2bc",
-          "#86b84a",
-          "#ffd23f"
-        ],
+        "palette": ["#9fd4f2", "#f2e2bc", "#86b84a", "#ffd23f"],
         "ground": "sunny rolling grass",
         "owns": [
           "wildflowers",
@@ -244,38 +167,15 @@
       "name": "Cloud canopy",
       "medium": "air",
       "light": "soft fog",
-      "locomotion": [
-        "fly",
-        "walk",
-        "crawl",
-        "rooted"
-      ],
-      "examples": [
-        "hummingbird",
-        "tree frog",
-        "sloth",
-        "orchid",
-        "quetzal"
-      ],
-      "pass_through": [
-        "cloud"
-      ],
+      "locomotion": ["fly", "walk", "crawl", "rooted"],
+      "examples": ["hummingbird", "tree frog", "sloth", "orchid", "quetzal"],
+      "pass_through": ["cloud"],
       "scene": "canopy",
       "look": {
         "shape": "horizontal mossy limbs with clouds below; things perched and clinging",
-        "palette": [
-          "#bfe2f7",
-          "#eef3f6",
-          "#4f6a3a",
-          "#e04a6a"
-        ],
+        "palette": ["#bfe2f7", "#eef3f6", "#4f6a3a", "#e04a6a"],
         "ground": "no floor: thick mossy branches above a cloud sea",
-        "owns": [
-          "clouds",
-          "mossy limbs",
-          "orchids",
-          "hanging moss"
-        ],
+        "owns": ["clouds", "mossy limbs", "orchids", "hanging moss"],
         "creatures": "perchers and clingers: hummingbirds, tree frogs, sloths; iridescent greens and jewel tones",
         "plants": "orchids, mosses, air plants, hanging epiphytes; pale petals, jewel accents",
         "motion": "hover and cling; slow hang, quick hover"
@@ -287,13 +187,7 @@
       "name": "Jungle understory",
       "medium": "land",
       "light": "deep green shade, god rays through gaps",
-      "locomotion": [
-        "walk",
-        "climb",
-        "fly",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["walk", "climb", "fly", "crawl", "rooted"],
       "examples": [
         "poison dart frog",
         "jaguar",
@@ -302,17 +196,10 @@
         "rhinoceros beetle"
       ],
       "scene": "jungle",
-      "pass_through": [
-        "vine"
-      ],
+      "pass_through": ["vine"],
       "look": {
         "shape": "giant leaves and buttress trunks; everything big, layered and dripping",
-        "palette": [
-          "#6fae6a",
-          "#0f2a18",
-          "#3a2a1a",
-          "#ff3a2a"
-        ],
+        "palette": ["#6fae6a", "#0f2a18", "#3a2a1a", "#ff3a2a"],
         "ground": "dark leaf litter and roots",
         "owns": [
           "giant leaves",

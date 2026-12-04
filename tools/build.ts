@@ -2,35 +2,39 @@
 // that share chunks in dist/chunks/ (the garden and ecosystem packages, loaded on demand). src/fake-db-page.ts ->
 // dist/fake-db.js is a classic script (local preview and UI smoke inject it before the page). `--watch` rebuilds on change.
 // Run directly: node tools/build.ts (Node 22.18+ strips types).
-import { statSync } from 'node:fs';
-import { build, context, type BuildOptions } from 'esbuild';
-import { installThemes } from './themes.ts';
+import { statSync } from "node:fs";
+import { build, context, type BuildOptions } from "esbuild";
+import { installThemes } from "./themes.ts";
 
 const shared: BuildOptions = {
-  outdir: 'dist',
+  outdir: "dist",
   bundle: true,
-  target: 'es2023',
+  target: "es2023",
   minify: true,
   // the sourcemap keeps stack traces readable
   sourcemap: true,
   // three stays on the page's import map.
-  external: ['three', 'three/addons/*'],
-  logLevel: 'info',
+  external: ["three", "three/addons/*"],
+  logLevel: "info",
 };
 const pages: BuildOptions = {
   ...shared,
-  entryPoints: { app: 'src/main.ts', capture: 'src/capture-page.ts' },
-  format: 'esm',
+  entryPoints: { app: "src/main.ts", capture: "src/capture-page.ts" },
+  format: "esm",
   splitting: true,
   // no hash: publishing lists every dist file by name
-  chunkNames: 'chunks/[name]',
+  chunkNames: "chunks/[name]",
 };
-const fakeDb: BuildOptions = { ...shared, entryPoints: { 'fake-db': 'src/fake-db-page.ts' }, format: 'iife' };
+const fakeDb: BuildOptions = {
+  ...shared,
+  entryPoints: { "fake-db": "src/fake-db-page.ts" },
+  format: "iife",
+};
 
 // The page's theme tokens and the installed list come from themes/<id>/theme.md; the bundle imports the list.
 installThemes();
 
-if (process.argv.includes('--watch')) {
+if (process.argv.includes("--watch")) {
   for (const options of [pages, fakeDb]) await (await context(options)).watch();
 } else {
   await Promise.all([build(pages), build(fakeDb)]);
@@ -39,9 +43,11 @@ if (process.argv.includes('--watch')) {
   // Themes and the game's first-load pieces (board time, frozen days, eggs, resident cards) are spread over many
   // modules, with no one library to drop.
   const BUDGET_BYTES = 330_000;
-  const size = statSync('dist/app.js').size;
+  const size = statSync("dist/app.js").size;
   if (size > BUDGET_BYTES) {
-    console.error(`dist/app.js is ${String(size)} bytes, over the ${String(BUDGET_BYTES)} byte budget (check the bundle with esbuild --metafile)`);
+    console.error(
+      `dist/app.js is ${String(size)} bytes, over the ${String(BUDGET_BYTES)} byte budget (check the bundle with esbuild --metafile)`,
+    );
     process.exit(1);
   }
 }

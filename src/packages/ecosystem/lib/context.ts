@@ -1,11 +1,11 @@
 /* What the engine's parts share: the kit, the scene, the seeded random, the shading, and the world built for the current biome. */
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import type { Three, ThreeKit } from './kit.ts';
-import type { FrameOverride, Range, RosterEntry } from './manifests.ts';
-import type { FieldLook, PhaseAt } from './phases.ts';
-import type { SeededRandom } from './rules.ts';
-import type { Shading } from './shading.ts';
-import type { SceneHooks } from './url-hooks.ts';
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import type { Three, ThreeKit } from "./kit.ts";
+import type { FrameOverride, Range, RosterEntry } from "./manifests.ts";
+import type { FieldLook, PhaseAt } from "./phases.ts";
+import type { SeededRandom } from "./rules.ts";
+import type { Shading } from "./shading.ts";
+import type { SceneHooks } from "./url-hooks.ts";
 
 /** Solid scenery as an ellipsoid; creatures stay outside it. */
 export interface Collider {

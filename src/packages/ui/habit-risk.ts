@@ -4,7 +4,10 @@ export const DAILY_LAST_CALL_HOUR = 18;
 /** How urgent a habit's floor is right now. `low`: the floor is still open within the warning window (weekly: needs N
  *  more with N+2 or fewer days left; daily: today's floor open). `last`: this is the final chance (weekly: the week's
  *  last day; daily: from DAILY_LAST_CALL_HOUR). `last` implies `low`. */
-export interface HabitRisk { low: boolean; last: boolean }
+export interface HabitRisk {
+  low: boolean;
+  last: boolean;
+}
 
 export function habitRisk(
   habit: { daily?: boolean; floor: number },
@@ -17,5 +20,8 @@ export function habitRisk(
     return { low, last: low && minuteOfDay >= DAILY_LAST_CALL_HOUR * 60 };
   }
   const need = habit.floor - stats.week;
-  return { low: need > 0 && daysLeft <= need + 2, last: need > 0 && daysLeft <= 1 };
+  return {
+    low: need > 0 && daysLeft <= need + 2,
+    last: need > 0 && daysLeft <= 1,
+  };
 }

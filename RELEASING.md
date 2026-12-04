@@ -14,11 +14,11 @@ A **release** is a version marked finished: a semantic version in `package.json`
 
 `MAJOR.MINOR.PATCH`, from the last tag:
 
-| Bump | When the release has |
-|---|---|
+| Bump      | When the release has                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Major** | Anything that breaks a copy or needs a data migration: a db collection or field renamed or reshaped, a published path moved, a skill or command a copy's scheduled task calls removed |
-| **Minor** | A new feature or a game-rule change (anything SPEC.md counts as a mechanic), with no migration |
-| **Patch** | Fixes only: nothing new, no rule changed |
+| **Minor** | A new feature or a game-rule change (anything SPEC.md counts as a mechanic), with no migration                                                                                        |
+| **Patch** | Fixes only: nothing new, no rule changed                                                                                                                                              |
 
 The biggest item decides. Before 1.0, the same rules apply.
 
@@ -30,6 +30,6 @@ Write the upgrade notes for an agent resolving a conflict in a copy whose owner 
 
 ## The `release` skill
 
-Say *"run release"* in a clean checkout of upstream. It lists the PRs since the last tag, proposes the version, drafts the notes, lands them through a PR, and tags `v<version>` only after you say yes. Steps: [.agents/skills/release/SKILL.md](.agents/skills/release/SKILL.md). It refuses in a board copy.
+Say _"run release"_ in a clean checkout of upstream. It lists the PRs since the last tag, proposes the version, drafts the notes, lands them through a PR, and tags `v<version>` only after you say yes. Steps: [.agents/skills/release/SKILL.md](.agents/skills/release/SKILL.md). It refuses in a board copy.
 
 A tag is public the moment it is pushed and copies start updating to it. A bad release is fixed by a new patch release, never by moving or deleting a tag.

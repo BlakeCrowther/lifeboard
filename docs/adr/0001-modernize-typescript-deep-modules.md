@@ -24,26 +24,26 @@ Terms used below:
 
 ## Decision
 
-| # | Decision |
-|---|---|
-| 1 | **TypeScript everywhere the runtime allows**, strict `tsconfig` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `allowJs: false`, `verbatimModuleSyntax`), bundled with esbuild into `dist/`. The artifact is published from `index.html` + `dist/`. Node tools run as `.ts` directly (Node 24 type stripping). three.js stays an external import-map module. This ends the "no build step" premise. |
-| 2 | **Blender Python stays Python** (`bpy` requires it) but is typed and linted with ruff + pyright. The Swift break app is unchanged. |
-| 3 | **Deep modules**: `src/packages/<name>/` with entry points at the root, `lib/` private, tests co-located. Packages: `dates`, `recurrence`, `tasks`, `habits`, `game`, `db`, `ecosystem`, `garden`, `ui`. Plus `src/main.ts`, `tests/e2e/`, `tools/`, `evals/`. |
-| 4 | **Enforced by dependency-cruiser**: import entry points only; tests go through entry points; no cycles; layering `dates` <- `recurrence` <- `tasks`/`habits` <- `game`; `db` depends on none of them; `ui`, `ecosystem` and `garden` may import domain packages; no domain package imports `ui`, `db` or the DOM. |
-| 5 | **Vitest** for unit tests at agreed seams, **Playwright** for e2e. No tautological tests. Expected values come from `SPEC.md` worked examples or hand-checked literals, never from the code under test. |
-| 6 | **zod schemas are the single source of db collection types** (`z.infer`), replacing hand-written `schema.js` validation. |
-| 7 | **Evals** in `evals/<skill>/`, only for skills whose output a script can grade: `creature-brief`, `plant-brief`, `biome-brief`, `lesson-make`, plus judge goldens. Not part of `pnpm verify` (they cost tokens). |
-| 8 | **One name per concept.** "Ecosystem" everywhere; the word "habitat" is removed from code, files and docs. Code uses the db collection names (`buy_list_items`, `gift_ideas`, `countdowns`, `habit_sessions`), not divergent in-memory names (`wish`, `gifts`, `bigDays`/`glance`, `sessions`). No one- or two-letter globals or unintuitive aliases. |
-| 9 | **Repo skills live in `.agents/skills`** (dev-home `STANDARDS.md` §8); `.claude/skills` is a symlink to it. |
-| 10 | **Docs named by history** are merged into one current doc, or deleted if stale. |
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **TypeScript everywhere the runtime allows**, strict `tsconfig` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `allowJs: false`, `verbatimModuleSyntax`), bundled with esbuild into `dist/`. The artifact is published from `index.html` + `dist/`. Node tools run as `.ts` directly (Node 24 type stripping). three.js stays an external import-map module. This ends the "no build step" premise. |
+| 2   | **Blender Python stays Python** (`bpy` requires it) but is typed and linted with ruff + pyright. The Swift break app is unchanged.                                                                                                                                                                                                                                                                                        |
+| 3   | **Deep modules**: `src/packages/<name>/` with entry points at the root, `lib/` private, tests co-located. Packages: `dates`, `recurrence`, `tasks`, `habits`, `game`, `db`, `ecosystem`, `garden`, `ui`. Plus `src/main.ts`, `tests/e2e/`, `tools/`, `evals/`.                                                                                                                                                            |
+| 4   | **Enforced by dependency-cruiser**: import entry points only; tests go through entry points; no cycles; layering `dates` <- `recurrence` <- `tasks`/`habits` <- `game`; `db` depends on none of them; `ui`, `ecosystem` and `garden` may import domain packages; no domain package imports `ui`, `db` or the DOM.                                                                                                         |
+| 5   | **Vitest** for unit tests at agreed seams, **Playwright** for e2e. No tautological tests. Expected values come from `SPEC.md` worked examples or hand-checked literals, never from the code under test.                                                                                                                                                                                                                   |
+| 6   | **zod schemas are the single source of db collection types** (`z.infer`), replacing hand-written `schema.js` validation.                                                                                                                                                                                                                                                                                                  |
+| 7   | **Evals** in `evals/<skill>/`, only for skills whose output a script can grade: `creature-brief`, `plant-brief`, `biome-brief`, `lesson-make`, plus judge goldens. Not part of `pnpm verify` (they cost tokens).                                                                                                                                                                                                          |
+| 8   | **One name per concept.** "Ecosystem" everywhere; the word "habitat" is removed from code, files and docs. Code uses the db collection names (`buy_list_items`, `gift_ideas`, `countdowns`, `habit_sessions`), not divergent in-memory names (`wish`, `gifts`, `bigDays`/`glance`, `sessions`). No one- or two-letter globals or unintuitive aliases.                                                                     |
+| 9   | **Repo skills live in `.agents/skills`** (dev-home `STANDARDS.md` §8); `.claude/skills` is a symlink to it.                                                                                                                                                                                                                                                                                                               |
+| 10  | **Docs named by history** are merged into one current doc, or deleted if stale.                                                                                                                                                                                                                                                                                                                                           |
 
 ### Alternatives rejected
 
-| Alternative | Why not |
-|---|---|
+| Alternative                 | Why not                                                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | JSDoc + `checkJs`, no build | Keeps "no build step" but is not real TypeScript; JSDoc generics are clumsy; no real module imports or tree-shaking. |
-| Jest | Needs extra config for TS and ESM; Vitest runs TS natively and shares esbuild's toolchain. |
-| valibot (instead of zod) | Smaller bundle, but zod is the more widely known default and bundle size is not a constraint here. |
+| Jest                        | Needs extra config for TS and ESM; Vitest runs TS natively and shares esbuild's toolchain.                           |
+| valibot (instead of zod)    | Smaller bundle, but zod is the more widely known default and bundle size is not a constraint here.                   |
 
 ## Consequences
 

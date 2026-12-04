@@ -46,8 +46,17 @@ def _tuft(spec, n):
     top = _stem_pt(spec, n, 1.0)
     reach = kit.heights(spec)[n] - top.z
     cone = math.radians(kit.g(spec, "brush", "cone_deg", 55))
-    k, c = {1: (6, 0.5), 2: (max(8, cnt // 3), 0.75), 3: (max(10, cnt * 2 // 3), 0.45), 4: (cnt, 1.0)}[n]
-    return k, reach, cone * c  # the near-vertical filaments set the top, so filament length = reach
+    k, c = {
+        1: (6, 0.5),
+        2: (max(8, cnt // 3), 0.75),
+        3: (max(10, cnt * 2 // 3), 0.45),
+        4: (cnt, 1.0),
+    }[n]
+    return (
+        k,
+        reach,
+        cone * c,
+    )  # the near-vertical filaments set the top, so filament length = reach
 
 
 def model(spec):
@@ -64,18 +73,31 @@ def model(spec):
         if top.z > 1e-4:
             path = [_stem_pt(spec, n, k / 6) for k in range(7)]
             r = sr * (0.6 + 0.4 * n / 4)
-            parts[f"s{n}_stem"] = lib.tube(f"s{n}_stem", path, [r * (1 - 0.2 * k / 6) for k in range(7)], segs=8)
+            parts[f"s{n}_stem"] = lib.tube(
+                f"s{n}_stem", path, [r * (1 - 0.2 * k / 6) for k in range(7)], segs=8
+            )
             _PATHS[f"s{n}_stem"] = path
         k, ln, cone = _tuft(spec, n)
         knob = lib.sphere(f"s{n}_head0_knob", max(sr * 0.9, fr * 3), tuple(top), 8)
         parts[f"s{n}_head0_knob"] = knob
-        for i in range(k):  # fibonacci spread over the cone's cap, so the tuft is even from every side
+        for i in range(
+            k
+        ):  # fibonacci spread over the cone's cap, so the tuft is even from every side
             u = (i + 0.5) / k
             polar = cone * math.sqrt(u)
             yaw = kit.GOLDEN * i
-            d = Vector((math.sin(polar) * math.cos(yaw), math.sin(polar) * math.sin(yaw), math.cos(polar)))
+            d = Vector(
+                (
+                    math.sin(polar) * math.cos(yaw),
+                    math.sin(polar) * math.sin(yaw),
+                    math.cos(polar),
+                )
+            )
             L = ln * (1 - jit * 0.5 * (1 + math.sin(i * 3.1)))
-            pts = [top + d * L * t + Vector((0, 0, -0.08 * L * t * t * math.sin(polar))) for t in (0, 0.5, 1.0)]
+            pts = [
+                top + d * L * t + Vector((0, 0, -0.08 * L * t * t * math.sin(polar)))
+                for t in (0, 0.5, 1.0)
+            ]
             fn = f"s{n}_head{kit.group(i, _SECTORS)}_f{i}"
             parts[fn] = lib.tube(fn, pts, [fr * 1.3, fr, fr * 0.8], segs=3)
             tip = lib.sphere(f"{fn}tip", fr * 1.6, tuple(pts[-1]), 4)
@@ -84,7 +106,10 @@ def model(spec):
             for i in range(8):
                 yaw = 2 * math.pi * i / 8
                 d = Vector((math.cos(yaw), math.sin(yaw), 0))
-                bp = [top - Vector((0, 0, col * 0.3)) + d * sr * 0.8, top + d * col * 0.6 + Vector((0, 0, col * 0.2))]
+                bp = [
+                    top - Vector((0, 0, col * 0.3)) + d * sr * 0.8,
+                    top + d * col * 0.6 + Vector((0, 0, col * 0.2)),
+                ]
                 cn = f"s{n}_head{kit.group(i, _SECTORS)}_col{i}"
                 parts[cn] = lib.tube(cn, bp, [sr * 0.5, sr * 0.15], segs=4)
         _PATHS[f"s{n}_tuft"] = [top, top + Vector((0, 0, ln))]
@@ -100,7 +125,13 @@ def material(spec, parts):
         return "head" if "_head" in n and "_knob" not in n else "stem"
 
     if not spec["palette"].get("disc"):
-        spec = dict(spec, palette=dict(spec["palette"], disc=spec["palette"].get("accent", spec["palette"]["main"][0])))
+        spec = dict(
+            spec,
+            palette=dict(
+                spec["palette"],
+                disc=spec["palette"].get("accent", spec["palette"]["main"][0]),
+            ),
+        )
     kit.materials(spec, parts, role)
 
 
@@ -124,7 +155,9 @@ def rig(spec, mesh):
         n = int(p[1])
         kind = p.split("_", 1)[1]
         if kind.startswith("head"):
-            return {"_".join(p.split("_")[:2]): 1.0}  # filaments, tips and collar bracts -> their sector bone
+            return {
+                "_".join(p.split("_")[:2]): 1.0
+            }  # filaments, tips and collar bracts -> their sector bone
         if f"s{n}_stem" not in _PATHS:
             return {f"s{n}_head0": 1.0}
         return kit.chain_weights(co, _PATHS[f"s{n}_stem"], f"s{n}_stem", _STEM_K)

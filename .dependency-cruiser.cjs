@@ -67,7 +67,8 @@ module.exports = {
     },
     {
       name: "no-circular",
-      comment: "No dependency cycles. Scope to `^${R}/` if you want to allow cycles outside packages.",
+      comment:
+        "No dependency cycles. Scope to `^${R}/` if you want to allow cycles outside packages.",
       severity: "error",
       from: {},
       to: { circular: true },
@@ -79,39 +80,51 @@ module.exports = {
     //   dates <- recurrence <- tasks/habits <- game
     //   db is independent of those.
     //   ecosystem, garden: render game state; may import domain packages' types, not ui or db.
-//   ui sits on top: it may import every domain package, ecosystem, garden and db; only src/main.ts imports ui.
+    //   ui sits on top: it may import every domain package, ecosystem, garden and db; only src/main.ts imports ui.
     //   No domain package imports ui, db or the DOM (DOM globals: eslint.config.mjs).
     {
       name: "domain-not-on-ui-or-db",
-      comment: "Domain packages are pure: they never reach the UI, the scene or the db.",
+      comment:
+        "Domain packages are pure: they never reach the UI, the scene or the db.",
       severity: "error",
       from: { path: `^${R}/(dates|recurrence|tasks|habits|game)/` },
       to: { path: `^${R}/(ui|ecosystem|garden|db)/` },
     },
     {
       name: "scene-packages-below-ui-and-db",
-      comment: "ecosystem and garden render game state: they may import domain packages, never ui or db (ui imports them).",
+      comment:
+        "ecosystem and garden render game state: they may import domain packages, never ui or db (ui imports them).",
       severity: "error",
       from: { path: `^${R}/(ecosystem|garden)/` },
       to: { path: `^${R}/(ui|db)/` },
     },
     {
       name: "scene-packages-import-types-only",
-      comment: "ecosystem and garden load later as their own chunks (tools/build.ts). A value import from a package the page bundles moves that code into a second shared chunk: off the first load, and its name (dist/chunks/chunk.js) collides with the first. Import types only; values arrive in the game state. Tests are not bundled.",
+      comment:
+        "ecosystem and garden load later as their own chunks (tools/build.ts). A value import from a package the page bundles moves that code into a second shared chunk: off the first load, and its name (dist/chunks/chunk.js) collides with the first. Import types only; values arrive in the game state. Tests are not bundled.",
       severity: "error",
-      from: { path: `^${R}/(ecosystem|garden)/`, pathNot: `^${R}/[^/]+/tests/` },
-      to: { path: `^${R}/`, pathNot: `^${R}/(ecosystem|garden)/`, dependencyTypesNot: ["type-only"] },
+      from: {
+        path: `^${R}/(ecosystem|garden)/`,
+        pathNot: `^${R}/[^/]+/tests/`,
+      },
+      to: {
+        path: `^${R}/`,
+        pathNot: `^${R}/(ecosystem|garden)/`,
+        dependencyTypesNot: ["type-only"],
+      },
     },
     {
       name: "ui-is-the-top-layer",
-      comment: "ui may import any domain package and db; only the page entry (src/main.ts) imports ui.",
+      comment:
+        "ui may import any domain package and db; only the page entry (src/main.ts) imports ui.",
       severity: "error",
       from: { pathNot: [`^${R}/ui/`, "^src/main\\.ts$"] },
       to: { path: `^${R}/ui/` },
     },
     {
       name: "themes-imports-no-package",
-      comment: "themes is look-and-feel data and pure SVG/CSS strings: it imports no other package (ui and tools read it).",
+      comment:
+        "themes is look-and-feel data and pure SVG/CSS strings: it imports no other package (ui and tools read it).",
       severity: "error",
       from: { path: `^${R}/themes/` },
       to: { path: `^${R}/[^/]+/`, pathNot: `^${R}/themes/` },
@@ -136,7 +149,8 @@ module.exports = {
     },
     {
       name: "tasks-and-habits-below-game",
-      comment: "tasks and habits sit side by side: neither imports the other or game.",
+      comment:
+        "tasks and habits sit side by side: neither imports the other or game.",
       severity: "error",
       from: { path: `^${R}/(tasks|habits)/` },
       to: { path: `^${R}/(game|tasks|habits)/`, pathNot: `^${R}/$1/` },

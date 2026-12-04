@@ -21,15 +21,15 @@ let markers = 0;
 
 export function createRiddleMarker(stage: HTMLElement): RiddleMarker {
   const id = `hab-riddle-${String(++markers)}`;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'hab-riddle';
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "hab-riddle";
   button.hidden = true;
   button.innerHTML = BOTTLE;
-  button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-controls', id);
-  const bubble = document.createElement('p');
-  bubble.className = 'hab-riddle-t';
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", id);
+  const bubble = document.createElement("p");
+  bubble.className = "hab-riddle-t";
   bubble.id = id;
   bubble.hidden = true;
   stage.append(button, bubble);
@@ -39,58 +39,69 @@ export function createRiddleMarker(stage: HTMLElement): RiddleMarker {
   /* closed with Esc: stays closed while it keeps focus */
   let dismissed = false;
   const show = (): void => {
-    const open = !button.hidden && !dismissed && (pinned || hovered || button.matches(':focus-visible'));
+    const open =
+      !button.hidden &&
+      !dismissed &&
+      (pinned || hovered || button.matches(":focus-visible"));
     bubble.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute("aria-expanded", String(open));
   };
-  button.addEventListener('click', (event) => {
+  button.addEventListener("click", (event) => {
     event.stopPropagation();
     pinned = !pinned || dismissed;
     dismissed = false;
     show();
   });
-  button.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse') hovered = true;
+  button.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") hovered = true;
     show();
   });
-  button.addEventListener('pointerleave', () => {
+  button.addEventListener("pointerleave", () => {
     hovered = false;
     show();
   });
-  button.addEventListener('focus', show);
-  button.addEventListener('blur', () => {
+  button.addEventListener("focus", show);
+  button.addEventListener("blur", () => {
     pinned = false;
     dismissed = false;
     show();
   });
-  button.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || bubble.hidden) return;
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || bubble.hidden) return;
     event.stopPropagation();
     pinned = false;
     dismissed = true;
     show();
   });
-  bubble.addEventListener('click', (event) => {
+  bubble.addEventListener("click", (event) => {
     event.stopPropagation();
   });
-  document.addEventListener('pointerdown', (event) => {
-    if (pinned && event.target instanceof Node && !button.contains(event.target) && !bubble.contains(event.target)) {
+  document.addEventListener("pointerdown", (event) => {
+    if (
+      pinned &&
+      event.target instanceof Node &&
+      !button.contains(event.target) &&
+      !bubble.contains(event.target)
+    ) {
       pinned = false;
       show();
     }
   });
 
-  let shown = '';
+  let shown = "";
   return {
     set(riddle) {
-      const key = riddle ? `${riddle.label}\n${riddle.text}` : '';
+      const key = riddle ? `${riddle.label}\n${riddle.text}` : "";
       if (key === shown) return;
       shown = key;
       button.hidden = !riddle;
       if (riddle) {
-        button.setAttribute('aria-label', `${riddle.label}: a hint at what comes next`);
-        bubble.textContent = '';
-        const label = document.createElement('b');
+        button.setAttribute(
+          "aria-label",
+          `${riddle.label}: a hint at what comes next`,
+        );
+        bubble.textContent = "";
+        const label = document.createElement("b");
         label.textContent = riddle.label;
         bubble.append(label, document.createTextNode(` ${riddle.text}`));
       } else pinned = false;

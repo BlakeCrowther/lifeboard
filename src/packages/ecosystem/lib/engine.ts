@@ -1,29 +1,67 @@
 /* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery, memorials and creatures,
    game state -> look (scenery by phase and fill, the phase moment), and the render loop (runs only while visible; reduced motion
    renders single frames; render quality follows the measured frame rate, quality.ts). */
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import type { EngineContext, LoadedProps, WorldState } from './context.ts';
-import { createCreatureSim, type CreatureDebug } from './creatures.ts';
-import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
-import { piece, type PieceInfo, type Three, type ThreeKit } from './kit.ts';
-import { biomeRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import type { EngineContext, LoadedProps, WorldState } from "./context.ts";
+import { createCreatureSim, type CreatureDebug } from "./creatures.ts";
+import { FRAMES, LOOKS, PIECE_NAMES } from "./frames.ts";
+import { piece, type PieceInfo, type Three, type ThreeKit } from "./kit.ts";
 import {
-  atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryChange, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
-} from './phases.ts';
+  biomeRoster,
+  readSpec,
+  sceneKeyOf,
+  type Biome,
+  type CreatureSpec,
+  type Roster,
+  type RosterEntry,
+} from "./manifests.ts";
 import {
-  createSeededRandom, createWatchTimer, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
-  type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
-} from './rules.ts';
-import { nextQuality, qualityLevels, startQuality, type RememberedQuality } from './quality.ts';
-import { createMemorials, type MemorialsDebug } from './memorials.ts';
-import { createNursery, type NurseryDebug } from './nursery.ts';
-import { createResidentNames, type ResidentNames } from './resident-names.ts';
-import { createShading, FUNCS } from './shading.ts';
-import { createSparkles } from './sparkles.ts';
-import type { SceneHooks } from './url-hooks.ts';
-import { seasonValue, weatherAmounts, type WeatherReading } from './weather.ts';
-import { buildWorld } from './world.ts';
-import { zoomRect, type Zoom } from './zoom.ts';
+  atProgress,
+  CAMERA_DISTANCE,
+  fieldLook,
+  PHASES,
+  phaseAt,
+  phaseFillAt,
+  pieceShown,
+  progressAt,
+  sceneryChange,
+  sceneryPlan,
+  sizeAt,
+  type FillMode,
+  type PhaseAt,
+} from "./phases.ts";
+import {
+  createSeededRandom,
+  createWatchTimer,
+  fieldOfView,
+  groundHeight,
+  nextDayRecord,
+  readDayRecord,
+  residentSpawns,
+  rosterIdFor,
+  smoothstep,
+  spawnsKey,
+  speciesWords,
+  type ResidentInfo,
+  type ResidentSpawn,
+  type SceneResident,
+  type SceneView,
+} from "./rules.ts";
+import {
+  nextQuality,
+  qualityLevels,
+  startQuality,
+  type RememberedQuality,
+} from "./quality.ts";
+import { createMemorials, type MemorialsDebug } from "./memorials.ts";
+import { createNursery, type NurseryDebug } from "./nursery.ts";
+import { createResidentNames, type ResidentNames } from "./resident-names.ts";
+import { createShading, FUNCS } from "./shading.ts";
+import { createSparkles } from "./sparkles.ts";
+import type { SceneHooks } from "./url-hooks.ts";
+import { seasonValue, weatherAmounts, type WeatherReading } from "./weather.ts";
+import { buildWorld } from "./world.ts";
+import { zoomRect, type Zoom } from "./zoom.ts";
 
 declare global {
   interface Window {
@@ -78,16 +116,20 @@ export interface SceneryDebug {
   /** floor and camera scale now */
   size: number;
   /** a phase change: waiting for the viewer to see the scene, or playing (size step, landmark rising or sinking) */
-  moment: 'none' | 'waiting' | 'playing';
+  moment: "none" | "waiting" | "playing";
   groups: SceneryGroupDebug[];
-  landmarks: { id: string; phase: number; state: 'hidden' | 'arriving' | 'standing' | 'leaving' }[];
+  landmarks: {
+    id: string;
+    phase: number;
+    state: "hidden" | "arriving" | "standing" | "leaving";
+  }[];
 }
 
-export interface EcosystemDebug extends Omit<NurseryDebug, 'hatch'> {
+export interface EcosystemDebug extends Omit<NurseryDebug, "hatch"> {
   food: number;
   creatures: CreatureDebug[];
   /** a hatch waiting to be seen, or playing */
-  hatch: NurseryDebug['hatch'];
+  hatch: NurseryDebug["hatch"];
   /** growth pieces pulsing (a finished task) */
   pulsing: number;
   scenery: SceneryDebug;
@@ -155,10 +197,10 @@ export interface Engine {
   debug(): EcosystemDebug;
 }
 
-const SEEN_KEY = 'lb-hab-seen';
-const DAY_KEY = 'lb-hab-day';
+const SEEN_KEY = "lb-hab-seen";
+const DAY_KEY = "lb-hab-day";
 /** the quality this device last ran at (RememberedQuality) */
-const QUALITY_KEY = 'lb-hab-quality';
+const QUALITY_KEY = "lb-hab-quality";
 /** frame rate is measured over windows this long */
 const FPS_WINDOW_MS = 1000;
 /** frames skipped before measuring: shaders compile on the first frames */
@@ -168,23 +210,24 @@ const SETTLE_FRAMES = 10;
 
 export function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
+    const script = document.createElement("script");
     script.src = src;
     script.onload = () => {
       resolve();
     };
     script.onerror = () => {
-      reject(new Error('load ' + src));
+      reject(new Error("load " + src));
     };
     document.head.appendChild(script);
   });
 }
 
-const base64Buffer = (base64: string): ArrayBuffer => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
+const base64Buffer = (base64: string): ArrayBuffer =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 
 function readJsonStore(key: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null') as unknown;
+    return JSON.parse(localStorage.getItem(key) ?? "null") as unknown;
   } catch {
     return null;
   }
@@ -201,7 +244,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const { THREE } = kit;
   const { Vector3 } = THREE;
   const { canvas, stats, hooks, look, manifests } = host;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+  });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -213,25 +260,78 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const shading = createShading(kit);
   const shared = shading.uniforms;
   const world: WorldState = {
-    group: null, medium: null, sceneKey: null, key: null, frame: FRAMES['reef'] ?? { ground: '#d8c290', speck: [220, 198, 150, 0.6], rock: [0, 0, 0, 0, 0], rocks: [], cover: null, mote: 0xe8fbff },
-    frameOverride: {}, growth: [], fields: [], sizes: Array.from({ length: PHASES }, () => 1), shownAt: null, ambient: [], coralMaterials: [], blightInstances: null, blightCopies: [], neglectColors: null, inspected: null, rays: [],
-    rockMaterial: null, snowUniforms: null, colliders: [], rocks: [], grips: [], propMixers: [], passKinds: [], envDirty: true,
+    group: null,
+    medium: null,
+    sceneKey: null,
+    key: null,
+    frame: FRAMES["reef"] ?? {
+      ground: "#d8c290",
+      speck: [220, 198, 150, 0.6],
+      rock: [0, 0, 0, 0, 0],
+      rocks: [],
+      cover: null,
+      mote: 0xe8fbff,
+    },
+    frameOverride: {},
+    growth: [],
+    fields: [],
+    sizes: Array.from({ length: PHASES }, () => 1),
+    shownAt: null,
+    ambient: [],
+    coralMaterials: [],
+    blightInstances: null,
+    blightCopies: [],
+    neglectColors: null,
+    inspected: null,
+    rays: [],
+    rockMaterial: null,
+    snowUniforms: null,
+    colliders: [],
+    rocks: [],
+    grips: [],
+    propMixers: [],
+    passKinds: [],
+    envDirty: true,
   };
-  const rayUniforms = { uRay: { value: 0.1 }, uRayCol: { value: new THREE.Color(0xdffbff) } };
+  const rayUniforms = {
+    uRay: { value: 0.1 },
+    uRayCol: { value: new THREE.Color(0xdffbff) },
+  };
   const ctx: EngineContext = {
-    kit, scene, camera, random, shading, rayUniforms, world, hooks,
+    kit,
+    scene,
+    camera,
+    random,
+    shading,
+    rayUniforms,
+    world,
+    hooks,
     groundNormal: (x, z) => {
       const step = 0.05;
-      return new Vector3(groundHeight(x - step, z) - groundHeight(x + step, z), 2 * step, groundHeight(x, z - step) - groundHeight(x, z + step)).normalize();
+      return new Vector3(
+        groundHeight(x - step, z) - groundHeight(x + step, z),
+        2 * step,
+        groundHeight(x, z - step) - groundHeight(x, z + step),
+      ).normalize();
     },
   };
 
   /* dome: water gradient and Snell's window (water) or a plain sky gradient (land, air) */
-  const domeUniforms = { uSunDir: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uSurfCol: { value: new THREE.Color() } };
+  const domeUniforms = {
+    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunCol: { value: new THREE.Color() },
+    uSurfCol: { value: new THREE.Color() },
+  };
   const domeMaterial = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { ...shared, ...domeUniforms },
-    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: FUNCS + `uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSurfCol; varying vec3 vDir;
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: { ...shared, ...domeUniforms },
+    vertexShader:
+      "varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader:
+      FUNCS +
+      `uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSurfCol; varying vec3 vDir;
         void main(){ vec3 d = normalize(vDir); vec3 col = uwWater(d); float win = smoothstep(.5, .92, d.y); vec2 sp = d.xz / max(d.y, .08) * 1.6;
           col += uSurfCol * win * (.25 + uwCaus(sp, uTime * .5) * .55); float s = max(dot(d, uSunDir), 0.); col += uSunCol * (pow(s, 40.) * 2.5 + pow(s, 6.) * .25);
           gl_FragColor = vec4(col, 1.);
@@ -239,7 +339,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
           #include <colorspace_fragment>
         }`,
   });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), domeMaterial);
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(60, 48, 24),
+    domeMaterial,
+  );
   dome.frustumCulled = false;
   dome.renderOrder = -1;
   scene.add(dome);
@@ -256,7 +359,14 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const sun = new THREE.DirectionalLight(0xffffff, 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+  Object.assign(sun.shadow.camera, {
+    left: -9,
+    right: 9,
+    top: 9,
+    bottom: -9,
+    near: 1,
+    far: 40,
+  });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
@@ -264,15 +374,30 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   scene.add(hemisphere);
 
   /* post: MSAA HDR -> bloom -> OutputPass -> grade (saturation drives "bleached") */
-  const composer = new kit.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+  const composer = new kit.EffectComposer(
+    renderer,
+    new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }),
+  );
   composer.addPass(new kit.RenderPass(scene, viewCamera));
-  const bloom = new kit.UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 0.9);
+  const bloom = new kit.UnrealBloomPass(
+    new THREE.Vector2(256, 256),
+    0.3,
+    0.55,
+    0.9,
+  );
   composer.addPass(bloom);
   composer.addPass(new kit.OutputPass());
-  const gradeUniforms = { tDiffuse: { value: null }, sat: { value: 1.15 }, contrast: { value: 1.08 }, vig: { value: 0.3 }, tint: { value: new THREE.Color(1, 1, 1) } };
+  const gradeUniforms = {
+    tDiffuse: { value: null },
+    sat: { value: 1.15 },
+    contrast: { value: 1.08 },
+    vig: { value: 0.3 },
+    tint: { value: new THREE.Color(1, 1, 1) },
+  };
   const grade = new kit.ShaderPass({
     uniforms: gradeUniforms,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    vertexShader:
+      "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, contrast, vig; uniform vec3 tint; varying vec2 vUv;
         void main(){ vec2 d = vUv - .5; vec3 c = texture2D(tDiffuse, vUv).rgb * tint; float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, sat); c = (c - .5) * contrast + .5; c *= 1. - vig * dot(d, d) * 1.6; gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`,
   });
@@ -284,7 +409,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const levels = qualityLevels(devicePixelRatio);
   /* a QA view (a pinned prop or resident, which the model pipeline's tools photograph and judge) always draws at full quality */
   const qualityPinned = !!hooks.inspectId || !!hooks.forcedResident;
-  let quality = startQuality(qualityPinned ? null : readJsonStore(QUALITY_KEY), levels.length, Date.now());
+  let quality = startQuality(
+    qualityPinned ? null : readJsonStore(QUALITY_KEY),
+    levels.length,
+    Date.now(),
+  );
   function applyQuality(): void {
     const level = levels[quality.level] ?? levels[0];
     if (!level) return;
@@ -298,7 +427,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     sun.castShadow = level.shadows;
     stats.pixelRatio = level.pixelRatio;
     stats.bloom = level.bloom;
-    canvas.dataset['quality'] = `${String(level.pixelRatio)}x${level.bloom ? ' bloom' : ''}${level.shadows ? ' shadows' : ''}`;
+    canvas.dataset["quality"] =
+      `${String(level.pixelRatio)}x${level.bloom ? " bloom" : ""}${level.shadows ? " shadows" : ""}`;
   }
   applyQuality();
 
@@ -314,22 +444,33 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     },
   });
   const sparkles = createSparkles(ctx);
-  const nursery = createNursery(ctx, sparkles, { reduce: () => host.reducedMotion.matches });
+  const nursery = createNursery(ctx, sparkles, {
+    reduce: () => host.reducedMotion.matches,
+  });
   const memorials = createMemorials(ctx, sparkles);
-  const names = createResidentNames(ctx, viewCamera, canvas, () => host.view(), (species) => describeSpecies(species).name);
+  const names = createResidentNames(
+    ctx,
+    viewCamera,
+    canvas,
+    () => host.view(),
+    (species) => describeSpecies(species).name,
+  );
   /* decoded once per page: two residents of one species share it (spawn clones the scene) */
   const gltfs = new Map<string, Promise<GLTF>>();
   function decode(entry: RosterEntry): Promise<GLTF> {
     let gltf = gltfs.get(entry.id);
     if (!gltf) {
       gltf = (async () => {
-        if (!window.LB_CREATURES?.[entry.id]) await loadScript((manifests.base ?? '') + entry.js);
+        if (!window.LB_CREATURES?.[entry.id])
+          await loadScript((manifests.base ?? "") + entry.js);
         const base64 = window.LB_CREATURES?.[entry.id];
-        if (!base64) throw new Error('no glb for ' + entry.id);
-        return new kit.GLTFLoader().parseAsync(base64Buffer(base64), '');
+        if (!base64) throw new Error("no glb for " + entry.id);
+        return new kit.GLTFLoader().parseAsync(base64Buffer(base64), "");
       })();
       gltfs.set(entry.id, gltf);
-      void gltf.catch(() => gltfs.delete(entry.id)); /* a failed load is tried again next time */
+      void gltf.catch(() =>
+        gltfs.delete(entry.id),
+      ); /* a failed load is tried again next time */
     }
     return gltf;
   }
@@ -342,7 +483,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       spec = (async (): Promise<CreatureSpec> => {
         if (!entry.spec) return {};
         try {
-          const response = await fetch((manifests.base ?? '') + entry.spec);
+          const response = await fetch((manifests.base ?? "") + entry.spec);
           return response.ok ? readSpec(await response.json()) : {};
         } catch {
           return {};
@@ -356,40 +497,71 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     return spec;
   }
   /* biome scenery (biomes.json `phases`, or an older flat `scenery`): roster glbs of kind scenery, decoded before the world is built */
-  const useProps = (biome: Biome): boolean => !hooks.forcedScene && sceneryPlan(biome) !== null;
+  const useProps = (biome: Biome): boolean =>
+    !hooks.forcedScene && sceneryPlan(biome) !== null;
   async function loadProps(biome: Biome): Promise<LoadedProps> {
     const out: LoadedProps = {};
     const planned = sceneryPlan(biome)?.entries.map((entry) => entry.id) ?? [];
-    const ids = [...planned, ...(biome.neglect?.blight ? [biome.neglect.blight] : []), ...(hooks.inspectId ? [hooks.inspectId] : [])];
+    const ids = [
+      ...planned,
+      ...(biome.neglect?.blight ? [biome.neglect.blight] : []),
+      ...(hooks.inspectId ? [hooks.inspectId] : []),
+    ];
     for (const id of [...new Set(ids)]) {
       const fromInspect = id === hooks.inspectId && hooks.inspectSrc;
-      const entry: RosterEntry | undefined = fromInspect && hooks.inspectSrc ? { id, js: hooks.inspectSrc, name: id.replace(/_/g, ' ') } : manifests.roster.scenery.find((model) => model.id === id);
+      const entry: RosterEntry | undefined =
+        fromInspect && hooks.inspectSrc
+          ? { id, js: hooks.inspectSrc, name: id.replace(/_/g, " ") }
+          : manifests.roster.scenery.find((model) => model.id === id);
       if (!entry) {
-        console.warn('[ecosystem] scenery not in roster:', id);
+        console.warn("[ecosystem] scenery not in roster:", id);
         continue;
       }
       try {
-        if (!window.LB_SCENERY?.[id]) await loadScript(fromInspect ? entry.js : (manifests.base ?? '') + entry.js);
+        if (!window.LB_SCENERY?.[id])
+          await loadScript(
+            fromInspect ? entry.js : (manifests.base ?? "") + entry.js,
+          );
         const base64 = window.LB_SCENERY?.[id];
-        if (!base64) throw new Error('no glb for ' + id);
-        out[id] = { entry, gltf: await new kit.GLTFLoader().parseAsync(base64Buffer(base64), '') };
+        if (!base64) throw new Error("no glb for " + id);
+        out[id] = {
+          entry,
+          gltf: await new kit.GLTFLoader().parseAsync(base64Buffer(base64), ""),
+        };
       } catch (error) {
-        console.warn('[ecosystem] scenery failed', id, error);
+        console.warn("[ecosystem] scenery failed", id, error);
       }
     }
     return out;
   }
-  const biomeCreatures = (biomeId: number, medium: string): RosterEntry[] => biomeRoster(manifests.roster, biomeId, medium);
+  const biomeCreatures = (biomeId: number, medium: string): RosterEntry[] =>
+    biomeRoster(manifests.roster, biomeId, medium);
   const sceneMedium = (): { biomeId: number; medium: string } => {
     const biomeId = host.sceneBiomeId();
-    return { biomeId, medium: host.biome(biomeId).medium || 'water' };
+    return { biomeId, medium: host.biome(biomeId).medium || "water" };
   };
   /* read every frame through the name labels; it changes only when the roster loads or another spec name arrives */
-  let candidates: { creatures: RosterEntry[]; names: number; list: { id: string; names: string[] }[] } | null = null;
+  let candidates: {
+    creatures: RosterEntry[];
+    names: number;
+    list: { id: string; names: string[] }[];
+  } | null = null;
   const speciesCandidates = (): { id: string; names: string[] }[] => {
     const creatures = manifests.roster.creatures;
-    if (candidates?.creatures !== creatures || candidates.names !== specNames.size) {
-      candidates = { creatures, names: specNames.size, list: creatures.map((entry) => ({ id: entry.id, names: [entry.name, specNames.get(entry.id)].filter((name): name is string => !!name) })) };
+    if (
+      candidates?.creatures !== creatures ||
+      candidates.names !== specNames.size
+    ) {
+      candidates = {
+        creatures,
+        names: specNames.size,
+        list: creatures.map((entry) => ({
+          id: entry.id,
+          names: [entry.name, specNames.get(entry.id)].filter(
+            (name): name is string => !!name,
+          ),
+        })),
+      };
     }
     return candidates.list;
   };
@@ -405,13 +577,20 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   }
   function describeSpecies(species: string): SpeciesInfo {
     const id = rosterIdFor(species, speciesCandidates());
-    const entry = id ? manifests.roster.creatures.find((candidate) => candidate.id === id) : undefined;
+    const entry = id
+      ? manifests.roster.creatures.find((candidate) => candidate.id === id)
+      : undefined;
     if (!entry) return { name: speciesWords(species), rarity: null };
-    return { name: specNames.get(entry.id) || entry.name || speciesWords(entry.id), rarity: entry.rarity || 'common' };
+    return {
+      name: specNames.get(entry.id) || entry.name || speciesWords(entry.id),
+      rarity: entry.rarity || "common",
+    };
   }
   const seenList = (): string[] => {
     const stored = readJsonStore(SEEN_KEY);
-    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+    return Array.isArray(stored)
+      ? stored.filter((id): id is string => typeof id === "string")
+      : [];
   };
 
   let residentName: string | null = null;
@@ -423,8 +602,9 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const known = new Map<string, SceneResident>();
   /* who is on screen: the residents view's spawns, or (with none) the biome's newest roster creatures */
   let shownKey: string | null = null;
-  let shownMode: 'roster' | 'residents' | null = null;
-  const residentSpawnsNow = (): ResidentSpawn[] | null => residentSpawns(host.view()?.residents, hooks.forcedResident, played);
+  let shownMode: "roster" | "residents" | null = null;
+  const residentSpawnsNow = (): ResidentSpawn[] | null =>
+    residentSpawns(host.view()?.residents, hooks.forcedResident, played);
   /* creature loads run one at a time, so a reload and a resident change never spawn the same creature twice; a failed one
      rejects for its caller and the next still runs */
   let creatureWork: Promise<void> = Promise.resolve();
@@ -446,7 +626,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const biome = host.biome(biomeId);
     const props = useProps(biome) ? await loadProps(biome) : null;
     const sceneKey = sceneKeyOf(biome, hooks.forcedScene);
-    const worldKey = sceneKey + (props ? '#' + String(biomeId) : '');
+    const worldKey = sceneKey + (props ? "#" + String(biomeId) : "");
     if (medium !== world.medium || worldKey !== world.key) {
       pulses.clear();
       buildWorld(ctx, medium, sceneKey, biome, props);
@@ -459,7 +639,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const spawns = residentSpawnsNow();
     shownKey = spawnsKey(spawns);
     if (spawns) {
-      shownMode = 'residents';
+      shownMode = "residents";
       /* the week's arrival is the biome's newest roster creature, whoever lives here */
       const newest = biomeCreatures(biomeId, medium).at(-1);
       if (newest) {
@@ -467,32 +647,42 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       }
       await spawnResidents(spawns);
     } else {
-      shownMode = 'roster';
+      shownMode = "roster";
       await loadRosterCreatures(biomeId, medium);
     }
     stats.creatures = creatures.count;
   }
   /* no residents view (capture.html, preview hooks, tests): the biome's newest 6 roster creatures, commons doubled, or a forced test resident twice */
-  async function loadRosterCreatures(biomeId: number, medium: string): Promise<void> {
+  async function loadRosterCreatures(
+    biomeId: number,
+    medium: string,
+  ): Promise<void> {
     const forced = hooks.forcedResident;
-    const list = forced ? manifests.roster.creatures.filter((entry) => entry.id === forced) : biomeCreatures(biomeId, medium);
-    if (forced && !list.length) console.warn('[ecosystem] resident not in roster:', forced);
+    const list = forced
+      ? manifests.roster.creatures.filter((entry) => entry.id === forced)
+      : biomeCreatures(biomeId, medium);
+    if (forced && !list.length)
+      console.warn("[ecosystem] resident not in roster:", forced);
     const seen = seenList();
     residentInfo = { count: 0, rarity: null };
     for (const entry of list.slice(-6)) {
       try {
         const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
-        const copies = forced ? 2 : entry.rarity === 'common' ? 2 : 1;
+        const copies = forced ? 2 : entry.rarity === "common" ? 2 : 1;
         const isNew = !!forced || !seen.includes(entry.id);
-        for (let copy = 0; copy < copies; copy++) creatures.spawn(gltf, entry, spec, copy, isNew, null);
+        for (let copy = 0; copy < copies; copy++)
+          creatures.spawn(gltf, entry, spec, copy, isNew, null);
         residentName = spec.name || entry.id;
-        residentInfo = { count: residentInfo.count + 1, rarity: entry.rarity || 'common' };
+        residentInfo = {
+          count: residentInfo.count + 1,
+          rarity: entry.rarity || "common",
+        };
         if (!forced && isNew) {
           seen.push(entry.id);
           writeJsonStore(SEEN_KEY, seen);
         }
       } catch (error) {
-        console.warn('[ecosystem] creature failed', entry.id, error);
+        console.warn("[ecosystem] creature failed", entry.id, error);
       }
     }
   }
@@ -500,7 +690,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
      ones (one this viewer hasn't seen swims in), and line up the leavings */
   async function spawnResidents(spawns: ResidentSpawn[]): Promise<void> {
     const wanted = new Map(spawns.map((spawn) => [spawn.id, spawn]));
-    creatures.removeWhere((resident, leaving) => !leaving && (resident === null || !wanted.has(resident)));
+    creatures.removeWhere(
+      (resident, leaving) =>
+        !leaving && (resident === null || !wanted.has(resident)),
+    );
     const present = creatures.residents();
     const seen = seenList();
     for (const [copy, spawn] of spawns.entries()) {
@@ -509,32 +702,39 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       if (present.has(spawn.id)) continue;
       const entry = await rosterEntryFor(spawn.species);
       if (!entry) {
-        console.warn('[ecosystem] resident species not in roster:', spawn.species);
+        console.warn(
+          "[ecosystem] resident species not in roster:",
+          spawn.species,
+        );
         continue;
       }
       try {
         const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
         const isNew = !spawn.leaving && !seen.includes(spawn.id);
         /* a hatchling this viewer hasn't seen comes out of today's open egg */
-        const hatchling = isNew && spawn.juvenile && !host.reducedMotion.matches ? nursery.hatchling() : null;
+        const hatchling =
+          isNew && spawn.juvenile && !host.reducedMotion.matches
+            ? nursery.hatchling()
+            : null;
         creatures.spawn(gltf, entry, spec, copy, isNew, spawn.id, hatchling);
         if (isNew) {
           seen.push(spawn.id);
           writeJsonStore(SEEN_KEY, seen);
         }
       } catch (error) {
-        console.warn('[ecosystem] creature failed', entry.id, error);
+        console.warn("[ecosystem] creature failed", entry.id, error);
       }
     }
-    for (const id of waitingToLeave) if (!wanted.get(id)?.leaving) waitingToLeave.delete(id);
+    for (const id of waitingToLeave)
+      if (!wanted.get(id)?.leaving) waitingToLeave.delete(id);
   }
   async function syncNow(): Promise<void> {
     const spawns = residentSpawnsNow();
     if (!spawns) {
-      if (shownMode !== 'roster') await loadAll();
+      if (shownMode !== "roster") await loadAll();
       return;
     }
-    shownMode = 'residents';
+    shownMode = "residents";
     await spawnResidents(spawns);
     stats.creatures = creatures.count;
     kick();
@@ -542,10 +742,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   /* on every state change: reload only when who is on screen changed (a resident settled, moved on, or the view arrived) */
   function syncResidents(): void {
     const key = spawnsKey(residentSpawnsNow());
-    if (shownMode === null || key === shownKey) return; /* null: the first load is queued and reads the view itself */
+    if (shownMode === null || key === shownKey)
+      return; /* null: the first load is queued and reads the view itself */
     shownKey = key;
     queue(syncNow).catch((error: unknown) => {
-      console.warn('[ecosystem] residents', error);
+      console.warn("[ecosystem] residents", error);
     });
   }
 
@@ -554,12 +755,18 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const leavingWatch = createWatchTimer();
   let nextLeavingAt = 0;
   function stepLeavings(time: number, reduce: boolean): void {
-    const watched = leavingWatch.step(time, waitingToLeave.size > 0 && host.onScreen());
+    const watched = leavingWatch.step(
+      time,
+      waitingToLeave.size > 0 && host.onScreen(),
+    );
     if (!waitingToLeave.size || queuedWork || !host.onScreen()) return;
     if (!reduce && (watched < 1500 || time < nextLeavingAt)) return;
     for (const id of waitingToLeave) {
       waitingToLeave.delete(id);
-      if (!reduce && (known.get(id)?.died ? playDeath(id) : creatures.depart(id))) {
+      if (
+        !reduce &&
+        (known.get(id)?.died ? playDeath(id) : creatures.depart(id))
+      ) {
         nextLeavingAt = time + 2500;
         return;
       }
@@ -588,7 +795,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   }
 
   /* ===== state -> look ===== */
-  const color = (value: Three.ColorRepresentation): Three.Color => new THREE.Color(value);
+  const color = (value: Three.ColorRepresentation): Three.Color =>
+    new THREE.Color(value);
   const MURK_SHALLOW = color(0x6f8f4a);
   const MURK_DEEP = color(0x23361c);
   const NIGHT_SHALLOW = color(0x0a2a48);
@@ -600,14 +808,24 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   /* progress at the start of today, remembered per viewer, so "new today" and the grow-in survive reloads */
   function dayStart(view: SceneView, progress: number): number {
     if (view.pf != null || view.pinnedPhase) return view.pf0 ?? progress;
-    const record = nextDayRecord(readDayRecord(readJsonStore(DAY_KEY)), new Date().toISOString().slice(0, 10), view.reef.biome, progress);
+    const record = nextDayRecord(
+      readDayRecord(readJsonStore(DAY_KEY)),
+      new Date().toISOString().slice(0, 10),
+      view.reef.biome,
+      progress,
+    );
     writeJsonStore(DAY_KEY, record);
     return record.f;
   }
   const nameOf = (object: Three.Object3D): string => {
     const info = piece(object);
-    const kindName = info.kind === 'coral' && world.medium !== 'water' ? 'bush' : info.kind ? PIECE_NAMES[info.kind] : undefined;
-    return info.name || kindName || 'something new';
+    const kindName =
+      info.kind === "coral" && world.medium !== "water"
+        ? "bush"
+        : info.kind
+          ? PIECE_NAMES[info.kind]
+          : undefined;
+    return info.name || kindName || "something new";
   };
   /* ===== scenery by phase and fill (lib/phases.ts) ===== */
   const GROW_MS = 1600;
@@ -628,16 +846,20 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   let fogDensity = 0.042;
   /* the QA capture keeps the plain game camera, so a candidate is judged at the size players first meet it */
   const cameraStep = (): number => (hooks.inspectId ? 1 : sceneSize);
-  const showing = (grown: Three.Object3D): boolean => grown.visible && !piece(grown).leaveStart;
+  const showing = (grown: Three.Object3D): boolean =>
+    grown.visible && !piece(grown).leaveStart;
   const isShownAt = (info: PieceInfo, at: PhaseAt): boolean =>
-    info.fill ? pieceShown(info.fill, info.phase ?? 0, at) : (info.unlockAt ?? NaN) <= progressAt(at) + 1e-9;
+    info.fill
+      ? pieceShown(info.fill, info.phase ?? 0, at)
+      : (info.unlockAt ?? NaN) <= progressAt(at) + 1e-9;
   /* back to its grown scale and resting place */
   const settle = (grown: Three.Object3D): void => {
     const info = piece(grown);
     if (info.base) grown.scale.copy(info.base);
     if (info.rest) grown.position.copy(info.rest);
   };
-  const rises = (info: PieceInfo): boolean => info.landmark && info.prop && !!info.rest;
+  const rises = (info: PieceInfo): boolean =>
+    info.landmark && info.prop && !!info.rest;
   /* What the scenery shows for the game's phase and fill. Within a phase, pieces grow in and shrink away as Growth comes and
      goes. A changed phase is a moment: the floor and camera step out to the phase's size, its landmark rises (a lost phase's
      sinks). It plays when the viewer can see it; on the first show after a (re)build, and with reduced motion, the scene just
@@ -645,19 +867,43 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function showGrowth(view: SceneView, reduce: boolean): void {
     const target = phaseAt(view);
     const phases = view.reef.phases || PHASES;
-    const startAt = atProgress(dayStart(view, progressAt(target, phases)), phases);
-    const fresh = world.growth.filter((grown) => isShownAt(piece(grown), target) && !isShownAt(piece(grown), startAt));
-    const thicker = world.fields.filter((field) => fieldLook(field.count, field.scale, phaseFillAt(field.phase, target)).count > fieldLook(field.count, field.scale, phaseFillAt(field.phase, startAt)).count);
-    newToday = [...new Set([...fresh.map(nameOf), ...thicker.map((field) => field.name)])];
-    const upcoming = world.growth.filter((grown) => !isShownAt(piece(grown), target)).sort((a, b) => (piece(a).unlockAt ?? 0) - (piece(b).unlockAt ?? 0))[0];
-    nextUp = upcoming ? nameOf(upcoming) + (piece(upcoming).landmark ? ' (landmark)' : '') : null;
-    const change = sceneryChange(world.shownAt, shownBiome, target, view.reef.biome, reduce || host.onScreen());
-    if (change === 'wait') {
+    const startAt = atProgress(
+      dayStart(view, progressAt(target, phases)),
+      phases,
+    );
+    const fresh = world.growth.filter(
+      (grown) =>
+        isShownAt(piece(grown), target) && !isShownAt(piece(grown), startAt),
+    );
+    const thicker = world.fields.filter(
+      (field) =>
+        fieldLook(field.count, field.scale, phaseFillAt(field.phase, target))
+          .count >
+        fieldLook(field.count, field.scale, phaseFillAt(field.phase, startAt))
+          .count,
+    );
+    newToday = [
+      ...new Set([...fresh.map(nameOf), ...thicker.map((field) => field.name)]),
+    ];
+    const upcoming = world.growth
+      .filter((grown) => !isShownAt(piece(grown), target))
+      .sort((a, b) => (piece(a).unlockAt ?? 0) - (piece(b).unlockAt ?? 0))[0];
+    nextUp = upcoming
+      ? nameOf(upcoming) + (piece(upcoming).landmark ? " (landmark)" : "")
+      : null;
+    const change = sceneryChange(
+      world.shownAt,
+      shownBiome,
+      target,
+      view.reef.biome,
+      reduce || host.onScreen(),
+    );
+    if (change === "wait") {
       momentWaiting = true;
       return;
     }
     momentWaiting = false;
-    const first = change === 'fresh';
+    const first = change === "fresh";
     const instant = first || reduce;
     const now = performance.now();
     world.growth.forEach((grown) => {
@@ -670,10 +916,24 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
         info.leaveStart = 0;
         settle(grown);
         grown.visible = true;
-        const grows = first ? !info.landmark && !isShownAt(info, startAt) : true;
+        const grows = first
+          ? !info.landmark && !isShownAt(info, startAt)
+          : true;
         if (!reduce && movable && grows) {
           info.growStart = now;
-          if (!first && rises(info) && info.rest) sparkles.burst(info.rest.clone().setY(info.rest.y + 0.15), [0xfff4d6, 0xe8dcb8, 0xffffff], 26, { rise: [0.4, 1.2], spread: [0.5, 1.4], gravity: 0.5, life: 1.6, size: 0.08 });
+          if (!first && rises(info) && info.rest)
+            sparkles.burst(
+              info.rest.clone().setY(info.rest.y + 0.15),
+              [0xfff4d6, 0xe8dcb8, 0xffffff],
+              26,
+              {
+                rise: [0.4, 1.2],
+                spread: [0.5, 1.4],
+                gravity: 0.5,
+                life: 1.6,
+                size: 0.08,
+              },
+            );
         }
       } else {
         info.growStart = 0;
@@ -684,12 +944,19 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       }
     });
     world.fields.forEach((field) => {
-      const look = fieldLook(field.count, field.scale, phaseFillAt(field.phase, target));
+      const look = fieldLook(
+        field.count,
+        field.scale,
+        phaseFillAt(field.phase, target),
+      );
       if (instant) {
         field.shown = field.from = field.to = look;
         field.start = 0;
         field.draw(look);
-      } else if (look.count !== field.to.count || look.scale !== field.to.scale) {
+      } else if (
+        look.count !== field.to.count ||
+        look.scale !== field.to.scale
+      ) {
         field.from = { ...field.shown };
         field.to = look;
         field.start = now;
@@ -708,7 +975,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     const reach = 9 * Math.max(1, size);
     if (sun.shadow.camera.right !== reach) {
-      Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+      Object.assign(sun.shadow.camera, {
+        left: -reach,
+        right: reach,
+        top: reach,
+        bottom: -reach,
+      });
       sun.shadow.camera.updateProjectionMatrix();
     }
   }
@@ -719,16 +991,26 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       if (!info.base) return;
       if (info.growStart) {
         const rise = rises(info);
-        const progress = Math.min(1, (time - info.growStart) / (rise ? RISE_MS : GROW_MS));
+        const progress = Math.min(
+          1,
+          (time - info.growStart) / (rise ? RISE_MS : GROW_MS),
+        );
         if (rise && info.rest) {
           /* up through the sand, a touch past its place, and settling back */
           const back = 1.4;
-          const eased = 1 + (back + 1) * Math.pow(progress - 1, 3) + back * Math.pow(progress - 1, 2);
+          const eased =
+            1 +
+            (back + 1) * Math.pow(progress - 1, 3) +
+            back * Math.pow(progress - 1, 2);
           grown.scale.copy(info.base);
           grown.position.copy(info.rest);
           grown.position.y -= (info.height ?? 1) * 1.05 * (1 - eased);
         } else {
-          const eased = progress < 1 ? 1 - Math.pow(1 - progress, 3) * (1 - Math.sin(progress * 9) * 0.15) : 1;
+          const eased =
+            progress < 1
+              ? 1 -
+                Math.pow(1 - progress, 3) * (1 - Math.sin(progress * 9) * 0.15)
+              : 1;
           grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, eased));
         }
         if (progress >= 1) {
@@ -737,12 +1019,18 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
         }
       } else if (info.leaveStart) {
         const sink = rises(info);
-        const progress = Math.min(1, (time - info.leaveStart) / (sink ? SINK_MS : LEAVE_MS));
+        const progress = Math.min(
+          1,
+          (time - info.leaveStart) / (sink ? SINK_MS : LEAVE_MS),
+        );
         if (sink && info.rest) {
           grown.scale.copy(info.base).multiplyScalar(1 - 0.25 * progress);
           grown.position.copy(info.rest);
           grown.position.y -= (info.height ?? 1) * 1.1 * progress * progress;
-        } else grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, 1 - smoothstep(0, 1, progress)));
+        } else
+          grown.scale
+            .copy(info.base)
+            .multiplyScalar(Math.max(0.01, 1 - smoothstep(0, 1, progress)));
         if (progress >= 1) {
           info.leaveStart = 0;
           grown.visible = false;
@@ -754,7 +1042,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       if (!field.start) return;
       const progress = Math.min(1, (time - field.start) / FIELD_MS);
       const eased = smoothstep(0, 1, progress);
-      field.shown = { count: field.from.count + (field.to.count - field.from.count) * eased, scale: field.from.scale + (field.to.scale - field.from.scale) * eased };
+      field.shown = {
+        count: field.from.count + (field.to.count - field.from.count) * eased,
+        scale: field.from.scale + (field.to.scale - field.from.scale) * eased,
+      };
       field.draw(field.shown);
       if (progress >= 1) field.start = 0;
     });
@@ -767,34 +1058,73 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function sceneryDebug(): SceneryDebug {
     const at = world.shownAt ?? { phase: 0, fill: 0 };
     const groups = new Map<string, SceneryGroupDebug>();
-    const landmarks: SceneryDebug['landmarks'] = [];
+    const landmarks: SceneryDebug["landmarks"] = [];
     let moving = sizeStart !== 0;
     world.growth.forEach((grown) => {
       const info = piece(grown);
       const fill = info.fill;
       if (!fill) return;
-      const id = info.kind ?? info.name ?? '';
+      const id = info.kind ?? info.name ?? "";
       const phase = info.phase ?? 0;
-      if (fill.mode === 'landmark') {
-        const state = !grown.visible ? 'hidden' : info.growStart ? 'arriving' : info.leaveStart ? 'leaving' : 'standing';
-        if (state === 'arriving' || state === 'leaving') moving = true;
+      if (fill.mode === "landmark") {
+        const state = !grown.visible
+          ? "hidden"
+          : info.growStart
+            ? "arriving"
+            : info.leaveStart
+              ? "leaving"
+              : "standing";
+        if (state === "arriving" || state === "leaving") moving = true;
         landmarks.push({ id, phase, state });
         return;
       }
       const key = `${String(fill.entry)}:${String(phase)}`;
-      const group = groups.get(key) ?? { id, mode: fill.mode, phase, shown: 0, of: fill.of };
+      const group = groups.get(key) ?? {
+        id,
+        mode: fill.mode,
+        phase,
+        shown: 0,
+        of: fill.of,
+      };
       groups.set(key, group);
       if (showing(grown)) group.shown++;
     });
     world.fields.forEach((field) => {
       if (field.start) moving = true;
-      groups.set(`field:${field.id}:${String(field.phase)}`, { id: field.id, mode: 'field', phase: field.phase, shown: Math.round(field.shown.count), of: field.max, scale: field.shown.scale });
+      groups.set(`field:${field.id}:${String(field.phase)}`, {
+        id: field.id,
+        mode: "field",
+        phase: field.phase,
+        shown: Math.round(field.shown.count),
+        of: field.max,
+        scale: field.shown.scale,
+      });
     });
-    return { phase: at.phase, fill: at.fill, size: sceneSize, moment: momentWaiting ? 'waiting' : moving ? 'playing' : 'none', groups: [...groups.values()], landmarks };
+    return {
+      phase: at.phase,
+      fill: at.fill,
+      size: sceneSize,
+      moment: momentWaiting ? "waiting" : moving ? "playing" : "none",
+      groups: [...groups.values()],
+      landmarks,
+    };
   }
   const DEFAULT_VIEW: SceneView = {
-    reef: { biome: 0, phase: 2, phases: 5, pts: 0, next: null, prev: 0, bleached: false }, cloudiness: 0, blight: 0, todayTide: null, overdue: 0,
-    breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: null },
+    reef: {
+      biome: 0,
+      phase: 2,
+      phases: 5,
+      pts: 0,
+      next: null,
+      prev: 0,
+      bleached: false,
+    },
+    cloudiness: 0,
+    blight: 0,
+    todayTide: null,
+    overdue: 0,
+    breaks: { sad: false, skipsToday: 0, lost: 0 },
+    lessons: { hide: false, daysSince: null },
   };
   function apply(): void {
     syncResidents();
@@ -802,22 +1132,37 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     nursery.apply(current);
     memorials.apply(current?.residents, played);
     const view = current ?? DEFAULT_VIEW;
-    const water = world.medium === 'water';
+    const water = world.medium === "water";
     const cloudiness = view.cloudiness;
     const blight = view.blight;
     const bleached = view.reef.bleached;
     const now = new Date();
-    const hour = hooks.forcedHour != null ? +hooks.forcedHour : now.getHours() + now.getMinutes() / 60;
-    const weather = weatherAmounts(host.weather(), hooks.forcedWeather, Date.now()); /* real weather and season: look only, no game effect */
+    const hour =
+      hooks.forcedHour != null
+        ? +hooks.forcedHour
+        : now.getHours() + now.getMinutes() / 60;
+    const weather = weatherAmounts(
+      host.weather(),
+      hooks.forcedWeather,
+      Date.now(),
+    ); /* real weather and season: look only, no game effect */
     const season = seasonValue(hooks.forcedMonth, now);
-    const dayLength = 12 + season * 1.8; /* longer summer days, shorter winter ones */
+    const dayLength =
+      12 + season * 1.8; /* longer summer days, shorter winter ones */
     const sunrise = 12 - dayLength / 2;
-    const elevation = Math.sin(((hour - sunrise) / dayLength) * Math.PI) * (0.85 + season * 0.15);
+    const elevation =
+      Math.sin(((hour - sunrise) / dayLength) * Math.PI) *
+      (0.85 + season * 0.15);
     const day = Math.max(0, elevation);
     const night = 1 - smoothstep(-0.1, 0.25, elevation);
     const dusk = Math.max(0, 1 - Math.abs(elevation) / 0.3) * (1 - night * 0.6);
-    const nightPull = water ? 0.72 : 0.6; /* how far night pulls the colours toward NIGHT_*: moonlit, still readable */
-    const sceneLook = { ...(LOOKS[world.sceneKey ?? 'reef'] ?? LOOKS['reef'] ?? { shallow: 0x3fd0e4, deep: 0x0a5a86 }) }; /* biomes.json frame overrides: water [shallow, deep], dens, light */
+    const nightPull = water
+      ? 0.72
+      : 0.6; /* how far night pulls the colours toward NIGHT_*: moonlit, still readable */
+    const sceneLook = {
+      ...(LOOKS[world.sceneKey ?? "reef"] ??
+        LOOKS["reef"] ?? { shallow: 0x3fd0e4, deep: 0x0a5a86 }),
+    }; /* biomes.json frame overrides: water [shallow, deep], dens, light */
     const override = world.frameOverride;
     if (override.water) {
       sceneLook.shallow = override.water[0];
@@ -828,36 +1173,91 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const murk = world.neglectColors;
     shared.uShallow.value.set(sceneLook.shallow);
     shared.uDeep.value.set(sceneLook.deep);
-    shared.uShallow.value.lerp(color(0x56626c), weather.cloud * 0.45).lerp(color(0xc8d0d4), weather.fog * 0.5).lerp(murk ? murk.shallow : MURK_SHALLOW, cloudiness * 0.65).lerp(murk ? murk.tint : BLIGHT, blight * 0.35).lerp(DUSK, dusk * 0.3).lerp(NIGHT_SHALLOW, night * nightPull);
-    shared.uDeep.value.lerp(color(0x1e252b), weather.cloud * 0.45).lerp(murk ? murk.deep : MURK_DEEP, cloudiness * 0.6).lerp(NIGHT_DEEP, night * nightPull);
-    fogDensity = (water ? 0.042 : world.medium === 'air' ? 0.05 : 0.018) * (sceneLook.density || 1) * (1 + cloudiness * 1.4) * (1 + night * 0.25) * (1 + weather.cloud * 0.3 + weather.fog * 2 + weather.rain * 0.4);
+    shared.uShallow.value
+      .lerp(color(0x56626c), weather.cloud * 0.45)
+      .lerp(color(0xc8d0d4), weather.fog * 0.5)
+      .lerp(murk ? murk.shallow : MURK_SHALLOW, cloudiness * 0.65)
+      .lerp(murk ? murk.tint : BLIGHT, blight * 0.35)
+      .lerp(DUSK, dusk * 0.3)
+      .lerp(NIGHT_SHALLOW, night * nightPull);
+    shared.uDeep.value
+      .lerp(color(0x1e252b), weather.cloud * 0.45)
+      .lerp(murk ? murk.deep : MURK_DEEP, cloudiness * 0.6)
+      .lerp(NIGHT_DEEP, night * nightPull);
+    fogDensity =
+      (water ? 0.042 : world.medium === "air" ? 0.05 : 0.018) *
+      (sceneLook.density || 1) *
+      (1 + cloudiness * 1.4) *
+      (1 + night * 0.25) *
+      (1 + weather.cloud * 0.3 + weather.fog * 2 + weather.rain * 0.4);
     shared.uDens.value = fogDensity / cameraStep();
     if (water) shared.uAbsorb.value.set(0.035, 0.012, 0.01);
     else shared.uAbsorb.value.set(0, 0, 0);
     shared.uAbsorb.value.multiplyScalar(1 + cloudiness * 0.5);
-    const lightScale = (1 - cloudiness * 0.45) * (sceneLook.light || 1) * (1 - weather.cloud * 0.35 - weather.storm * 0.15) * (1 + season * 0.06);
-    shared.uCaus.value = water ? 3.2 * Math.pow(day, 0.7) * (1 - cloudiness * 0.75) * (1 - weather.cloud * 0.6) : 0;
+    const lightScale =
+      (1 - cloudiness * 0.45) *
+      (sceneLook.light || 1) *
+      (1 - weather.cloud * 0.35 - weather.storm * 0.15) *
+      (1 + season * 0.06);
+    shared.uCaus.value = water
+      ? 3.2 *
+        Math.pow(day, 0.7) *
+        (1 - cloudiness * 0.75) *
+        (1 - weather.cloud * 0.6)
+      : 0;
     shared.uCausCol.value.set(dusk > 0.4 ? 0xffd6b0 : 0xf4fdff);
     shared.uGlow.value = Math.max(night * 0.9, sceneLook.glow || 0);
     const azimuth = ((hour - sunrise) / dayLength) * Math.PI;
-    const sunDirection = new Vector3(Math.cos(azimuth) * 0.55, Math.max(0.35, elevation) + 0.5, -0.35).normalize();
+    const sunDirection = new Vector3(
+      Math.cos(azimuth) * 0.55,
+      Math.max(0.35, elevation) + 0.5,
+      -0.35,
+    ).normalize();
     sun.position.copy(sunDirection).multiplyScalar(18);
     sun.target.position.set(0, 0, -1);
-    sun.color.set(night > 0.5 ? 0x8fb8ff : dusk > 0.4 ? 0xffc79a : 0xfff6e8).lerp(color(season < 0 ? 0xcfe0ff : 0xffe2b0), Math.abs(season) * 0.2).lerp(color(0xd8dde2), weather.cloud * 0.5);
-    sun.intensity = (night > 0.5 ? 0.75 : 0.2 + day * (water ? 3.2 : 2.6)) * lightScale;
+    sun.color
+      .set(night > 0.5 ? 0x8fb8ff : dusk > 0.4 ? 0xffc79a : 0xfff6e8)
+      .lerp(color(season < 0 ? 0xcfe0ff : 0xffe2b0), Math.abs(season) * 0.2)
+      .lerp(color(0xd8dde2), weather.cloud * 0.5);
+    sun.intensity =
+      (night > 0.5 ? 0.75 : 0.2 + day * (water ? 3.2 : 2.6)) * lightScale;
     domeUniforms.uSunDir.value.copy(sunDirection);
-    domeUniforms.uSunCol.value.set(night > 0.5 ? 0x5a7ab0 : dusk > 0.4 ? 0xffb07a : 0xfff4dc).multiplyScalar((night > 0.5 ? 0.4 : 0.4 + day) * lightScale);
-    domeUniforms.uSurfCol.value.copy(shared.uShallow.value).lerp(color(0xffffff), 0.5).multiplyScalar(water ? (0.25 + day * 0.9) * lightScale : 0);
+    domeUniforms.uSunCol.value
+      .set(night > 0.5 ? 0x5a7ab0 : dusk > 0.4 ? 0xffb07a : 0xfff4dc)
+      .multiplyScalar((night > 0.5 ? 0.4 : 0.4 + day) * lightScale);
+    domeUniforms.uSurfCol.value
+      .copy(shared.uShallow.value)
+      .lerp(color(0xffffff), 0.5)
+      .multiplyScalar(water ? (0.25 + day * 0.9) * lightScale : 0);
     scene.environmentIntensity = 0.4 + day * 0.2 + night * 0.15;
     hemisphere.intensity = (0.15 + day * 0.65 + night * 0.2) * lightScale;
-    rayUniforms.uRay.value = (water ? 0.16 : 0.24) * day * (1 - cloudiness * 0.7) * (1 - weather.cloud * 0.7);
+    rayUniforms.uRay.value =
+      (water ? 0.16 : 0.24) *
+      day *
+      (1 - cloudiness * 0.7) *
+      (1 - weather.cloud * 0.7);
     const snow = world.snowUniforms;
     if (snow) {
-      snow.uOp.value = water ? 0.45 + cloudiness * 0.5 + weather.rain * 0.25 : 0.25 + weather.rain * 0.35 + weather.snow * 0.6;
-      snow.uCol.value.set(water && night > 0.5 ? 0x7af0ff : !water && weather.snow ? 0xffffff : world.frame.mote);
+      snow.uOp.value = water
+        ? 0.45 + cloudiness * 0.5 + weather.rain * 0.25
+        : 0.25 + weather.rain * 0.35 + weather.snow * 0.6;
+      snow.uCol.value.set(
+        water && night > 0.5
+          ? 0x7af0ff
+          : !water && weather.snow
+            ? 0xffffff
+            : world.frame.mote,
+      );
     }
-    if (world.rockMaterial) world.rockMaterial.color.set(0xffffff).lerp(murk ? murk.tint : color(0x9aa060), Math.max(cloudiness, blight) * 0.6);
-    if (world.blightInstances) world.blightInstances.count = Math.round(blight * 270);
+    if (world.rockMaterial)
+      world.rockMaterial.color
+        .set(0xffffff)
+        .lerp(
+          murk ? murk.tint : color(0x9aa060),
+          Math.max(cloudiness, blight) * 0.6,
+        );
+    if (world.blightInstances)
+      world.blightInstances.count = Math.round(blight * 270);
     {
       const shownCopies = Math.round(blight * world.blightCopies.length);
       const grow = 0.6 + 0.4 * blight;
@@ -871,9 +1271,15 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     world.coralMaterials.forEach((material) => {
       material.emissive.set(bleached ? 0x5a5a58 : 0x000000);
     });
-    gradeUniforms.sat.value = (bleached ? 0.35 : view.breaks.sad ? 0.75 : 1.15) * (1 - weather.cloud * 0.3 - weather.fog * 0.15);
-    gradeUniforms.tint.value.set(1, 1, 1).lerp(murk ? murk.tint : color(0xd8f0b0), blight * 0.5);
-    renderer.toneMappingExposure = ((water ? 1.05 : 1.0) + night * 0.2) * (1 - weather.cloud * 0.22 - weather.storm * 0.1);
+    gradeUniforms.sat.value =
+      (bleached ? 0.35 : view.breaks.sad ? 0.75 : 1.15) *
+      (1 - weather.cloud * 0.3 - weather.fog * 0.15);
+    gradeUniforms.tint.value
+      .set(1, 1, 1)
+      .lerp(murk ? murk.tint : color(0xd8f0b0), blight * 0.5);
+    renderer.toneMappingExposure =
+      ((water ? 1.05 : 1.0) + night * 0.2) *
+      (1 - weather.cloud * 0.22 - weather.storm * 0.1);
     if (stats.bloom) {
       bloom.strength = 0.28 + night * 0.55;
       bloom.threshold = 0.9 - night * 0.5;
@@ -885,11 +1291,20 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   /* ===== a finished task shows: the newest grown pieces pulse once, with a glint ===== */
   const PULSE_MS = 600;
   /** pulsing pieces: when it started (frame clock ms), the point it swells about, and its resting position */
-  const pulses = new Map<Three.Object3D, { start: number; pivot: Three.Vector3; position: Three.Vector3 }>();
+  const pulses = new Map<
+    Three.Object3D,
+    { start: number; pivot: Three.Vector3; position: Three.Vector3 }
+  >();
   function pulse(): void {
     if (host.reducedMotion.matches) return;
     const latest = world.growth
-      .filter((grown) => showing(grown) && piece(grown).base && !piece(grown).growStart && !world.ambient.includes(grown))
+      .filter(
+        (grown) =>
+          showing(grown) &&
+          piece(grown).base &&
+          !piece(grown).growStart &&
+          !world.ambient.includes(grown),
+      )
       .sort((a, b) => (piece(b).unlockAt ?? 0) - (piece(a).unlockAt ?? 0))
       .slice(0, 2);
     const now = performance.now();
@@ -902,8 +1317,23 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       grown.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(grown);
       const center = box.getCenter(new Vector3());
-      pulses.set(grown, { start: now, pivot: new Vector3(center.x, box.min.y, center.z), position: grown.position.clone() });
-      sparkles.burst(new Vector3(center.x, box.max.y, center.z), [0xffffff, 0xfff2b0], 12, { rise: [0.5, 1.1], spread: [0.15, 0.5], gravity: -0.4, life: 0.8, size: 0.07 });
+      pulses.set(grown, {
+        start: now,
+        pivot: new Vector3(center.x, box.min.y, center.z),
+        position: grown.position.clone(),
+      });
+      sparkles.burst(
+        new Vector3(center.x, box.max.y, center.z),
+        [0xffffff, 0xfff2b0],
+        12,
+        {
+          rise: [0.5, 1.1],
+          spread: [0.15, 0.5],
+          gravity: -0.4,
+          life: 0.8,
+          size: 0.07,
+        },
+      );
     }
     kick();
   }
@@ -911,16 +1341,30 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function stepPulses(time: number, reduce: boolean): void {
     pulses.forEach((pulsing, grown) => {
       const info = piece(grown);
-      const progress = Math.min(1, Math.max(0, (time - pulsing.start) / PULSE_MS));
-      if (reduce || progress >= 1 || !info.base || info.growStart || info.leaveStart) {
-        if (info.base && !info.growStart && !info.leaveStart) grown.scale.copy(info.base);
+      const progress = Math.min(
+        1,
+        Math.max(0, (time - pulsing.start) / PULSE_MS),
+      );
+      if (
+        reduce ||
+        progress >= 1 ||
+        !info.base ||
+        info.growStart ||
+        info.leaveStart
+      ) {
+        if (info.base && !info.growStart && !info.leaveStart)
+          grown.scale.copy(info.base);
         grown.position.copy(pulsing.position);
         pulses.delete(grown);
         return;
       }
-      const swell = 1 + 0.14 * Math.sin(Math.PI * progress) * (1 - progress * 0.3);
+      const swell =
+        1 + 0.14 * Math.sin(Math.PI * progress) * (1 - progress * 0.3);
       grown.scale.copy(info.base).multiplyScalar(swell);
-      grown.position.copy(pulsing.position).multiplyScalar(swell).addScaledVector(pulsing.pivot, 1 - swell);
+      grown.position
+        .copy(pulsing.position)
+        .multiplyScalar(swell)
+        .addScaledVector(pulsing.pivot, 1 - swell);
     });
   }
 
@@ -956,7 +1400,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     if (changed) {
       applyQuality();
       framesToSkip = SETTLE_FRAMES;
-      writeJsonStore(QUALITY_KEY, { level: quality.level, settledAt: quality.settled ? Date.now() : null } satisfies RememberedQuality);
+      writeJsonStore(QUALITY_KEY, {
+        level: quality.level,
+        settledAt: quality.settled ? Date.now() : null,
+      } satisfies RememberedQuality);
     }
   }
   let aimed: { zoom: Zoom; fov: number; aspect: number } | null = null;
@@ -964,13 +1411,20 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function aimViewCamera(): void {
     viewCamera.position.copy(camera.position);
     viewCamera.quaternion.copy(camera.quaternion);
-    if (aimed && aimed.zoom === look.zoom && aimed.fov === camera.fov && aimed.aspect === camera.aspect) return;
+    if (
+      aimed &&
+      aimed.zoom === look.zoom &&
+      aimed.fov === camera.fov &&
+      aimed.aspect === camera.aspect
+    )
+      return;
     aimed = { zoom: look.zoom, fov: camera.fov, aspect: camera.aspect };
     viewCamera.fov = camera.fov;
     viewCamera.aspect = camera.aspect;
     const rect = zoomRect(look.zoom);
     /* a view offset is read as fractions of the full size, so the full view is 1 by 1 */
-    if (rect) viewCamera.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
+    if (rect)
+      viewCamera.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
     else viewCamera.clearViewOffset();
     viewCamera.updateProjectionMatrix();
   }
@@ -980,7 +1434,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const ratio = renderer.getPixelRatio();
     if (!width || !height) return false;
     /* floor: the renderer sizes its canvas with Math.floor, so a rounded comparison would see a fractional size as changed every frame */
-    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+    if (
+      canvas.width !== Math.floor(width * ratio) ||
+      canvas.height !== Math.floor(height * ratio)
+    ) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.fov = fieldOfView(width / height);
@@ -1000,8 +1457,15 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const seconds = time / 1000;
     const inspected = world.inspected;
     const pose = inspected?.pose ?? null;
-    shared.uTime.value = pose ? 3 : reduce ? 3 : seconds; /* QA pose: freeze everything else so only the candidate's pose changes */
-    if (inspected) inspected.timeUniform.value = pose ? pose.frac * inspected.duration : shared.uTime.value;
+    shared.uTime.value = pose
+      ? 3
+      : reduce
+        ? 3
+        : seconds; /* QA pose: freeze everything else so only the candidate's pose changes */
+    if (inspected)
+      inspected.timeUniform.value = pose
+        ? pose.frac * inspected.duration
+        : shared.uTime.value;
     if (world.envDirty && time - environmentTick > 120) {
       bakeEnvironment();
       world.envDirty = false;
@@ -1013,25 +1477,37 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     stepGrowth(time);
     const step = cameraStep();
-    shared.uDens.value = fogDensity / step; /* the same haze at the same place on screen as the camera steps out */
+    shared.uDens.value =
+      fogDensity /
+      step; /* the same haze at the same place on screen as the camera steps out */
     const drift = motion * Math.sin(seconds * 0.1) * 0.22;
     const orbit = drift + look.yaw;
-    camera.position.set(Math.sin(orbit) * CAMERA_DISTANCE * step, (2.1 + look.pitch * 6) * step + motion * Math.sin(seconds * 0.3) * 0.08, Math.cos(orbit) * CAMERA_DISTANCE * step);
+    camera.position.set(
+      Math.sin(orbit) * CAMERA_DISTANCE * step,
+      (2.1 + look.pitch * 6) * step + motion * Math.sin(seconds * 0.3) * 0.08,
+      Math.cos(orbit) * CAMERA_DISTANCE * step,
+    );
     camera.lookAt(0, 1.0, -0.6 * step);
     if (inspected && pose) {
       const center = inspected.holder.position;
       const distance = Math.max(0.9, inspected.radius * 3.4);
       const pitch = pose.pitch ?? 0.45;
-      camera.position.set(center.x + Math.sin(pose.yaw) * Math.cos(pitch) * distance, center.y + Math.sin(pitch) * distance, center.z + Math.cos(pose.yaw) * Math.cos(pitch) * distance);
+      camera.position.set(
+        center.x + Math.sin(pose.yaw) * Math.cos(pitch) * distance,
+        center.y + Math.sin(pitch) * distance,
+        center.z + Math.cos(pose.yaw) * Math.cos(pitch) * distance,
+      );
       camera.lookAt(center.x, center.y + inspected.radius * 0.4, center.z);
     }
     dome.position.copy(camera.position);
     aimViewCamera();
     /* motes are sized in pixels, so they follow the canvas and the zoom */
-    if (world.snowUniforms) world.snowUniforms.uPx.value = canvas.height * 0.022 * look.zoom.scale;
+    if (world.snowUniforms)
+      world.snowUniforms.uPx.value = canvas.height * 0.022 * look.zoom.scale;
     world.propMixers.forEach((mixer) => mixer.update(reduce || pose ? 0 : dt));
     if (inspected?.mixer) {
-      if (inspected.pose) inspected.mixer.setTime(inspected.pose.frac * inspected.duration);
+      if (inspected.pose)
+        inspected.mixer.setTime(inspected.pose.frac * inspected.duration);
       else inspected.mixer.update(dt);
     }
     world.ambient.forEach((object) => {
@@ -1040,19 +1516,27 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     stepPulses(time, reduce);
     world.rays.forEach((shaft, i) => {
       shaft.lookAt(camera.position.x, shaft.position.y, camera.position.z);
-      shaft.rotateZ((piece(shaft).slant ?? 0) + motion * Math.sin(seconds * 0.2 + i) * 0.04);
+      shaft.rotateZ(
+        (piece(shaft).slant ?? 0) + motion * Math.sin(seconds * 0.2 + i) * 0.04,
+      );
     });
     stepLeavings(time, reduce);
     nursery.step(seconds, reduce || !!pose, host.onScreen());
     memorials.step(reduce ? 10 : dt);
     sparkles.step(reduce ? 1 : dt);
-    creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
+    creatures.step(
+      pose ? 0 : reduce ? 0.016 : dt,
+      seconds,
+      reduce ? (creatures.foodCount ? 1 : 0) : 1,
+    );
     composer.render(dt);
     names.step();
     if (!reduce && !qualityPinned) measure(time);
-    if (running() && (!reduce || creatures.foodCount)) frameRequest = requestAnimationFrame(frame);
+    if (running() && (!reduce || creatures.foodCount))
+      frameRequest = requestAnimationFrame(frame);
   }
-  const running = (): boolean => (host.inView() || host.isOpen()) && document.visibilityState === 'visible';
+  const running = (): boolean =>
+    (host.inView() || host.isOpen()) && document.visibilityState === "visible";
   function kick(): void {
     if (!frameRequest && running()) {
       lastFrame = 0;
@@ -1061,8 +1545,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       frameRequest = requestAnimationFrame(frame);
     }
   }
-  document.addEventListener('visibilitychange', kick);
-  host.reducedMotion.addEventListener('change', kick);
+  document.addEventListener("visibilitychange", kick);
+  host.reducedMotion.addEventListener("change", kick);
   const inspect: EcosystemInspect = {
     get ready() {
       return !!world.inspected;
@@ -1073,7 +1557,9 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     pose(input) {
       const inspected = world.inspected;
       if (!inspected) return false;
-      inspected.pose = input ? { yaw: input.yaw || 0, frac: input.frac || 0, pitch: input.pitch } : null;
+      inspected.pose = input
+        ? { yaw: input.yaw || 0, frac: input.frac || 0, pitch: input.pitch }
+        : null;
       kick();
       return true;
     },
@@ -1101,6 +1587,13 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     get nextUp() {
       return nextUp;
     },
-    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size, scenery: sceneryDebug(), memorials: memorials.debug() }),
+    debug: () => ({
+      food: creatures.foodCount,
+      creatures: creatures.debug(),
+      ...nursery.debug(),
+      pulsing: pulses.size,
+      scenery: sceneryDebug(),
+      memorials: memorials.debug(),
+    }),
   };
 }

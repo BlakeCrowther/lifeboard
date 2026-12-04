@@ -18,7 +18,7 @@ run "game rules vs SPEC.md" pnpm -s spec-check
 run "sim runs (balance report)" pnpm -s sim 20 8
 if [ -d node_modules/typescript ]; then
   run "typecheck (tsc)" pnpm -s typecheck
-  run "lint (eslint + boundaries)" pnpm -s lint
+  run "lint (prettier + eslint + boundaries)" pnpm -s lint
   run "build (esbuild)" pnpm -s build
   run "unit tests (vitest)" pnpm -s exec vitest run
 else skip "typecheck, lint, build, vitest" "run pnpm bootstrap"; fi

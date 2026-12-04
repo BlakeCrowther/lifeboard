@@ -1,8 +1,17 @@
 /* A task's dates: its effective date, whether it's overdue or slipped, and how lists order it.
    Works on the db shape (tasks collection: due_date, deadline_date, sort_order ...). */
-import { addDays, type DateString } from '../../dates/index.ts';
+import { addDays, type DateString } from "../../dates/index.ts";
 
-export const TASK_GROUPS = ['Social', 'Health', 'Money', 'Home', 'Pets', 'Personal', 'Work', 'Goals'] as const;
+export const TASK_GROUPS = [
+  "Social",
+  "Health",
+  "Money",
+  "Home",
+  "Pets",
+  "Personal",
+  "Work",
+  "Goals",
+] as const;
 
 export interface TaskDates {
   due_date?: DateString | null;
@@ -46,11 +55,12 @@ export function taskState(task: TaskDates, today: DateString): TaskState {
 }
 
 const UNORDERED = 1e9;
-const NO_DATE = '9999';
+const NO_DATE = "9999";
 
 /** Manual order, then creation time. */
 export const compareByOrder = (a: OrderedTask, b: OrderedTask): number =>
-  (a.sort_order ?? UNORDERED) - (b.sort_order ?? UNORDERED) || (a.created_at ?? 0) - (b.created_at ?? 0);
+  (a.sort_order ?? UNORDERED) - (b.sort_order ?? UNORDERED) ||
+  (a.created_at ?? 0) - (b.created_at ?? 0);
 
 /** Effective date (undated last), then manual order. */
 export function compareByDateThenOrder(a: OrderedTask, b: OrderedTask): number {
@@ -61,7 +71,10 @@ export function compareByDateThenOrder(a: OrderedTask, b: OrderedTask): number {
 }
 
 /** Urgent list order: hand-ordered tasks first, then overdue, then by date. */
-export function sortUrgent<Task extends OrderedTask>(tasks: Task[], today: DateString): Task[] {
+export function sortUrgent<Task extends OrderedTask>(
+  tasks: Task[],
+  today: DateString,
+): Task[] {
   return tasks.slice().sort((a, b) => {
     const handA = a.urgent_sort_order;
     const handB = b.urgent_sort_order;
@@ -83,11 +96,19 @@ export interface TaskBuckets<Task> {
 }
 
 /** Open tasks split into due by today, within 7 days, later, and undated, each in list order. */
-export function bucketTasks<Task extends OrderedTask>(tasks: Task[], today: DateString): TaskBuckets<Task> {
+export function bucketTasks<Task extends OrderedTask>(
+  tasks: Task[],
+  today: DateString,
+): TaskBuckets<Task> {
   const weekEnd = addDays(today, 7);
-  const buckets: TaskBuckets<Task> = { urgent: [], week: [], later: [], none: [] };
+  const buckets: TaskBuckets<Task> = {
+    urgent: [],
+    week: [],
+    later: [],
+    none: [],
+  };
   for (const task of tasks) {
-    if (task.status === 'done') continue;
+    if (task.status === "done") continue;
     const effective = effectiveDate(task);
     if (!effective) buckets.none.push(task);
     else if (effective <= today) buckets.urgent.push(task);

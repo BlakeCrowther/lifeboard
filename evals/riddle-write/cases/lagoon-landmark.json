@@ -1,117 +1,86 @@
 {
- "name": "lagoon-landmark",
- "skill": "riddle-write",
- "worldBiomes": 2,
- "target": {
-  "biome": 0,
-  "phase": 2
- },
- "written_at": 1764720000000,
- "phases": {
-  "0": [
-   {
-    "size": 1.0,
-    "scenery": [
-     {
-      "id": "turtle_grass_blades",
-      "mode": "field",
-      "count": [
-       14,
-       18
-      ],
-      "scale": [
-       0.3,
-       0.9
-      ]
-     },
-     {
-      "id": "sand_dollar",
-      "mode": "scatter",
-      "count": 5,
-      "scale": [
-       1.5,
-       2.0
-      ]
-     }
+  "name": "lagoon-landmark",
+  "skill": "riddle-write",
+  "worldBiomes": 2,
+  "target": {
+    "biome": 0,
+    "phase": 2
+  },
+  "written_at": 1764720000000,
+  "phases": {
+    "0": [
+      {
+        "size": 1.0,
+        "scenery": [
+          {
+            "id": "turtle_grass_blades",
+            "mode": "field",
+            "count": [14, 18],
+            "scale": [0.3, 0.9]
+          },
+          {
+            "id": "sand_dollar",
+            "mode": "scatter",
+            "count": 5,
+            "scale": [1.5, 2.0]
+          }
+        ]
+      },
+      {
+        "size": 1.08,
+        "scenery": [
+          {
+            "id": "eelgrass_tuft",
+            "mode": "cluster",
+            "count": 6,
+            "scale": [0.85, 1.1]
+          }
+        ]
+      },
+      {
+        "size": 1.16,
+        "landmark": "sunken_skiff",
+        "scenery": [
+          {
+            "id": "sea_fan",
+            "mode": "scatter",
+            "area": "edge",
+            "count": 4,
+            "scale": [0.9, 1.2]
+          },
+          {
+            "id": "sand_dollar",
+            "mode": "scatter",
+            "count": 3,
+            "scale": [1.7, 2.1]
+          }
+        ]
+      },
+      {
+        "size": 1.24,
+        "scenery": [
+          {
+            "id": "turtle_grass_blades",
+            "mode": "field",
+            "count": [28, 36],
+            "scale": [0.35, 1.1]
+          }
+        ]
+      },
+      {
+        "size": 1.32,
+        "landmark": "coral_arch",
+        "scenery": [
+          {
+            "id": "eelgrass_tuft",
+            "mode": "scatter",
+            "area": "edge",
+            "count": 6,
+            "scale": [1.2, 1.6]
+          }
+        ]
+      }
     ]
-   },
-   {
-    "size": 1.08,
-    "scenery": [
-     {
-      "id": "eelgrass_tuft",
-      "mode": "cluster",
-      "count": 6,
-      "scale": [
-       0.85,
-       1.1
-      ]
-     }
-    ]
-   },
-   {
-    "size": 1.16,
-    "landmark": "sunken_skiff",
-    "scenery": [
-     {
-      "id": "sea_fan",
-      "mode": "scatter",
-      "area": "edge",
-      "count": 4,
-      "scale": [
-       0.9,
-       1.2
-      ]
-     },
-     {
-      "id": "sand_dollar",
-      "mode": "scatter",
-      "count": 3,
-      "scale": [
-       1.7,
-       2.1
-      ]
-     }
-    ]
-   },
-   {
-    "size": 1.24,
-    "scenery": [
-     {
-      "id": "turtle_grass_blades",
-      "mode": "field",
-      "count": [
-       28,
-       36
-      ],
-      "scale": [
-       0.35,
-       1.1
-      ]
-     }
-    ]
-   },
-   {
-    "size": 1.32,
-    "landmark": "coral_arch",
-    "scenery": [
-     {
-      "id": "eelgrass_tuft",
-      "mode": "scatter",
-      "area": "edge",
-      "count": 6,
-      "scale": [
-       1.2,
-       1.6
-      ]
-     }
-    ]
-   }
-  ]
- },
- "avoid": [
-  "boat",
-  "wreck",
-  "shipwreck"
- ]
+  },
+  "avoid": ["boat", "wreck", "shipwreck"]
 }

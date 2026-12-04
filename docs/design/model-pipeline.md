@@ -5,7 +5,7 @@ description: Why the judge-panel verdict depends on the draw, what is fixed, and
 status: draft
 design_status: draft
 tags: [models, judging, pipeline]
-verified: {by: "human:BlakeCrowther", at: 2026-11-21T00:00:00Z}
+verified: { by: "human:BlakeCrowther", at: 2026-11-21T00:00:00Z }
 ---
 
 # Model pipeline reliability
@@ -20,12 +20,12 @@ Terms new to the repo (add to `models/README.md` Terms when built): **part** (re
 
 Fresh sonnet judges (6 per subject; a panel is any way to draw 3 of the 6, so 20 panels) on the existing contact sheets:
 
-| Subject | Passed under the score rule |
-|---|---|
-| Clownfish (golden) | 2 of 20 panels |
-| Sheepshead (quarantined) | 8 of 20 |
-| Drift algae mat (shipped scenery, re-audit) | 4 of 20 |
-| Gulf pipefish | 20 of 20, only because the creature floor was set low (0 of 20 at the next floor up) |
+| Subject                                     | Passed under the score rule                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Clownfish (golden)                          | 2 of 20 panels                                                                       |
+| Sheepshead (quarantined)                    | 8 of 20                                                                              |
+| Drift algae mat (shipped scenery, re-audit) | 4 of 20                                                                              |
+| Gulf pipefish                               | 20 of 20, only because the creature floor was set low (0 of 20 at the next floor up) |
 
 - The rule is a coin flip near the bar: split 2-to-1 votes on `artifacts` and `feed`, one 0.17 step from the threshold. More judges do not help.
 - Scale carries little information: all 84 recorded scores were 2, 3 or 4.
@@ -40,14 +40,14 @@ Quick wins 1-8 of the epic, merged in [PR lifeboard#42: one judge rule, measured
 
 ### Next quick wins
 
-| Item | Change | Verified by |
-|---|---|---|
-| Cap judges per build | Ledger refuses a usable judge beyond `pass_rule.judges`; `notes` header names the judges that decided | Self-test refuses a 4th usable judge; replay the drift run |
-| Prop placement variety | Per-copy lean, height stretch, tint jitter, same-kind spacing, keep-clear between prop kinds in the Ecosystem package (`src/packages/ecosystem`) (copy the ground cover's approach); all 12 scenery judges called copies stamped | Re-capture eelgrass and drift mat; fresh judges' placement notes drop |
-| Card-size footprint gate | Short side at least 8 px at card size; failure routes to a spec display scale, not a rebuild (pipefish is about 5 px) | Pipefish fails, clownfish passes |
-| Re-judge goldens | At least 6 judges, per-judge scores stored; eelgrass anchor rewritten (6 of 6 fresh judges give artifacts 3, recorded 4) | `check_judge_rule.py`; anchor matches fresh panels |
-| Pipefish snout-tip blobs | Named by 6 of 6; trace before it ships again | Onion-skin frames clean |
-| Drift mat base disc | Named by 6 of 6 as a plate under the heap; fix or pull from the roster | Fresh panels pass 18 of 20, or the categorical rule passes |
+| Item                     | Change                                                                                                                                                                                                                           | Verified by                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Cap judges per build     | Ledger refuses a usable judge beyond `pass_rule.judges`; `notes` header names the judges that decided                                                                                                                            | Self-test refuses a 4th usable judge; replay the drift run            |
+| Prop placement variety   | Per-copy lean, height stretch, tint jitter, same-kind spacing, keep-clear between prop kinds in the Ecosystem package (`src/packages/ecosystem`) (copy the ground cover's approach); all 12 scenery judges called copies stamped | Re-capture eelgrass and drift mat; fresh judges' placement notes drop |
+| Card-size footprint gate | Short side at least 8 px at card size; failure routes to a spec display scale, not a rebuild (pipefish is about 5 px)                                                                                                            | Pipefish fails, clownfish passes                                      |
+| Re-judge goldens         | At least 6 judges, per-judge scores stored; eelgrass anchor rewritten (6 of 6 fresh judges give artifacts 3, recorded 4)                                                                                                         | `check_judge_rule.py`; anchor matches fresh panels                    |
+| Pipefish snout-tip blobs | Named by 6 of 6; trace before it ships again                                                                                                                                                                                     | Onion-skin frames clean                                               |
+| Drift mat base disc      | Named by 6 of 6 as a plate under the heap; fix or pull from the roster                                                                                                                                                           | Fresh panels pass 18 of 20, or the categorical rule passes            |
 
 ### Judge rule (epic item 9)
 
@@ -65,16 +65,16 @@ On history the rule is stricter than today's but stable: it holds the golden (su
 
 Each slots into shape-check or motion-check; thresholds are calibrated on shipped and quarantined models, then frozen.
 
-| Check | Replaces the judge complaint | Measure |
-|---|---|---|
-| Eye and mouth size | "Unreadable" (pipefish eye about 0.5 px) | Eye diameter and mouth width in card px, absolute |
-| Part attachment | "Floating", "clipping" | Gap and penetration per named part against its parent, at build time before joining; nearest-vertex gaps on the finished mesh overlap between good and bad models, so not after join |
-| Slab sheet | Conch lip | Area per vertex and planarity, by part type, allow-listing leaves and blades |
-| Feed readable | "Feed unreadable" | Mouth opening in card px at peak, bite count |
-| Trait checks | "Dorsal not tall", "tail not forked" | Geometric traits from spec `traits` with a `measure` entry |
-| Reskin guard | "Same fish, new paint" | Size-normalised side-silhouette overlap with each roster model |
-| Scenery ground contact | Plate under the prop | No base disc under the prop |
-| Sway amplitude | "Too subtle at game distance" (sway-check passes what judges call too small) | Calibrate the minimum to judges |
+| Check                  | Replaces the judge complaint                                                 | Measure                                                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Eye and mouth size     | "Unreadable" (pipefish eye about 0.5 px)                                     | Eye diameter and mouth width in card px, absolute                                                                                                                                    |
+| Part attachment        | "Floating", "clipping"                                                       | Gap and penetration per named part against its parent, at build time before joining; nearest-vertex gaps on the finished mesh overlap between good and bad models, so not after join |
+| Slab sheet             | Conch lip                                                                    | Area per vertex and planarity, by part type, allow-listing leaves and blades                                                                                                         |
+| Feed readable          | "Feed unreadable"                                                            | Mouth opening in card px at peak, bite count                                                                                                                                         |
+| Trait checks           | "Dorsal not tall", "tail not forked"                                         | Geometric traits from spec `traits` with a `measure` entry                                                                                                                           |
+| Reskin guard           | "Same fish, new paint"                                                       | Size-normalised side-silhouette overlap with each roster model                                                                                                                       |
+| Scenery ground contact | Plate under the prop                                                         | No base disc under the prop                                                                                                                                                          |
+| Sway amplitude         | "Too subtle at game distance" (sway-check passes what judges call too small) | Calibrate the minimum to judges                                                                                                                                                      |
 
 Both sheepshead trait failures and the conch lip are geometric, so these would have been caught and routed before any judge ran.
 
@@ -82,26 +82,26 @@ Both sheepshead trait failures and the conch lip are geometric, so these would h
 
 Archetypes duplicate 36-54% of their lines and the written rule "copy the closest generator per species" has never been used (no per-species copy exists). Recommended: a hybrid.
 
-| Layer | Content |
-|---|---|
-| Primitives | `loft`, `tube`, `flat_part`, `sphere`, bake, armature, skin in `lib.py` |
-| Parts | tapered `fin`, `tail` kinds, `eye`, `mouth` kinds (slit, beak, tube snout, sucker), jaw bones, clip blocks (idle pose, feed bite, sulk) |
-| Skeleton templates | Body loft, bone chain, sockets, clip scaffolding: today's archetypes, slimmed |
-| Recipe | Spec field `parts: [{part, socket, params}]` plus an optional species hook for one new part |
+| Layer              | Content                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Primitives         | `loft`, `tube`, `flat_part`, `sphere`, bake, armature, skin in `lib.py`                                                                 |
+| Parts              | tapered `fin`, `tail` kinds, `eye`, `mouth` kinds (slit, beak, tube snout, sucker), jaw bones, clip blocks (idle pose, feed bite, sulk) |
+| Skeleton templates | Body loft, bone chain, sockets, clip scaffolding: today's archetypes, slimmed                                                           |
+| Recipe             | Spec field `parts: [{part, socket, params}]` plus an optional species hook for one new part                                             |
 
 Part names survive to `build_meta.json` (name, type, box, parent, thickness); today they are lost at join. "Novel" means a new part or template and graduates into the library on ship. A parrotfish beak is a `mouth(kind="beak")` part on the existing jaw bone. A swept `shell_lip` part fixes the conch class of failure. Scenery stems want one tapered or curved tube part, not an archetype per prop.
 
 ### Orchestration (items 12, 13, 18)
 
-| Topic | Change |
-|---|---|
-| Retry routing | Failing check maps to the step to re-enter (trait fail to model with the named part; clip fail to animate only; card-size fail to spec display scale). Same check failing twice with the same measure: fall back |
-| Session cap and order | One cap for the session; resident, then plants, then scenery last; unspent share rolls forward |
-| Fallback order | Drop the novel part, then a backup species chosen at brief time (different template), then the bench, then no arrival with a loud report |
-| Bench | 1-2 verified, unshipped models; a failed week ships from it and says so |
-| Failure report | Failing check with measure, judges' agreed fix list, builds and minutes used, next attempt, and a resume file |
-| Polish | One round, minor defects only, kept on a pairwise win |
-| Dry run | `creature-make --dry-run <event-json>` writes under `models/out/dryrun/` and never ships; page-test needs a candidate hook (scenery has one via `capture.html`; creatures load shipped only) |
+| Topic                 | Change                                                                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retry routing         | Failing check maps to the step to re-enter (trait fail to model with the named part; clip fail to animate only; card-size fail to spec display scale). Same check failing twice with the same measure: fall back |
+| Session cap and order | One cap for the session; resident, then plants, then scenery last; unspent share rolls forward                                                                                                                   |
+| Fallback order        | Drop the novel part, then a backup species chosen at brief time (different template), then the bench, then no arrival with a loud report                                                                         |
+| Bench                 | 1-2 verified, unshipped models; a failed week ships from it and says so                                                                                                                                          |
+| Failure report        | Failing check with measure, judges' agreed fix list, builds and minutes used, next attempt, and a resume file                                                                                                    |
+| Polish                | One round, minor defects only, kept on a pairwise win                                                                                                                                                            |
+| Dry run               | `creature-make --dry-run <event-json>` writes under `models/out/dryrun/` and never ships; page-test needs a candidate hook (scenery has one via `capture.html`; creatures load shipped only)                     |
 
 ### Skins and accessories (design only; blocked by items 11, 14, 16)
 

@@ -1,10 +1,10 @@
 /* The board's day boundary: which calendar date and clock time an instant falls on. An instant is read in the zone the
    board was in at that instant (setZoneHistory, from checks/profile.zones), so past days keep the zone they were lived
    in; with no history, the browser's zone. */
-import { padTwo, type DateString } from './calendar-dates.ts';
-import { zoneAt, type ZoneEntry } from './zone-history.ts';
+import { padTwo, type DateString } from "./calendar-dates.ts";
+import { zoneAt, type ZoneEntry } from "./zone-history.ts";
 
-const FALLBACK_TIME_ZONE = 'America/Los_Angeles';
+const FALLBACK_TIME_ZONE = "America/Los_Angeles";
 
 interface ZoneFormatters {
   zone: string;
@@ -20,19 +20,38 @@ function formattersFor(zone: string): ZoneFormatters | null {
   try {
     made = {
       zone,
-      date: new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }),
-      time: new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }),
-      hourMinute: new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+      date: new Intl.DateTimeFormat("en-CA", {
+        timeZone: zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }),
+      time: new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+      hourMinute: new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }),
     };
-  } catch { /* unknown zone name */ }
+  } catch {
+    /* unknown zone name */
+  }
   cache.set(zone, made);
   return made;
 }
 
 /** The zone this device reports. */
-export const deviceTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const deviceTimeZone = (): string =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const deviceFormatters = (): ZoneFormatters => formattersFor(deviceTimeZone()) ?? (formattersFor(FALLBACK_TIME_ZONE) as ZoneFormatters);
+const deviceFormatters = (): ZoneFormatters =>
+  formattersFor(deviceTimeZone()) ??
+  (formattersFor(FALLBACK_TIME_ZONE) as ZoneFormatters);
 let history: ZoneEntry[] = [];
 
 /** Sets the board's zone history (checks/profile.zones). Entries with an unknown zone name are dropped; false when none is left. */
@@ -58,10 +77,12 @@ const formattersAt = (instant: number): ZoneFormatters => {
 export const timeZone = (): string => formattersAt(Date.now()).zone;
 
 /** The board date of an instant (epoch ms), in the zone the board was in then. */
-export const dateOfInstant = (epochMs: number): DateString => formattersAt(epochMs).date.format(new Date(epochMs));
+export const dateOfInstant = (epochMs: number): DateString =>
+  formattersAt(epochMs).date.format(new Date(epochMs));
 
 /** The board's today. `now` is epoch ms, default the current time. */
-export const todayDate = (now: number = Date.now()): DateString => dateOfInstant(now);
+export const todayDate = (now: number = Date.now()): DateString =>
+  dateOfInstant(now);
 
 /** how long after a zone switch the zone before it still holds its days open for freezing */
 const SWITCH_SETTLES_MS = 864e5;
@@ -74,32 +95,44 @@ const SWITCH_SETTLES_MS = 864e5;
 export function settledToday(now: number = Date.now()): DateString {
   const today = todayDate(now);
   const newest = history[history.length - 1];
-  if (!newest || history.length < 2 || now - newest.from >= SWITCH_SETTLES_MS) return today;
-  const before = zoneAt(history.slice(0, -1), now), formatters = before ? formattersFor(before) : null;
-  const todayBefore = formatters ? formatters.date.format(new Date(now)) : today;
+  if (!newest || history.length < 2 || now - newest.from >= SWITCH_SETTLES_MS)
+    return today;
+  const before = zoneAt(history.slice(0, -1), now),
+    formatters = before ? formattersFor(before) : null;
+  const todayBefore = formatters
+    ? formatters.date.format(new Date(now))
+    : today;
   return todayBefore < today ? todayBefore : today;
 }
 
 /** '9 AM', '9:30 PM' for an ISO instant, in the board's zone at that instant. */
 export const timeLabel = (isoInstant: string): string => {
   const instant = new Date(isoInstant);
-  return formattersAt(instant.getTime()).time.format(instant).replace(':00', '');
+  return formattersAt(instant.getTime())
+    .time.format(instant)
+    .replace(":00", "");
 };
 
 /** Minutes since the board's midnight (0-1439) for an ISO instant. */
 export function minutesOfDay(isoInstant: string): number {
   const instant = new Date(isoInstant);
-  const parts = formattersAt(instant.getTime()).hourMinute.formatToParts(instant);
-  const field = (type: 'hour' | 'minute'): number => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return (field('hour') % 24) * 60 + field('minute');
+  const parts = formattersAt(instant.getTime()).hourMinute.formatToParts(
+    instant,
+  );
+  const field = (type: "hour" | "minute"): number =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return (field("hour") % 24) * 60 + field("minute");
 }
 
 /** '45m', '1h', '1h 30m' */
-export const durationLabel = (minutes: number): string => (minutes < 60 ? `${String(minutes)}m` : `${String(Math.floor(minutes / 60))}h${minutes % 60 ? ` ${String(minutes % 60)}m` : ''}`);
+export const durationLabel = (minutes: number): string =>
+  minutes < 60
+    ? `${String(minutes)}m`
+    : `${String(Math.floor(minutes / 60))}h${minutes % 60 ? ` ${String(minutes % 60)}m` : ""}`;
 
 /** '9 AM', '12:30 PM' for minutes since midnight (1440 reads as 12 AM). */
 export function minuteLabel(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
-  return `${String(hour % 12 || 12)}${minute ? ':' + padTwo(minute) : ''} ${hour < 12 || hour === 24 ? 'AM' : 'PM'}`;
+  return `${String(hour % 12 || 12)}${minute ? ":" + padTwo(minute) : ""} ${hour < 12 || hour === 24 ? "AM" : "PM"}`;
 }

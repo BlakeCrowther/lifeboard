@@ -39,7 +39,10 @@ export interface DbCollectionRef {
   /** Reads the whole collection once. */
   get(): Promise<DbSnapshot>;
   /** Calls `next` with every doc now and after each change. */
-  onSnapshot(next: (snap: DbSnapshot) => void, error?: (err: { code?: string } | undefined) => void): unknown;
+  onSnapshot(
+    next: (snap: DbSnapshot) => void,
+    error?: (err: { code?: string } | undefined) => void,
+  ): unknown;
 }
 export interface DbAdapter {
   collection(name: string): DbCollectionRef;

@@ -1,6 +1,6 @@
 /* Shared shading (ported from the v5 reef): caustics, absorption and view-direction fog, patched into the standard materials.
    Land and air reuse it with caustics and absorption off, so the "water" fog becomes sky haze. */
-import type { Three, ThreeKit } from './kit.ts';
+import type { Three, ThreeKit } from "./kit.ts";
 
 export const FUNCS = `uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform float uDens; uniform float uCaus; uniform vec3 uCausCol; uniform vec3 uAbsorb; uniform float uSurfY;
 vec2 uwHash(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
@@ -10,7 +10,9 @@ float uwVor(vec2 p, float t){ vec2 i = floor(p), f = fract(p); float f1 = 8., f2
 float uwCaus(vec2 p, float t){ float a = uwVor(p, t * .9), b = uwVor(p * 1.41 + vec2(4.1, 2.3), t * 1.15 + 1.7); return exp(-a * 26.) + exp(-b * 30.) * .8; }
 vec3 uwWater(vec3 d){ return mix(uDeep, uShallow, smoothstep(-.45, .85, d.y)); }
 `;
-const FRAG_DECL = FUNCS + `varying vec3 vWPos; varying vec3 vWN; uniform float uGlow; uniform vec3 uGlowCol;
+const FRAG_DECL =
+  FUNCS +
+  `varying vec3 vWPos; varying vec3 vWN; uniform float uGlow; uniform vec3 uGlowCol;
 #ifdef GLOW
 varying float vTip;
 #endif
@@ -96,16 +98,48 @@ export interface Shading {
 export function createShading(kit: ThreeKit): Shading {
   const { THREE } = kit;
   const uniforms: SharedUniforms = {
-    uTime: { value: 0 }, uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() }, uDens: { value: 0.05 }, uCaus: { value: 1 },
-    uCausCol: { value: new THREE.Color(1, 1, 1) }, uAbsorb: { value: new THREE.Vector3() }, uSurfY: { value: 9 }, uGlow: { value: 0 }, uGlowCol: { value: new THREE.Color(0x58e6ff) },
+    uTime: { value: 0 },
+    uDeep: { value: new THREE.Color() },
+    uShallow: { value: new THREE.Color() },
+    uDens: { value: 0.05 },
+    uCaus: { value: 1 },
+    uCausCol: { value: new THREE.Color(1, 1, 1) },
+    uAbsorb: { value: new THREE.Vector3() },
+    uSurfY: { value: 9 },
+    uGlow: { value: 0 },
+    uGlowCol: { value: new THREE.Color(0x58e6ff) },
   };
-  const patch = <M extends Three.Material>(material: M, extra: ExtraUniforms = {}): M => {
+  const patch = <M extends Three.Material>(
+    material: M,
+    extra: ExtraUniforms = {},
+  ): M => {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms, extra);
-      shader.vertexShader = VERT_DECL + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_DEFORM).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_WORLD);
-      shader.fragmentShader = FRAG_DECL + shader.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FRAG_CAUSTIC).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FRAG_GLOW).replace('#include <fog_fragment>', FRAG_FOG);
+      shader.vertexShader =
+        VERT_DECL +
+        shader.vertexShader
+          .replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\n" + VERT_DEFORM,
+          )
+          .replace(
+            "#include <project_vertex>",
+            "#include <project_vertex>\n" + VERT_WORLD,
+          );
+      shader.fragmentShader =
+        FRAG_DECL +
+        shader.fragmentShader
+          .replace(
+            "#include <lights_fragment_end>",
+            "#include <lights_fragment_end>\n" + FRAG_CAUSTIC,
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\n" + FRAG_GLOW,
+          )
+          .replace("#include <fog_fragment>", FRAG_FOG);
     };
-    material.customProgramCacheKey = () => 'lbhab1';
+    material.customProgramCacheKey = () => "lbhab1";
     return material;
   };
   return { uniforms, patch };

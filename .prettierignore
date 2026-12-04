@@ -1,0 +1,10 @@
+# Tracked but generated: never hand-formatted. Gitignored paths are skipped already.
+pnpm-lock.yaml
+models/**/*-glb.js
+openwiki/
+# tools/themes.ts writes these and `themes --check` compares bytes; check:theme-colors exempts one-line `.hab…{}` rules in index.html.
+index.html
+src/packages/themes/lib/installed.ts
+themes/gallery.html
+# A board's models: roster and specs written by tools/board.ts and the model skills, committed by the weekly run.
+models/board/

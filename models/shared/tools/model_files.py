@@ -14,13 +14,24 @@ STARTER = MODELS / "starter"
 
 def model_dir(models: Path = MODELS) -> Path:
     """The model dir in use: `board/` once it has a roster.json, else `starter/`. Writers of shipped models use BOARD."""
-    return models / "board" if (models / "board" / "roster.json").exists() else models / "starter"
+    return (
+        models / "board"
+        if (models / "board" / "roster.json").exists()
+        else models / "starter"
+    )
 
 
 def resolve(rel: str, models: Path = MODELS) -> Path | None:
     """Local path of a path relative to `models/` as published (`roster.json`, `assets/x-glb.js`): the first existing of
     board, starter, then `models/` itself. None when none exists."""
-    return next((p for p in (models / "board" / rel, models / "starter" / rel, models / rel) if p.exists()), None)
+    return next(
+        (
+            p
+            for p in (models / "board" / rel, models / "starter" / rel, models / rel)
+            if p.exists()
+        ),
+        None,
+    )
 
 
 if __name__ == "__main__":

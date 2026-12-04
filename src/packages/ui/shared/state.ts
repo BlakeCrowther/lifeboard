@@ -1,10 +1,15 @@
 /* The page's state: the store (the artifact db), the board model and profile rebuilt from it, and what the person is
    looking at (viewState). Model and profile are replaced in place by refreshBoard, so importers always see the latest. */
-import { createStore } from '../../db/index.ts';
-import { daysBetween, type DateString } from '../../dates/index.ts';
-import { DEFAULT_PROFILE, emptyBoardModel, type BoardModel, type Profile } from '../board-model.ts';
-import { useDb } from './artifact-runtime.ts';
-import { clock } from './clock.ts';
+import { createStore } from "../../db/index.ts";
+import { daysBetween, type DateString } from "../../dates/index.ts";
+import {
+  DEFAULT_PROFILE,
+  emptyBoardModel,
+  type BoardModel,
+  type Profile,
+} from "../board-model.ts";
+import { useDb } from "./artifact-runtime.ts";
+import { clock } from "./clock.ts";
 
 export const store = createStore({ connect: useDb });
 
@@ -13,9 +18,10 @@ export const profile: Profile = { ...DEFAULT_PROFILE };
 /** Counts model rebuilds, so derived values (the game state) know when to recompute. */
 export const modelRevision = { count: 0 };
 
-export type SheetKind = 'task' | 'item' | 'goal' | 'habit' | 'log' | 'chat' | 'settings';
+export type SheetKind =
+  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings";
 export interface ChatMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   /** what is sent to Claude (the first one carries the task context) */
   content: string;
   /** what the log shows instead of content, when set */
@@ -45,13 +51,13 @@ export interface Sheet {
   error?: string | undefined;
 }
 
-export type Tab = 'today' | 'plan' | 'lists' | 'life' | 'grow';
+export type Tab = "today" | "plan" | "lists" | "life" | "grow";
 /** What the person is looking at and has open; not saved anywhere. */
 export const viewState = {
-  tab: 'today' as Tab,
-  lifeArea: 'health',
-  growView: 'habits',
-  listKey: 'groceries',
+  tab: "today" as Tab,
+  lifeArea: "health",
+  growView: "habits",
+  listKey: "groceries",
   /** the expanded task or wish list row */
   expandedId: null as string | null,
   /** the day whose tasks the ring card shows */
@@ -62,13 +68,13 @@ export const viewState = {
   /** "show more" toggles by key */
   expanded: {} as Record<string, boolean>,
   /** the description typed into Settings' "Make your own theme" */
-  themeBrief: '',
+  themeBrief: "",
   showTomorrow: false,
-  wishFilter: 'all',
-  petFilter: 'all',
+  wishFilter: "all",
+  petFilter: "all",
   showCallScript: false,
   calendarDay: clock.today,
-  calendarMonth: clock.today.slice(0, 7) + '-01',
+  calendarMonth: clock.today.slice(0, 7) + "-01",
   /** goal quarter being edited: '<goal id>:<quarter>' */
   editingQuarter: null as string | null,
   editingKeepsake: null as string | null,
@@ -81,12 +87,17 @@ export const viewState = {
   /** the resident whose card is open (residents id), and whether it animates in on this render */
   residentCard: null as string | null,
   animateResidentCard: false,
-  collectionView: 'dioramas',
-  recordsView: 'habits',
-  breakTimer: { minutes: 2, endsAt: null as number | null, message: '' },
-  quoteIndex: ((daysBetween('2026-01-01', clock.today) % 7) + 7) % 7,
+  collectionView: "dioramas",
+  recordsView: "habits",
+  breakTimer: { minutes: 2, endsAt: null as number | null, message: "" },
+  quoteIndex: ((daysBetween("2026-01-01", clock.today) % 7) + 7) % 7,
   sheet: null as Sheet | null,
   duetBusy: false,
   /** the habit just logged or unlogged, so its garden tile animates once: d = +1/-1, week = its new count */
-  habitPulse: null as { id: string; d: number; week: number; used?: boolean } | null,
+  habitPulse: null as {
+    id: string;
+    d: number;
+    week: number;
+    used?: boolean;
+  } | null,
 };

@@ -4,19 +4,13 @@
     {
       "name": "lifeboard",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "dev"
-      ],
+      "runtimeArgs": ["dev"],
       "port": 8765
     },
     {
       "name": "lifeboard-second",
       "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "PORT=8766",
-        "pnpm",
-        "dev"
-      ],
+      "runtimeArgs": ["PORT=8766", "pnpm", "dev"],
       "port": 8766
     }
   ]

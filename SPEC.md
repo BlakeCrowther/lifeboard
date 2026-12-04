@@ -10,7 +10,7 @@ Moved here from the "Lifeboard Game Spec" doc on Nov 18, 2026; that doc is froze
 - **Same change, same commit.** A change to how the game works (a rule, a reward, a number, a new mechanic) updates this file in the commit that changes the code. A mechanic that exists only in the UI, or only here without a **Status** saying it isn't built, is a bug.
 - **UI is free to differ; mechanics are not.** Layout, colours, wording and animation can vary between copies of lifeboard. What earns what, and when, cannot.
 - **Themes are UI.** A board's theme (`themes/<id>/theme.md`, picked in Settings) chooses how the ring, the habit marks and the ring-close celebration are drawn, their colours, and the board's labels and voice. It never changes what they measure. Names here (the ring, a habit's marks) name the mechanic, not a picture.
-- Each section carries a **Status**: *Built*, *Partly built* (what's missing is listed) or *Planned*.
+- Each section carries a **Status**: _Built_, _Partly built_ (what's missing is listed) or _Planned_.
 
 ## Core rules
 
@@ -18,15 +18,15 @@ Moved here from the "Lifeboard Game Spec" doc on Nov 18, 2026; that doc is froze
 
 Each input drives exactly one thing, so no system can game another.
 
-| Input | Drives | Never touches |
-| --- | --- | --- |
-| Habit sessions vs floor and target | Garden: plant growth, health, seeds | Ecosystem, lessons |
-| Daily ring % (tasks) | Ecosystem: growth, phases, biomes | Garden, lessons |
-| Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare egg | Growth, health, ring % |
+| Input                              | Drives                                                                                             | Never touches          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------- |
+| Habit sessions vs floor and target | Garden: plant growth, health, seeds                                                                | Ecosystem, lessons     |
+| Daily ring % (tasks)               | Ecosystem: growth, phases, biomes                                                                  | Garden, lessons        |
+| Lessons answered                   | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare egg | Growth, health, ring % |
 
 - **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the daily routine makes the week's arrival the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
-- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, whether its leaving has been shown, and your note on its card), and the Hard mode switch's history (`checks/ui_prefs.hardMode`, so switching never changes the past). Whether a resident is hungry, has moved on or has died, its days with you and the times it sulked are derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring, and each closed day is frozen (`day_results`, see Days and the board log), so nothing done later re-scores it. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
+- **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, arrivals due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), residents met (`visitors_met`), and each resident's record (`residents`: what it is, when it settled, its names, whether its leaving has been shown, and your note on its card), and the Hard mode switch's history (`checks/ui_prefs.hardMode`, so switching never changes the past). Whether a resident is hungry, has moved on or has died, its days with you and the times it sulked are derived. Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring, and each closed day is frozen (`day_results`, see Days and the board log), so nothing done later re-scores it. _Planned:_ freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
 - **Claude suggests, never changes.** The daily routine's suggestions need a tap to apply.
 - **Display:** (Ecosystem and Garden each have an on/off toggle in Settings, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources); a diorama, and the biome in progress, lists its residents and scenery (Dioramas below).
@@ -39,12 +39,12 @@ One plot per habit, one plant at a time. Each plant is its own species, made for
 
 **Inputs** come from habit fields: `streak_floor_per_week` (floor), `target_per_week` (target) and `cadence` (`week`, default, or `day`).
 
-| Week result | Effect | Points |
-| --- | --- | --- |
-| Below floor | Dies (a seed that hasn't sprouted just waits). | – |
-| Floor met | Grows one stage | `garden.points.floor = 1` |
-| Target met | Grows one stage | `garden.points.target = 2` |
-| Above target | Grows one stage | `garden.points.above = 3` |
+| Week result  | Effect                                         | Points                     |
+| ------------ | ---------------------------------------------- | -------------------------- |
+| Below floor  | Dies (a seed that hasn't sprouted just waits). | –                          |
+| Floor met    | Grows one stage                                | `garden.points.floor = 1`  |
+| Target met   | Grows one stage                                | `garden.points.target = 2` |
+| Above target | Grows one stage                                | `garden.points.above = 3`  |
 
 **Daily habits** (`cadence: "day"`): floor and target are per day. A day below the floor kills the plant right away (it shows withered the rest of that week) and breaks that week's streak; the next seed, already sprouted, goes in at the next week start (no extra withered week). A week with every day at the floor is scored on its total against 7 × floor / target. The habit card shows one pip per day.
 
@@ -103,63 +103,63 @@ Every day earns **Growth** from the day's ring %, and Growth moves the current b
 
 **Growth loss.** A bad day takes Growth back when it closes (today never loses anything while it is still going, but it reaches a phase only on the Growth it would keep if it ended now, so a phase or biome shown today doesn't vanish overnight):
 
-| Cause | Loss |
-| --- | --- |
-| A committed day that ends with the ring under `tide.lossBelow = 0.25` | `tide.lossPts = 5` |
-| A day that ends with blight at or above `tide.blightDrainAt = 0.5` | blight × `tide.blightDrain = 5` |
-| Both | at most `tide.lossCap = 10` a day |
+| Cause                                                                 | Loss                              |
+| --------------------------------------------------------------------- | --------------------------------- |
+| A committed day that ends with the ring under `tide.lossBelow = 0.25` | `tide.lossPts = 5`                |
+| A day that ends with blight at or above `tide.blightDrainAt = 0.5`    | blight × `tide.blightDrain = 5`   |
+| Both                                                                  | at most `tide.lossCap = 10` a day |
 
 Growth never drops below the start of the current biome, and a finished diorama is never lost, but a phase can be: the scene steps back to the earlier phase (its newest pieces leave) and the logbook says so. A neutral day with light blight loses nothing. Skipped breaks stay separate (Lessons, scene effects).
 
 **Biomes** (`models/biomes.json`, in order; after the last, they repeat):
 
-| # | Biome | Medium |
-| --- | --- | --- |
-| 0 | Coral shallows | water |
-| 1 | Kelp forest | water |
-| 2 | Tide pools | water |
-| 3 | Mangrove edge | water |
-| 4 | Twilight deep | water |
-| 5 | Wildflower meadow | land |
-| 6 | Cloud canopy | air |
-| 7 | Jungle understory | land |
+| #   | Biome             | Medium |
+| --- | ----------------- | ------ |
+| 0   | Coral shallows    | water  |
+| 1   | Kelp forest       | water  |
+| 2   | Tide pools        | water  |
+| 3   | Mangrove edge     | water  |
+| 4   | Twilight deep     | water  |
+| 5   | Wildflower meadow | land   |
+| 6   | Cloud canopy      | air    |
+| 7   | Jungle understory | land   |
 
 Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.json`; rules in `models/STYLE.md`), and each phase adds that biome's own things. When the list runs out, the daily routine invents the next biome (`biome-brief`, validated by `models/shared/tools/check_biome.py`): it runs when the ecosystem is on its final phase and the next biome has no entry, or the ecosystem is already in a biome with no entry. The board reports its biome and phase to `checks/game_status`, and names the biome it needs in its queue (Daily routine). Restarting with fresh biomes (`game-reset`) archives every biome and creature (`models/*.archive.json`) so every one is invented, biome 0 included; until then the ecosystem shows a plain "Uncharted" water scene. Biome design needs no Blender; creatures do.
 
 **How a phase looks** (**Status:** Built: phase scenery with fill modes, landmarks, the phase moment, Growth loss running it backward, an older board's flat `scenery` list read through the same rules. Not built: landmark models of their own for the starter biome, which uses large eelgrass in that slot). This is look only: it changes nothing about what earns what. Each biome lists its scenery per phase (`biomes.json` `phases`; format in `models/biomes.json` `note`). A phase has a size, an optional **landmark** and two or three kinds of scenery, each filling its phase its own way:
 
-| Fill mode | As Growth comes in toward the next phase |
-| --- | --- |
-| Field | A carpet of many small pieces that starts tiny and grows to full (and can thicken as it grows) |
-| Scatter | Pieces appear one at a time |
-| Cluster | Pieces grow outward from one spot |
-| Landmark | One large piece, there from the moment the phase is reached |
+| Fill mode | As Growth comes in toward the next phase                                                       |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| Field     | A carpet of many small pieces that starts tiny and grows to full (and can thicken as it grows) |
+| Scatter   | Pieces appear one at a time                                                                    |
+| Cluster   | Pieces grow outward from one spot                                                              |
+| Landmark  | One large piece, there from the moment the phase is reached                                    |
 
 - Earlier phases stay full. Phase 0 is never bare: its first pieces and a carpet of tiny sprouts show from the start.
 - **The phase moment.** Reaching a phase steps the floor and camera out to the phase's size, and its landmark rises out of the ground. It plays once, when the scene is on screen; opening the board later just shows where things stand. With reduced motion nothing animates.
 - **Backward.** Growth loss runs it in reverse: pieces shrink away, and a lost phase's landmark sinks and the scene steps back in.
 - The layout is seeded, so every load puts the same pieces in the same places and order. The nursery and the biome's open floor (`space`) stay clear.
 
-Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. Opening one (or the biome in progress) lists what the biome held: its **residents** (each with its name, species, rarity, the day it arrived, days with you, and living, moved on or died with the day, or lived here; moved-on and dead ones greyed, a dead one with its memorial's icon; tap one for its card, see Residents), the **scenery** each phase added (from the biome's `biomes.json` entry; the biome in progress shows the phases reached so far), the **eggs lost** there and how many residents **died** there (the diorama draws their memorials too). *Planned:* Claude names the run and sums it up.
+Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. Opening one (or the biome in progress) lists what the biome held: its **residents** (each with its name, species, rarity, the day it arrived, days with you, and living, moved on or died with the day, or lived here; moved-on and dead ones greyed, a dead one with its memorial's icon; tap one for its card, see Residents), the **scenery** each phase added (from the biome's `biomes.json` entry; the biome in progress shows the phases reached so far), the **eggs lost** there and how many residents **died** there (the diorama draws their memorials too). _Planned:_ Claude names the run and sums it up.
 
 **Daily egg** (**Status:** Built: the egg, its rarity, hatching, juveniles, trinkets, the weekly arrival, lost eggs counted on the diorama. Planned: an egg and nursery look per creature and biome, the perfect lesson week). Every day with something committed lays one egg in the scene, unless the day started bleached. Fill the ring and it hatches into a resident; end the day short and it is lost.
 
-| The egg's day | What happens |
-| --- | --- |
-| Nothing committed, or the day started bleached | No egg |
-| Ring full | It hatches the moment the ring fills: a **juvenile** resident of the biome the day started in |
-| The day ends with the ring short (also after it hatched, if a task added or unticked left the ring short again) | The egg is lost, and its hatchling with it; its shell shows the next day |
-| It hatches with `resident.cap` residents already living in that biome | No resident: it leaves a **trinket** in the scene instead |
+| The egg's day                                                                                                   | What happens                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Nothing committed, or the day started bleached                                                                  | No egg                                                                                        |
+| Ring full                                                                                                       | It hatches the moment the ring fills: a **juvenile** resident of the biome the day started in |
+| The day ends with the ring short (also after it hatched, if a task added or unticked left the ring short again) | The egg is lost, and its hatchling with it; its shell shows the next day                      |
+| It hatches with `resident.cap` residents already living in that biome                                           | No resident: it leaves a **trinket** in the scene instead                                     |
 
 An egg's rarity is fixed by the days before it, so you can see what today's ring is worth:
 
-| Tier | Chance | Status |
-| --- | --- | --- |
-| Rare | `egg.rareChance = 0.1`, plus `egg.streakBonus = 0.05` for each full ring in a row before it, up to `egg.rareMax = 0.3` (a short ring resets the streak; a day with nothing committed pauses it) | Built |
-| Rare | Plus `egg.agedBonus = 0.1` the day after finishing a task `egg.agedRare = 7`+ days after it was first committed (age; pushes don't reset it) | Built |
-| Rare | A perfect lesson week (see Lessons) | Planned |
-| Exotic | The day after finishing a task `egg.agedExotic = 30`+ days old, until `egg.exoticPerBiome = 1` exotic has hatched in the biome | Built |
-| Common | Otherwise | Built |
+| Tier   | Chance                                                                                                                                                                                          | Status  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Rare   | `egg.rareChance = 0.1`, plus `egg.streakBonus = 0.05` for each full ring in a row before it, up to `egg.rareMax = 0.3` (a short ring resets the streak; a day with nothing committed pauses it) | Built   |
+| Rare   | Plus `egg.agedBonus = 0.1` the day after finishing a task `egg.agedRare = 7`+ days after it was first committed (age; pushes don't reset it)                                                    | Built   |
+| Rare   | A perfect lesson week (see Lessons)                                                                                                                                                             | Planned |
+| Exotic | The day after finishing a task `egg.agedExotic = 30`+ days old, until `egg.exoticPerBiome = 1` exotic has hatched in the biome                                                                  | Built   |
+| Common | Otherwise                                                                                                                                                                                       | Built   |
 
 - The draw is seeded by the game start day and the egg's day, so every load agrees.
 - **Species.** A hatch takes a species of its rarity from the current biome's pool (`models/roster.json`) that no resident is yet, else any of that rarity, else any in the pool. The board stores the resident (`source`: `egg:<day>`) the next time it is open; until then the game counts the hatch as a resident from its day, so hunger and the cap come out the same either way.
@@ -169,13 +169,13 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 
 **Residents** (**Status:** Built, with the resident card, names, the Collection lists and Hard mode). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source: if two open pages both store a hatch, the record with the smaller id counts, keeping a name or note given to the other). Residents must be fed by your rings, or they leave.
 
-| Day | Effect on every resident living in the current biome |
-| --- | --- |
-| Ring at or over `resident.fedAt = 0.5` | Fed: hunger back to 0, as soon as the ring gets there |
-| A finished day with something committed and the ring under `resident.fedAt` | Hunger +1 |
-| Nothing committed | No change |
-| Hunger at `resident.sulkAt = 2` | They sulk and gather at the front of the scene |
-| Hunger at `resident.leaveAt = 4`, and each hungry day after | The newest resident **moves on** (in Hard mode it **dies**; never on the day it arrived), so the ones with you longest stay longest |
+| Day                                                                         | Effect on every resident living in the current biome                                                                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Ring at or over `resident.fedAt = 0.5`                                      | Fed: hunger back to 0, as soon as the ring gets there                                                                               |
+| A finished day with something committed and the ring under `resident.fedAt` | Hunger +1                                                                                                                           |
+| Nothing committed                                                           | No change                                                                                                                           |
+| Hunger at `resident.sulkAt = 2`                                             | They sulk and gather at the front of the scene                                                                                      |
+| Hunger at `resident.leaveAt = 4`, and each hungry day after                 | The newest resident **moves on** (in Hard mode it **dies**; never on the day it arrived), so the ones with you longest stay longest |
 
 - Hunger is one number shared by all residents, derived from the ring history; with no resident living in the current biome there is none, so one settling into a biome emptied by hunger starts at 0.
 - **Moving on** is derived (the day comes from the ring history) and final: the resident never comes back. Its record is kept. The scene plays its leaving the next time the board is open, once (`residents.left_seen`).
@@ -206,11 +206,11 @@ Short daily lessons from books, videos, posts, courses and notes, resurfacing on
 
 **Formats (start with three):**
 
-| Format | What you do | Effort |
-| --- | --- | --- |
-| Tap | Read a quote or idea, tap "got it" | ~5 s |
-| Recall | Fill a blank, or pick from 3 choices | ~10 s |
-| Apply | Free-form one line: where could you use this today? | ~30 s |
+| Format | What you do                                         | Effort |
+| ------ | --------------------------------------------------- | ------ |
+| Tap    | Read a quote or idea, tap "got it"                  | ~5 s   |
+| Recall | Fill a blank, or pick from 3 choices                | ~10 s  |
+| Apply  | Free-form one line: where could you use this today? | ~30 s  |
 
 Later candidate: **Scenario** (a short situation; pick which idea applies). Dropped: Connect, merged into Apply.
 
@@ -222,32 +222,32 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Where it shows:** a "N lessons ▾" chip on the ecosystem while any are due. Tapping it drops the deck over the water, one card at a time, about 2 minutes for 5 cards (a full-screen modal on phones). Each answered card feeds the scene. Nothing due: no chip.
 
-**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees a rare egg the next week. *Planned.*
+**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees a rare egg the next week. _Planned._
 
 **Card actions** (no need to message Claude):
 
-| Action | Shown on | Effect |
-| --- | --- | --- |
-| Got it / Save | Tap, Apply | Advance one level |
-| Answer | Recall | Auto-graded: right advances, wrong drops a level |
-| Again | All | Keep the same level, comes back on the same interval |
-| Drop | All (overflow menu) | Remove from the pool; counts as resolved for finishing the source |
-| Skip today | All (overflow menu) | Back tomorrow, no level change |
-| Flag | All (overflow menu) | Marks it unclear; the daily routine rewrites it (planned, on the night before the week starts) |
+| Action        | Shown on            | Effect                                                                                         |
+| ------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| Got it / Save | Tap, Apply          | Advance one level                                                                              |
+| Answer        | Recall              | Auto-graded: right advances, wrong drops a level                                               |
+| Again         | All                 | Keep the same level, comes back on the same interval                                           |
+| Drop          | All (overflow menu) | Remove from the pool; counts as resolved for finishing the source                              |
+| Skip today    | All (overflow menu) | Back tomorrow, no level change                                                                 |
+| Flag          | All (overflow menu) | Marks it unclear; the daily routine rewrites it (planned, on the night before the week starts) |
 
 **Lessons per source** = size × salience. Claude rates both when making lessons.
 
-| Source type | Lessons | Finish reward |
-| --- | --- | --- |
-| Blog post, short video | 3–5 | Small: a shell or flower |
-| Long article, talk, podcast | 4–8 | Small |
-| Book | 10–25 | Big: a named species |
+| Source type                 | Lessons | Finish reward            |
+| --------------------------- | ------- | ------------------------ |
+| Blog post, short video      | 3–5     | Small: a shell or flower |
+| Long article, talk, podcast | 4–8     | Small                    |
+| Book                        | 10–25   | Big: a named species     |
 
 **Finished** = every lesson from the source has graduated or been dropped.
 
 **Collection trophy:** a finished source joins Grow → Collection as a tile beside dioramas and pressed plants: title, type, dates started and finished, lessons graduated, and its finish reward. Tapping it opens the same closer-look modal, with a title and note you can edit.
 
-**Book species:** a finished book hatches a ecosystem creature named after it (e.g. *Somatic Seahorse*) and a matching plant in Collection with a distinct foil skin and its best quote. Books only.
+**Book species:** a finished book hatches a ecosystem creature named after it (e.g. _Somatic Seahorse_) and a matching plant in Collection with a distinct foil skin and its best quote. Books only.
 
 **Scene effects (decoration only):**
 
@@ -264,19 +264,19 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 Random, decorative, and never change numbers. Eggs and their rarity are earned, so they're not in this list; lesson animations (Lessons) cover everyday critters like bees and hummingbirds.
 
-| Surprise | What it is | Status |
-| --- | --- | --- |
-| Mutations | ~5% of seeds sprout an odd colour or pattern (`garden.mutation`) | Built |
-| Notes from Claude | 1–2 lines a week from the daily routine on the night before the week starts, tied to what happened ("a crab moved into the shell you found Tuesday"), kept in `checks/routine.week` | Partly built: the routine writes them (not yet run end to end); the board doesn't show them yet |
-| Real-world scene changes | The scene mirrors real conditions from lifeboard's snapshots: rain when it rains, a glowing night on an actual full moon, a big swell on a big surf day | Planned |
-| Weekly event | The daily routine picks, on the night before the week starts, one event for one named day next week, e.g. "Thursday: coral spawning night" or "Saturday: monarch migration". Shown only that day | Planned |
+| Surprise                 | What it is                                                                                                                                                                                       | Status                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Mutations                | ~5% of seeds sprout an odd colour or pattern (`garden.mutation`)                                                                                                                                 | Built                                                                                           |
+| Notes from Claude        | 1–2 lines a week from the daily routine on the night before the week starts, tied to what happened ("a crab moved into the shell you found Tuesday"), kept in `checks/routine.week`              | Partly built: the routine writes them (not yet run end to end); the board doesn't show them yet |
+| Real-world scene changes | The scene mirrors real conditions from lifeboard's snapshots: rain when it rains, a glowing night on an actual full moon, a big swell on a big surf day                                          | Planned                                                                                         |
+| Weekly event             | The daily routine picks, on the night before the week starts, one event for one named day next week, e.g. "Thursday: coral spawning night" or "Saturday: monarch migration". Shown only that day | Planned                                                                                         |
 
 **Milestones (permanent unlocks, Planned):**
 
-| Milestone | Unlock |
-| --- | --- |
-| 10 straight floor weeks on a habit | A new plot shape for that habit's plant |
-| 3 dioramas | You choose the next biome (or ask Claude to invent one) instead of the next in the list |
+| Milestone                          | Unlock                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| 10 straight floor weeks on a habit | A new plot shape for that habit's plant                                                 |
+| 3 dioramas                         | You choose the next biome (or ask Claude to invent one) instead of the next in the list |
 
 ## Daily routine
 
@@ -296,20 +296,20 @@ One Claude routine runs every night at 22:43 board time. It reads `checks/game_s
 
 1. Makes the week's arrival (Daily egg); when the pool needs a species of that rarity, that one is the arrival. A board not opened that week (`checks/game_status.arrivalWeek` is an older week) gets a common arrival, since its eggs are unknown. A second run that night makes none (`checks/routine.week.from` is already the new week).
 2. Writes the week's summary and 1–2 notes from Claude (Surprises) into `checks/routine.week`.
-3. *Planned:* suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
-4. *Planned:* rewrites Recall lessons missed twice, and any flagged lesson, into a new format. Tap lessons are left alone.
-5. *Planned:* picks next week's event and its day (see Surprises).
-6. *Planned:* in the first week of a calendar season, writes a season review of the last one: per-habit weeks met, blooms, deaths, seeds earned, pressed plants, ecosystem phases reached, lessons graduated.
+3. _Planned:_ suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
+4. _Planned:_ rewrites Recall lessons missed twice, and any flagged lesson, into a new format. Tap lessons are left alone.
+5. _Planned:_ picks next week's event and its day (see Surprises).
+6. _Planned:_ in the first week of a calendar season, writes a season review of the last one: per-habit weeks met, blooms, deaths, seeds earned, pressed plants, ecosystem phases reached, lessons graduated.
 
 **The board's queue.** The board works out what the routine has to build on every load (`boardQueue`, `src/packages/game/lib/queue.ts`) and writes it to `checks/game_status.queue`:
 
-| Field | Holds |
-| --- | --- |
-| `pool` | `{biome, fresh, need, species}`; `fresh` and `need` per rarity, `species` the pool ids it counted (a roster creature of the biome not among them shipped after the queue was written, and the routine takes it off `need`). `fresh`: species of the current biome's pool (its own roster creatures) that no resident of that biome has, less hatches still waiting for a species. `need`: what the pool keeps less `fresh`. It keeps `pool.common = 2` common and `pool.rare = 1` rare, plus one exotic while the biome is owed one: an exotic egg was laid there, or a task `egg.agedExotic`+ days old was finished today, and fewer than `egg.exoticPerBiome` exotics have hatched there |
-| `biome` | A biome `biomes.json` lacks that the Ecosystem needs: the current one, or the next one on the final phase |
-| `scenery` | Pieces and landmarks the current and next phase list (on the final phase, the next biome's first), and the biome's blight prop, that the roster has no model for |
-| `riddle` | The riddle the board wants, `{biome, phase}`, or null once one is stored |
-| `empty` | Nothing above is wanted and `garden.needs` is empty |
+| Field     | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pool`    | `{biome, fresh, need, species}`; `fresh` and `need` per rarity, `species` the pool ids it counted (a roster creature of the biome not among them shipped after the queue was written, and the routine takes it off `need`). `fresh`: species of the current biome's pool (its own roster creatures) that no resident of that biome has, less hatches still waiting for a species. `need`: what the pool keeps less `fresh`. It keeps `pool.common = 2` common and `pool.rare = 1` rare, plus one exotic while the biome is owed one: an exotic egg was laid there, or a task `egg.agedExotic`+ days old was finished today, and fewer than `egg.exoticPerBiome` exotics have hatched there |
+| `biome`   | A biome `biomes.json` lacks that the Ecosystem needs: the current one, or the next one on the final phase                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `scenery` | Pieces and landmarks the current and next phase list (on the final phase, the next biome's first), and the biome's blight prop, that the roster has no model for                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `riddle`  | The riddle the board wants, `{biome, phase}`, or null once one is stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `empty`   | Nothing above is wanted and `garden.needs` is empty                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 With the Ecosystem off the board knows nothing of models: `pool`, `biome`, `scenery` and `riddle` are null and only garden plants can queue. With it on, the board writes the status only once the models have loaded, so an empty queue is never a guess. It writes the status only from data the db confirmed, never from a saved copy shown on opening (that could ask again for a riddle already written). The board owns the whole doc; the routine only reads it. The queue is as of the board's last load, so the routine takes off what it shipped since (by roster, `biomes.json` and `checks/riddles`) before building.
 
@@ -327,16 +327,16 @@ With the Ecosystem off the board knows nothing of models: `pool`, `biome`, `scen
 
 **Board time.** The board day follows the time zone of the device it's opened on, kept as a history in `checks/profile.zones` (`[{ tz, from }]`, `from` in epoch ms, oldest first). A device in a zone the board isn't on switches the board to it from that moment and says "Board time is now <City>. Switch back?", unless it was already in that zone the last time it opened the board (remembered on the device, not in the db). Switching back removes that entry. So a device moves the board once per change of its own zone: after switching back, or after another device moved the board, it leaves the board's zone alone until its own zone changes again, and two devices in different zones don't move it back and forth. Each instant is read in the zone the board was in at that instant, so past days keep the zone they were lived in. An older board's `checks/profile.tz` is its starting zone; the board keeps `tz` set to the current zone for readers that know only one. Travel days can be short or long (flying east loses hours); the ring scores the board day as it falls. The board switches zone before it freezes, a device that just switched it freezes nothing until "Switch back?" is answered or closed, and for a day after a switch no device freezes a day that is still today in the zone before it, so switching back within that day never finds a day frozen early. Flying west can still bring back a day it froze before the flight: that day's frozen result stands. A demo board stays on its seed's zone.
 
-**Dusk warning.** From `tide.warnAt = 18` (the board's local hour), a day with tasks committed and its ring not full shows an amber chip on the ring card, "N left today", and what ending the day as it stands would do: who moves on tonight (dies, in Hard mode), that they sulk tomorrow (or keep sulking, when they already are), or that they go hungry, each with how many more tasks feed the residents (a ring at `resident.fedAt`), else that today's egg needs a full ring. From `tide.lastChanceAt = 21` it turns red with a pulsing dot. It changes no numbers. With the Ecosystem off the chip still shows, without the residents. The Break overlay shows the board page, so the chip shows there too. *Planned:* the scene's light goes to dusk at amber and residents gather at the front looking hungry, then sulk at red.
+**Dusk warning.** From `tide.warnAt = 18` (the board's local hour), a day with tasks committed and its ring not full shows an amber chip on the ring card, "N left today", and what ending the day as it stands would do: who moves on tonight (dies, in Hard mode), that they sulk tomorrow (or keep sulking, when they already are), or that they go hungry, each with how many more tasks feed the residents (a ring at `resident.fedAt`), else that today's egg needs a full ring. From `tide.lastChanceAt = 21` it turns red with a pulsing dot. It changes no numbers. With the Ecosystem off the chip still shows, without the residents. The Break overlay shows the board page, so the chip shows there too. _Planned:_ the scene's light goes to dusk at amber and residents gather at the front looking hungry, then sulk at red.
 
 **Board log.** `deriveGame` derives a log of the whole history; it is never stored as its own collection and never committed. Each line has a day, a kind, a stable code (`what`), a short sentence, and for a line about a resident its id and its name as of that day (`residents.names`).
 
-| Kind | Codes |
-| --- | --- |
-| good | `fullRing`, `eggHatched`, `phaseGained`, `biomeFinished` |
+| Kind    | Codes                                                                                                                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| good    | `fullRing`, `eggHatched`, `phaseGained`, `biomeFinished`                                                                                                                                                          |
 | warning | `hungry`, `sulking` (a day that ended with hunger rising; today while they are still hungry, naming who moves on or dies tonight), `eggAtRisk` (today's egg waiting), `blightRising` (a day whose blight went up) |
-| loss | `eggLost`, `residentMovedOn`, `residentDied` (Hard mode), `phaseLost`, `growthLost` (one line for a day's low-ring, blight and skipped-break losses) |
-| hint | `riddle` (a riddle the daily routine wrote, on the day it was written; see Daily routine) |
+| loss    | `eggLost`, `residentMovedOn`, `residentDied` (Hard mode), `phaseLost`, `growthLost` (one line for a day's low-ring, blight and skipped-break losses)                                                              |
+| hint    | `riddle` (a riddle the daily routine wrote, on the day it was written; see Daily routine)                                                                                                                         |
 
 The board writes the last 14 days to `checks/game_status.log` (only when it changes) for any Claude session that reads the board, and shows the newest lines under the Ecosystem with the full history a tap away. Not in the log: bleaching, habits and the garden (Grow's logbook has those).
 
@@ -346,32 +346,32 @@ Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude 
 
 **Built collections** (game-only ones are optional: the db store never listens to them):
 
-| Collection | Holds |
-| --- | --- |
-| `habits` | Floor, target, `hidden` (hidden habits leave the board and garden; history kept) |
-| `habit_sessions` | Sessions by date (existing) |
-| `tasks` | Due, deadline, status, completed_at (existing) |
-| `game_state` | `game.started`: the day the game began. `eggs.started`: the first day with a daily egg |
-| `tasks.committed_days` | Dates each task was committed to (Ring %); its first date is the task's age start |
-| `keepsakes` | Your title and note per diorama or pressed plant |
-| `visitors_met` | From before residents were stored: one doc per creature per week. Read once to make a board's first residents; no longer written |
-| `residents` | One doc per resident (id is a ULID): species, biome, arrived, source, rarity, names, left_seen, note (yours, from its card). Store-tracked: the game derives hunger and leavings from it |
-| `day_results` | One doc per closed day (id = the board day): committed, done, blight, finished_age (Frozen days). Store-tracked |
-| `checks/ui_prefs` | Board prefs from Settings: `themeId`, `theme` (the mode), `density`, `sound`, `eco`, `garden`, `tips`, `names` (Always show names), `commitLock`, `taskVoice`, `assistantQuick`, `assistantChat`, `hardMode` (Hard mode's history, `[{ on, from }]`). Each change rewrites the value read from the db just before, changing only its own key (Hard mode, "Several devices") |
-| `checks/profile` | The owner's labels, and board time: `zones` (`[{ tz, from }]`) and `tz` (the current zone) |
-| `checks/game_status` | Written by the board for Claude: biome and phase, the week's arrival, the garden's needs, `log` (the board log's last 14 days), `queue` (what the daily routine has to build) and `nudge` (what can still be done today) |
-| `checks/riddles` | The daily routine's riddles, oldest first: `[{biome, phase, text, written_at}]` |
-| `checks/routine` | The daily routine's last note: `{date, note, made, week}`; `week` = the summary and notes of the week-start night. The board doesn't show it yet |
-| `sources` | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished) |
-| `lessons` | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged |
-| `lesson_answers` | Each answer and action, incl. Apply and typed Recall text |
+| Collection             | Holds                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `habits`               | Floor, target, `hidden` (hidden habits leave the board and garden; history kept)                                                                                                                                                                                                                                                                                            |
+| `habit_sessions`       | Sessions by date (existing)                                                                                                                                                                                                                                                                                                                                                 |
+| `tasks`                | Due, deadline, status, completed_at (existing)                                                                                                                                                                                                                                                                                                                              |
+| `game_state`           | `game.started`: the day the game began. `eggs.started`: the first day with a daily egg                                                                                                                                                                                                                                                                                      |
+| `tasks.committed_days` | Dates each task was committed to (Ring %); its first date is the task's age start                                                                                                                                                                                                                                                                                           |
+| `keepsakes`            | Your title and note per diorama or pressed plant                                                                                                                                                                                                                                                                                                                            |
+| `visitors_met`         | From before residents were stored: one doc per creature per week. Read once to make a board's first residents; no longer written                                                                                                                                                                                                                                            |
+| `residents`            | One doc per resident (id is a ULID): species, biome, arrived, source, rarity, names, left_seen, note (yours, from its card). Store-tracked: the game derives hunger and leavings from it                                                                                                                                                                                    |
+| `day_results`          | One doc per closed day (id = the board day): committed, done, blight, finished_age (Frozen days). Store-tracked                                                                                                                                                                                                                                                             |
+| `checks/ui_prefs`      | Board prefs from Settings: `themeId`, `theme` (the mode), `density`, `sound`, `eco`, `garden`, `tips`, `names` (Always show names), `commitLock`, `taskVoice`, `assistantQuick`, `assistantChat`, `hardMode` (Hard mode's history, `[{ on, from }]`). Each change rewrites the value read from the db just before, changing only its own key (Hard mode, "Several devices") |
+| `checks/profile`       | The owner's labels, and board time: `zones` (`[{ tz, from }]`) and `tz` (the current zone)                                                                                                                                                                                                                                                                                  |
+| `checks/game_status`   | Written by the board for Claude: biome and phase, the week's arrival, the garden's needs, `log` (the board log's last 14 days), `queue` (what the daily routine has to build) and `nudge` (what can still be done today)                                                                                                                                                    |
+| `checks/riddles`       | The daily routine's riddles, oldest first: `[{biome, phase, text, written_at}]`                                                                                                                                                                                                                                                                                             |
+| `checks/routine`       | The daily routine's last note: `{date, note, made, week}`; `week` = the summary and notes of the week-start night. The board doesn't show it yet                                                                                                                                                                                                                            |
+| `sources`              | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished)                                                                                                                                                                                                                                                        |
+| `lessons`              | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged                                                                                                                                                                                                                                                                     |
+| `lesson_answers`       | Each answer and action, incl. Apply and typed Recall text                                                                                                                                                                                                                                                                                                                   |
 
 **Planned collections:**
 
-| Collection | Holds |
-| --- | --- |
+| Collection     | Holds                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
 | `week_results` | Frozen per habit per week: count, floor, target, result (died / floor / target / above) |
-| `reports` | Weekly and season reports, notes, events |
+| `reports`      | Weekly and season reports, notes, events                                                |
 
 Seeds, plantings, the herbarium, the ecosystem and dioramas were planned as stored collections; they're derived from history instead (see Core rules) and only need storing if derivation stops being enough.
 
@@ -383,13 +383,13 @@ Before building UI, the rules became one pure module (now the game package, no D
 
 **Personas (seeded random, so runs repeat):**
 
-| Persona | Habits | Tasks |
-| --- | --- | --- |
-| Steady | Hits floor ~90% of weeks, target ~50% | Ring 70–100% most days |
-| Bursty (ADHD) | Great weeks then 1–2 week gaps | Some 100% days, some 0% |
-| Slump and recover | Normal, 3-week slump in month 3 | Same pattern |
-| Overachiever | Above target most weeks | Ring ~100%, few tasks a day |
-| Light user | 2 habits, low floors | 1–2 tasks a day, big overdue pile |
+| Persona           | Habits                                | Tasks                             |
+| ----------------- | ------------------------------------- | --------------------------------- |
+| Steady            | Hits floor ~90% of weeks, target ~50% | Ring 70–100% most days            |
+| Bursty (ADHD)     | Great weeks then 1–2 week gaps        | Some 100% days, some 0%           |
+| Slump and recover | Normal, 3-week slump in month 3       | Same pattern                      |
+| Overachiever      | Above target most weeks               | Ring ~100%, few tasks a day       |
+| Light user        | 2 habits, low floors                  | 1–2 tasks a day, big overdue pile |
 
 **What each run reports:**
 
@@ -403,19 +403,19 @@ Before building UI, the rules became one pure module (now the game package, no D
 **Two passes:**
 
 1. **Numbers (no Claude):** pure seeded statistics, so every run is repeatable and comparable after a tweak. Claude's jobs are stubbed with plain rules, which is safe because Claude never changes numbers.
-2. **Playtest (Claude in the loop):** feed a few simulated weeks to the real weekly-run prompt and read what it writes. Judges tone and variety, not balance. *Not run yet.*
+2. **Playtest (Claude in the loop):** feed a few simulated weeks to the real weekly-run prompt and read what it writes. Judges tone and variety, not balance. _Not run yet._
 
 **Run 1 results** (200 seeds × 28 weeks; real habit data from the snapshot used as a cross-check):
 
-| Finding | Numbers | Proposed fix |
-| --- | --- | --- |
-| A 4-week season leaves zero slack: one missed floor week anywhere means no bloom | Steady persona blooms 1.7 of 4 plants a season | Add a wilt step and 5-week seasons → 3.0 of 4 |
-| A plot sits dead for the rest of the season after a death | 30% of plot-weeks dead (steady) | Replant a common seed the next week → 12% (2% with wilt) |
-| Clearing very old tasks farms arrivals | Steady: 4.3 rare + 2.9 exotic a month from overdue clears; perfect weeks give only 0.7 | Cap overdue drops at 1 a week, exotic at 1 per biome |
-| Lesson deck can't keep up | 3 a day + 1 book a month: backlog grows to ~90; a book takes ~106 days | Deck of 5 and intervals 3-7-21 → backlog ~8, a book in ~80 days. 2 books a month still backs up |
-| First biome is too fast | Default pace 6 pts/day; real pace ~11 → first biome 2.6 weeks | Default 9 pts/day; later biomes already land at 4.6 weeks |
-| Tiny same-day tasks | No real gain: adaptive pacing absorbs it | None needed |
-| Cloudy water almost always on | Cloudy 76% of days at a 10-task threshold | Raise to 20 or scale to the person's usual pile |
+| Finding                                                                          | Numbers                                                                                | Proposed fix                                                                                    |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A 4-week season leaves zero slack: one missed floor week anywhere means no bloom | Steady persona blooms 1.7 of 4 plants a season                                         | Add a wilt step and 5-week seasons → 3.0 of 4                                                   |
+| A plot sits dead for the rest of the season after a death                        | 30% of plot-weeks dead (steady)                                                        | Replant a common seed the next week → 12% (2% with wilt)                                        |
+| Clearing very old tasks farms arrivals                                           | Steady: 4.3 rare + 2.9 exotic a month from overdue clears; perfect weeks give only 0.7 | Cap overdue drops at 1 a week, exotic at 1 per biome                                            |
+| Lesson deck can't keep up                                                        | 3 a day + 1 book a month: backlog grows to ~90; a book takes ~106 days                 | Deck of 5 and intervals 3-7-21 → backlog ~8, a book in ~80 days. 2 books a month still backs up |
+| First biome is too fast                                                          | Default pace 6 pts/day; real pace ~11 → first biome 2.6 weeks                          | Default 9 pts/day; later biomes already land at 4.6 weeks                                       |
+| Tiny same-day tasks                                                              | No real gain: adaptive pacing absorbs it                                               | None needed                                                                                     |
+| Cloudy water almost always on                                                    | Cloudy 76% of days at a 10-task threshold                                              | Raise to 20 or scale to the person's usual pile                                                 |
 
 **Update (Nov 18, feedings):** two feedings of 5 a day → at 1 book a month the backlog stays ~0 and a book takes ~71 days (was ~14 and ~82 with one deck); 2 books a month backlog ~6.
 
@@ -423,13 +423,13 @@ Before building UI, the rules became one pure module (now the game package, no D
 
 **Run 2 (task cleanup added):** personas now reschedule or delete overdue tasks at their own rate. Murk = 1 task 10%, 5 tasks 50%.
 
-| Persona | Avg overdue pile | Days 50%+ murky | Days 50%+ blight | Exotic/mo |
-| --- | --- | --- | --- | --- |
-| Steady | 2.8 | 22% | 5% | 0.02 |
-| Slump | 5.9 | 40% | 19% | 0.11 |
-| Bursty | 18 | 81% | 66% | 0.36 |
-| Light | 20 | 94% | 88% | 0.39 |
-| Overachiever | 0 | 0% | 0% | 0 |
+| Persona      | Avg overdue pile | Days 50%+ murky | Days 50%+ blight | Exotic/mo |
+| ------------ | ---------------- | --------------- | ---------------- | --------- |
+| Steady       | 2.8              | 22%             | 5%               | 0.02      |
+| Slump        | 5.9              | 40%             | 19%              | 0.11      |
+| Bursty       | 18               | 81%             | 66%              | 0.36      |
+| Light        | 20               | 94%             | 88%              | 0.39      |
+| Overachiever | 0                | 0%              | 0%               | 0         |
 
 A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk with no blight. Steady pace matches; murk reads clearly as "a few things slipping" without being constant.
 
@@ -439,40 +439,40 @@ A typical board (a few tasks overdue, none 7+ days old) sits around 40% murk wit
 
 **Run 4 (Dec 1, Growth loss, pushes in murk, pace floor; 200 seeds × 28 weeks):** rescheduled tasks stay open with their age and push count, so they keep fouling the water and growing blight.
 
-| Persona | Growth lost a week | Phases lost | First biome (weeks) | Later biomes (weeks) | Before (later biomes) |
-| --- | --- | --- | --- | --- | --- |
-| Steady | 4.6 | 0.5 | 3.9 | 5.1 | 4.8 |
-| Slump | 11.6 | 1.1 | 4.0 | 6.5 | 5.0 |
-| Bursty | 28 | 3.2 | 8.0 | 8.4 | 4.8 |
-| Light (pile of ~20) | 36 | 6.3 | 9.7 | none finished | 5.8 |
-| Overachiever | 0 | 0 | 3.0 | 5.0 | 5.0 |
-| Gamer (few commitments, pile of ~19) | 32 | 0 | 6.1 | 9.5 | 4.6 |
+| Persona                              | Growth lost a week | Phases lost | First biome (weeks) | Later biomes (weeks) | Before (later biomes) |
+| ------------------------------------ | ------------------ | ----------- | ------------------- | -------------------- | --------------------- |
+| Steady                               | 4.6                | 0.5         | 3.9                 | 5.1                  | 4.8                   |
+| Slump                                | 11.6               | 1.1         | 4.0                 | 6.5                  | 5.0                   |
+| Bursty                               | 28                 | 3.2         | 8.0                 | 8.4                  | 4.8                   |
+| Light (pile of ~20)                  | 36                 | 6.3         | 9.7                 | none finished        | 5.8                   |
+| Overachiever                         | 0                  | 0           | 3.0                 | 5.0                  | 5.0                   |
+| Gamer (few commitments, pile of ~19) | 32                 | 0           | 6.1                 | 9.5                  | 4.6                   |
 
 Someone who keeps up loses almost nothing. A pile of 20 old tasks is at full blight nearly every day, so it drains about as much as a half-full ring earns and the biome stalls until the pile is cleared (finished or deleted). That is the intended stake, and it is harsh: bursty and light now sit outside the 3–6 week target. The numbers are the owner's (accepted Dec 1); first to tune if it stalls real boards: `tide.blightDrain`, then `tide.blightDrainAt`.
 
 **Run 5 (Dec 1, residents and hunger; 200 seeds × 28 weeks, one arrival a week):**
 
-| Persona | Residents that moved on | Living at the end | Days sulking |
-| --- | --- | --- | --- |
-| Steady | 0.4 | 2.4 | 2% |
-| Slump | 2.5 | 2.1 | 4% |
-| Bursty | 9.0 | 2.8 | 11% |
-| Light | 6.0 | 7.4 | 17% |
-| Overachiever | 0 | 1.8 | 0% |
-| Gamer (few commitments) | 0 | 3.0 | 0% |
+| Persona                 | Residents that moved on | Living at the end | Days sulking |
+| ----------------------- | ----------------------- | ----------------- | ------------ |
+| Steady                  | 0.4                     | 2.4               | 2%           |
+| Slump                   | 2.5                     | 2.1               | 4%           |
+| Bursty                  | 9.0                     | 2.8               | 11%          |
+| Light                   | 6.0                     | 7.4               | 17%          |
+| Overachiever            | 0                       | 1.8               | 0%           |
+| Gamer (few commitments) | 0                       | 3.0               | 0%           |
 
 Someone who keeps up almost never loses a resident; a bursty board loses about one in three arrivals. The gamer loses none: committing little and finishing it keeps the ring over half, the same gap as the ring itself (the murk and blight from the pile are what catch that). Light keeps the most residents because its biome never ends, so they pile up toward the cap.
 
 **Run 6 (Dec 1, the daily egg; 200 seeds × 28 weeks):**
 
-| Persona | Eggs a week | Lost a week | Hatched a month (common / rare / exotic) | Trinkets (28 weeks) | Moved on | Living at the end |
-| --- | --- | --- | --- | --- | --- | --- |
-| Steady | 6.8 | 2.8 | 13.0 / 2.8 / 0.0 | 63 | 0.4 | 6.5 |
-| Slump | 6.7 | 3.2 | 11.6 / 2.5 / 0.1 | 57 | 2.7 | 5.8 |
-| Bursty | 6.5 | 3.6 | 9.3 / 2.0 / 0.3 | 46 | 10.2 | 5.8 |
-| Light | 5.3 | 3.5 | 6.3 / 0.9 / 0.1 | 37 | 6.0 | 7.6 |
-| Overachiever | 6.4 | 0.3 | 17.9 / 6.8 / 0.0 | 123 | 0 | 4.9 |
-| Gamer (few commitments) | 7.0 | 4.9 | 7.1 / 1.0 / 0.2 | 30 | 0 | 5.2 |
+| Persona                 | Eggs a week | Lost a week | Hatched a month (common / rare / exotic) | Trinkets (28 weeks) | Moved on | Living at the end |
+| ----------------------- | ----------- | ----------- | ---------------------------------------- | ------------------- | -------- | ----------------- |
+| Steady                  | 6.8         | 2.8         | 13.0 / 2.8 / 0.0                         | 63                  | 0.4      | 6.5               |
+| Slump                   | 6.7         | 3.2         | 11.6 / 2.5 / 0.1                         | 57                  | 2.7      | 5.8               |
+| Bursty                  | 6.5         | 3.6         | 9.3 / 2.0 / 0.3                          | 46                  | 10.2     | 5.8               |
+| Light                   | 5.3         | 3.5         | 6.3 / 0.9 / 0.1                          | 37                  | 6.0      | 7.6               |
+| Overachiever            | 6.4         | 0.3         | 17.9 / 6.8 / 0.0                         | 123                 | 0        | 4.9               |
+| Gamer (few commitments) | 7.0         | 4.9         | 7.1 / 1.0 / 0.2                          | 30                  | 0        | 5.2               |
 
 Every persona hatches a rare about monthly or better. A biome fills in about two weeks of full rings, so more than half of all hatches become trinkets: a full ring late in a biome earns a trinket, not a creature. The gamer's eggs are mostly lost, because its few commitments are finished only some days. The sim has no finished-old-task exotic for the overachiever (no pile).
 

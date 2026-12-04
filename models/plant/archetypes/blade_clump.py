@@ -41,7 +41,9 @@ def _blades(spec, n):
     k = 2 if n == 1 else max(3, math.ceil(cnt * 0.6)) if n == 2 else cnt
     vary = kit.g(spec, "blades", "vary", 0.3)
     pitch = kit.g(spec, "blades", "pitch_deg", 78)
-    droop = kit.g(spec, "blades", "droop_deg", 55) * (0.5 if n == 1 else 0.8 if n == 2 else 1.0)
+    droop = kit.g(spec, "blades", "droop_deg", 55) * (
+        0.5 if n == 1 else 0.8 if n == 2 else 1.0
+    )
     out = []
     for i in range(k):
         yaw = (math.pi / 2 + kit.GOLDEN * i) if n > 1 else (math.pi / 2 + math.pi * i)
@@ -70,7 +72,9 @@ def _spike_stalk(spec, n, j):
     top = h - hl
     lean = kit.g(spec, "spike", "lean", 0.06) * top
     yaw = 2 * math.pi * j / max(_spikes(spec), 1) + 0.4
-    off = Vector((math.cos(yaw), math.sin(yaw), 0)) * (0.25 * kit.g(spec, "blades", "spread", 0.035) * H * (j > 0))
+    off = Vector((math.cos(yaw), math.sin(yaw), 0)) * (
+        0.25 * kit.g(spec, "blades", "spread", 0.035) * H * (j > 0)
+    )
     return [off + Vector((lean * (t / 6) ** 2, 0, top * t / 6)) for t in range(7)], hl
 
 
@@ -88,12 +92,19 @@ def model(spec):
         reach = kit.g(spec, "blades", "reach", 0.85) if has_spike and n >= 3 else 1.0
         target = kit.heights(spec)[n] * reach
         for name, yaw, pitch, droop, ls in _blades(spec, n):
-            base = Vector((math.cos(yaw), math.sin(yaw), 0)) * spread * (0.5 if n == 1 else 1.0)
+            base = (
+                Vector((math.cos(yaw), math.sin(yaw), 0))
+                * spread
+                * (0.5 if n == 1 else 1.0)
+            )
             unit = kit.arc((0, 0, 0), yaw, 1.0, pitch, droop)
             top = max(p.z for p in unit)
             pts = [base + p * (target * ls / top) for p in unit]
             widths = [
-                bw * (0.6 if n == 1 else 1.0) * (1 - taper * (k / (len(pts) - 1)) ** 2.2) for k in range(len(pts))
+                bw
+                * (0.6 if n == 1 else 1.0)
+                * (1 - taper * (k / (len(pts) - 1)) ** 2.2)
+                for k in range(len(pts))
             ]
             parts[name] = kit.ribbon(name, pts, widths, bt)
             _PATHS[name] = pts
@@ -102,12 +113,21 @@ def model(spec):
             for j in range(_spikes(spec)):
                 stalk, hl = _spike_stalk(spec, n, j)
                 nm = f"s{n}_stem_{j}"
-                parts[nm] = lib.tube(nm, stalk, [sr * 0.35 * (1 - 0.3 * k / 6) for k in range(7)], segs=6)
+                parts[nm] = lib.tube(
+                    nm, stalk, [sr * 0.35 * (1 - 0.3 * k / 6) for k in range(7)], segs=6
+                )
                 _PATHS[nm] = stalk
                 top = stalk[-1]
-                prof = [0.55, 0.85, 1.0, 1.0, 0.9, 0.6, 0.25] if n == 4 else [0.5, 0.75, 0.85, 0.8, 0.6, 0.3, 0.1]
+                prof = (
+                    [0.55, 0.85, 1.0, 1.0, 0.9, 0.6, 0.25]
+                    if n == 4
+                    else [0.5, 0.75, 0.85, 0.8, 0.6, 0.3, 0.1]
+                )
                 r = sr * (1.0 if n == 4 else 0.7)
-                hp = [top + Vector((0, 0, hl * k / (len(prof) - 1))) for k in range(len(prof))]
+                hp = [
+                    top + Vector((0, 0, hl * k / (len(prof) - 1)))
+                    for k in range(len(prof))
+                ]
                 hn = f"s{n}_head0_{j}"
                 parts[hn] = lib.tube(hn, hp, [r * p for p in prof], segs=8)
                 _PATHS[hn] = hp
@@ -116,7 +136,9 @@ def model(spec):
                     u = 0.1 + 0.8 * s / max(cnt - 1, 1)
                     a = kit.GOLDEN * s
                     rr = r * prof[min(int(u * (len(prof) - 1)), len(prof) - 1)]
-                    c = top + Vector((math.cos(a) * rr * 0.9, math.sin(a) * rr * 0.9, hl * u))
+                    c = top + Vector(
+                        (math.cos(a) * rr * 0.9, math.sin(a) * rr * 0.9, hl * u)
+                    )
                     gn = f"s{n}_head0_{j}grain{s}"
                     o = lib.sphere(gn, r * 0.55, tuple(c), 6)
                     o.scale = (0.8, 0.8, 1.5)
@@ -128,7 +150,15 @@ def material(spec, parts):
     kit.materials(
         spec,
         parts,
-        lambda n: "leaf" if "_blade" in n else "disc" if "grain" in n else "head" if "_head" in n else "stem",
+        lambda n: (
+            "leaf"
+            if "_blade" in n
+            else "disc"
+            if "grain" in n
+            else "head"
+            if "_head" in n
+            else "stem"
+        ),
     )
 
 
@@ -151,7 +181,9 @@ def _bones(spec):
             stalk = _PATHS[f"s{n}_stem_0"]
             bones += kit.chain_bones(f"s{n}_stem", stalk, _SPIKE_K)
             hp = _PATHS[f"s{n}_head0_0"]
-            bones.append((f"s{n}_head0", tuple(hp[0]), tuple(hp[-1]), f"s{n}_stem{_SPIKE_K - 1}"))
+            bones.append(
+                (f"s{n}_head0", tuple(hp[0]), tuple(hp[-1]), f"s{n}_stem{_SPIKE_K - 1}")
+            )
     return bones
 
 

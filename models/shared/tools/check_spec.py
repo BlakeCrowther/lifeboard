@@ -10,7 +10,11 @@ from typing import Any
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_files  # where the board's roster, biomes and specs live
 
-RARITY = {"creature": {"common", "rare", "exotic"}, "plant": {"common", "rare", "exotic"}, "scenery": {"common"}}
+RARITY = {
+    "creature": {"common", "rare", "exotic"},
+    "plant": {"common", "rare", "exotic"},
+    "scenery": {"common"},
+}
 TRIS = {"common": 8000, "rare": 12000, "exotic": 20000}
 
 
@@ -25,9 +29,23 @@ def main(path: str) -> dict[str, Any]:
     fails = []
     kind = s.get("kind", "creature")
     if kind not in RARITY:
-        return {"gate": "spec-check", "pass": False, "fails": [f"kind {kind} must be creature|plant|scenery"]}
+        return {
+            "gate": "spec-check",
+            "pass": False,
+            "fails": [f"kind {kind} must be creature|plant|scenery"],
+        }
     need = (
-        ["id", "name", "biome", "rarity", "archetype", "reference", "size", "palette", "budget"]
+        [
+            "id",
+            "name",
+            "biome",
+            "rarity",
+            "archetype",
+            "reference",
+            "size",
+            "palette",
+            "budget",
+        ]
         + (["motion"] if kind != "scenery" else [])
         + (["locomotion"] if kind == "creature" else [])
     )
@@ -44,7 +62,14 @@ def main(path: str) -> dict[str, Any]:
         fails.append("filename must be <id>.json (or <id>/spec.json)")
     if s["rarity"] not in RARITY[kind]:
         fails.append(f"rarity must be one of {sorted(RARITY[kind])} for kind {kind}")
-    if kind == "creature" and s["locomotion"] not in {"swim", "walk", "fly", "drift", "rooted", "crawl"}:
+    if kind == "creature" and s["locomotion"] not in {
+        "swim",
+        "walk",
+        "fly",
+        "drift",
+        "rooted",
+        "crawl",
+    }:
         fails.append("locomotion")
     bpath = model_files.resolve("biomes.json")
     if bpath:
@@ -53,10 +78,14 @@ def main(path: str) -> dict[str, Any]:
         if b is None:
             fails.append(f"biome {s['biome']} not in biomes.json")
         elif kind == "creature" and s["locomotion"] not in b["locomotion"]:
-            fails.append(f"locomotion {s['locomotion']} not allowed in biome {b['name']} ({b['locomotion']})")
+            fails.append(
+                f"locomotion {s['locomotion']} not allowed in biome {b['name']} ({b['locomotion']})"
+            )
     L = s["size"].get("length_m", s["size"].get("height_m", 0))
     if kind == "scenery":
-        L = max(s["size"].get("height_m", 0), s["size"].get("footprint_m", 0))  # flat props: their width
+        L = max(
+            s["size"].get("height_m", 0), s["size"].get("footprint_m", 0)
+        )  # flat props: their width
     if not 0.03 <= L <= 3:
         fails.append(f"length_m {L} outside 0.03-3")
     pal = s["palette"]
@@ -68,7 +97,9 @@ def main(path: str) -> dict[str, Any]:
         if V < 0.35 or V > 0.98:
             fails.append(f"{c} value {V:.2f} outside 0.35-0.98")
         if S > 0.15 and not 0.45 <= S <= 0.95:
-            fails.append(f"{c} saturation {S:.2f} outside 0.45-0.95 (neutrals <0.15 allowed)")
+            fails.append(
+                f"{c} saturation {S:.2f} outside 0.45-0.95 (neutrals <0.15 allowed)"
+            )
     if kind == "plant":
         return _plant(s, fails)
     if kind == "scenery":
@@ -113,12 +144,21 @@ def main(path: str) -> dict[str, Any]:
             p = model_files.resolve(c["spec"])
             if p:
                 o = json.load(open(p))["motion"]["idle"]
-                if (o.get("frames"), o.get("cycles")) == (idle.get("frames"), idle.get("cycles")):
-                    fails.append(f"idle loop identical to {c['id']}; vary frames or cycles")
+                if (o.get("frames"), o.get("cycles")) == (
+                    idle.get("frames"),
+                    idle.get("cycles"),
+                ):
+                    fails.append(
+                        f"idle loop identical to {c['id']}; vary frames or cycles"
+                    )
     return {"gate": "spec-check", "pass": not fails, "fails": fails}
 
 
-REST_ON = {"lie": {"sand"}, "cling": {"rock", "branch", "prop"}, "hang": {"branch", "prop"}}
+REST_ON = {
+    "lie": {"sand"},
+    "cling": {"rock", "branch", "prop"},
+    "hang": {"branch", "prop"},
+}
 
 
 def _rest(s: dict[str, Any]) -> list[str]:
@@ -133,7 +173,9 @@ def _rest(s: dict[str, Any]) -> list[str]:
     if pose not in REST_ON:
         f.append("rest.pose must be cling|lie|hang")
     elif on not in REST_ON[pose]:
-        f.append(f"rest.on {on} doesn't fit pose {pose} (allowed: {sorted(REST_ON[pose])})")
+        f.append(
+            f"rest.on {on} doesn't fit pose {pose} (allowed: {sorted(REST_ON[pose])})"
+        )
     if not str(r.get("why", "")).strip():
         f.append("rest.why: one sentence on how the real animal rests")
     share = r.get("share", 0.35)
@@ -143,11 +185,16 @@ def _rest(s: dict[str, Any]) -> list[str]:
         f.append("rest.share 1 (sessile) and locomotion rooted go together")
     b = r.get("bout_s", [10, 25])
     if not (
-        isinstance(b, list) and len(b) == 2 and all(isinstance(x, (int, float)) for x in b) and 3 <= b[0] <= b[1] <= 300
+        isinstance(b, list)
+        and len(b) == 2
+        and all(isinstance(x, (int, float)) for x in b)
+        and 3 <= b[0] <= b[1] <= 300
     ):
         f.append("rest.bout_s must be [min, max] seconds, 3-300")
     if (pose == "hang" or s["locomotion"] == "fly") and not s["motion"].get("perch"):
-        f.append("motion.perch required (hanging or flying creatures can't rest on their idle)")
+        f.append(
+            "motion.perch required (hanging or flying creatures can't rest on their idle)"
+        )
     p = s["motion"].get("perch")
     if p:
         if not 48 <= p.get("frames", 0) <= 144:
@@ -155,7 +202,9 @@ def _rest(s: dict[str, Any]) -> list[str]:
         if p.get("cycles", 0) < 1 or int(p.get("cycles", 0)) != p.get("cycles"):
             f.append("perch.cycles whole number >=1")
         if not p.get("technique"):
-            f.append("perch.technique must describe the resting body (wings folded, tentacles fanned...)")
+            f.append(
+                "perch.technique must describe the resting body (wings folded, tentacles fanned...)"
+            )
     return f
 
 
@@ -172,8 +221,12 @@ def _plant(s: dict[str, Any], fails: list[str]) -> dict[str, Any]:
             fails.append(
                 f"archetype {s['id']}: write models/plant/archetypes/{s['id']}.py (the species' own generator)"
             )
-        if not os.path.exists(os.path.join(arch_dir, str(s.get("based_on", "")) + ".py")):
-            fails.append("based_on must name the growth form the generator was copied from (models/plant/archetypes/)")
+        if not os.path.exists(
+            os.path.join(arch_dir, str(s.get("based_on", "")) + ".py")
+        ):
+            fails.append(
+                "based_on must name the growth form the generator was copied from (models/plant/archetypes/)"
+            )
     else:
         why = str((s.get("notes") or {}).get("why_library_form", "")).strip()
         if len(why) < LIBRARY_REASON_MIN:
@@ -219,9 +272,13 @@ def _scenery(s: dict[str, Any], fails: list[str]) -> dict[str, Any]:
             fails.append("motion.sway.cycles whole number >=1")
     sit = s.get("sit") or {}
     if sit.get("mode") not in ("upright", "follow", "drape"):
-        fails.append("sit.mode upright|follow|drape (how it rests on the ground; see scenery/CONTRACT.md)")
+        fails.append(
+            "sit.mode upright|follow|drape (how it rests on the ground; see scenery/CONTRACT.md)"
+        )
     if len(str(sit.get("why", "")).split()) < 6:
-        fails.append("sit.why: reason from the real thing (what holds it, is it rigid, does it hug bumps)")
+        fails.append(
+            "sit.why: reason from the real thing (what holds it, is it rigid, does it hug bumps)"
+        )
     if sw:
         if len(str(sw.get("personality", "")).split()) < 4:
             fails.append(

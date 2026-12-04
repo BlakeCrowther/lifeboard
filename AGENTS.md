@@ -26,9 +26,11 @@ Pipeline map: `models/pipeline.html` is the living, visual map of the model pipe
 Break overlay: Lifeboard Break covers every screen with the board during timed breaks. App: `break/desktop/` (Electron, TypeScript; Linux X11/XWayland, Windows, macOS; timer rules in `src/timer.ts`, unit-tested by `pnpm test`; `pnpm break [--now]` runs it, `pnpm break:install [--uninstall]` starts it at login per platform; settings in `settings.json` in the app's data folder; `pnpm test:break` drives the real app in Xvfb + openbox + xdotool, a `pnpm verify` row on Linux). `break/placeholder.html` is the page shown with no url set. On macOS, `break:install` replaces the retired Swift app (same LaunchAgent label `com.lifeboard.break`) and imports its `defaults` once. Skill: `break-setup`. Settings keys: workMinutes, breakMinutes, postponeMinutes, maxPostpones, skipDelaySeconds, url. Page bridge: `window.lifeboardBreak.{skip,postpone,done}()`, `lifeboardbreaktick` and `lifeboardbreakend` events. Escape: ⌃⌥⌘B (macOS), Ctrl+Alt+Shift+B (Linux, Windows).
 
 ## Which repo publishes which board
+
 The public repo (`origin` is `github.com/BlakeCrowther/lifeboard`) is the template: it holds code, skills and the starter models, and **never publishes anyone's live board**. The only board it publishes is the demo board ([feature lifeboard#11](https://github.com/BlakeCrowther/lifeboard/issues/11)): synthetic data from `demo/seed.json`, shown with a Demo badge when `checks/profile` has `demo: true`, published with the `demo-board` skill. Every real board, the maintainer's included, runs from its own copy of this repo (a board copy: a private repo with an `upstream` remote pointing here) and publishes only from there. A copy takes upstream changes with the `lifeboard-update` skill (merge commit, never squash; the board's models stay its own) and sends a fix back with `lifeboard-contribute` (a clean branch from upstream, scanned for personal data). Daily routine runs and their models live in that copy, so no one's models or habit names reach the public repo. In the public repo, never publish to a live board and never commit a board's models: `pnpm verify` fails if git tracks anything under `models/board/` in a checkout of the public repo (`tools/check-public-board.ts`).
 
 ## Board workflow (a board's own copy)
+
 Cloners: your board is yours; publish it to your own artifact URL (setup does the first publish) and change it however you like.
 
 Live vs repo: a board's published lifeboard artifact is the live copy; its own repo copy is what publishes its page. They drift when the live artifact is edited directly. Rule: before changing either, `read` the live artifact's page files and diff them against `main` (`pnpm build`, `pnpm live-diff --list` names the page files (`index.html`, `dist/app.js`, `dist/chunks/*`) to pull with `read` + `paths` into a dir, then `pnpm live-diff <dir>`; exit 1 = a page file differs: stale live or live-only edits; the exit code reflects page files only, and `--models` lists model files, informational: the store holding models the repo lacks is expected); port any live-only changes into the repo first (they win unless a game change replaces them), then make the change here, run `pnpm verify`, and publish from the repo. Never edit the live artifact without landing the same change in the repo. Each board's copy keeps itself and its artifact in sync.
@@ -36,21 +38,26 @@ Live vs repo: a board's published lifeboard artifact is the live copy; its own r
 Publish: a page publish (a code change) runs `pnpm build` first (dist/ is gitignored and must be fresh), then the Artifact tool with `index.html` and every file in `dist/` (including `dist/chunks/`) as `files`, to the existing lifeboard artifact URL, and sends page files only, never model files (the Artifact tool keeps files a publish leaves out, so the board's models survive it). Model files (`models/roster.json`, `models/biomes.json`, assets, specs) go only through `model-ship`, with the map from `pnpm -s board publish-set`, and never page files. The first publish (setup) sends both. Data lives in the artifact db, not this repo. **Pre-approval** is per board, in "This board's settings" below: with `Publishing pre-approved: yes`, finished work and the daily routine publish without asking, once checks pass and the live diff (above) shows no live-only changes; otherwise ask before publishing, and an unattended run commits, skips the publish and says so in its report. If live has changes the repo lacks, port them first; if they conflict, stop and report instead of overwriting. Strip the artifact service's wrapper lines from any page pulled from live.
 
 ## Subagent models
+
 Every subagent a skill spawns uses the subagent model in "This board's settings" below, judge-panel judges included (where a skill writes `model: "sonnet"`, use that setting). The goldens are judged on sonnet (each kind's `qa_calibration.json` `judge_model`), so switching the judge model means re-judging each golden median-of-3 and rewriting its bar. Exception: novel-archetype generator writing may use the session model after an attempt on the subagent model fails shape-check/judge-panel. The daily routine follows this unattended.
 
 ## This board's settings
+
 `lifeboard-setup` writes these lines in a board's own copy, and `lifeboard-update` always keeps the copy's values. Upstream ships the defaults:
+
 - Publishing pre-approved: not set (lifeboard-setup asks)
 - Subagent model: sonnet
 
 ## Improve as you go (verify → fix the cause → log)
+
 Every task and every skill run in this repo ends with this loop. It's how the prompts, skills and gates get better instead of the same mistake repeating.
+
 1. **Verify before saying done**: `pnpm verify` runs the checks below (no stray JS, no board models tracked in the public repo, release notes for `package.json`'s version (`docs/releases/`), themes valid and installed, no color outside a theme, spec-check, sim, typecheck, lint, build, vitest, eval self-test, biomes, pipeline map, UI smoke via headless Chromium: `tests/e2e/ui-smoke.ts`, synthetic `tests/e2e/fixture.ts`, the theme walk `tests/e2e/theme-walk.ts`, doc frontmatter, python lint) and fails if any fail. Run single ones when iterating: `pnpm test` (vitest, package tests in `src/packages/*/tests/`), `pnpm spec-check` (game rules), `pnpm sim` (balance, `tools/sim.ts`), `pnpm typecheck`, `pnpm lint:py` (ruff + pyright on models/**/*.py), `pnpm eval --self-test`, `tools/check-doc-frontmatter` (ADRs and design docs; needs `uv`), `pnpm test:ui` + the preview (UI), `verify.sh` + judges (models). Not in `verify`: visual review in the preview, model gates (`verify.sh` + judges). Say what you couldn't check.
 2. **Retro**: list each thing that went wrong or wasted time (a failed gate, a wrong assumption, a retry, a user correction).
 3. **Fix the cause where it lives**, in the same commit: the skill step, prompt wording, gate threshold or tool that let it happen, not just this instance. Prefer a check that fails loudly (a gate, an assert, spec-check) over a sentence of advice.
 4. **Log it**: one line in `LESSONS.md` (date, what happened, what changed). Read `LESSONS.md` before starting a skill run or a big change.
 5. **Re-verify** the fix on the thing that failed (re-run the gate, the sim, the skill step). If it still fails, go round again; after three rounds, stop and report.
-Unattended runs (the daily routine) do steps 1–5 themselves and list the fixes in their report; they never change game numbers; they publish only when this board's settings pre-approve it (see Publish).
+   Unattended runs (the daily routine) do steps 1–5 themselves and list the fixes in their report; they never change game numbers; they publish only when this board's settings pre-approve it (see Publish).
 
 Sending a change to the public repo? Follow [CONTRIBUTING.md](./CONTRIBUTING.md).
 

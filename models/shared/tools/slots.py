@@ -15,7 +15,9 @@ import sys
 import time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-SLOT_DIR = os.path.join(os.path.dirname(os.path.dirname(TOOLS)), "out", "runs", "slots")  # models/out/runs/slots
+SLOT_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(TOOLS)), "out", "runs", "slots"
+)  # models/out/runs/slots
 
 
 def slot_count() -> int:
@@ -34,7 +36,9 @@ def acquire(run_id: str | None = None, poll_s: float = 2.0) -> int | None:
     announced = False
     while True:
         for i in range(slot_count()):
-            fd = os.open(os.path.join(SLOT_DIR, f"slot{i}.lock"), os.O_CREAT | os.O_RDWR)
+            fd = os.open(
+                os.path.join(SLOT_DIR, f"slot{i}.lock"), os.O_CREAT | os.O_RDWR
+            )
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
@@ -51,7 +55,10 @@ def acquire(run_id: str | None = None, poll_s: float = 2.0) -> int | None:
             os.environ["LB_SLOT_HELD"] = "1"
             return fd
         if not announced:
-            print(f"SLOT all {slot_count()} build slots busy, queued (not counted against the run)", flush=True)
+            print(
+                f"SLOT all {slot_count()} build slots busy, queued (not counted against the run)",
+                flush=True,
+            )
             announced = True
         time.sleep(poll_s)
 

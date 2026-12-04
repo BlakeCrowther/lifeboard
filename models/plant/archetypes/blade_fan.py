@@ -29,7 +29,9 @@ from mathutils import Matrix, Vector
 
 _PATHS = {}
 _STEM_K = 2
-FACE = 0.3 * math.pi  # blade yaw: its face turned toward +X (the garden camera) and partly +Y (side views)
+FACE = (
+    0.3 * math.pi
+)  # blade yaw: its face turned toward +X (the garden camera) and partly +Y (side views)
 
 
 def _stalk_len(spec, n):
@@ -58,7 +60,9 @@ def _outline(R, spread, wave, base_w, pts=18):
     rim = []
     for i in range(pts + 1):
         a = -half + spread * i / pts
-        r = R * (1 + wave * math.sin(i * 2.7) * (0.3 + 0.7 * math.sin(math.pi * i / pts)))
+        r = R * (
+            1 + wave * math.sin(i * 2.7) * (0.3 + 0.7 * math.sin(math.pi * i / pts))
+        )
         rim.append((r * math.sin(a), r * math.cos(a)))
     return [(-base_w, 0.0)] + rim + [(base_w, 0.0)]
 
@@ -89,21 +93,33 @@ def model(spec):
     for n in range(1, kit.STAGES):
         path = [_stem_pt(spec, n, k / 6) for k in range(7)]
         r = sr * (0.6 + 0.4 * n / 4)
-        parts[f"s{n}_stem"] = lib.tube(f"s{n}_stem", path, [r * (1 - 0.25 * k / 6) for k in range(7)], segs=8)
+        parts[f"s{n}_stem"] = lib.tube(
+            f"s{n}_stem", path, [r * (1 - 0.25 * k / 6) for k in range(7)], segs=8
+        )
         _PATHS[f"s{n}_stem"] = path
         top = path[-1]
         if n == 1:  # sprout: a small club on the stalk
             cl = kit.heights(spec)[1] - top.z
             cp = [top + Vector((0, 0, cl * k / 5)) for k in range(6)]
-            parts["s1_head0"] = lib.tube("s1_head0", cp, [r * f for f in (1.0, 1.3, 1.5, 1.5, 1.2, 0.6)], segs=8)
+            parts["s1_head0"] = lib.tube(
+                "s1_head0", cp, [r * f for f in (1.0, 1.3, 1.5, 1.5, 1.2, 0.6)], segs=8
+            )
             _PATHS["s1_head0"] = cp
             continue
         R = kit.heights(spec)[n] - top.z
         for name, splay in _blades(spec, n):
-            o = lib.flat_part(name, _outline(R, spread, wave, bw), th, at=tuple(top), rot=(0, 0, FACE + splay))
+            o = lib.flat_part(
+                name,
+                _outline(R, spread, wave, bw),
+                th,
+                at=tuple(top),
+                rot=(0, 0, FACE + splay),
+            )
             parts[name] = o
             _PATHS[name] = [top, _place((0, R), top, splay)]
-            for j in range(nribs):  # ribs fan out over both faces, from the stalk toward the rim
+            for j in range(
+                nribs
+            ):  # ribs fan out over both faces, from the stalk toward the rim
                 a = -spread / 2 * 0.85 + spread * 0.85 * j / max(nribs - 1, 1)
                 for side in (-1, 1):
                     rib = [
@@ -112,9 +128,14 @@ def model(spec):
                         for u in (0.05, 0.35, 0.65, 0.92)
                     ]
                     rn = f"{name}_rib{j}{'a' if side > 0 else 'b'}"
-                    parts[rn] = lib.tube(rn, rib, [rr, rr * 0.9, rr * 0.75, rr * 0.5], segs=4)
+                    parts[rn] = lib.tube(
+                        rn, rib, [rr, rr * 0.9, rr * 0.75, rr * 0.5], segs=4
+                    )
             if n == 4 and rim > 0:
-                arc = [_place(p, top, splay) for p in _outline(R * 0.985, spread * 0.97, wave, bw)[1:-1]]
+                arc = [
+                    _place(p, top, splay)
+                    for p in _outline(R * 0.985, spread * 0.97, wave, bw)[1:-1]
+                ]
                 cn = f"{name}_crust"
                 parts[cn] = lib.tube(cn, arc, [rim] * len(arc), segs=6)
     return parts
@@ -129,7 +150,9 @@ def material(spec, parts):
         return "head" if "_head" in n else "stem"
 
     if not spec["palette"].get("disc"):
-        spec = dict(spec, palette=dict(spec["palette"], disc=spec["palette"]["main"][-1]))
+        spec = dict(
+            spec, palette=dict(spec["palette"], disc=spec["palette"]["main"][-1])
+        )
     kit.materials(spec, parts, role)
 
 
@@ -149,7 +172,9 @@ def rig(spec, mesh):
         n = int(p[1])
         kind = p.split("_", 1)[1]
         if kind.startswith("head"):
-            return {"_".join(p.split("_")[:2]): 1.0}  # blade, its ribs and rim crust -> the blade bone
+            return {
+                "_".join(p.split("_")[:2]): 1.0
+            }  # blade, its ribs and rim crust -> the blade bone
         return kit.chain_weights(co, _PATHS[f"s{n}_stem"], f"s{n}_stem", _STEM_K)
 
     return kit.rig(spec, mesh, _bones(spec), wf)
