@@ -17,6 +17,9 @@ const BACKGROUND = '#121110';
 const PARTITION = 'persist:lifeboard-break';
 /** keep the break page alive this long after a break ends, so it can save the end event to the db */
 const PAGE_GRACE_MS = 5_000;
+/** how often an overlay window is checked for cover, and how many fullscreen re-asks it gets (see holdCover) */
+const COVER_RETRY_MS = 250;
+const COVER_RETRIES = 40;
 
 // Wayland lets no app place windows on a given screen or keep them on top; XWayland does.
 if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'x11');
@@ -157,7 +160,27 @@ function coverDisplay(bounds: Electron.Rectangle, preload?: string): BrowserWind
   win.webContents.on('before-input-event', onKey);
   // Alt+F4 and the like must not end a break; only the timer, the buttons, the page or the escape shortcut do.
   win.on('close', (e) => { if (!quitting && overlay?.windows.includes(win)) e.preventDefault(); });
+  holdCover(win);
   return win;
+}
+
+/** On X11 the window manager may start late and ignore or undo the window's fullscreen and always-on-top: re-ask while
+    the window is in the overlay. Always-on-top is re-asked whenever lost; a fullscreen re-ask flashes, so each window
+    gets COVER_RETRIES of them, against the display it is on now. Bounds must match exactly (1px short shows the desktop). */
+function holdCover(win: BrowserWindow): void {
+  let fullScreenAsks = 0;
+  const timer = setInterval(() => {
+    if (win.isDestroyed() || !overlay?.windows.includes(win)) { clearInterval(timer); return; }
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'screen-saver');
+    if (process.platform === 'darwin') return;
+    const b = win.getBounds();
+    const display = screen.getDisplayMatching(b).bounds;
+    if (fullScreenAsks > COVER_RETRIES || (b.x === display.x && b.y === display.y && b.width === display.width && b.height === display.height)) return;
+    fullScreenAsks += 1;
+    if (fullScreenAsks > COVER_RETRIES) { log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`); return; }
+    win.setFullScreen(false);
+    win.setFullScreen(true);
+  }, COVER_RETRY_MS);
 }
 
 function boardView(win: BrowserWindow): WebContentsView {
