@@ -191,6 +191,8 @@ export interface ShopLink {
   url: string;
   label: string;
   price: string;
+  /** why the card is there, a few words ("Top pick", "Budget", "Used", "Review"); '' for none */
+  note: string;
   /** a data: image or one of the artifact's own /_blob/ assets, else '' (the page's CSP blocks remote images) */
   image: string;
 }
@@ -299,7 +301,7 @@ export const emptyBoardModel = (): BoardModel => ({
   conditions: null, groceries: [], buyListItems: [], recipes: [], giftIdeas: [], listItemsByKey: {}, goals: [], countdownsByKind: { big: [], glance: [] }, checks: {}, logs: [],
 });
 
-const MAX_LINKS = 6;
+const MAX_LINKS = 8, MAX_NOTE_CHARS = 24;
 /** The usable shop links in a db `links` array: entries with an http(s) url, first per url, at most a handful. */
 export function shopLinksOf(raw: unknown): ShopLink[] {
   if (!Array.isArray(raw)) return [];
@@ -309,7 +311,7 @@ export function shopLinksOf(raw: unknown): ShopLink[] {
     const url = safeUrl(fieldOf(entry, 'url'));
     if (!url || seen.has(url)) continue;
     seen.add(url);
-    links.push({ url, label: trimmed(fieldOf(entry, 'label')), price: textOf(fieldOf(entry, 'price')).trim(), image: safeImageSrc(fieldOf(entry, 'image')) });
+    links.push({ url, label: trimmed(fieldOf(entry, 'label')), price: textOf(fieldOf(entry, 'price')).trim(), note: trimmed(fieldOf(entry, 'note')).slice(0, MAX_NOTE_CHARS), image: safeImageSrc(fieldOf(entry, 'image')) });
     if (links.length === MAX_LINKS) break;
   }
   return links;
