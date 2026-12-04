@@ -122,7 +122,7 @@ export const NURSERY_SPOT: [number, number] = [-1.85, 1.75];
 export const YESTERDAY_SPOT: [number, number] = [-2.5, 1.35];
 /** Ground cover keeps out of this radius round today's egg and yesterday's (and twice as far toward the camera, so no blade
     stands in front of them), so the nursery reads at card size. */
-export const NURSERY_CLEARING = 0.7;
+const NURSERY_CLEARING = 0.7;
 /** Trinkets drawn at most; more are kept but not shown. */
 export const TRINKET_CAP = 12;
 
@@ -279,7 +279,7 @@ export function phaseFill(reef: ReefView): number {
 export const speciesWords = (species: string): string => species.replace(/_/g, ' ');
 
 /** How a resident is named in a sentence: its own name, else "the <species>". */
-export function residentLabel(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
+function residentLabel(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
   return resident.name?.trim() || `the ${speciesName(resident.species)}`;
 }
 
@@ -287,6 +287,30 @@ export function residentLabel(resident: SceneResident, speciesName: (species: st
 export function leavingNotice(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
   const who = residentLabel(resident, speciesName);
   return `${who.charAt(0).toUpperCase()}${who.slice(1)} went hungry too long and ${resident.died ? 'died' : 'moved on'}`;
+}
+
+/** Frames further apart than this mean the scene stopped drawing (hidden tab, scrolled away) in between. */
+const WATCH_GAP_MS = 500;
+
+/**
+ * How long the viewer has been watching something in one unbroken stretch. `step(time, watching)` is called per frame
+ * with the frame clock in ms and returns the stretch so far in ms; the stretch restarts when `watching` was false or
+ * frames stopped arriving, so time the scene spent out of sight never counts.
+ */
+export function createWatchTimer(): { step(time: number, watching: boolean): number } {
+  let since = 0;
+  let last = 0;
+  return {
+    step(time, watching) {
+      if (!watching) {
+        since = 0;
+        return 0;
+      }
+      if (!since || time - last > WATCH_GAP_MS) since = time;
+      last = time;
+      return time - since;
+    },
+  };
 }
 
 /** The info line under the scene. `speciesName` names a resident with no name of its own. */

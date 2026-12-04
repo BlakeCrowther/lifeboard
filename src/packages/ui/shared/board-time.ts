@@ -5,7 +5,7 @@
    checks/profile.tz keeps the current zone for readers that know only one (skills, the demo seed). A demo board stays on
    its seed's zone, so its viewers don't move it for each other. */
 import { cityOfZone, deviceTimeZone, followDeviceZone, switchZoneBack, zoneHistoryOf, type ZoneEntry } from '../../dates/clock.ts';
-import { escapeHtml } from './format.ts';
+import { escapeHtml, objectOf } from './format.ts';
 import { icon } from './icons.ts';
 import { render } from './redraw.ts';
 import { store } from './state.ts';
@@ -26,10 +26,7 @@ let notice: string | null = null;
 /** the last history this page wrote, so a refused write isn't retried on every render */
 let lastWrite = '';
 
-const profileValue = (): Record<string, unknown> => {
-  const value = store.get('checks', 'profile')?.value;
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-};
+const profileValue = (): Record<string, unknown> => objectOf(store.get('checks', 'profile')?.value) ?? {};
 function writeZones(zones: ZoneEntry[]): Promise<unknown> {
   const value = { ...profileValue(), zones, tz: zones[zones.length - 1]?.tz ?? null };
   const body = { value, updated_at: Date.now() };

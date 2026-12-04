@@ -122,13 +122,11 @@ function inspectModal(game: GameState, keepsake: Keepsake, notes: Readonly<Recor
   if (isDiorama(keepsake)) {
     const biome = biomeById(keepsake.biome);
     const held = game.biomes[keepsake.biome];
-    const stats: [string, string | number][] = [
-      ...(keepsake.inProgress
-        ? [['Phase', `${String(keepsake.phase + 1)} / ${String(keepsake.phases)}`], ['Started', keepsake.from ? formatShortDate(keepsake.from) : '—'], ['Growth', Math.round(keepsake.pts)]] as [string, string | number][]
-        : [['Days', keepsake.days], ['Full days', keepsake.full], ['Growth', keepsake.pts]] as [string, string | number][]),
-      ['Eggs lost', held?.eggsLost ?? 0],
-      ...(held?.died ? [['Died', held.died]] as [string, number][] : []),
-    ];
+    const stats: [string, string | number][] = keepsake.inProgress
+      ? [['Phase', `${String(keepsake.phase + 1)} / ${String(keepsake.phases)}`], ['Started', keepsake.from ? formatShortDate(keepsake.from) : '—'], ['Growth', Math.round(keepsake.pts)]]
+      : [['Days', keepsake.days], ['Full days', keepsake.full], ['Growth', keepsake.pts]];
+    stats.push(['Eggs lost', held?.eggsLost ?? 0]);
+    if (held?.died) stats.push(['Died', held.died]);
     art = dioramaSVG(biome, 240, held?.died ?? 0);
     kicker = `${keepsake.inProgress ? 'In progress' : 'Diorama'} · ${biome.medium || 'water'}`;
     head = keepsake.inProgress ? `<p class="dio-h">${escapeHtml(biome.name)}</p>` : nameRow(keepsake, note, 'reef', biome.name, editing, 'dio-h');

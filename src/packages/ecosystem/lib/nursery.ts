@@ -6,7 +6,7 @@
    seeded generators, never the world's (the world's layout depends on the order of those). */
 import type { EngineContext } from './context.ts';
 import { LOOKS } from './frames.ts';
-import { positionsOf, type Three } from './kit.ts';
+import { disposer, positionsOf, type Three } from './kit.ts';
 import { createSeededRandom, groundHeight, NURSERY_SPOT, smoothstep, TRINKET_CAP, trinketSpots, YESTERDAY_SPOT, type EggView, type SceneView } from './rules.ts';
 import { softDotTexture, type Sparkles } from './sparkles.ts';
 
@@ -133,7 +133,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
     });
 
   let built = false;
-  let disposables: { dispose(): void }[] = [];
+  const { own, disposeAll } = disposer();
   /* today's egg: `today` stands on the ground at the nursery spot; `pivot` rocks the egg about its bottom */
   let today: Three.Group | null = null;
   let pivot: Three.Group | null = null;
@@ -160,11 +160,6 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
   let hatch: { start: number | null; burst: boolean } | null = null;
   let onScreenSince = 0;
 
-  const groundAt = (x: number, z: number): number => groundHeight(x, z);
-  const own = <T extends { dispose(): void }>(item: T): T => {
-    disposables.push(item);
-    return item;
-  };
   /* the lowest point of `geometry` turned by `rotation`, so a piece can be set down on the ground */
   const lowest = (geometry: Three.BufferGeometry, rotation: Three.Quaternion): number => {
     const position = positionsOf(geometry);
@@ -177,10 +172,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
   function build(): void {
     const group = ctx.world.group;
     if (!group) return;
-    disposables.forEach((item) => {
-      item.dispose();
-    });
-    disposables = [];
+    disposeAll();
     const world = ctx.world;
     const water = world.medium === 'water';
     const look = LOOKS[world.sceneKey ?? 'reef'] ?? LOOKS['reef'];
@@ -215,7 +207,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
 
     /* today */
     const [x, z] = NURSERY_SPOT;
-    const base = groundAt(x, z);
+    const base = groundHeight(x, z);
     today = new THREE.Group();
     today.position.set(x, base, z);
     today.add(nest(water));
@@ -231,7 +223,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
       const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, 0.3, -2.25));
       const restX = 0.31;
       const restZ = 0.16;
-      const y = groundAt(x + restX, z + restZ) - base - EGG_LIFT - lowest(capGeometry, quaternion) - 0.01;
+      const y = groundHeight(x + restX, z + restZ) - base - EGG_LIFT - lowest(capGeometry, quaternion) - 0.01;
       capRest = { position: new Vector3(restX, y, restZ), quaternion };
     }
     /* exotic: a soft halo round the egg, a glow on the ground, gold motes rising */
@@ -250,11 +242,11 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
 
     /* yesterday: an empty shell on its side with its cap upturned beside it, or the egg knocked over, cracked and dull */
     const [yx, yz] = YESTERDAY_SPOT;
-    const yesterdayBase = groundAt(yx, yz);
+    const yesterdayBase = groundHeight(yx, yz);
     const plain = own(patch(new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf3efe6).lerp(shallow, 0.2), roughness: 0.85, side: THREE.DoubleSide })));
     const setDown = (mesh: Three.Mesh, euler: Three.Euler, dx: number, dz: number): Three.Mesh => {
       mesh.quaternion.setFromEuler(euler);
-      mesh.position.set(dx, groundAt(yx + dx, yz + dz) - yesterdayBase - lowest(mesh.geometry, mesh.quaternion) - 0.015, dz);
+      mesh.position.set(dx, groundHeight(yx + dx, yz + dz) - yesterdayBase - lowest(mesh.geometry, mesh.quaternion) - 0.015, dz);
       return mesh;
     };
     yesterdayShell = new THREE.Group();
@@ -268,7 +260,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
       flake.rotateX(-Math.PI / 2);
       [[0.24, 0.1, 0.4], [0.2, -0.14, 1.9], [-0.05, 0.22, 3.1]].forEach(([dx = 0, dz = 0, turn = 0]) => {
         const piece = new THREE.Mesh(flake, finishes?.lost ?? plain);
-        piece.position.set(dx, groundAt(yx + dx, yz + dz) - yesterdayBase + 0.012, dz);
+        piece.position.set(dx, groundHeight(yx + dx, yz + dz) - yesterdayBase + 0.012, dz);
         piece.rotation.y = turn;
         yesterdayLost?.add(piece);
       });
@@ -282,7 +274,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
     }))), TRINKET_CAP);
     const dummy = new THREE.Object3D();
     spots.forEach(([px, pz], i) => {
-      dummy.position.set(px, groundAt(px, pz) + 0.045, pz);
+      dummy.position.set(px, groundHeight(px, pz) + 0.045, pz);
       dummy.updateMatrix();
       trinketMesh?.setMatrixAt(i, dummy.matrix);
     });
@@ -409,7 +401,7 @@ export function createNursery(ctx: EngineContext, sparkles: Sparkles, options: {
     if (options.reduce()) return;
     for (let i = Math.min(TRINKET_CAP, previous); i < count; i++) {
       const spot = spots[i];
-      if (spot) sparkles.burst(new Vector3(spot[0], groundAt(spot[0], spot[1]) + 0.08, spot[1]), [0xffffff, shellColor], 10, { rise: [0.6, 1.2], spread: [0.1, 0.35], gravity: 1.2, life: 0.8, size: 0.06 });
+      if (spot) sparkles.burst(new Vector3(spot[0], groundHeight(spot[0], spot[1]) + 0.08, spot[1]), [0xffffff, shellColor], 10, { rise: [0.6, 1.2], spread: [0.1, 0.35], gravity: 1.2, life: 0.8, size: 0.06 });
     }
   }
 

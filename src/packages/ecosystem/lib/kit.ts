@@ -49,6 +49,23 @@ export async function loadThreeKit(): Promise<ThreeKit> {
   };
 }
 
+/** Scene resources a module rebuilds together: `own` keeps one and returns it, `disposeAll` disposes every one kept and forgets them. */
+export function disposer(): { own: <T extends { dispose(): void }>(item: T) => T; disposeAll: () => void } {
+  let items: { dispose(): void }[] = [];
+  return {
+    own: (item) => {
+      items.push(item);
+      return item;
+    },
+    disposeAll: () => {
+      items.forEach((item) => {
+        item.dispose();
+      });
+      items = [];
+    },
+  };
+}
+
 export const isMesh = (object: Three.Object3D): object is Three.Mesh => (object as Partial<Three.Mesh>).isMesh === true;
 export const isSkinnedMesh = (object: Three.Object3D): boolean => (object as Partial<Three.SkinnedMesh>).isSkinnedMesh === true;
 export const isInstancedMesh = (object: Three.Object3D): object is Three.InstancedMesh => (object as Partial<Three.InstancedMesh>).isInstancedMesh === true;

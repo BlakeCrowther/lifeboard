@@ -8,7 +8,7 @@ import { DISPLAY_SCALE, type EngineContext } from './context.ts';
 import { firstMaterial, isMesh, piece, type Three } from './kit.ts';
 import type { CreatureSpec, RosterEntry } from './manifests.ts';
 import type { Hatchling } from './nursery.ts';
-import { feedDropPoint, groundHeight, hideAction, JUVENILE_SCALE, restSpec, scenePace, smoothstep, type RestSpec, type SceneView } from './rules.ts';
+import { feedDropPoint, groundHeight, hideAction, JUVENILE_SCALE, restSpec, scenePace, smoothstep, type ResidentsView, type RestSpec, type SceneView } from './rules.ts';
 
 type CreatureState = 'roam' | 'enter' | 'seek' | 'eat' | 'hide' | 'gather' | 'depart' | 'approach' | 'settle' | 'perched' | 'leave';
 
@@ -180,21 +180,20 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
 
   const isGrounded = (creature: Creature): boolean => creature.locomotion === 'walk' || creature.locomotion === 'crawl';
   /* residents the view marks juvenile (living or leaving) */
-  const juveniles = (): Set<string> => {
-    const residents = options.view()?.residents;
+  const juveniles = (residents: ResidentsView | undefined): Set<string> => {
     const out = new Set<string>();
     if (residents) for (const resident of [...residents.living, ...residents.departing]) if (resident.juvenile) out.add(resident.id);
     return out;
   };
   const sizeFor = (creature: Creature, young: Set<string>): number => (creature.resident && young.has(creature.resident) ? JUVENILE_SCALE : 1);
-  /* draw it at `size` of its full size; `shown` = the holder's scale when that differs (coming out of the egg, a rooted leaving) */
-  function setSize(creature: Creature, size: number, shown = size): void {
+  /* draw it at `size` of its full size */
+  function setSize(creature: Creature, size: number): void {
     creature.size = size;
     creature.length = creature.full.length * size;
     creature.footY = creature.full.footY * size;
     creature.belly = creature.full.belly * size;
     creature.grip.copy(creature.full.grip).multiplyScalar(size);
-    creature.holder.scale.setScalar(shown);
+    creature.holder.scale.setScalar(size);
   }
 
   function pathPosition(creature: Creature, angle: number): Three.Vector3 {
@@ -277,7 +276,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       snap: !!rest && (ctx.hooks.forcedPerch || rest.sessile), index: 0, waitSpot: null, placed: false,
       size: 1, full: { length, footY: -box.min.y, belly: box.min.y, grip: grip.clone() }, emerge: null, emergeStart: 0,
     };
-    setSize(creature, sizeFor(creature, juveniles()));
+    setSize(creature, sizeFor(creature, juveniles(options.view()?.residents)));
     creature.position.copy(pathPosition(creature, creature.angle));
     if (enter && locomotion !== 'rooted' && hatchling) {
       /* comes out of today's egg once its shell opens */
@@ -611,7 +610,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     const gathering = view?.residents?.mood === 'sulking';
     const hiding = !!view?.lessons.hide && !gathering;
     const gone: Creature[] = [];
-    const young = juveniles();
+    const young = juveniles(view?.residents);
     creatures.forEach((creature, i) => {
       creature.index = i;
     });
@@ -822,7 +821,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     dropFood,
     step,
     debug: () => {
-      const young = juveniles();
+      const young = juveniles(options.view()?.residents);
       return creatures.map((creature) => {
         const box = new THREE.Box3().setFromObject(creature.root);
         return {

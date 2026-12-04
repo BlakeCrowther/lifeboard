@@ -48,7 +48,9 @@ export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElemen
   let labelsKey = '';
   let current = '';
 
-  const labels = (): HTMLButtonElement[] => [...bar.querySelectorAll<HTMLButtonElement>('.hab-tag')];
+  /* the labels syncLabels last made, in bar order */
+  let tags: HTMLButtonElement[] = [];
+  const labels = (): HTMLButtonElement[] => tags;
   const open = (id: string): void => {
     flash(id);
     tapped?.(id);
@@ -62,8 +64,7 @@ export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElemen
     if (key === labelsKey) return;
     labelsKey = key;
     const focused = document.activeElement instanceof HTMLElement && bar.contains(document.activeElement) ? document.activeElement.dataset['resident'] : undefined;
-    bar.replaceChildren(
-      ...shown.map(({ id, text }) => {
+    tags = shown.map(({ id, text }) => {
         const label = document.createElement('button');
         label.type = 'button';
         label.className = 'hab-tag';
@@ -72,8 +73,8 @@ export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElemen
         label.setAttribute('aria-label', `${text}: open its card`);
         label.hidden = true;
         return label;
-      }),
-    );
+      });
+    bar.replaceChildren(...tags);
     if (!shown.some((entry) => entry.id === current)) current = shown[0]?.id ?? '';
     paint();
     if (focused) labels().find((label) => label.dataset['resident'] === focused)?.focus({ preventScroll: true });

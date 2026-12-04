@@ -187,7 +187,10 @@ interface StoredResident {
  */
 export function oneResidentPerSource<T extends StoredResident>(docs: readonly T[]): T[] {
   const bySource = new Map<string, T[]>();
-  for (const doc of [...docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) bySource.set(doc.source, [...(bySource.get(doc.source) ?? []), doc]);
+  for (const doc of [...docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const copies = bySource.get(doc.source);
+    if (copies) copies.push(doc); else bySource.set(doc.source, [doc]);
+  }
   return [...bySource.values()].flatMap(([counted, ...copies]) => {
     if (!counted) return [];
     if (!copies.length) return [counted];

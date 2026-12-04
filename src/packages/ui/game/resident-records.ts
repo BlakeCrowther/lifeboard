@@ -6,5 +6,7 @@ import { oneResidentPerSource } from '../../game/index.ts';
 import { store } from '../shared/state.ts';
 
 export const residentRecords = (): StoredDoc<'residents'>[] => oneResidentPerSource(store.all('residents'));
+/** The newest name in a record's names; null while it has none. */
+export const latestName = (names: StoredDoc<'residents'>['names']): string | null => names?.[names.length - 1]?.name ?? null;
 /** The record that counts for this id, or undefined (none, or a copy that doesn't count). */
 export const residentRecord = (id: string): StoredDoc<'residents'> | undefined => residentRecords().find((doc) => doc.id === id);

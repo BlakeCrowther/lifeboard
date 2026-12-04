@@ -34,6 +34,7 @@ function mergeDeep(target: Record<string, unknown>, patch: Record<string, unknow
 }
 
 const CONFIRMED: DbSnapshotMetadata = { fromCache: false, hasPendingWrites: false };
+const CACHED: DbSnapshotMetadata = { fromCache: true, hasPendingWrites: false };
 
 export function createFakeDb(seed: FakeData = {}): FakeDb {
   const data = seed;
@@ -72,7 +73,7 @@ export function createFakeDb(seed: FakeData = {}): FakeDb {
         id,
         get: () => {
           const body = offline ? (offline.cached ?? data)[c]?.[id] : data[c]?.[id];
-          return Promise.resolve({ exists: !!body, data: () => (body ? clone(body) : undefined), metadata: offline ? { fromCache: true, hasPendingWrites: false } : CONFIRMED });
+          return Promise.resolve({ exists: !!body, data: () => (body ? clone(body) : undefined), metadata: offline ? CACHED : CONFIRMED });
         },
         set: (body) => write(c, () => { docsOf(c)[id] = clone(body); }),
         update: (patch) => write(c, () => { docsOf(c)[id] = mergeDeep({ ...docsOf(c)[id] }, clone(patch) as Record<string, unknown>); }),
@@ -95,7 +96,7 @@ export function createFakeDb(seed: FakeData = {}): FakeDb {
     },
     readFromCache(on, cached) { offline = on ? { cached } : null; },
     deliverCached(c, docs) {
-      for (const f of listeners.get(c) ?? []) f(snapshotOf(docs, { fromCache: true, hasPendingWrites: false }));
+      for (const f of listeners.get(c) ?? []) f(snapshotOf(docs, CACHED));
     },
   };
 }

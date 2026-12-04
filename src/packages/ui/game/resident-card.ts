@@ -6,7 +6,7 @@ import { render } from '../shared/redraw.ts';
 import { store, viewState } from '../shared/state.ts';
 import { runWrite } from '../shared/writes.ts';
 import { loadedEcosystem, loadedGarden } from './game-modules.ts';
-import { residentRecord } from './resident-records.ts';
+import { latestName, residentRecord } from './resident-records.ts';
 
 /* where focus goes back to when the card closes */
 let opener: HTMLElement | null = null;
@@ -48,8 +48,7 @@ export function residentCardView(game: GameState | null): string {
 export function saveResident(id: string, name: string, note: string): void {
   const doc = residentRecord(id);
   if (!doc) { closeResidentCard(); return; }
-  const lastName = (names: StoredDoc<'residents'>['names']): string => names?.[names.length - 1]?.name ?? '';
-  const renamed = !!name && name !== lastName(doc.names);
+  const renamed = !!name && name !== latestName(doc.names);
   const nextNote = note || null;
   const noteChanged = nextNote !== (doc.note ?? null);
   closeResidentCard();
@@ -60,7 +59,7 @@ export function saveResident(id: string, name: string, note: string): void {
     const names = record.names ?? [];
     return {
       ...record,
-      ...(renamed && lastName(names) !== name ? { names: [...names, { name, at }] } : {}),
+      ...(renamed && latestName(names) !== name ? { names: [...names, { name, at }] } : {}),
       ...(noteChanged ? { note: nextNote } : {}),
     };
   }, rec), renamed ? `Named ${name}` : 'Note saved');

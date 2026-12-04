@@ -155,3 +155,6 @@ export interface EngineContext {
 
 /** scene units per meter: a 0.22 m clownfish is ~1.1 units in a ~14-unit reef */
 export const DISPLAY_SCALE = 5;
+/** the sand mesh: SAND_SPAN units across, centred on the origin, in SAND_CELLS cells each way */
+export const SAND_SPAN = 80;
+export const SAND_CELLS = 120;

@@ -18,10 +18,10 @@
 import { pushCount } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
-import { residentFates, type ResidentDay, type ResidentFate, type ResidentRecord } from './residents.ts';
+import { residentFates, type ResidentDay, type ResidentFate, type ResidentRecord, type Residents } from './residents.ts';
 import { eggsOf, exoticOwed, type Egg, type EggDay } from './eggs.ts';
 import { cloudiness, dayTide, growthLoss, murkWeight, newReef, reefDay, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
-import { dateOfDayNumber, dayHistory, dayNumber, type DayResult, type GameTask } from './day-history.ts';
+import { MS_PER_DAY, dateOfDayNumber, dayHistory, dayNumber, type DayResult, type GameTask } from './day-history.ts';
 import { logLine, nameOn, riddleLine, sortLog, type BoardLogLine } from './board-log.ts';
 import { biomeHistory } from './biome-history.ts';
 import { hardModeOn, type HardModeEntry } from './hard-mode.ts';
@@ -80,8 +80,6 @@ export interface CalendarSeason {
   from: DateString;
   ends: DateString;
 }
-
-const MS_PER_DAY = 864e5;
 
 function seededRandom(seed: number): () => number {
   let state = seed;
@@ -150,6 +148,47 @@ export interface PressedPlant {
 }
 
 const RARITY_RANK: Record<Rarity, number> = { common: 0, rare: 1, exotic: 2 };
+const pct = (share: number): string => String(Math.round(share * 100)) + '%';
+
+/** Board log lines about eggs, hunger and residents moving on or dying. `eggs` and `rings` are by day from `first`. */
+function residentLog(eggs: readonly (Egg | null)[], rings: readonly ({ committed: number; done: number } | null)[], residents: Residents, first: number): BoardLogLine[] {
+  const log: BoardLogLine[] = [];
+  /* a resident's id and its name as of the line's day; a hatch not stored yet has no id of its own, so no reference */
+  const residentRef = (resident: ResidentFate | undefined, date: DateString): BoardLogLine['resident'] =>
+    resident && !resident.pending ? { id: resident.id, name: nameOn(resident.names, date) } : undefined;
+  eggs.forEach((egg, index) => {
+    if (!egg) return;
+    const ring = rings[index];
+    const eggName = egg.rarity === 'common' ? 'Egg' : egg.rarity.charAt(0).toUpperCase() + egg.rarity.slice(1) + ' egg';
+    if (egg.outcome === 'hatched') {
+      const trinket = residents.trinkets.some((entry) => entry.date === egg.date);
+      const ref = residentRef(residents.list.find((resident) => resident.source === 'egg:' + egg.date), egg.date);
+      log.push(logLine(egg.date, 'eggHatched', trinket ? `${eggName} hatched with no room left: it left a trinket` : `${eggName} hatched${ref?.name ? ': ' + ref.name : ' into a resident'}`, ref));
+    } else if (egg.outcome === 'lost') log.push(logLine(egg.date, 'eggLost', `${eggName} lost: the ring ended at ${String(ring?.done ?? 0)} of ${String(ring?.committed ?? 0)}`));
+    else if (ring) log.push(logLine(egg.date, 'eggAtRisk', `${eggName} at risk tonight: ${String(ring.committed - ring.done)} left to fill the ring`));
+  });
+  residents.dailyHunger.forEach((hunger, index) => {
+    const date = dateOfDayNumber(first + index);
+    const what = hunger >= RULES.resident.sulkAt ? 'sulking' : 'hungry';
+    if (index < residents.dailyHunger.length - 1) {
+      if (hunger > (residents.dailyHunger[index - 1] ?? 0)) log.push(logLine(date, what, what === 'sulking' ? `Residents sulking: ${String(hunger)} hungry days in a row` : `Residents hungry: the ring ended under ${pct(RULES.resident.fedAt)}`));
+    } else if (hunger > 0) {
+      const leaver = residents.list.find((resident) => resident.id === residents.atRisk.leaves);
+      const ref = residentRef(leaver, date);
+      const fate = residents.atRisk.dies ? 'dies' : 'moves on';
+      log.push(logLine(date, what, `Residents ${what} (${String(hunger)} day${hunger > 1 ? 's' : ''}): half a ring today feeds them${leaver ? `; ${ref?.name ?? 'the newest'} ${fate} tonight otherwise` : ''}`, ref));
+    }
+  });
+  for (const resident of residents.list) {
+    if (!resident.left) continue;
+    const ref = residentRef(resident, resident.left);
+    const who = ref?.name ?? 'A resident';
+    log.push(resident.status === 'died'
+      ? logLine(resident.left, 'residentDied', `${who} went hungry too long and died`, ref)
+      : logLine(resident.left, 'residentMovedOn', `${who} went hungry too long and moved on`, ref));
+  }
+  return log;
+}
 
 // The returned shape is read by the garden, ecosystem and ui packages as plain data; its field names are that contract.
 export function deriveGame(input: GameInput) {
@@ -177,7 +216,6 @@ export function deriveGame(input: GameInput) {
   const biomeAt: Record<number, number> = {};
   const eggDays: EggDay[] = [];
   const log: BoardLogLine[] = (input.riddles ?? []).filter((riddle) => riddle.date <= input.today).map(riddleLine);
-  const pct = (share: number): string => String(Math.round(share * 100)) + '%';
   let blightBefore = blightOn(first - 1);
   for (let day = first; day <= today; day++) {
     const date = dateOfDayNumber(day);
@@ -238,41 +276,7 @@ export function deriveGame(input: GameInput) {
     else events.push({ date: resident.left, ev: [event] });
   }
   events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  /* board log: eggs, hunger and residents moving on or dying */
-  /* a resident's id and its name as of the line's day; a hatch not stored yet has no id of its own, so no reference */
-  const residentRef = (resident: ResidentFate | undefined, date: DateString): BoardLogLine['resident'] =>
-    resident && !resident.pending ? { id: resident.id, name: nameOn(resident.names, date) } : undefined;
-  eggs.forEach((egg, index) => {
-    if (!egg) return;
-    const ring = rings[index];
-    const eggName = egg.rarity === 'common' ? 'Egg' : egg.rarity.charAt(0).toUpperCase() + egg.rarity.slice(1) + ' egg';
-    if (egg.outcome === 'hatched') {
-      const trinket = residents.trinkets.some((entry) => entry.date === egg.date);
-      const ref = residentRef(residents.list.find((resident) => resident.source === 'egg:' + egg.date), egg.date);
-      log.push(logLine(egg.date, 'eggHatched', trinket ? `${eggName} hatched with no room left: it left a trinket` : `${eggName} hatched${ref?.name ? ': ' + ref.name : ' into a resident'}`, ref));
-    } else if (egg.outcome === 'lost') log.push(logLine(egg.date, 'eggLost', `${eggName} lost: the ring ended at ${String(ring?.done ?? 0)} of ${String(ring?.committed ?? 0)}`));
-    else if (ring) log.push(logLine(egg.date, 'eggAtRisk', `${eggName} at risk tonight: ${String(ring.committed - ring.done)} left to fill the ring`));
-  });
-  residents.dailyHunger.forEach((hunger, index) => {
-    const date = dateOfDayNumber(first + index);
-    const what = hunger >= RULES.resident.sulkAt ? 'sulking' : 'hungry';
-    if (index < residents.dailyHunger.length - 1) {
-      if (hunger > (residents.dailyHunger[index - 1] ?? 0)) log.push(logLine(date, what, what === 'sulking' ? `Residents sulking: ${String(hunger)} hungry days in a row` : `Residents hungry: the ring ended under ${pct(RULES.resident.fedAt)}`));
-    } else if (hunger > 0) {
-      const leaver = residents.list.find((resident) => resident.id === residents.atRisk.leaves);
-      const ref = residentRef(leaver, date);
-      const fate = residents.atRisk.dies ? 'dies' : 'moves on';
-      log.push(logLine(date, what, `Residents ${what} (${String(hunger)} day${hunger > 1 ? 's' : ''}): half a ring today feeds them${leaver ? `; ${ref?.name ?? 'the newest'} ${fate} tonight otherwise` : ''}`, ref));
-    }
-  });
-  for (const resident of residents.list) {
-    if (!resident.left) continue;
-    const ref = residentRef(resident, resident.left);
-    const who = ref?.name ?? 'A resident';
-    log.push(resident.status === 'died'
-      ? logLine(resident.left, 'residentDied', `${who} went hungry too long and died`, ref)
-      : logLine(resident.left, 'residentMovedOn', `${who} went hungry too long and moved on`, ref));
-  }
+  log.push(...residentLog(eggs, rings, residents, first));
   sortLog(log);
   const thisWeek = weekStartDay(today);
   const weekTides = tides.slice(Math.max(0, tides.length - (today - thisWeek + 1)));

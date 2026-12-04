@@ -15,7 +15,7 @@ import { tipEarnPoints, tipLosePoints, tipRow } from '../shared/tips.ts';
 import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
-import { boardRingTally } from '../shared/rings.ts';
+import { boardRingTally, doneDateOf } from '../shared/rings.ts';
 import { fillVoiceString, progressMark } from '../../themes/index.ts';
 import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
@@ -29,7 +29,6 @@ import { weekdayOf } from '../../dates/index.ts';
 let lastDoneToday: number | null = null;
 /** the day whose ring close left a stamp on the card (kept across redraws until the ring reopens or the day ends) */
 let stampedDay: DateString | null = null;
-const doneDateOf = (t: BoardTask): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
 /* tasks a past day committed to (committed_days, else its current date for tasks never tracked) */
 const committedOn = (t: BoardTask, d: DateString): boolean => (t.days.length ? t.days.includes(d) : effectiveDateOf(t) === d);
 /* a missed task's status now: done late, moved to another date, or still sitting on a past date (overdue/slipped) */

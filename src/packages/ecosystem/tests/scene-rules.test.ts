@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
-  JUVENILE_SCALE, landmarkCost, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind, memorialSpots, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt,
-  phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase, placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec,
-  rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan, seasonValue, sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts,
-  YESTERDAY_SPOT, FEED_VIEW, feedDropPoint, hideAction,
+  atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, createWatchTimer, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool,
+  hookFromUrl, infoLine, JUVENILE_SCALE, landmarkCost, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind, memorialSpots, nextDayRecord, NURSERY_SPOT,
+  openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase, placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec,
+  residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan, seasonValue, sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip,
+  weatherAmounts, YESTERDAY_SPOT, FEED_VIEW, feedDropPoint, hideAction,
   type PhaseAt, type ResidentsView, type SceneView, type Vec3,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
+/** distance between two floor spots */
+const apart = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 describe('url hooks', () => {
   it('reads the resident from the query, the hash pair or the plain hash name', () => {
@@ -45,6 +47,8 @@ describe('weather and season', () => {
 });
 
 describe('manifests', () => {
+  /* a creature of biome 0, one listed for no biome, and one of biome 1 */
+  const creatures = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
   it('splits a v2 roster by kind and drops entries without an id', () => {
     const roster = readRoster({ models: [{ id: 'clownfish', js: 'assets/c.js', biome: 0 }, { id: 'fern', kind: 'plant', js: 'p.js' }, { id: 'kelp_stand', kind: 'scenery', js: 's.js' }, { js: 'x.js' }] });
     expect(roster.creatures.map((entry) => entry.id)).toEqual(['clownfish']);
@@ -60,16 +64,14 @@ describe('manifests', () => {
     expect(sceneKeyOf({ id: 1, name: 'Meadow', medium: 'land' }, 'kelp')).toBe('kelp');
   });
   it("lists a biome's own creatures, and in water the ones listed for no biome", () => {
-    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
-    expect(biomeRoster(roster, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
-    expect(biomeRoster(roster, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
+    expect(biomeRoster(creatures, 0, 'water').map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(biomeRoster(creatures, 1, 'land').map((entry) => entry.id)).toEqual(['fox']);
   });
   it("hatches from the game biome's creatures, wrapped round the biomes like the scene", () => {
-    const roster = readRoster({ models: [{ id: 'crab', js: 'c.js', biome: 0 }, { id: 'drifter', js: 'd.js' }, { id: 'fox', js: 'f.js', biome: 1 }] });
     const biomes = readBiomes({ biomes: [{ id: 0, name: 'Coral shallows', medium: 'water' }, { id: 1, name: 'Meadow', medium: 'land' }] });
-    expect(hatchPool(roster, biomes, true, 3).map((entry) => entry.id)).toEqual(['fox']);
-    expect(hatchPool(roster, biomes, true, 0).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
-    expect(hatchPool(roster, [], false, 2).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(hatchPool(creatures, biomes, true, 3).map((entry) => entry.id)).toEqual(['fox']);
+    expect(hatchPool(creatures, biomes, true, 0).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
+    expect(hatchPool(creatures, [], false, 2).map((entry) => entry.id)).toEqual(['crab', 'drifter']);
   });
   it('reads the shelter from the spec', () => {
     expect(readSpec({ name: 'Crab', ecosystem: { anchor: 'kelp' } })).toEqual({ name: 'Crab', shelter: 'kelp' });
@@ -231,6 +233,8 @@ describe('card text', () => {
     reef: { biome: 0, phase: 1, phases: 5, pts: 30.4, next: 40, prev: 20, bleached: true }, cloudiness: 0, blight: 0, todayTide: { pct: 0.8, full: false }, overdue: 2, pushed: 1, growth: { lostYesterday: 5, atRisk: 0 },
     breaks: { sad: true, skipsToday: 2, lost: 3 }, lessons: { hide: true, daysSince: 4 },
   };
+  /* the same scene with nothing wrong: no bleaching, murk, Growth lost, skipped breaks or hiding */
+  const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
   it('labels the phase and fills the bar', () => {
     expect(phaseLabel(view.reef)).toBe('Phase 2 of 5 · bleached');
     expect(phaseFill(view.reef)).toBeCloseTo(0.52, 9);
@@ -247,7 +251,6 @@ describe('card text', () => {
     expect(residentChip(null, null, null)).toBeNull();
   });
   it('names the residents\' mood, its cause, and who moves on tonight', () => {
-    const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
     const residents: ResidentsView = { living: [{ id: 'r1', species: 'gulf_pipefish', name: 'Pip' }, { id: 'r2', species: 'ragged_sea_hare' }], departing: [], hunger: 0, mood: 'fed' };
     expect(infoLine({ ...calm, residents }, {}, [])).toBe('30 / 40 Growth · today 80%');
     expect(infoLine({ ...calm, residents: { ...residents, hunger: 1, mood: 'hungry' } }, {}, [])).toBe('30 / 40 Growth · today 80% · residents are hungry: 1 day without a fed ring');
@@ -259,7 +262,6 @@ describe('card text', () => {
     expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r1', diesTonight: true } }, {}, [])).toMatch(/or Pip dies tonight$/);
   });
   it("names today's egg by rarity before the murk and hunger, and a lost one from yesterday only when there is no egg today", () => {
-    const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
     expect(infoLine({ ...calm, egg: { rarity: 'common', outcome: 'waiting' } }, {}, [])).toBe("30 / 40 Growth · today 80% · an egg hatches when today's ring fills");
     expect(infoLine({ ...calm, egg: { rarity: 'rare', outcome: 'waiting' } }, {}, [])).toMatch(/· a rare egg hatches when today's ring fills$/);
     expect(infoLine({ ...calm, egg: { rarity: 'exotic', outcome: 'waiting' } }, {}, [])).toMatch(/· an exotic egg hatches when today's ring fills$/);
@@ -275,6 +277,17 @@ describe('card text', () => {
     expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
     expect(leavingNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
     expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip', died: true })).toBe('Pip went hungry too long and died');
+  });
+  it('times a leaving from when the viewer started watching it, not from an earlier look at the scene', () => {
+    const watch = createWatchTimer();
+    expect(watch.step(1000, true)).toBe(0);
+    expect(watch.step(1016, true)).toBe(16);
+    expect(watch.step(3000, false)).toBe(0);
+    /* nothing was waiting for a long while: the next leaving starts its own stretch */
+    expect(watch.step(60_000, true)).toBe(0);
+    expect(watch.step(60_400, true)).toBe(400);
+    /* the tab was hidden, so no frames came: the stretch restarts on return */
+    expect(watch.step(900_000, true)).toBe(0);
   });
   it('counts the living residents and names the newest', () => {
     const describe = (species: string) => (species === 'moon_jelly' ? { name: 'Moon Jelly', rarity: 'rare' } : { name: 'Crab', rarity: 'common' });
@@ -322,7 +335,6 @@ describe('residents on screen', () => {
 });
 
 describe('nursery', () => {
-  const apart = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
   it('lays trinkets round the nest, clear of both eggs and each other, and draws at most the cap', () => {
     const spots = trinketSpots(40);
     expect(spots).toHaveLength(TRINKET_CAP);
@@ -343,7 +355,6 @@ describe('nursery', () => {
 });
 
 describe('memorials', () => {
-  const apart = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
   it('lays memorials at the front, clear of the nursery, its trinkets, the scenery and each other, and draws at most the cap', () => {
     const rock = [0.9, 1.1, 0.5] as const;
     const spots = memorialSpots(40, [rock]);

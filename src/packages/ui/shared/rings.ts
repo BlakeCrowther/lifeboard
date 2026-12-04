@@ -6,14 +6,17 @@
 import { dateOfInstant, settledToday } from '../../dates/clock.ts';
 import type { DateString } from '../../dates/index.ts';
 import { daysToFreeze, type DayResult, type GameTask } from '../../game/derive.ts';
-import { ringTally, type RingDay } from '../../tasks/index.ts';
+import { ringTally, type CommittedTask, type RingDay } from '../../tasks/index.ts';
+import type { BoardTask } from '../board-model.ts';
 import { boardTimeUndecided } from './board-time.ts';
 import { clock } from './clock.ts';
 import { model, store } from './state.ts';
 import { effectiveDateOf } from './tasks.ts';
 
-/** The board's tasks as the game reads them. */
-export const gameTasks = (): GameTask[] => model.tasks.map((t) => ({ eff: effectiveDateOf(t), done: t.done, doneDate: t.done && t.doneAt ? dateOfInstant(t.doneAt) : null, days: t.days }));
+/** The board day a task was finished; null while open. */
+export const doneDateOf = (t: Pick<BoardTask, 'done' | 'doneAt'>): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
+/** The board's tasks as the game and the ring tally read them. */
+export const gameTasks = (): (GameTask & CommittedTask)[] => model.tasks.map((t) => ({ eff: effectiveDateOf(t), done: t.done, doneDate: doneDateOf(t), days: t.days }));
 
 /** day_results by board day. */
 export function frozenDays(): Record<DateString, DayResult> {
@@ -23,7 +26,7 @@ export function frozenDays(): Record<DateString, DayResult> {
 }
 
 export function boardRingTally(): Record<DateString, RingDay> {
-  const tally = ringTally(gameTasks().map((t) => ({ eff: t.eff ?? null, doneDate: t.doneDate ?? null, days: t.days })));
+  const tally = ringTally(gameTasks());
   for (const [date, result] of Object.entries(frozenDays())) if (date < clock.today) tally[date] = { committed: result.committed, done: result.done };
   return tally;
 }

@@ -2,7 +2,6 @@
    runs (no three.js, no game derivation). The game state is derived from db history (game package deriveGame). */
 import { dateOfInstant } from '../../dates/clock.ts';
 import { newUlid, validate, type CollectionDoc } from '../../db/schema.ts';
-import type { StoredDoc } from '../../db/index.ts';
 import { useDb } from '../shared/artifact-runtime.ts';
 import { clock, minutesNow } from '../shared/clock.ts';
 import { ecosystemOn, gameOn, hardModeHistory, namesAlwaysOn } from '../shared/prefs.ts';
@@ -15,7 +14,7 @@ import { RULES, duskWarning, hatchSpecies, recentLog, type DuskWarning } from '.
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import { openResidentCard } from './resident-card.ts';
 import { currentRiddle, riddleLogInput, statusKey, statusNudge, statusQueue } from './routine-status.ts';
-import { residentRecord, residentRecords } from './resident-records.ts';
+import { latestName, residentRecord, residentRecords } from './resident-records.ts';
 import type { Ecosystem, SceneView } from '../../ecosystem/index.ts';
 import { playCue } from '../shared/theme.ts';
 
@@ -165,7 +164,7 @@ function writeGameStatus(g: GameState, ecosystem: Ecosystem | null): void {
   const v = { biome: r.biome, phase: r.phase, phases: r.phases, bleached: r.bleached, dioramas: r.dioramas.length, arrival: g.arrival || null, arrivalWeek: g.arrivalWeek || null, garden, log: recentLog(g.log, g.today),
     queue, nudge: statusNudge(g, !!ecosystem, residentNameOf) };
   const cur = store.get('checks', 'game_status'), key = statusKey(v);
-  if (!store.ready || (cur && statusKey(cur.value) === key) || gameRun.statusKey === key) return;
+  if ((cur && statusKey(cur.value) === key) || gameRun.statusKey === key) return;
   gameRun.statusKey = key;
   store.put('checks', 'game_status', { value: v, updated_at: Date.now() }).catch((e: unknown) => { console.warn('[game] reef status', e); });
 }
@@ -181,9 +180,8 @@ export function lessonAnswered(): void {
   feedEcosystem();
 }
 
-const residentName = (doc: StoredDoc<'residents'> | undefined): string | null => doc?.names?.[doc.names.length - 1]?.name ?? null;
 /** A resident's name now, or null while it has none. */
-export const residentNameOf = (id: string): string | null => residentName(residentRecord(id));
+export const residentNameOf = (id: string): string | null => latestName(residentRecord(id)?.names);
 
 /**
  * The dusk warning now (SPEC.md Dusk warning): today's ring at the board's local hour, and with the Ecosystem on, what
@@ -199,7 +197,7 @@ export function currentDusk(): DuskWarning | null {
 function sceneResidents(g: GameState): NonNullable<SceneView['residents']> {
   const docs = new Map(residentRecords().map((doc) => [doc.id, doc]));
   const here = g.residents.list.filter((resident) => resident.biome === g.reef.biome && !resident.pending);
-  const shown = (resident: (typeof here)[number]) => ({ id: resident.id, species: resident.species, name: residentName(docs.get(resident.id)), juvenile: resident.juvenile });
+  const shown = (resident: (typeof here)[number]) => ({ id: resident.id, species: resident.species, name: latestName(docs.get(resident.id)?.names), juvenile: resident.juvenile });
   return {
     living: here.filter((resident) => resident.status === 'living').map(shown),
     departing: here.filter((resident) => (resident.status === 'movedOn' || resident.status === 'died') && docs.get(resident.id)?.left_seen !== resident.left)

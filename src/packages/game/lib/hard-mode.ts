@@ -2,7 +2,7 @@
    kept as a history in checks/ui_prefs.hardMode ([{ on, from }], oldest first) so switching never changes the past: each
    entry decides the departures from the close of its `from` day on, and a switch made today takes effect from tomorrow, so
    tonight keeps the setting the day started with. */
-import { dateOfDayNumber, dayNumber } from './day-history.ts';
+import { BOARD_DAY, dateOfDayNumber, dayNumber } from './day-history.ts';
 
 type DateString = string;
 
@@ -12,7 +12,6 @@ export interface HardModeEntry {
   from: DateString;
 }
 
-const BOARD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isEntry = (entry: unknown): entry is HardModeEntry =>
   !!entry && typeof entry === 'object' && typeof (entry as HardModeEntry).on === 'boolean' && typeof (entry as HardModeEntry).from === 'string' && BOARD_DAY.test((entry as HardModeEntry).from);
 

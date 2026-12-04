@@ -11,7 +11,7 @@ import {
   atProgress, CAMERA_DISTANCE, fieldLook, PHASES, phaseAt, phaseFillAt, pieceShown, progressAt, sceneryChange, sceneryPlan, sizeAt, type FillMode, type PhaseAt,
 } from './phases.ts';
 import {
-  createSeededRandom, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
+  createSeededRandom, createWatchTimer, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
 import { createMemorials, type MemorialsDebug } from './memorials.ts';
@@ -141,8 +141,6 @@ export interface Engine {
   readonly inspect: EcosystemInspect;
   /** the newest roster creature of the scene's biome: its spec name, else its roster id */
   readonly residentName: string | null;
-  /** that creature's roster id */
-  readonly newestSpecies: string | null;
   /** with no residents view: the roster creatures shown */
   readonly residentInfo: ResidentInfo;
   readonly describeSpecies: (species: string) => SpeciesInfo;
@@ -353,8 +351,15 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const biomeId = host.sceneBiomeId();
     return { biomeId, medium: host.biome(biomeId).medium || 'water' };
   };
-  const speciesCandidates = (): { id: string; names: string[] }[] =>
-    manifests.roster.creatures.map((entry) => ({ id: entry.id, names: [entry.name, specNames.get(entry.id)].filter((name): name is string => !!name) }));
+  /* read every frame through the name labels; it changes only when the roster loads or another spec name arrives */
+  let candidates: { creatures: RosterEntry[]; names: number; list: { id: string; names: string[] }[] } | null = null;
+  const speciesCandidates = (): { id: string; names: string[] }[] => {
+    const creatures = manifests.roster.creatures;
+    if (candidates?.creatures !== creatures || candidates.names !== specNames.size) {
+      candidates = { creatures, names: specNames.size, list: creatures.map((entry) => ({ id: entry.id, names: [entry.name, specNames.get(entry.id)].filter((name): name is string => !!name) })) };
+    }
+    return candidates.list;
+  };
   /* a species stored by its spec name ("Gulf Pipefish") is matched once the biome's specs are in */
   async function rosterEntryFor(species: string): Promise<RosterEntry | null> {
     let id = rosterIdFor(species, speciesCandidates());
@@ -377,7 +382,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   };
 
   let residentName: string | null = null;
-  let newestSpecies: string | null = null;
   let residentInfo: ResidentInfo = { count: 0, rarity: null };
   /* leavings: played on this page (never replayed here, even before the board records them), waiting for the viewer, and
      every resident seen so far, for the notice's name */
@@ -405,7 +409,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     creatures.clear();
     waitingToLeave.clear();
     residentName = null;
-    newestSpecies = null;
     const { biomeId, medium } = sceneMedium();
     const biome = host.biome(biomeId);
     const props = useProps(biome) ? await loadProps(biome) : null;
@@ -428,7 +431,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       const newest = biomeCreatures(biomeId, medium).at(-1);
       if (newest) {
         residentName = (await specOf(newest)).name || newest.id;
-        newestSpecies = newest.id;
       }
       await spawnResidents(spawns);
     } else {
@@ -451,7 +453,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
         const isNew = !!forced || !seen.includes(entry.id);
         for (let copy = 0; copy < copies; copy++) creatures.spawn(gltf, entry, spec, copy, isNew, null);
         residentName = spec.name || entry.id;
-        newestSpecies = entry.id;
         residentInfo = { count: residentInfo.count + 1, rarity: entry.rarity || 'common' };
         if (!forced && isNew) {
           seen.push(entry.id);
@@ -517,16 +518,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
 
   /* A leaving plays once the scene has been on screen a moment, one at a time. With reduced motion, or when its creature
      couldn't load, there is no travel to show: it is just gone, and the card says so. */
-  let onScreenSince = 0;
+  const leavingWatch = createWatchTimer();
   let nextLeavingAt = 0;
   function stepLeavings(time: number, reduce: boolean): void {
-    if (!waitingToLeave.size || queuedWork) return;
-    if (!host.onScreen()) {
-      onScreenSince = 0;
-      return;
-    }
-    if (!onScreenSince) onScreenSince = time;
-    if (!reduce && (time - onScreenSince < 1500 || time < nextLeavingAt)) return;
+    const watched = leavingWatch.step(time, waitingToLeave.size > 0 && host.onScreen());
+    if (!waitingToLeave.size || queuedWork || !host.onScreen()) return;
+    if (!reduce && (watched < 1500 || time < nextLeavingAt)) return;
     for (const id of waitingToLeave) {
       waitingToLeave.delete(id);
       if (!reduce && (known.get(id)?.died ? playDeath(id) : creatures.depart(id))) {
@@ -768,9 +765,10 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   };
   function apply(): void {
     syncResidents();
-    nursery.apply(host.view());
-    memorials.apply(host.view()?.residents, played);
-    const view = host.view() ?? DEFAULT_VIEW;
+    const current = host.view();
+    nursery.apply(current);
+    memorials.apply(current?.residents, played);
+    const view = current ?? DEFAULT_VIEW;
     const water = world.medium === 'water';
     const cloudiness = view.cloudiness;
     const blight = view.blight;
@@ -1024,9 +1022,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     names,
     get residentName() {
       return residentName;
-    },
-    get newestSpecies() {
-      return newestSpecies;
     },
     describeSpecies,
     get residentInfo() {

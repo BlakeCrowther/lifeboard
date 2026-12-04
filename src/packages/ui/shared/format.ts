@@ -9,6 +9,8 @@ export const escapeHtml = (value: unknown): string => textOf(value).replace(/[&<
 export const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
 export const capitalize = (s: string): string => (s ? (s[0] ?? '').toUpperCase() + s.slice(1) : s);
 
+/** `v` when it is a plain object (not an array), else null. */
+export const objectOf = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 export const isDateString = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 /** An http(s) URL, trimmed, or ''. */
 export const safeUrl = (url: unknown): string => (typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : '');

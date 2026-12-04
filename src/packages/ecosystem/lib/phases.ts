@@ -4,11 +4,11 @@
 import type { Biome, Range, SceneryPlacement } from './manifests.ts';
 import { inNurseryClearing, NURSERY_SPOT, phaseFill, YESTERDAY_SPOT, type SceneView } from './rules.ts';
 
-export const FILL_MODES = ['field', 'scatter', 'cluster', 'landmark'] as const;
+const FILL_MODES = ['field', 'scatter', 'cluster', 'landmark'] as const;
 /** How a scenery entry fills its phase: a carpet that thickens and grows (field), pieces one by one (scatter), pieces outward
     from a centre (cluster), or one piece that arrives as the phase is reached (landmark). */
 export type FillMode = (typeof FILL_MODES)[number];
-export const FLOOR_AREAS = ['floor', 'edge', 'back'] as const;
+const FLOOR_AREAS = ['floor', 'edge', 'back'] as const;
 /** Where a scatter entry's pieces land: the whole floor, its sides, or a strip at the back. */
 export type FloorArea = (typeof FLOOR_AREAS)[number];
 
@@ -19,7 +19,7 @@ export const FIELD_CAP = 240;
 /** Floor and camera scale per phase when a biome gives none (for an older flat `scenery` biome, its camera only: placeSizes). */
 export const DEFAULT_SIZES = [1, 1.08, 1.16, 1.24, 1.32];
 /** Radius of the swimming room in the middle of the floor at size 1, for a biome without `space`. */
-export const OPEN_RADIUS = 1.8;
+const OPEN_RADIUS = 1.8;
 
 /** One scenery entry of a plan, in placement order (the seeded layout follows it). */
 export interface SceneryEntry {

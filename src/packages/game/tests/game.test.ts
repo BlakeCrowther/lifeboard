@@ -4,6 +4,8 @@ import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask
 import { ringPercent } from '../../tasks/index.ts';
 
 const neverMutates = (): number => 0.99;
+/** a day in November 2026 */
+const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
 
 /** Runs a fresh plot through the given week results and returns what it finished with. */
 function growPlot(results: WeekResult[]): { finished: FinishedPlant | null; stage: number; score: number } {
@@ -217,7 +219,6 @@ describe('deriveGame: the garden opens on the game start day (SPEC.md Game start
 describe('residents (SPEC.md Residents)', () => {
   const fed = dayTide(2, 2);
   const starved = dayTide(4, 1);
-  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
   /** one tide per day from Nov 1, all in biome 0 unless `biomes` says otherwise; the last day is today */
   const daysOf = (tides: (ReturnType<typeof dayTide>)[], biomes: number[] = []): ResidentDay[] => tides.map((tide, index) => ({ date: date(index + 1), tide, biome: biomes[index] ?? 0 }));
   const resident = (id: string, arrived: number, biome = 0): ResidentRecord => ({ id, species: id, biome, arrived: date(arrived) });
@@ -386,7 +387,6 @@ describe('residents (SPEC.md Residents)', () => {
 describe('daily egg (SPEC.md Daily egg)', () => {
   const full = dayTide(2, 2);
   const short = dayTide(4, 1);
-  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
   const daysOf = (tides: (ReturnType<typeof dayTide>)[], more: Partial<EggDay>[] = []): EggDay[] => tides.map((tide, index) => ({ date: date(index + 1), tide, biome: 0, bleached: false, finishedAge: 0, ...more[index] }));
   const never = (): number => 0.999;
 
@@ -456,7 +456,6 @@ describe('daily egg (SPEC.md Daily egg)', () => {
 });
 
 describe('frozen days (SPEC.md Frozen days)', () => {
-  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
   const start = date(18);
   /* Nov 20: two tasks committed, one finished that day, one missed */
   const finished: GameTask = { eff: date(20), done: true, doneDate: date(20), days: [date(20)] };
@@ -506,7 +505,6 @@ describe('frozen days (SPEC.md Frozen days)', () => {
 });
 
 describe('board log (SPEC.md Board log)', () => {
-  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
   /* Nov 1 a full ring hatches an egg; Nov 2-5 end at 0 of 2, so the resident goes hungry, sulks and moves on on the 5th.
      It was named Pip on the 3rd and renamed Jeff on the 7th; today (the 8th) has an egg waiting on one task. */
   const tasks: GameTask[] = [
@@ -551,7 +549,6 @@ describe('board log (SPEC.md Board log)', () => {
 });
 
 describe('hard mode (SPEC.md Residents, Hard mode)', () => {
-  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
   /* Nov 1-5 end at 0 of 1: the newer resident leaves on the 4th and the older on the 5th */
   const tasks: GameTask[] = [1, 2, 3, 4, 5].map((day) => ({ eff: date(day), done: false, days: [date(day)] }));
   const older = { id: 'old', species: 'crab', biome: 0, arrived: date(1) };
@@ -648,11 +645,10 @@ describe('dusk warning (SPEC.md Dusk warning)', () => {
   });
 
   it('says whether a short ring starts the sulk tomorrow or the residents are already sulking', () => {
-    const day = (n: number): string => `2026-11-${String(n).padStart(2, '0')}`;
     /* `hungry` finished days under resident.fedAt, then today still short */
     const tonight = (hungry: number) => {
-      const days: ResidentDay[] = Array.from({ length: hungry + 1 }, (_, index) => ({ date: day(index + 2), tide: dayTide(4, 1), biome: 0 }));
-      return duskWarning(20, { committed: 4, done: 1 }, residentFates([{ id: 'a', species: 'crab', biome: 0, arrived: day(1) }], days).atRisk)?.sulk;
+      const days: ResidentDay[] = Array.from({ length: hungry + 1 }, (_, index) => ({ date: date(index + 2), tide: dayTide(4, 1), biome: 0 }));
+      return duskWarning(20, { committed: 4, done: 1 }, residentFates([{ id: 'a', species: 'crab', biome: 0, arrived: date(1) }], days).atRisk)?.sulk;
     };
     expect(tonight(RULES.resident.sulkAt - 2)).toBeNull();
     expect(tonight(RULES.resident.sulkAt - 1)).toBe('starts');
