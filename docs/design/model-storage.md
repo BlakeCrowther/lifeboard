@@ -103,7 +103,7 @@ Settings documents live in the `checks` collection today (`checks/<id>`, see GLO
 
 1. **Setup:** page files plus the starter set (published as the board's `models/roster.json`, `biomes.json`, `specs.json` and assets).
 2. **Page publish** (a change in a user's repo, `/lifeboard-update`, a plugin page update): run `pnpm build` from the source being published, then publish page files only. Model files stay untouched. The page records the lifeboard version it was built from, so plugin runs can tell when the stock page is behind.
-3. **Model ship** (visitor, plant, scenery, biome): read the store's `roster.json` (and `biomes.json` for a biome), merge the new entry by `id`, and publish only the changed model files. Never page files.
+3. **Model ship** (resident, plant, scenery, biome): read the store's `roster.json` (and `biomes.json` for a biome), merge the new entry by `id`, and publish only the changed model files. Never page files.
 4. **No merge needed to ship a model.** Committing to git is a copy, not a gate.
 
 `roster.json` and `biomes.json` carry a `schemaVersion`. Hydrate migrates older data before a run uses it, so a code update can change the format without breaking existing boards.

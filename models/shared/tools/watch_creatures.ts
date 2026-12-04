@@ -19,7 +19,7 @@ const out = path.resolve(opt('--out', path.join(MODELS, 'out', id, 'qa', 'watch'
 const atS = at ? Number(at.slice(0, at.indexOf(':'))) : 0, atExpr = at ? at.slice(at.indexOf(':') + 1) : '';
 
 const page = await openHeadlessPage({ prefix: 'WATCH', failCode: 1, width: 960, height: 720 });
-await page.cdp('Page.navigate', { url: `http://127.0.0.1:${String(page.port)}/capture.html?visitor=${encodeURIComponent(id)}${query ? '&' + query : ''}` });
+await page.cdp('Page.navigate', { url: `http://127.0.0.1:${String(page.port)}/capture.html?resident=${encodeURIComponent(id)}${query ? '&' + query : ''}` });
 const ready = async () => !!(await page.js('!!(window.Ecosystem && Ecosystem.debug() && Ecosystem.debug().creatures.length)').catch(() => false));
 for (let i = 0; i < 160; i++) { await sleep(250); if (await ready()) break; }
 if (!(await ready())) page.fail(`no creature ${id} in the scene${page.errors.length ? '; ' + (page.errors[0] ?? '') : ''}`);

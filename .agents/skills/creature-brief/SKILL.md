@@ -1,6 +1,6 @@
 ---
 name: creature-brief
-description: Kind: creature. Design the next visitor as a creature spec (models/board/creature/specs/<id>.json, kind "creature") from the current biome, rarity and roster. Step 1 of the creature pipeline (weekly-visitor); validated by shared check_spec.py (spec-check). Also use to brief a specific creature by hand.
+description: Kind: creature. Design the next resident as a creature spec (models/board/creature/specs/<id>.json, kind "creature") from the current biome, rarity and roster. Step 1 of the creature pipeline (weekly-visitor); validated by shared check_spec.py (spec-check). Also use to brief a specific creature by hand.
 ---
 
 # Creature brief

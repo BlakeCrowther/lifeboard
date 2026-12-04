@@ -24,7 +24,7 @@ export function setFoldOpen(key: string, open: boolean): void {
   saveDevicePrefs();
 }
 
-/** A visitor test link (#eco, ?visitor=<id>, #visitor=<id>, #visitor-<id>) turns the Ecosystem on for this visit. */
+/** A resident test link (#eco, ?resident=<id>, #resident=<id>, #resident-<id>) turns the Ecosystem on for this visit. */
 export const ecosystemLink = { forced: false };
 export const ecosystemOn = (): boolean => devicePrefs.eco || ecosystemLink.forced;
 export const gardenOn = (): boolean => devicePrefs.garden;

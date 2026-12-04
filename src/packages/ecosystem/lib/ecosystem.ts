@@ -6,7 +6,7 @@ import { createCard } from './card.ts';
 import { buildEngine, type EcosystemDebug, type EcosystemInspect, type EcosystemStats, type Engine, type Manifests } from './engine.ts';
 import { loadThreeKit } from './kit.ts';
 import { biomeFor, readBiomes, readRoster, type Biome } from './manifests.ts';
-import { infoLine, phaseFill, phaseLabel, pinPhase, visitorChip, type SceneView } from './rules.ts';
+import { infoLine, phaseFill, phaseLabel, pinPhase, residentChip, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
 
@@ -16,8 +16,8 @@ const MODEL_BASES = ['models/'];
 export interface Ecosystem {
   readonly element: HTMLElement;
   readonly stats: EcosystemStats;
-  /** the visitor creature on screen now (null for a forced test visitor) */
-  readonly visitor: string | null;
+  /** the newest resident creature on screen now (null for a forced test resident) */
+  readonly newestResident: string | null;
   /** move the persistent card into a placeholder after each app render */
   mount(slot: Element): void;
   setState(game: SceneView): void;
@@ -69,14 +69,14 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   const stats: EcosystemStats = { fps: null, bloom: true, pixelRatio: null, creatures: 0, loadMs: null, base: null };
   const manifests: Manifests = { roster: { creatures: [], plants: [], scenery: [] }, biomes: [], biomesLoaded: false, base: null };
   const card = createCard(() => engine?.kick());
-  const forcedVisitor = hooks.forcedVisitor;
+  const forcedResident = hooks.forcedResident;
 
   /* the state the scene draws: the real game, with preview pins on top */
   const view = (): SceneView | null => (game ? pinPhase<SceneView>(game, hooks.forcedPhase) : null);
   const biome = (id: number): Biome => biomeFor(manifests.biomes, manifests.biomesLoaded, id);
   function sceneBiomeId(): number {
     if (hooks.forcedBiome != null) return +hooks.forcedBiome;
-    const forcedEntry = forcedVisitor ? manifests.roster.creatures.find((entry) => entry.id === forcedVisitor) : undefined;
+    const forcedEntry = forcedResident ? manifests.roster.creatures.find((entry) => entry.id === forcedResident) : undefined;
     if (forcedEntry?.biome != null) return forcedEntry.biome;
     const count = manifests.biomes.length || 1;
     const current = view();
@@ -90,9 +90,9 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     card.field('phase').textContent = phaseLabel(current.reef);
     card.field('bar').style.width = String(Math.round(phaseFill(current.reef) * 100)) + '%';
     card.field('line').textContent = infoLine(current, shownBiome, engine ? engine.newToday : []);
-    const chip = card.field('visitor');
-    const info = engine ? engine.visitorInfo : null;
-    const text = visitorChip(forcedVisitor, engine ? engine.visitorName : null, info);
+    const chip = card.field('resident');
+    const info = engine ? engine.residentInfo : null;
+    const text = residentChip(forcedResident, engine ? engine.residentName : null, info);
     chip.hidden = !text;
     if (text) chip.textContent = text;
     chip.dataset['rarity'] = info?.rarity ?? '';
@@ -146,8 +146,8 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   return {
     element: card.element,
     stats,
-    get visitor() {
-      return forcedVisitor ? null : engine ? engine.visitorName : null;
+    get newestResident() {
+      return forcedResident ? null : engine ? engine.residentName : null;
     },
     mount(slot) {
       if (card.element.parentNode !== slot) slot.appendChild(card.element);

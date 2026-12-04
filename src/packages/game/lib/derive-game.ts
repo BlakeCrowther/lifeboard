@@ -4,7 +4,7 @@
      Days run from the first task/session date (max 365 back) to today.
    - Overdue = open tasks whose effective date < today; cloudiness counts them. Blight uses each open task's age since it
      was first committed (rescheduling doesn't reset it); tasks without committed days use their current date.
-   - Visitor this week = the better of weekVisitor(week start..today tides) and an aged-task drop this week, else 'common';
+   - Arrival this week = the better of weekArrival(week start..today tides) and an aged-task drop this week, else 'common';
      none while bleached.
    - Garden: weeks run from the garden start; each habit's plot runs plotWeek on finished weeks only (the current week is
      still open). "Thirsty" = this week below floor with <= need+2 days left (the habit rings' rule).
@@ -12,7 +12,7 @@
 import { firstCommittedDay, ringTally } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
-import { blight, cloudiness, dayTide, newReef, overdueReward, reefDay, weekVisitor, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
+import { blight, cloudiness, dayTide, newReef, overdueReward, reefDay, weekArrival, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 
 type DateString = string;
 
@@ -202,7 +202,7 @@ export function deriveGame(input: GameInput) {
     return firstCommitted && dayNumber(firstCommitted) < day ? day - notBeforeStart(dayNumber(firstCommitted)) : 0;
   };
   const neglectAges = tasks.filter((task) => !task.done).map((task) => ageAt(task, today)).filter((age) => age > 0);
-  /* finishing a long-pushed task brings a rare/exotic visitor (capped per week, exotic per biome) */
+  /* finishing a long-pushed task brings a rare/exotic arrival (capped per week, exotic per biome) */
   const biomeStart = first + reef.startDay;
   const drops = { weekDrops: 0, exotics: 0 };
   let dropWeek: number | null = null;
@@ -220,8 +220,8 @@ export function deriveGame(input: GameInput) {
     const got = overdueReward(drops, ageAt(task, day));
     if (got && week === thisWeek) weekDrop = got;
   }
-  const tideVisitor = weekVisitor(weekTides);
-  const visitor: Rarity | null = weekDrop && RARITY_RANK[weekDrop] > RARITY_RANK[tideVisitor ?? 'common'] ? weekDrop : tideVisitor;
+  const tideArrival = weekArrival(weekTides);
+  const arrival: Rarity | null = weekDrop && RARITY_RANK[weekDrop] > RARITY_RANK[tideArrival ?? 'common'] ? weekDrop : tideArrival;
   const todayTide = tides[tides.length - 1] ?? null;
 
   /* ---- garden ---- */
@@ -335,7 +335,7 @@ export function deriveGame(input: GameInput) {
     lessons: lessonState(input.lessonDates, today),
     breaks: { skipsToday: skipsOn[today] ?? 0, skipCost, lost: Math.round(lost), sad: (skipsOn[today] ?? 0) > 0 },
     overdue: overdueAges.length, cloudiness: cloudiness(overdueAges.length), blight: blight(neglectAges), agedDrop: weekDrop,
-    visitor: reef.bleached ? null : (visitor ?? 'common'), visitorWeek: dateOfDayNumber(thisWeek),
+    arrival: reef.bleached ? null : (arrival ?? 'common'), arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,
     plots, history, gardenStats,

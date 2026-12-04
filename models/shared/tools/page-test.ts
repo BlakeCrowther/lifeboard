@@ -69,7 +69,7 @@ async function open(w: number, h: number, errs: string[]): Promise<Page> {
   p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await p.route('**/models/roster.json*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(roster) }));
   await p.addInitScript(([i, d]) => { window.LB_CREATURES ??= {}; window.LB_CREATURES[i] = d; }, [id ?? '', b64] as const);
-  await p.goto(`${base}/capture.html?visitor=${encodeURIComponent(id ?? '')}`);
+  await p.goto(`${base}/capture.html?resident=${encodeURIComponent(id ?? '')}`);
   await p.waitForFunction(() => !!window.Ecosystem?.debug()?.creatures.length, null, { timeout: 60000 });
   return p;
 }

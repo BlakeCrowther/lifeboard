@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { visitorFromUrl } from '../index.ts';
+import { residentFromUrl } from '../index.ts';
 import {
   biomeFor, createSeededRandom, FEED_VIEW, feedDropPoint, fieldOfView, hookFromUrl, hideAction, infoLine, nextDayRecord, phaseFill, phaseLabel, pinPhase, placementPhase, progressOf, readBiomes,
-  readRoster, readSceneHooks, readSpec, restSpec, sceneKeyOf, seasonValue, unlockShare, visitorChip, weatherAmounts, type SceneView, type Vec3,
+  readRoster, readSceneHooks, readSpec, restSpec, sceneKeyOf, seasonValue, unlockShare, residentChip, weatherAmounts, type SceneView, type Vec3,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
 
 describe('url hooks', () => {
-  it('reads the visitor from the query, the hash pair or the plain hash name', () => {
-    expect(visitorFromUrl(PAGE + '?visitor=clownfish')).toBe('clownfish');
-    expect(visitorFromUrl(PAGE + '#eco&visitor=sea-hare')).toBe('sea-hare');
-    expect(visitorFromUrl(PAGE + '#visitor-moon_jelly')).toBe('moon_jelly');
-    expect(visitorFromUrl(PAGE + '#labs-visitor-moon_jelly')).toBe('moon_jelly');
-    expect(visitorFromUrl(PAGE + '#eco')).toBeNull();
+  it('reads the resident from the query, the hash pair or the plain hash name', () => {
+    expect(residentFromUrl(PAGE + '?resident=clownfish')).toBe('clownfish');
+    expect(residentFromUrl(PAGE + '#eco&resident=sea-hare')).toBe('sea-hare');
+    expect(residentFromUrl(PAGE + '#resident-moon_jelly')).toBe('moon_jelly');
+    expect(residentFromUrl(PAGE + '#labs-resident-moon_jelly')).toBe('moon_jelly');
+    expect(residentFromUrl(PAGE + '#eco')).toBeNull();
   });
   it('reads a hook as name=value or name-value in the hash', () => {
     expect(hookFromUrl('phase', PAGE + '#phase-3')).toBe('3');
     expect(hookFromUrl('scene', PAGE + '?scene=kelp')).toBe('kelp');
     const hooks = readSceneHooks(PAGE + '?month=7&perch=1&inspect=sea_fan&inspect_src=out/sea_fan-glb.js#phase=2');
-    expect(hooks).toMatchObject({ forcedPhase: 2, forcedMonth: 7, forcedPerch: true, inspectId: 'sea_fan', inspectSrc: 'out/sea_fan-glb.js', forcedScene: null, forcedVisitor: null });
+    expect(hooks).toMatchObject({ forcedPhase: 2, forcedMonth: 7, forcedPerch: true, inspectId: 'sea_fan', inspectSrc: 'out/sea_fan-glb.js', forcedScene: null, forcedResident: null });
   });
 });
 
@@ -120,14 +120,14 @@ describe('card text', () => {
   });
   it('writes the info line', () => {
     expect(infoLine(view, { medium: 'land', neglect: { murk_name: 'mold' } }, ['kelp'])).toBe(
-      '30 / 40 life points · today 80% · new today: kelp · 2 overdue: mold clouding the air · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding',
+      '30 / 40 Growth · today 80% · new today: kelp · 2 overdue: mold clouding the air · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding',
     );
   });
-  it('names the visitor', () => {
-    expect(visitorChip('crab', 'Crab', null)).toBe('Visitor: crab (test)');
-    expect(visitorChip(null, 'Moon jelly', { count: 2, rarity: 'exotic' })).toBe('2 visitors · newest Moon jelly · exotic');
-    expect(visitorChip(null, 'Crab', { count: 1, rarity: 'common' })).toBe('Visitor: Crab');
-    expect(visitorChip(null, null, null)).toBeNull();
+  it('names the resident', () => {
+    expect(residentChip('crab', 'Crab', null)).toBe('Resident: crab (test)');
+    expect(residentChip(null, 'Moon jelly', { count: 2, rarity: 'exotic' })).toBe('2 residents · newest Moon jelly · exotic');
+    expect(residentChip(null, 'Crab', { count: 1, rarity: 'common' })).toBe('Resident: Crab');
+    expect(residentChip(null, null, null)).toBeNull();
   });
   it('widens the field of view on portrait screens', () => {
     expect(fieldOfView(16 / 9)).toBe(45);
@@ -190,7 +190,7 @@ describe('feeding view', () => {
 
 describe('hiding', () => {
   const base = { state: 'roam', hiding: true, hasFood: false, rooted: false };
-  it('tucks in a roaming creature, and a new visitor still swimming in, when the lessons lapsed', () => {
+  it('tucks in a roaming creature, and a new resident still swimming in, when the lessons lapsed', () => {
     expect(hideAction(base)).toBe('hide');
     expect(hideAction({ ...base, state: 'enter' })).toBe('hide');
   });

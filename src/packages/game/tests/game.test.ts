@@ -67,7 +67,7 @@ describe('ecosystem growth', () => {
     expect(cloudiness(5)).toBe(0.5);
   });
 
-  it('caps overdue visitor drops at one a week and one exotic a biome', () => {
+  it('caps overdue arrival drops at one a week and one exotic a biome', () => {
     const counter = { weekDrops: 0, exotics: 0 };
     expect(overdueReward(counter, 30)).toBe('exotic');
     expect(overdueReward(counter, 30)).toBeNull();

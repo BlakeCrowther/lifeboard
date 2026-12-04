@@ -2,7 +2,7 @@
    Pure: returns the notes to play; ui/shared/theme.ts plays them with Web Audio. */
 import type { InstalledTheme } from './slots.ts';
 
-export const SOUND_CUES = ['ringClose', 'task', 'habit', 'habitTarget', 'lesson', 'undo', 'visitor'] as const;
+export const SOUND_CUES = ['ringClose', 'task', 'habit', 'habitTarget', 'lesson', 'undo', 'resident'] as const;
 export type SoundCue = (typeof SOUND_CUES)[number];
 
 /** One note: frequency in Hz, start offset and length in seconds, peak gain (0..1), and an optional pitch slide target in Hz. */
@@ -14,7 +14,7 @@ const CUES: Record<Exclude<SoundCue, 'ringClose' | 'undo'>, { gain: number; note
   habit: { gain: 0.06, notes: [[0, 0, 0.14], [1, 0.07, 0.18]] },
   habitTarget: { gain: 0.07, notes: [[0, 0, 0.22], [1, 0.07, 0.22], [2, 0.14, 0.22]] },
   lesson: { gain: 0.05, notes: [[1, 0, 0.14], [2, 0.09, 0.2]] },
-  visitor: { gain: 0.04, notes: [[-2, 0, 0.9], [-1, 0.28, 1.1]] },
+  resident: { gain: 0.04, notes: [[-2, 0, 0.9], [-1, 0.28, 1.1]] },
 };
 
 /** The notes for one cue. Only ringClose plays every note at full strength, so closing the ring stays the big moment. */

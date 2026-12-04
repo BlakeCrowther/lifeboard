@@ -14,7 +14,7 @@ describe('sound cues', () => {
     for (const { sound } of INSTALLED_THEMES) {
       const span = (cue: SoundCue): number => Math.max(...soundCue(sound, cue).map((n) => n.at + n.length));
       const peak = (cue: SoundCue): number => Math.max(...soundCue(sound, cue).map((n) => n.gain));
-      for (const cue of SOUND_CUES.filter((c) => c !== 'ringClose' && c !== 'visitor')) {
+      for (const cue of SOUND_CUES.filter((c) => c !== 'ringClose' && c !== 'resident')) {
         expect(peak(cue)).toBeLessThan(peak('ringClose'));
         expect(span(cue)).toBeLessThanOrEqual(span('ringClose'));
       }

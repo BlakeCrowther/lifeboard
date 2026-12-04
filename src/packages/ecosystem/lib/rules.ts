@@ -167,7 +167,7 @@ export function phaseFill(reef: ReefView): number {
 export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { murk_name?: string } }, newToday: string[]): string {
   const reef = view.reef;
   const tide = view.todayTide;
-  const bits = [view.pf != null ? `preview: day ${String(Math.round(view.pf * 31.5))} of ~32` : `${String(Math.round(reef.pts))} / ${reef.next != null ? String(reef.next) : '–'} life points`];
+  const bits = [view.pf != null ? `preview: day ${String(Math.round(view.pf * 31.5))} of ~32` : `${String(Math.round(reef.pts))} / ${reef.next != null ? String(reef.next) : '–'} Growth`];
   bits.push(tide ? `today ${String(Math.round(tide.pct * 100))}%${tide.full ? ', full day' : ''}` : 'today neutral');
   if (newToday.length) bits.push(`new today: ${newToday.join(', ')}`);
   if (view.overdue) bits.push(`${String(view.overdue)} overdue: ${biome.neglect?.murk_name || 'murk'} clouding the ${biome.medium === 'water' || !biome.medium ? 'water' : 'air'}`);
@@ -179,22 +179,22 @@ export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { 
   return bits.join(' · ');
 }
 
-export interface VisitorInfo {
+export interface ResidentInfo {
   count: number;
   rarity: string | null;
 }
 
-/** The visitor chip's text: a forced test visitor, else the newest visitor with the count and a rare/exotic tag. */
-export function visitorChip(forcedVisitor: string | null, visitorName: string | null, info: VisitorInfo | null): string | null {
-  const who = forcedVisitor || visitorName;
+/** The resident chip's text: a forced test resident, else the newest resident with the count and a rare/exotic tag. */
+export function residentChip(forcedResident: string | null, residentName: string | null, info: ResidentInfo | null): string | null {
+  const who = forcedResident || residentName;
   if (!who) return null;
-  if (forcedVisitor) return `Visitor: ${forcedVisitor} (test)`;
+  if (forcedResident) return `Resident: ${forcedResident} (test)`;
   const tag = info?.rarity === 'rare' || info?.rarity === 'exotic' ? ` · ${info.rarity}` : '';
-  return `${info && info.count > 1 ? `${String(info.count)} visitors · newest ` : 'Visitor: '}${who}${tag}`;
+  return `${info && info.count > 1 ? `${String(info.count)} residents · newest ` : 'Resident: '}${who}${tag}`;
 }
 
 /** What a creature does about hiding this frame: `hide` = tuck in by its shelter, `emerge` = come back out, `none` = nothing.
- *  Hiding applies from `roam` and from `enter` (a new visitor swimming in), never to rooted creatures, and food brings everyone out. */
+ *  Hiding applies from `roam` and from `enter` (a new resident swimming in), never to rooted creatures, and food brings everyone out. */
 export function hideAction(input: { state: string; hiding: boolean; hasFood: boolean; rooted: boolean }): 'hide' | 'emerge' | 'none' {
   if (input.hiding && !input.hasFood && !input.rooted && (input.state === 'roam' || input.state === 'enter')) return 'hide';
   if (input.state === 'hide' && (!input.hiding || input.hasFood)) return 'emerge';

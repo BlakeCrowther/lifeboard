@@ -116,7 +116,7 @@ async function main(): Promise<void> {
       const days = t3?.['committed_days'];
       return Array.isArray(days) ? (days[0] as unknown) : undefined;
     });
-    if (backdated === '2020-01-01') errors.push('a task given a past due date was committed before it existed (fakes age for old-task visitors)');
+    if (backdated === '2020-01-01') errors.push('a task given a past due date was committed before it existed (fakes age for old-task arrivals)');
     if (await page.evaluate(() => !!window.MOCK?.['checks']?.['starter'])) errors.push('starter tasks seeded on a board that already has data');
 
     const empty = await browser.newPage();

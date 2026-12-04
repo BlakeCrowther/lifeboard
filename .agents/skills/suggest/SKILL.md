@@ -12,10 +12,10 @@ Restate it in one sentence. If one thing is genuinely unclear and changes the op
 
 ## 2. Know the pieces (read before proposing)
 Ground every option in what exists. Skim, don't recite:
-- `SPEC.md`: the game rules. **Garden** (one plot per habit; a plant grows a stage each week the habit hits its floor, dies the first week it doesn't; 3D plants made weekly), **Ecosystem** (the day's ring from tasks; phases, visitors, what overdue tasks do), **Lessons**, **Surprises**, **Weekly run**.
+- `SPEC.md`: the game rules. **Garden** (one plot per habit; a plant grows a stage each week the habit hits its floor, dies the first week it doesn't; 3D plants made weekly), **Ecosystem** (the day's ring from tasks; phases, residents, what overdue tasks do), **Lessons**, **Surprises**, **Weekly run**.
 - `src/packages/README.md`: the packages. Habits and sessions (`habits`), tasks and repeats (`tasks`, `recurrence`), the game (`game`, rules in `src/packages/game/lib/rules.ts`), the Garden and Ecosystem renderers (`garden`, `ecosystem`), the board UI (`ui`: tabs Today, Plan, Lists, Life, Grow).
 - `src/packages/db/lib/schemas.ts`: what the board can store (tasks, habits, habit_sessions, list items, buy list, gift ideas, goals, logs, countdowns, settings documents). A new kind of data usually fits an existing collection before it needs a new one.
-- `.agents/skills/`: what Claude already does for the board (lessons from a book or video, weekly visitors and plants, setup).
+- `.agents/skills/`: what Claude already does for the board (lessons from a book or video, weekly arrivals and plants, setup).
 - `GLOSSARY.md` for the words, so you can explain them simply.
 
 ## 3. Offer two or three options
@@ -30,7 +30,7 @@ Each option is a different shape, not the same idea three sizes. Draw from these
 | A list | Things to collect or tick off: books to read, gift ideas | list items, Lists tab |
 | A countdown or goal | Something ahead or a year's aim | `countdowns`, `goals`, Life tab |
 | Lessons | Learning from a source, a little each day | `lesson-make`, Ecosystem feedings |
-| A new game rule | Making something count: points, a visitor, a plant reward | `SPEC.md` + `rules.ts` (changes the game for that board) |
+| A new game rule | Making something count: points, a resident, a plant reward | `SPEC.md` + `rules.ts` (changes the game for that board) |
 | A new card or view | Seeing something a new way | `src/packages/ui` |
 
 For each option give:

@@ -137,7 +137,7 @@ export function biomeById(id: number): Biome {
 let creatures: RosterModel[] | null = null;
 
 /** The creatures from models/roster.json that live in a biome (empty until the roster loads, then a redraw). */
-export function visitorsOf(biomeId: number): { name: string; rarity: string }[] {
+export function residentsOf(biomeId: number): { name: string; rarity: string }[] {
   if (!creatures) {
     creatures = [];
     fetch('models/roster.json')

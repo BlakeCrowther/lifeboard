@@ -11,7 +11,7 @@ Runs unattended when weekly-visitor calls it: decide, validate, report. Never as
 
 ## When it runs
 - **Needed:** the board's `checks/game_status` (see weekly-visitor step 1) says `biome` = B and `biomes.json` has no entry with `id` B (the Ecosystem already moved on), or `phase == phases - 1` (final phase) and there is no entry for B + 1. Brief exactly that one id.
-- **Not needed:** the entry exists. Never rewrite an existing biome: the shelf dioramas and visitors already met depend on it. (After the last entry the Ecosystem would cycle back to biome 0's look; designing the next one stops that.)
+- **Not needed:** the entry exists. Never rewrite an existing biome: the shelf dioramas and residents already met depend on it. (After the last entry the Ecosystem would cycle back to biome 0's look; designing the next one stops that.)
 
 ## 1. Read
 - `biomes.json`: every biome, `identity_rules`, the `note` (field meanings).
@@ -44,7 +44,7 @@ python3 models/shared/tools/check_biome.py <id>
 Fix every FAIL; fix WARN unless the reason is stated in the report. Max 2 redesigns, then fall back to a safe variant of an existing biome's structure with a new name, palette and `owns`.
 
 ## 4. Ship
-Commit `models/board/biomes.json` with the visitor (weekly-visitor's model-ship publishes it alongside the roster: `pnpm -s board publish-set --biomes`). By hand: commit `models/board/` on the working branch and run model-ship's publish step with `--biomes` (model files only).
+Commit `models/board/biomes.json` with the resident (weekly-visitor's model-ship publishes it alongside the roster: `pnpm -s board publish-set --biomes`). By hand: commit `models/board/` on the working branch and run model-ship's publish step with `--biomes` (model files only).
 
 ## 5. Report
 Name, medium, scene reused, closest archived biome and what differs, palette swatches, owned motifs, example species, and any WARN kept. List the scenery pieces with their phases, and the neglect form, blight prop and murk. New structures (caves, dunes) need no page code: their props are scenery models.

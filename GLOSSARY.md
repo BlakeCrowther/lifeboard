@@ -53,9 +53,10 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Ecosystem**: the 3D scene the ring grows (`src/packages/ecosystem`). One name in code, files, docs and UI.
 - **Habitat**: not a lifeboard term (it reads like "habit"); say Ecosystem.
-- **Life points**: what a day's ring earns; they move the current biome through its phases. SPEC.md calls their total Growth.
+- **Growth**: what a day's ring earns; it moves the current biome through its phases. Rules: SPEC.md.
 - **Biome**: one stage of the Ecosystem (e.g. a seagrass lagoon), listed in the board's `biomes.json`. Each has **phases**; finishing the last saves a **diorama** to the Collection.
-- **Visitor** (met ones in `visitors_met`): a 3D creature that arrives in the Ecosystem: one a week (none while bleached), a rare one for a week of full rings or for finishing an old task, an exotic one for finishing a very old task (SPEC.md, Visitors). **Rarity**: common, rare, exotic.
+- **Resident** (met ones in `visitors_met`): a 3D creature living in the Ecosystem, logged when it arrives. **Rarity**: common, rare, exotic.
+- **Arrival**: the weekly event that brings a new resident: one a week (none while bleached), a rare one for a week of full rings or for finishing an old task, an exotic one for finishing a very old task (SPEC.md, Arrivals).
 - **Murk**: haze from overdue tasks. **Blight**: biome-specific growth from tasks neglected `tide.blightAfter`+ days. **Bleaching**: the scene greys out after a long run of low rings (`bleach.*`). All three reverse. Thresholds: SPEC.md, "Murk and blight".
 
 ## Garden
@@ -79,7 +80,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Lifeboard Break**: an optional tray app for Linux, Windows and macOS (`break/desktop/`, Electron; skill `break-setup`) that covers every screen with the board during timed breaks. A break ends by **done** (time up or the page's `done()`), **skip**, **postpone** ("N more min") or **escape** (the shortcut); each end is a `logs` row with `kind: 'break'`.
 - **Skill**: an agent instruction set in `.agents/skills/`, named for its job (`lifeboard-setup`, `lesson-make`, …). Claude Code finds them through `.claude/skills`.
-- **Weekly run**: the scheduled task (template `.claude/scheduled/weekly-visitor.md`, registered by `lifeboard-setup`) that runs `weekly-visitor` once a week in a board copy: it makes the week's visitor and, through `season-seeds`, the plants plots need, then publishes the models when the board's settings pre-approve it (AGENTS.md "This board's settings"). Rules: SPEC.md, "Weekly run".
+- **Weekly run**: the scheduled task (template `.claude/scheduled/weekly-visitor.md`, registered by `lifeboard-setup`) that runs `weekly-visitor` once a week in a board copy: it makes the week's arrival and, through `season-seeds`, the plants plots need, then publishes the models when the board's settings pre-approve it (AGENTS.md "This board's settings"). Rules: SPEC.md, "Weekly run".
 - **Pipeline**: the chain of skills that turns a spec into a shipped 3D model (brief → build → animate or grow → verify → ship). Map: [models/pipeline.html](models/pipeline.html); stages: [models/README.md](models/README.md).
 - **Golden**: a kind's reference model (`golden` in `models/<kind>/qa_calibration.json`). Its judge-panel scores anchor the judges and set the bar a new model must reach.
 - **Judge panel** (gate `judge-panel`): fresh AI judges that score a model's renders against the golden; the kind's pass rule turns their scores into a verdict. Run by `model-verify`.
