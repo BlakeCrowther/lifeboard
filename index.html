@@ -882,6 +882,15 @@ html.hab-lock,html.hab-lock body{overflow:hidden}
 .hab.open .hab-fs{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));bottom:auto;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
 .hab.open .hab-chips{right:56px}
 .hab-info{padding-right:56px}
+/* zoom: one finger over the card scrolls the page, two reach the scene as a pinch (card.ts) */
+.hab canvas{touch-action:pan-x pan-y}
+.hab-zoom{position:absolute;right:10px;bottom:54px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.hab-zoom button{width:36px;height:36px;padding:0;border:0;border-radius:999px;background:rgba(0,20,35,.45) center/18px no-repeat;backdrop-filter:blur(6px);cursor:pointer}
+.hab-zoom [data-zoom=in]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}.hab-zoom [data-zoom=out]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}.hab-zoom [data-zoom=reset]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.6-5.7M4.5 4.5v4.6h4.6'/%3E%3C/svg%3E")}
+.hab-zoom [aria-disabled=true]{opacity:.4;cursor:default}.hab-zoom [data-zoom=reset][aria-disabled=true]{display:none}
+.hab-zoom button:focus-visible,.hab-fs:focus-visible{outline:2px solid #8fe3f5;outline-offset:2px}
+.hab.open .hab-zoom{right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}.hab.open .hab-zoom button{width:44px;height:44px}
+.hab.open.zoomed{cursor:move}
 .hab-msg{position:absolute;inset:auto 12px 50% 12px;margin:0;text-align:center;color:#fff;font-size:13px}
 .hab-note{position:absolute;top:46px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;padding:6px 12px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;color:#fff;background:rgba(0,20,35,.6);backdrop-filter:blur(6px);pointer-events:none}
 /* the riddle marker (SPEC.md Riddles): a bottle with a glint under the chips; its riddle shows on hover, focus or tap */

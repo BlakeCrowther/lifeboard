@@ -160,6 +160,17 @@ async function main(): Promise<void> {
       if ((await marker.getAttribute('aria-expanded')) !== 'true' || !shownText.includes(riddle)) errors.push(`tapping the marker should show the riddle, got "${shownText}"`);
       if (await routine.locator('.hab.open').count()) errors.push('tapping the riddle marker opened the scene full screen');
     }
+    /* zoom: the buttons zoom the scene where it sits (never full screen), and closing full screen puts the view back */
+    const zoomed = (): Promise<string> => routine.locator('.hab').evaluate((stage) => `${stage.classList.contains('zoomed') ? 'zoomed' : 'whole'}${stage.classList.contains('open') ? ' open' : ''}`);
+    await routine.locator('.hab [aria-label="Zoom in"]').dispatchEvent('click');
+    if ((await zoomed()) !== 'zoomed') errors.push(`Zoom in should zoom the scene in its card, got "${await zoomed()}"`);
+    await routine.locator('.hab [aria-label="Reset zoom"]').dispatchEvent('click');
+    if ((await zoomed()) !== 'whole') errors.push(`Reset zoom should show the whole view, got "${await zoomed()}"`);
+    await routine.locator('.hab-fs').dispatchEvent('click');
+    await routine.locator('.hab [aria-label="Zoom in"]').dispatchEvent('click');
+    if ((await zoomed()) !== 'zoomed open') errors.push(`Zoom in should zoom the full-screen scene, got "${await zoomed()}"`);
+    await routine.keyboard.press('Escape');
+    if ((await zoomed()) !== 'whole') errors.push(`closing full screen should reset the zoom, got "${await zoomed()}"`);
     const riddleLine = await routine.locator('.blog li[data-what="riddle"]').first().innerText().catch(() => '');
     if (!riddleLine.includes(`Riddle for phase 2: “${riddle}”`)) errors.push(`the board log should show the riddle, got "${riddleLine}"`);
     const status = await routine.waitForFunction(() => {
