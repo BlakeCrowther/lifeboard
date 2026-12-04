@@ -8,7 +8,7 @@ import type { RecurrenceRule, StoreCollection } from '../db/schema.ts';
 import { BUY_LIST_TAGS, iconForTitle, type Pet } from '../tasks/icons.ts';
 import { hasLineIcon } from './shared/icons.ts';
 import { VOICE_MAX, parseVoiceStrings, voicePromptLine, type VoiceStrings } from '../themes/index.ts';
-import { isDateString, safeColor } from './shared/format.ts';
+import { isDateString, safeColor, safeImageSrc, safeUrl } from './shared/format.ts';
 
 /* ---------- profile (checks/profile): the owner's own labels live in their board, never in the repo ---------- */
 export interface ProfilePet extends Pet {
@@ -186,6 +186,15 @@ export interface Grocery {
   done: boolean;
   created: number;
 }
+/** A link found while researching an item: where to buy it, what it's called there, its price and a picture. */
+export interface ShopLink {
+  url: string;
+  label: string;
+  price: string;
+  /** a data: image or one of the artifact's own /_blob/ assets, else '' (the page's CSP blocks remote images) */
+  image: string;
+}
+
 export interface BuyListItem {
   id: string;
   name: string;
@@ -195,6 +204,8 @@ export interface BuyListItem {
   price: string;
   url: string | null | undefined;
   notes: string;
+  /** shop links found by research, shown as cards */
+  links: ShopLink[];
   status: NonNullable<Doc<'buy_list_items'>['status']>;
 }
 export interface Recipe {
@@ -213,6 +224,7 @@ export interface GiftIdea {
   person: string;
   idea: string;
   url: string | null | undefined;
+  links: ShopLink[];
   done: boolean;
 }
 export interface ListItem {
@@ -286,6 +298,22 @@ export const emptyBoardModel = (): BoardModel => ({
   tasks: [], suggested: [], habits: [], hiddenHabits: [], habitSessions: [], voidHabitSessions: [], events: [], calendarSynced: false, calendarFetchedAt: null,
   conditions: null, groceries: [], buyListItems: [], recipes: [], giftIdeas: [], listItemsByKey: {}, goals: [], countdownsByKind: { big: [], glance: [] }, checks: {}, logs: [],
 });
+
+const MAX_LINKS = 6;
+/** The usable shop links in a db `links` array: entries with an http(s) url, first per url, at most a handful. */
+export function shopLinksOf(raw: unknown): ShopLink[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>(), links: ShopLink[] = [];
+  for (const entry of raw as unknown[]) {
+    if (!entry || typeof entry !== 'object') continue;
+    const url = safeUrl(fieldOf(entry, 'url'));
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    links.push({ url, label: trimmed(fieldOf(entry, 'label')), price: textOf(fieldOf(entry, 'price')).trim(), image: safeImageSrc(fieldOf(entry, 'image')) });
+    if (links.length === MAX_LINKS) break;
+  }
+  return links;
+}
 
 /* ---------- building it ---------- */
 const bySortOrder = (a: { sort_order?: number | null | undefined; created_at?: number | null | undefined }, b: { sort_order?: number | null | undefined; created_at?: number | null | undefined }): number =>
@@ -369,13 +397,13 @@ export function buildBoardModel(read: BoardReader, { today, weekStart, pets, liv
   m.groceries = read('groceries').sort(bySortOrder).map((d) => ({ id: d.id, name: d.name, aisle: (GROCERY_AISLES as readonly string[]).includes(d.group_name ?? '') ? (d.group_name ?? '') : 'Other', done: !!d.checked, created: d.created_at || 0 }));
   m.buyListItems = read('buy_list_items').sort(bySortOrder).map((d) => ({
     id: d.id, name: d.name, tag: isBuyListTag(d.tag) ? d.tag : 'one_day', added: d.added_date || (d.created_at ? dateOfInstant(d.created_at) : today),
-    price: textOf(d.price), url: d.url, notes: d.notes || '', status: d.status || 'waiting',
+    price: textOf(d.price), url: d.url, notes: d.notes || '', links: shopLinksOf(d.links), status: d.status || 'waiting',
   }));
   m.recipes = read('recipes').sort(bySortOrder).map((d) => ({
     id: d.id, name: d.name, time: d.time || '', mood: d.mood || '', url: d.url, notes: d.notes || '',
     ingredients: (d.ingredients || []).filter((x): x is string => typeof x === 'string' && !!x.trim()), cooked: d.status === 'archived', cookedAt: d.cooked_at || null,
   }));
-  m.giftIdeas = read('gift_ideas').sort(bySortOrder).map((d) => ({ id: d.id, person: d.person.trim() || 'Someone', idea: d.idea || '', url: d.url, done: d.status === 'given' }));
+  m.giftIdeas = read('gift_ideas').sort(bySortOrder).map((d) => ({ id: d.id, person: d.person.trim() || 'Someone', idea: d.idea || '', url: d.url, links: shopLinksOf(d.links), done: d.status === 'given' }));
   for (const d of read('list_items').sort(bySortOrder)) {
     (m.listItemsByKey[d.list_key] ??= []).push({ id: d.id, name: d.title, by: d.author || '', url: d.url, notes: d.notes || '', done: d.status === 'done' });
   }

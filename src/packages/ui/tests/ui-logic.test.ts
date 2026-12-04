@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LAST_CALL_HOUR, habitRisk } from '../habit-risk.ts';
-import { TASK_TITLE_MAX, buildBoardModel, readProfile, taskVoicePrompt, voicedTitle, type BoardReader } from '../board-model.ts';
+import { TASK_TITLE_MAX, buildBoardModel, readProfile, shopLinksOf, taskVoicePrompt, voicedTitle, type BoardReader } from '../board-model.ts';
 import { VOICE_MAX } from '../../themes/index.ts';
 import { dropDates } from '../drop-target.ts';
-import { amazonAsin, groceryListText, guessAisle, notesHtml, researchLinks } from '../list-kinds.ts';
+import { amazonAsin, groceryListText, guessAisle, linkCardsHtml, notesHtml, researchLinks } from '../list-kinds.ts';
 import { parseQuickAdd, ruleOfRepeat } from '../quick-add.ts';
 import { presetOf, ruleForPreset } from '../repeat-presets.ts';
 
@@ -175,8 +175,30 @@ describe('wish list research and notes', () => {
   });
   it('links URLs in notes and escapes the rest', () => {
     const html = notesHtml('Fits 2 bikes <b>\nsee https://www.rei.com/product/123, cheaper');
-    expect(html).toContain('&lt;b&gt;<br>see <a href="https://www.rei.com/product/123" target="_blank" rel="noopener noreferrer">rei.com/…</a>, cheaper');
+    expect(html).toBe('<p>Fits 2 bikes &lt;b&gt;<br>see <a href="https://www.rei.com/product/123" target="_blank" rel="noopener noreferrer">rei.com/…</a>, cheaper</p>');
     expect(notesHtml('javascript:alert(1)')).not.toContain('<a');
+  });
+  it('renders research notes as mini-markdown without letting markup or other schemes through', () => {
+    const html = notesHtml('Mine.\n\nResearch: **Steel <i>rack</i>**\n- [REI](https://rei.com/x) $45\n- [bad](javascript:alert(1))');
+    expect(html).toBe('<p>Mine.</p><p>Research: <b>Steel &lt;i&gt;rack&lt;/i&gt;</b></p><ul><li><a href="https://rei.com/x" target="_blank" rel="noopener noreferrer">REI</a> $45</li><li>[bad](javascript:alert(1))</li></ul>');
+  });
+  it('keeps only shop links with an http(s) url and an image the page can load', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const links = shopLinksOf([
+      { url: 'https://a.example/x', label: 'A', price: '$5', image: png },
+      { url: 'https://a.example/x', label: 'dupe' },
+      { url: 'javascript:alert(1)', label: 'bad' },
+      { url: 'https://b.example/y', image: 'https://cdn.example/remote.jpg' },
+      { url: 'https://c.example/z', image: 'data:text/html;base64,PHNjcmlwdD4=' },
+      'not an object',
+    ]);
+    expect(links).toEqual([
+      { url: 'https://a.example/x', label: 'A', price: '$5', image: png },
+      { url: 'https://b.example/y', label: '', price: '', image: '' },
+      { url: 'https://c.example/z', label: '', price: '', image: '' },
+    ]);
+    expect(shopLinksOf(null)).toEqual([]);
+    expect(linkCardsHtml(shopLinksOf([{ url: 'https://x.example/"><script>', label: '<img onerror=1>' }]))).not.toMatch(/<script|<img onerror/);
   });
 });
 

@@ -78,9 +78,9 @@ export const COLLECTION_SCHEMAS = {
   }),
   buy_list_items: z.looseObject({
     name: z.string(), tag: z.nullish(z.enum(['need', 'love', 'like', 'one_day'])), price: z.nullish(stringOrNumber), url: str, notes: str,
-    status: z.nullish(z.enum(['waiting', 'bought', 'dropped'])), added_date: date, sort_order: num, created_at: num,
+    links: z.optional(z.unknown()), status: z.nullish(z.enum(['waiting', 'bought', 'dropped'])), added_date: date, sort_order: num, created_at: num,
   }),
-  gift_ideas: z.looseObject({ person: z.string(), idea: str, url: str, status: z.nullish(z.enum(['idea', 'given'])), sort_order: num, created_at: num }),
+  gift_ideas: z.looseObject({ person: z.string(), idea: str, url: str, links: z.optional(z.unknown()), status: z.nullish(z.enum(['idea', 'given'])), sort_order: num, created_at: num }),
   goals: z.looseObject({
     title: z.string(), category: str, year: z.number(), status: z.nullish(z.enum(['active', 'completed'])), notes: str, icon_key: str,
     progress_q1: str, progress_q2: str, progress_q3: str, progress_q4: str, sort_order: num, created_at: num,
