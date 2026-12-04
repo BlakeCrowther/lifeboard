@@ -13,8 +13,18 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Demo board**: the one board upstream publishes, titled "Lifeboard Demo", on synthetic seed data (`demo/seed.json`). Its profile has `demo: true`, which shows a Demo badge. Made and refreshed with the `demo-board` skill.
 - **Starter set**: the models a fresh board shows before it has its own, committed in `models/starter/` (roster, biomes, assets, specs). `pnpm board seed` copies it into the board dir.
 - **Board dir** (`models/board/`): one board's own models (roster, biomes, assets, specs), laid out as published. A board copy commits it as the board's model history; upstream never does (`pnpm verify` fails if it tracks any). Layout: [models/README.md](models/README.md), "Layout".
-- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag and optional Duet trigger.
-- **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in the display menu next to Theme, on by default) is on. Numbers in them come from `RULES`.
+- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag, Voice and optional Duet trigger.
+- **Voice**: how the board words things: one tone sentence for what Claude writes (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports, task rewrites) plus the board's fixed labels in that tone (empty list, ring line, add button, stamp). Every theme ships one (`voice` in its `theme.md`). The owner may follow it, pick a preset (Plain, Deadpan, Warm, Blunt, each with its own labels; `VOICE_PRESETS` in `src/packages/themes/lib/voice.ts`) or write their own sentence, which has Claude write the labels in it (`checks/profile.voice_strings`). Stored in `checks/profile.voice`: unset or null follows the theme, `''` is plain. Wording only: facts, dates and amounts stay exact, and serious topics stay plain. The page resolves it with `resolveVoice`; a skill reading it does the same: `checks/profile.voice` when it is a string, else the `voice.tone` of the theme in `checks/ui_prefs.themeId` (Ember when unset).
+- **Voice on new tasks** (`checks/ui_prefs.taskVoice`, on unless false): a new task saves with the words typed, then the assistant rewords its title in the Voice (`actions/task-voice.ts`), keeping names, numbers and key words; Undo restores the typed words, kept on the task as `typed_title`. Health and Money tasks, a plain voice, or no assistant in the view leave the words as typed.
+- **Assistant speed** (`checks/ui_prefs.assistantQuick`, `.assistantChat`): Quick, Standard or Deep, the page's model tiers (`quick`, `default`, `complex`) named so they fit any assistant. Quick jobs (rewording tasks and suggestions) default to Quick; chat defaults to Standard.
+- **Settings**: the sheet behind the sliders icon with every setting the page can change (display, game, assistant, your labels); `sheet/settings.ts`. Setup-only settings (week start, pets, lessons a day, the weekly run, publishing) are named there, not editable.
+- **Mode**: light, dark or auto (follow the device), set in Settings. Stored under its old name `theme` (`checks/ui_prefs.theme`, localStorage `lb-theme`, the `data-theme` attribute).
+- **Theme**: one complete look for the board (palette, fonts, shape, icon style, marks, wording, celebration, sound), a folder under `themes/` picked in Settings (`checks/ui_prefs.themeId`; Ember is the default). Never means light or dark; that is the mode. How they work: [themes/README.md](themes/README.md).
+- **Slot**: a part of the board a theme fills by picking from a fixed list of renderers in the `themes` package (progress mark, daily and weekly session marks, section headers, flourish, celebration).
+- **Progress mark**: the shape that fills as a day's tasks get done, one per day in the week card (a ring in Ember, a moon in Observatory, a row of hearts in Cartridge).
+- **Session mark**: the small shape on a habit card for one logged session; a theme picks one for daily habits and a different one for weekly habits.
+- **Density**: roomy or compact spacing, a Settings choice separate from the theme (`checks/ui_prefs.density`).
+- **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in Settings next to Mode, on by default) is on. Numbers in them come from `RULES`.
 - **Starter tasks**: the few tasks a brand-new, empty board gets once, explaining how lifeboard scores things.
 
 ## Board data
@@ -23,6 +33,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Big days**: UI label for countdowns of any kind but `glance` (weddings, trips, birthdays), on Life → Home & Pets and in the Today header. **Glance**: countdowns with kind `glance`, the small ones shown only in the header.
 - **Buy list** (`buy_list_items`, code `buyListItems`): things to buy, each with a wait tag (need, love, like, one day) that sets how long it waits before it's ready.
 - **Gift ideas** (`gift_ideas`, code `giftIdeas`): ideas per person, marked given.
+- **Shop links** (`links` on `buy_list_items` and `gift_ideas`, code `ShopLink`): links research found (url, label, price, image), shown as cards with a picture. `image` must be a small `data:` image or an artifact `/_blob/` asset: the published page's content security policy blocks remote images, so a remote URL shows the site's initial instead.
 - **Lists** (`list_items`, code `listItemsByKey`): books, films and other lists, grouped by `list_key`.
 - **Groceries** (`groceries`), **Recipes** (`recipes`), **Goals** (`goals`), **Logs** (`logs`): same name in code and UI.
 - **Snapshot** (`snapshots`): fetched outside data (calendar, conditions) the page shows.
@@ -86,7 +97,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Board model** (`model`, built by `buildBoardModel`): everything the views read, rebuilt from the store's docs on every change. Its row types (`BoardTask`, `BoardHabit`, …) derive from the db docs.
 - **View state** (`viewState`): what the page shows now: tab, selected day, open sheet, sub-views. Not saved to the db.
-- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (Ecosystem, Garden, Tips, theme, commit lock), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
+- **Board prefs** / **device prefs**: UI choices saved per board in `checks/ui_prefs`, so every device matches (theme, mode, density, sound, Ecosystem, Garden, Tips, commit lock, voice on new tasks, assistant speeds), or per browser in localStorage (folds, list sorts). See `shared/prefs.ts`.
 - **Redraw registry** (`shared/redraw.ts`): `render` / `scheduleRender` without importing the render loop, so views and actions avoid import cycles.
 - **Quick add** (`parseQuickAdd`): the sheet's one-line task box; reads a date, time and repeat out of plain text.
 - **Repeat preset** (`REPEAT_PRESETS`, `ruleForPreset`): an entry in the sheet's Repeats menu and the recurrence rule it starts from.
