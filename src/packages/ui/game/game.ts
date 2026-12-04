@@ -14,6 +14,7 @@ import { deriveGame, type GameState } from '../../game/derive.ts';
 import { RULES, hatchSpecies } from '../../game/index.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import type { SceneView } from '../../ecosystem/index.ts';
+import { playCue } from '../shared/theme.ts';
 
 export const gameRun = {
   loading: null as Promise<void> | null,
@@ -217,6 +218,7 @@ function settleHatches(g: GameState): void {
     if (!species) continue;
     gameRun.settling.add(source);
     hatchedSpecies.push(species);
+    if (hatch.arrived === clock.today) playCue('resident'); /* today's hatch, not one caught up on from an earlier day */
     store.create('residents', { species, biome: hatch.biome, arrived: hatch.arrived, source, rarity: hatch.pending.rarity, created_at: Date.now() }, undefined, newUlid())
       .catch((e: unknown) => { console.warn('[game] hatch', e); gameRun.settling.delete(source); });
   }

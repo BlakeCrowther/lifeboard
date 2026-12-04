@@ -60,6 +60,7 @@ export const COLLECTION_SCHEMAS = {
     recurrence_series_id: str, recurrence_parent_task_id: str, suggested: bool, project: str,
     committed_days: z.nullish(z.array(dateString)), /* dates the task was committed to (SPEC.md Ring %) */
     committed_at: num, /* when today's commitment landed (commit lock clock) */
+    typed_title: str, /* the words typed, when the title was reworded in the board's voice */
   }),
   habits: z.looseObject({
     name: z.string(), key: str, cadence: z.nullish(z.enum(['week', 'day'])), target_per_week: z.number(), streak_floor_per_week: num,
@@ -77,9 +78,9 @@ export const COLLECTION_SCHEMAS = {
   }),
   buy_list_items: z.looseObject({
     name: z.string(), tag: z.nullish(z.enum(['need', 'love', 'like', 'one_day'])), price: z.nullish(stringOrNumber), url: str, notes: str,
-    status: z.nullish(z.enum(['waiting', 'bought', 'dropped'])), added_date: date, sort_order: num, created_at: num,
+    links: z.optional(z.unknown()), status: z.nullish(z.enum(['waiting', 'bought', 'dropped'])), added_date: date, sort_order: num, created_at: num,
   }),
-  gift_ideas: z.looseObject({ person: z.string(), idea: str, url: str, status: z.nullish(z.enum(['idea', 'given'])), sort_order: num, created_at: num }),
+  gift_ideas: z.looseObject({ person: z.string(), idea: str, url: str, links: z.optional(z.unknown()), status: z.nullish(z.enum(['idea', 'given'])), sort_order: num, created_at: num }),
   goals: z.looseObject({
     title: z.string(), category: str, year: z.number(), status: z.nullish(z.enum(['active', 'completed'])), notes: str, icon_key: str,
     progress_q1: str, progress_q2: str, progress_q3: str, progress_q4: str, sort_order: num, created_at: num,

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, biomeRoster, createSeededRandom, hatchPool, fieldOfView, hookFromUrl, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
-  phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf,
-  seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, type ResidentsView, type SceneView,
+  biomeFor, biomeRoster, createSeededRandom, FEED_VIEW, feedDropPoint, fieldOfView, hatchPool, hideAction, hookFromUrl, infoLine, JUVENILE_SCALE, livingResidentChip,
+  movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill, phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec,
+  residentSpawns, restSpec, rosterIdFor, sceneKeyOf, seasonValue, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT,
+  type ResidentsView, type SceneView, type Vec3,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
@@ -234,5 +235,76 @@ describe('nursery', () => {
   });
   it('draws a juvenile at the game\'s egg.juvenileScale', () => {
     expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
+  });
+});
+
+/* the engine's camera: 7.4 out on the orbit, 2.1 up, looking at (0, 1, -0.6) */
+function boardCamera(orbit: number): { position: Vec3; forward: Vec3 } {
+  const position = { x: Math.sin(orbit) * 7.4, y: 2.1, z: Math.cos(orbit) * 7.4 };
+  const to = { x: -position.x, y: 1 - position.y, z: -0.6 - position.z };
+  const length = Math.hypot(to.x, to.y, to.z);
+  return { position, forward: { x: to.x / length, y: to.y / length, z: to.z / length } };
+}
+/** where a world point lands on the card: x and y in -1..1 (y = 1 is the top edge), as the camera sees it */
+function project(camera: { position: Vec3; forward: Vec3 }, point: Vec3, fov: number, aspect: number): { x: number; y: number; depth: number } {
+  const { position, forward } = camera;
+  const length = Math.hypot(forward.x, forward.z);
+  const right = { x: -forward.z / length, z: forward.x / length };
+  const up = { x: -forward.y * right.z, y: right.z * forward.x - right.x * forward.z, z: forward.y * right.x };
+  const d = { x: point.x - position.x, y: point.y - position.y, z: point.z - position.z };
+  const depth = d.x * forward.x + d.y * forward.y + d.z * forward.z;
+  const tan = Math.tan((fov * Math.PI) / 360);
+  return { x: (d.x * right.x + d.z * right.z) / (depth * tan * aspect), y: (d.x * up.x + d.y * up.y + d.z * up.z) / (depth * tan), depth };
+}
+
+describe('feeding view', () => {
+  const shapes = [
+    { name: 'phone portrait', aspect: 0.5 },
+    { name: 'inline 4:3', aspect: 4 / 3 },
+    { name: 'desktop wide', aspect: 2.4 },
+  ];
+  for (const shape of shapes) {
+    it(`starts the drop on screen, below the top chips (${shape.name})`, () => {
+      const fov = fieldOfView(shape.aspect);
+      for (const orbit of [-0.22, 0, 0.22]) {
+        const camera = boardCamera(orbit);
+        for (const column of [{ x: 0, z: 1 }, { x: 3.5, z: 3 }, { x: -4, z: 4.5 }, { x: 2, z: -3 }]) {
+          const start = feedDropPoint(camera.position, camera.forward, fov, shape.aspect, column, { x: 0, z: -0.6 });
+          expect(start).not.toBeNull();
+          if (!start) continue;
+          const seen = project(camera, start, fov, shape.aspect);
+          expect(seen.depth).toBeGreaterThan(0);
+          expect(seen.y).toBeCloseTo(FEED_VIEW.top, 3);
+          expect(Math.abs(seen.x)).toBeLessThanOrEqual(FEED_VIEW.side + 1e-6);
+        }
+      }
+    });
+  }
+  it('the old fixed 3.6 to 4.4 drop sat under the top edge or past it on the inline card', () => {
+    const camera = boardCamera(0);
+    const fov = fieldOfView(4 / 3);
+    const top = project(camera, { x: 0, y: 4.4, z: 3 }, fov, 4 / 3).y;
+    const low = project(camera, { x: 0, y: 3.6, z: 3 }, fov, 4 / 3).y;
+    expect(top).toBeGreaterThan(0.85);
+    expect(low).toBeGreaterThan(FEED_VIEW.top);
+  });
+});
+
+describe('hiding', () => {
+  const base = { state: 'roam', hiding: true, hasFood: false, rooted: false };
+  it('tucks in a roaming creature, and a new resident still swimming in, when the lessons lapsed', () => {
+    expect(hideAction(base)).toBe('hide');
+    expect(hideAction({ ...base, state: 'enter' })).toBe('hide');
+  });
+  it('leaves rooted creatures, creatures busy eating or resting, and a fed scene alone', () => {
+    expect(hideAction({ ...base, rooted: true })).toBe('none');
+    expect(hideAction({ ...base, state: 'eat' })).toBe('none');
+    expect(hideAction({ ...base, state: 'perched' })).toBe('none');
+    expect(hideAction({ ...base, hasFood: true })).toBe('none');
+  });
+  it('brings a hider out when lessons resume or food drops', () => {
+    expect(hideAction({ ...base, state: 'hide', hiding: false })).toBe('emerge');
+    expect(hideAction({ ...base, state: 'hide', hasFood: true })).toBe('emerge');
+    expect(hideAction({ ...base, state: 'hide' })).toBe('none');
   });
 });
