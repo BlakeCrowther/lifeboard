@@ -20,6 +20,8 @@ export function refreshBoard(): void {
   profile.duetTrigger = read.duetTrigger;
   profile.pets = read.pets;
   profile.demo = read.demo;
+  profile.voice = read.voice;
+  profile.voiceStrings = read.voiceStrings;
   applyDemoMarks(read.demo);
   Object.assign(model, buildBoardModel(store.all, {
     today: clock.today, weekStart: clock.weekStart, pets: profile.pets,

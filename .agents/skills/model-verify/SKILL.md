@@ -36,7 +36,7 @@ Only an agent with the Agent tool can run this panel. A subagent without it (sea
 Record, then decide:
 1. Record each judge's reply with `ledger.py judge ... --reply` (above). The ledger files each reply under the run's latest build, so a rebuild starts a fresh panel.
 2. Verdict: `python3 models/shared/tools/judge_verdict.py <kind> <run_id> <id>` prints JSON and exits 0 pass, 1 fail, 2 no verdict. Never compute medians, means or the verdict yourself. The rule (per criterion the median of the judges' scores; pass when every median ≥ `floor` and, unless `bar` is null, the mean of the medians ≥ `bar`) and every number in it live only in `pass_rule`. Exit 2 says why, usually too few usable replies since the latest build (a malformed reply is listed as unusable): spawn and record fresh judges, then run it again.
-3. `report.json.judge` = the script's output (`pass`, `failed`, `medians`, `mean_of_medians`, `judges`, `fixes`: every fix keyed by the criterion it raises, lowest median first). `report.json.fix_notes` = the fixes under the lowest-median criteria (what `ledger.py plan` must take on).
+3. Write the report with `judge_verdict.py <kind> <run_id> <id> --report` (writes `out/<id>/report.json`; nothing else does, and model-ship refuses without it). `report.json.judge` = the script's output (`pass`, `failed`, `medians`, `mean_of_medians`, `judges`, `fixes`: every fix keyed by the criterion it raises, lowest median first). `report.json.fix_notes` = the fixes under the lowest-median criteria (what `ledger.py plan` must take on).
 - Replay or calibration without a run ledger: `judge_verdict.py <kind> --files <a.json> <b.json> <c.json>`.
 - New golden or new `judge_model`: re-judge the golden with a full panel, write its medians to `golden_medians` and recompute `pass_rule.bar` as `pass_rule.note` says.
 
@@ -53,7 +53,7 @@ A first pass is a floor, not the finish. Every pipeline (creature, plant, scener
 **Plants** (`window.LB_PLANTS`, garden plots, see season-seeds) and **scenery** (`capture_ecosystem.ts`) keep their own runtime checks.
 
 ## Report
-Write `out/<id>/report.json`: `{id, pass, gates:{spec-check, shape-check, motion-check, export-check, judge-panel, page-test}, judge, fix_notes:[...], attempts}`. On FAIL the orchestrator routes `fix_notes` to the step that owns them (spec-check → brief, shape-check/model artifacts → build, motion-check/rig/motion → animate, export-check → animate export or ship optimize, page-test → animate or runtime).
+`judge_verdict.py <kind> <run_id> <id> --report` writes `out/<id>/report.json`: `{id, pass, gates:{spec-check, shape-check, motion-check, export-check, judge-panel, page-test}, judge, fix_notes:[...], attempts}` (`pass` is false when any code gate in `qa/*.json` failed or is missing, whatever the judges said). On FAIL the orchestrator routes `fix_notes` to the step that owns them (spec-check → brief, shape-check/model artifacts → build, motion-check/rig/motion → animate, export-check → animate export or ship optimize, page-test → animate or runtime).
 
 ### Judge-panel note routing
 | Judge note about | Route to | Typical fix |
