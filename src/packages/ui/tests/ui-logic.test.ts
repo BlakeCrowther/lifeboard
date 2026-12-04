@@ -185,7 +185,7 @@ describe('wish list research and notes', () => {
   it('keeps only shop links with an http(s) url and an image the page can load', () => {
     const png = 'data:image/png;base64,iVBORw0KGgo=';
     const links = shopLinksOf([
-      { url: 'https://a.example/x', label: 'A', price: '$5', image: png },
+      { url: 'https://a.example/x', label: 'A', price: '$5', note: 'Top pick', image: png },
       { url: 'https://a.example/x', label: 'dupe' },
       { url: 'javascript:alert(1)', label: 'bad' },
       { url: 'https://b.example/y', image: 'https://cdn.example/remote.jpg' },
@@ -193,11 +193,14 @@ describe('wish list research and notes', () => {
       'not an object',
     ]);
     expect(links).toEqual([
-      { url: 'https://a.example/x', label: 'A', price: '$5', image: png },
-      { url: 'https://b.example/y', label: '', price: '', image: '' },
-      { url: 'https://c.example/z', label: '', price: '', image: '' },
+      { url: 'https://a.example/x', label: 'A', price: '$5', note: 'Top pick', image: png },
+      { url: 'https://b.example/y', label: '', price: '', note: '', image: '' },
+      { url: 'https://c.example/z', label: '', price: '', note: '', image: '' },
     ]);
     expect(shopLinksOf(null)).toEqual([]);
+    expect(shopLinksOf(Array.from({ length: 12 }, (_, i) => ({ url: `https://s.example/${String(i)}` })))).toHaveLength(8);
+    expect(shopLinksOf([{ url: 'https://s.example/', note: 'A very long note that keeps going on' }])[0]?.note).toHaveLength(24);
+    expect(linkCardsHtml(shopLinksOf([{ url: 'https://s.example/', note: '<b>Used</b>' }]))).toContain('<b class="lc-note">&lt;b&gt;Used&lt;/b&gt;</b> · s.example');
     expect(linkCardsHtml(shopLinksOf([{ url: 'https://x.example/"><script>', label: '<img onerror=1>' }]))).not.toMatch(/<script|<img onerror/);
   });
 });

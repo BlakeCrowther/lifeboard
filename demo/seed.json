@@ -303,12 +303,31 @@
           "url": "https://www.example.com/racks/steel-2",
           "label": "Steel two-bike wall rack",
           "price": "$45",
+          "note": "Top pick",
           "image": "data:image/webp;base64,UklGRrwCAABXRUJQVlA4ILACAADwEQCdASp4AHgAPp1OoEulpKMhphv5OLATiWMA1TQ6rV+5cawsD1K7YDzAY6T6AHTCI2mcA65iUtBP8xSMgrepSRX1QBtJMLLwyILjruldmDD8fEAsXKZJxyGdpODtnxY1kcwwAgqHFRwX9TDoOzDwMfJ0E4CQb+dlsMR9c51Ta4kVhzGM8MQ3XiXiAAcB2Jfzen//3eagAAD+97eeiJiN02AnihkRHfvPv8ZGf2jBjH1/eXkneEi5urncIHyfE+C/0n3VY65zj3aZXMIKs0hN/uI3bmELB+/4TiKJTNhMZc12rDnTIiDUe9a59QCeD46iPdMfrR5aJE2n/vGw39Jej7+06E0RezuAAGnzo3wHyMAf6k3Ws1z6EomxRKFX4y0jysMF9LkUhwPpTt95Y+WVtuGivVCY6vp7AH5deGpF4LsxmN0rhs1VLQG/ioWg1T89eA0uOcMxQZXzNZX15/jf9oh6Yfn3IsL1sqOQkwc1VEcx5GMs88N1/69r8vOkigqaXQXNVs/laXaN5efuCuslBh8nrOO8Fl6sk9yVgJtMZfi32H4VnCHYkMmvqGryPt2yMb3wRML+NHaWnOvF2T5zA6EF+UFhZpvQj+nglw+TtaYdkyS44OBY2HBiPucoudXLurSJlm+HorPQtm9zsRL4nmdK+4kVoAQ03UJ1Ioir+Xfgg/2V2+qr4dSc1/3lz4H0z57a9CKuZPH08JWf4loq7R8/tDTBRr7eCZRxlKHkd2qNsFuI0JJUfimYMIiSCUth/ImAINaOFFw5fBDz3zw1JxJ3/AFJC8uJpl1Nxi0jRDt3RvVisN1H1ncs0oHw+cBHfWDwQmdR0co/ZtBtnhExvO5IOGOzuB6nyWKh9G2BZK/jhjBWOiOgejBiwsvKM3bAAg5Com63ZaAFrwbAAAAA"
         },
         {
           "url": "https://shop.example.org/storage/bike-hook",
           "label": "Bike hooks, pair",
-          "price": "$19"
+          "price": "$19",
+          "note": "Budget"
+        },
+        {
+          "url": "https://www.example.net/racks/pivot-4",
+          "label": "Pivoting four-bike rack, powder coated",
+          "price": "$129",
+          "note": "Splurge"
+        },
+        {
+          "url": "https://used.example.com/listing/wall-rack",
+          "label": "Same steel rack, open box",
+          "price": "$32",
+          "note": "Used"
+        },
+        {
+          "url": "https://reviews.example.com/best-bike-storage",
+          "label": "Bike storage tested for two years",
+          "note": "Review"
         }
       ]
     },

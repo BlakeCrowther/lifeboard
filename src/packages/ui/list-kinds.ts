@@ -141,7 +141,7 @@ export function linkCardsHtml(links: readonly ShopLink[]): string {
     const pic = l.image
       ? `<img class="lc-pic" src="${escapeHtml(l.image)}" alt="" loading="lazy">`
       : `<span class="lc-pic lc-tile" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span>`;
-    return externalLink(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
+    return externalLink(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${l.note ? `<b class="lc-note">${escapeHtml(l.note)}</b> · ` : ''}${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
   }).join('')}</span>`;
 }
 
