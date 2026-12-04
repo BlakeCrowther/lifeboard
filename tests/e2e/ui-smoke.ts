@@ -294,9 +294,9 @@ async function main(): Promise<void> {
     await left.locator('[data-act="tab"][data-val="grow"]').dispatchEvent('click');
     await left.waitForTimeout(300);
     await idle.clock.fastForward('48:00:00');
-    await left.locator('#themeBtn').dispatchEvent('click');
+    await left.locator('#displayBtn').dispatchEvent('click');
     await left.waitForTimeout(200);
-    await left.locator('[data-act="set-hard"][data-val="on"]').dispatchEvent('click', undefined, { timeout: 5000 }).catch(() => { errors.push('the display menu should offer Hard mode while the Ecosystem is on'); });
+    await left.locator('[data-act="set-hard"][data-val="on"]').dispatchEvent('click', undefined, { timeout: 5000 }).catch(() => { errors.push('Settings should offer Hard mode while the Ecosystem is on'); });
     /* the board prefs value the fake db holds, once it equals `want` (polled, so a slow machine waits rather than fails), else as it stands */
     const prefsNow = (): Promise<string> => left.evaluate(() => JSON.stringify((window.MOCK?.['checks']?.['ui_prefs'] as { value?: unknown } | undefined)?.value ?? null));
     const prefsOnce = async (want: object): Promise<string> => {
