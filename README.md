@@ -72,7 +72,7 @@ Pick the board's look at setup, or later from the display menu: colors, type, sh
 | **Your board's artifact** | The page on claude.ai and its database, which holds all your data (tasks, habits, lessons)                            | You use the page; Claude reads and writes the database                                                                         |
 | **Updates**               | New releases of lifeboard from this repo (**upstream**), each with notes in [docs/releases/](docs/releases/README.md) | Say _"run lifeboard-update"_ in your copy: it merges the newest release in and keeps your models and changes                   |
 | **Contributing**          | A fix you made in your copy, sent back here                                                                           | Say _"run lifeboard-contribute"_: it sends only that change, checked for personal data. See [CONTRIBUTING.md](CONTRIBUTING.md) |
-| **The demo board**        | This repo's own board, on made-up data                                                                                | The `demo-board` skill; this repo never publishes anyone's real board                                                          |
+| **The demo board**        | A board on made-up data, separate from any real board: this repo's own, or one from your copy to show friends         | Say _"run demo-board"_; this repo never publishes anyone's real board                                                          |
 
 Your data never enters any repo: it lives in your artifact's database. Your models live in your copy, never here.
 

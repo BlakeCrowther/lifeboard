@@ -104,6 +104,17 @@ describe("publish-set", () => {
     ]);
   });
 
+  it("with starter, maps the starter set even when the board has its own models", () => {
+    modelFiles("starter", "a");
+    modelFiles("board", "a", "b");
+    const set = publishSet({ all: true, starter: true }, models);
+    expect(
+      Object.values(set.files).every((f) =>
+        f.split(path.sep).includes("starter"),
+      ),
+    ).toBe(true);
+  });
+
   it("refuses when the new version would reach the file limit", () => {
     modelFiles("board", "a");
     expect(() =>
