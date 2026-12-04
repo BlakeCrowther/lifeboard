@@ -29,10 +29,7 @@
     }
   },
   "palette": {
-    "main": [
-      "#3f8a3a",
-      "#b2d44f"
-    ],
+    "main": ["#3f8a3a", "#b2d44f"],
     "accent": "#d8cf8a",
     "base": "#b59f6e"
   },

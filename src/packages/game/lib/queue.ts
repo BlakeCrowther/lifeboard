@@ -1,7 +1,7 @@
 /* The board's queue (SPEC.md Daily routine): what the nightly routine has to build before the board needs it. The board
    works it out on load and writes it to checks/game_status.queue; the routine reads it and stops early when it is empty.
    Pure: the models the board has loaded come in as plain data (the ecosystem package reads the manifests). */
-import { RULES, type Rarity } from './rules.ts';
+import { RULES, type Rarity } from "./rules.ts";
 
 /** A biome and one of its phases (0-based, as checks/game_status.phase). */
 export interface PhaseRef {
@@ -36,32 +36,51 @@ export interface BoardQueue {
   /** a biome the Ecosystem needs that biomes.json lacks: the current one, or the next on the final phase */
   biome: number | null;
   /** null with the Ecosystem off or its models not loaded */
-  scenery: ModelStock['scenery'] | null;
+  scenery: ModelStock["scenery"] | null;
   /** the riddle the board wants written, or null when it is stored (or the Ecosystem is off) */
   riddle: PhaseRef | null;
   /** nothing above is wanted and no garden plot needs a plant */
   empty: boolean;
 }
 
-const RARITIES: readonly Rarity[] = ['common', 'rare', 'exotic'];
-const rarityOf = (value: string | null | undefined): Rarity => (value === 'rare' || value === 'exotic' ? value : 'common');
+const RARITIES: readonly Rarity[] = ["common", "rare", "exotic"];
+const rarityOf = (value: string | null | undefined): Rarity =>
+  value === "rare" || value === "exotic" ? value : "common";
 
 /** The phase after the current one: the next phase of this biome, or the next biome's first on the final phase. */
-export const nextPhase = (reef: { biome: number; phase: number; phases: number }): PhaseRef =>
-  reef.phase + 1 < reef.phases ? { biome: reef.biome, phase: reef.phase + 1 } : { biome: reef.biome + 1, phase: 0 };
+export const nextPhase = (reef: {
+  biome: number;
+  phase: number;
+  phases: number;
+}): PhaseRef =>
+  reef.phase + 1 < reef.phases
+    ? { biome: reef.biome, phase: reef.phase + 1 }
+    : { biome: reef.biome + 1, phase: 0 };
 
 /**
  * The current biome's pool against what it keeps. `hatched`: species residents of the biome have (any status);
  * `waiting`: rarities of hatches that have no species yet.
  */
-export function poolNeed(biome: number, pool: ModelStock['pool'], hatched: readonly string[], waiting: readonly Rarity[], exoticOwed: boolean): PoolNeed {
-  const keep: Record<Rarity, number> = { common: RULES.pool.common, rare: RULES.pool.rare, exotic: exoticOwed ? 1 : 0 };
+export function poolNeed(
+  biome: number,
+  pool: ModelStock["pool"],
+  hatched: readonly string[],
+  waiting: readonly Rarity[],
+  exoticOwed: boolean,
+): PoolNeed {
+  const keep: Record<Rarity, number> = {
+    common: RULES.pool.common,
+    rare: RULES.pool.rare,
+    exotic: exoticOwed ? 1 : 0,
+  };
   const fresh = { common: 0, rare: 0, exotic: 0 };
   const need = { common: 0, rare: 0, exotic: 0 };
   const species = [...new Map(pool.map((entry) => [entry.id, entry])).values()];
-  for (const entry of species) if (!hatched.includes(entry.id)) fresh[rarityOf(entry.rarity)]++;
+  for (const entry of species)
+    if (!hatched.includes(entry.id)) fresh[rarityOf(entry.rarity)]++;
   for (const rarity of waiting) fresh[rarity] = Math.max(0, fresh[rarity] - 1);
-  for (const rarity of RARITIES) need[rarity] = Math.max(0, keep[rarity] - fresh[rarity]);
+  for (const rarity of RARITIES)
+    need[rarity] = Math.max(0, keep[rarity] - fresh[rarity]);
   return { biome, fresh, need, species: species.map((entry) => entry.id) };
 }
 
@@ -70,7 +89,11 @@ export interface QueueInput {
   /** null with the Ecosystem off or its models not loaded */
   stock: ModelStock | null;
   /** residents of every biome: species, biome and any hatch still waiting for a species */
-  residents: readonly { species: string; biome: number; pending?: { rarity: Rarity } }[];
+  residents: readonly {
+    species: string;
+    biome: number;
+    pending?: { rarity: Rarity };
+  }[];
   exoticOwed: boolean;
   /** riddles stored in checks/riddles */
   riddles: readonly PhaseRef[];
@@ -80,15 +103,46 @@ export interface QueueInput {
 
 export function boardQueue(input: QueueInput): BoardQueue {
   const { reef, stock } = input;
-  if (!stock) return { pool: null, biome: null, scenery: null, riddle: null, empty: input.gardenNeeds === 0 };
-  const here = input.residents.filter((resident) => resident.biome === reef.biome);
-  const hatched = here.filter((resident) => resident.species).map((resident) => resident.species);
-  const waiting = here.flatMap((resident) => (resident.pending && !resident.species ? [resident.pending.rarity] : []));
-  const pool = poolNeed(reef.biome, stock.pool, hatched, waiting, input.exoticOwed);
+  if (!stock)
+    return {
+      pool: null,
+      biome: null,
+      scenery: null,
+      riddle: null,
+      empty: input.gardenNeeds === 0,
+    };
+  const here = input.residents.filter(
+    (resident) => resident.biome === reef.biome,
+  );
+  const hatched = here
+    .filter((resident) => resident.species)
+    .map((resident) => resident.species);
+  const waiting = here.flatMap((resident) =>
+    resident.pending && !resident.species ? [resident.pending.rarity] : [],
+  );
+  const pool = poolNeed(
+    reef.biome,
+    stock.pool,
+    hatched,
+    waiting,
+    input.exoticOwed,
+  );
   const next = nextPhase(reef);
-  const wantBiomes = next.biome === reef.biome ? [reef.biome] : [reef.biome, next.biome];
-  const biome = stock.biomes ? (wantBiomes.find((id) => !stock.biomes?.includes(id)) ?? null) : null;
-  const riddle = input.riddles.some((stored) => stored.biome === next.biome && stored.phase === next.phase) ? null : next;
-  const empty = !RARITIES.some((rarity) => pool.need[rarity] > 0) && biome == null && !stock.scenery.length && !riddle && input.gardenNeeds === 0;
+  const wantBiomes =
+    next.biome === reef.biome ? [reef.biome] : [reef.biome, next.biome];
+  const biome = stock.biomes
+    ? (wantBiomes.find((id) => !stock.biomes?.includes(id)) ?? null)
+    : null;
+  const riddle = input.riddles.some(
+    (stored) => stored.biome === next.biome && stored.phase === next.phase,
+  )
+    ? null
+    : next;
+  const empty =
+    !RARITIES.some((rarity) => pool.need[rarity] > 0) &&
+    biome == null &&
+    !stock.scenery.length &&
+    !riddle &&
+    input.gardenNeeds === 0;
   return { pool, biome, scenery: stock.scenery, riddle, empty };
 }

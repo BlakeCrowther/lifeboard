@@ -3,6 +3,7 @@
 This file is a template. Nothing runs until someone registers it; `lifeboard-setup` registers it (see "Register" below).
 
 ## Suggested schedule
+
 - Cron: `43 22 * * *` in the owner's time zone: 22:43 every night, e.g. `CRON_TZ=America/Los_Angeles 43 22 * * *`. The routine works out itself whether tonight is the night before the board's week starts (`checks/week_start`) and does the week's work then.
 - Which repo: the board's own copy (for the owner, the private copy), never the public lifeboard repo (AGENTS.md "Which repo publishes which board"). The run commits models and opens its PR there.
 - Where it runs:
@@ -11,6 +12,7 @@ This file is a template. Nothing runs until someone registers it; `lifeboard-set
 - Replaces the weekly run (`.claude/scheduled/weekly-visitor.md`, cron `43 22 * * <day>`): a board that registered that one deletes it when registering this (lifeboard-setup does both).
 
 ## Prompt (paste as the task's prompt)
+
 ```
 Run the daily-routine skill for lifeboard (repo root = working directory).
 Unattended: do not ask questions; decide, log, report.
@@ -23,7 +25,9 @@ Progress: keep the session's task list current so the owner can follow along. On
 End with the retro (AGENTS.md "Improve as you go"): fix what this run tripped on in the skill/gate that owns it, same commit.
 Final message: the daily-routine report (nothing queued, or what was built per step, gates, ledger status, retro fixes, PR link). No spoilers: never name or describe a resident, plant or piece; the board reveals them.
 ```
+
 ## Register (later, by a human)
+
 1. Run `./setup.sh` until it passes (see the lifeboard-setup skill).
 2. Run `lifeboard-setup` (it asks where it runs), or create the scheduled task yourself with the cron and the prompt above (cloud: a fresh session per run in the lifeboard environment; Mac: desktop app → Scheduled, working directory = this repo). Delete an old weekly-run task (prompt names `weekly-visitor`) in the same step.
 3. First time: trigger it once by hand, or dry-run one creature first (`creature-make --dry-run <event-json>`, see that skill).

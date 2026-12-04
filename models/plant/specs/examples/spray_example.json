@@ -13,13 +13,7 @@
     "height_m": 0.18
   },
   "shape": {
-    "stage_heights": [
-      0.06,
-      0.3,
-      0.6,
-      0.85,
-      1.0
-    ],
+    "stage_heights": [0.06, 0.3, 0.6, 0.85, 1.0],
     "stem": {
       "radius_ratio": 0.022,
       "lean": 0.05
@@ -47,10 +41,7 @@
     "seed_ratio": 0.03
   },
   "palette": {
-    "main": [
-      "#4f8a3a",
-      "#5f9a3e"
-    ],
+    "main": ["#4f8a3a", "#5f9a3e"],
     "accent": "#ffb52e",
     "disc": "#c9a23a",
     "seed": "#e9d3a6"

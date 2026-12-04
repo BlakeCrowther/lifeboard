@@ -16,6 +16,6 @@ export {
   type Riddle,
   type RuleKind,
   type StoreCollection,
-} from './lib/schemas.ts';
-export { ruleError, validate, validateCheckValue } from './lib/validate.ts';
-export { newUlid } from './lib/ulid.ts';
+} from "./lib/schemas.ts";
+export { ruleError, validate, validateCheckValue } from "./lib/validate.ts";
+export { newUlid } from "./lib/ulid.ts";

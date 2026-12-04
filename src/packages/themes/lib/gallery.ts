@@ -2,34 +2,81 @@
    and voice the real board uses, on made-up data. GitHub strips styles from READMEs, so the READMEs show a table of
    card images captured from this page instead (themes/previews/, tools/theme-previews.ts). tools/themes.ts writes the
    page and the tables; `pnpm themes --check` fails when either, or an image, is stale. */
-import type { Theme } from './schema.ts';
-import { progressMark } from './progress-marks.ts';
-import { sessionMarkPath } from './session-marks.ts';
-import { baseTokens, fontsHref, modeCss, themeTokens, type ModeScope } from './theme-css.ts';
-import { fillVoiceString } from './voice.ts';
+import type { Theme } from "./schema.ts";
+import { progressMark } from "./progress-marks.ts";
+import { sessionMarkPath } from "./session-marks.ts";
+import {
+  baseTokens,
+  fontsHref,
+  modeCss,
+  themeTokens,
+  type ModeScope,
+} from "./theme-css.ts";
+import { fillVoiceString } from "./voice.ts";
 
-const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s: string): string =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /* the same made-up week on every card */
-const WEEK: readonly (readonly [day: string, done: number, of: number])[] = [['Thu', 3, 3], ['Fri', 2, 2], ['Sat', 1, 2], ['Sun', 1, 1], ['Mon', 0, 2], ['Tue', 2, 3], ['Today', 2, 3]];
-const TASKS: readonly (readonly [title: string, area: string, done: boolean])[] = [['Water the plants', 'home', true], ['Call the dentist', 'health', true], ['Pay the electric bill', 'money', false]];
-const AREA_LABEL: Readonly<Record<string, string>> = { home: 'Home', health: 'Health', money: 'Money' };
+const WEEK: readonly (readonly [day: string, done: number, of: number])[] = [
+  ["Thu", 3, 3],
+  ["Fri", 2, 2],
+  ["Sat", 1, 2],
+  ["Sun", 1, 1],
+  ["Mon", 0, 2],
+  ["Tue", 2, 3],
+  ["Today", 2, 3],
+];
+const TASKS: readonly (readonly [
+  title: string,
+  area: string,
+  done: boolean,
+])[] = [
+  ["Water the plants", "home", true],
+  ["Call the dentist", "health", true],
+  ["Pay the electric bill", "money", false],
+];
+const AREA_LABEL: Readonly<Record<string, string>> = {
+  home: "Home",
+  health: "Health",
+  money: "Money",
+};
 
-function sessionRow(path: string, filled: number, of: number, color: string): string {
-  return Array.from({ length: of }, (_, i) => `<svg viewBox="0 0 20 24" aria-hidden="true"><path d="${path}" fill="${i < filled ? `var(${color})` : 'none'}" stroke="var(${color})" stroke-width="1.6"/></svg>`).join('');
+function sessionRow(
+  path: string,
+  filled: number,
+  of: number,
+  color: string,
+): string {
+  return Array.from(
+    { length: of },
+    (_, i) =>
+      `<svg viewBox="0 0 20 24" aria-hidden="true"><path d="${path}" fill="${i < filled ? `var(${color})` : "none"}" stroke="var(${color})" stroke-width="1.6"/></svg>`,
+  ).join("");
 }
 
 function card(theme: Theme): string {
-  const v = theme.voice.labels, today = WEEK[WEEK.length - 1] ?? ['Today', 0, 0];
-  const week = WEEK.map(([d, n, of]) => `<li${d === 'Today' ? ' class="now"' : ''}><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, of ? n / of : 0, of)}</svg><span>${d}</span></li>`).join('');
-  const tasks = TASKS.map(([t, a, done]) => `<li${done ? ' class="done"' : ''}><span class="chk" aria-hidden="true"></span><span class="tt">${esc(t)}</span><em style="background:var(--t-${a});color:var(--a-${a})">${AREA_LABEL[a] ?? a}</em></li>`).join('');
+  const v = theme.voice.labels,
+    today = WEEK[WEEK.length - 1] ?? ["Today", 0, 0];
+  const week = WEEK.map(
+    ([d, n, of]) =>
+      `<li${d === "Today" ? ' class="now"' : ""}><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, of ? n / of : 0, of)}</svg><span>${d}</span></li>`,
+  ).join("");
+  const tasks = TASKS.map(
+    ([t, a, done]) =>
+      `<li${done ? ' class="done"' : ""}><span class="chk" aria-hidden="true"></span><span class="tt">${esc(t)}</span><em style="background:var(--t-${a});color:var(--a-${a})">${AREA_LABEL[a] ?? a}</em></li>`,
+  ).join("");
   return `<article class="g" data-t="${theme.id}" aria-labelledby="n-${theme.id}">
 <div class="top"><span class="wm">lifeboard</span><span class="tag">${esc(theme.tag)}</span></div>
 <h2 id="n-${theme.id}">${esc(theme.name)}</h2>
 <p class="vibe">${esc(theme.vibe)}</p>
 <div class="panel"><ol class="week">${week}</ol><p class="line">${esc(fillVoiceString(v.ringOpen, today[1], today[2]))}</p></div>
 <ul class="panel tasks">${tasks}</ul>
-<div class="panel habits"><p><b>Read</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.daily), 4, 7, '--daily')}</span></p><p><b>Run</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.weekly), 2, 3, '--weekly')}</span></p></div>
+<div class="panel habits"><p><b>Read</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.daily), 4, 7, "--daily")}</span></p><p><b>Run</b><span class="marks">${sessionRow(sessionMarkPath(theme.slots.weekly), 2, 3, "--weekly")}</span></p></div>
 <div class="foot"><span class="cta">+ ${esc(v.addTask)}</span><span class="empty">${esc(v.empty)}</span></div>
 <p class="tone"><span>Voice</span> ${esc(theme.voice.tone)}</p>
 <p class="id">Pick it at setup, or in Settings: <code>${theme.id}</code></p>
@@ -38,9 +85,26 @@ function card(theme: Theme): string {
 
 /** The gallery page: every theme as a small board, with a Light / Dark / Device switch. */
 export function galleryHtml(themes: readonly Theme[]): string {
-  const base = baseTokens(), scope = (card: string): ModeScope => ({ light: card, dark: `body.mode-dark ${card}`, deviceDark: `body.mode-device ${card}` });
-  const tokens = [modeCss(scope('.g'), `${base.shared};${base.light}`, base.dark), ...themes.map((t) => { const k = themeTokens(t); return modeCss(scope(`.g[data-t="${t.id}"]`), `${k.fixed};${k.light}`, k.dark); })].join('\n');
-  const fonts = [...new Set(themes.map(fontsHref).filter(Boolean))].map((h) => `<link rel="stylesheet" href="${esc(h)}">`).join('\n');
+  const base = baseTokens(),
+    scope = (card: string): ModeScope => ({
+      light: card,
+      dark: `body.mode-dark ${card}`,
+      deviceDark: `body.mode-device ${card}`,
+    });
+  const tokens = [
+    modeCss(scope(".g"), `${base.shared};${base.light}`, base.dark),
+    ...themes.map((t) => {
+      const k = themeTokens(t);
+      return modeCss(
+        scope(`.g[data-t="${t.id}"]`),
+        `${k.fixed};${k.light}`,
+        k.dark,
+      );
+    }),
+  ].join("\n");
+  const fonts = [...new Set(themes.map(fontsHref).filter(Boolean))]
+    .map((h) => `<link rel="stylesheet" href="${esc(h)}">`)
+    .join("\n");
   return `<!doctype html>
 <!-- GENERATED by tools/themes.ts from themes/<id>/theme.md. Do not edit; run \`pnpm themes\`. -->
 <html lang="en">
@@ -93,7 +157,7 @@ body{margin:0;background:var(--pg);color:var(--pg-text);font:15px/1.5 system-ui,
 <div class="head"><div><h1>Lifeboard themes</h1><p>Each theme is one look for the whole board: colors, type, shapes, the day's progress mark, habit marks and the board's voice. Shown on made-up data. Mode and spacing are separate settings.</p></div>
 <div class="modes" role="group" aria-label="Mode"><button type="button" data-m="device" aria-pressed="true">Device</button><button type="button" data-m="light" aria-pressed="false">Light</button><button type="button" data-m="dark" aria-pressed="false">Dark</button></div></div>
 <main class="grid">
-${themes.map(card).join('\n')}
+${themes.map(card).join("\n")}
 </main>
 <script>document.querySelector('.modes').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;document.body.className='mode-'+b.dataset.m;document.querySelectorAll('.modes button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})</script>
 </body>
@@ -103,15 +167,32 @@ ${themes.map(card).join('\n')}
 
 /** Everything a theme's card image depends on; tools/theme-previews.ts records its hash so a stale image fails the check. */
 /* progress marks number their SVG ids from a running counter, so ids differ with call order; they don't change the look */
-export const galleryCardSource = (theme: Theme): string => JSON.stringify([card(theme).replace(/\bpm\d+\b/g, 'pm'), themeTokens(theme), baseTokens(), fontsHref(theme)]);
+export const galleryCardSource = (theme: Theme): string =>
+  JSON.stringify([
+    card(theme).replace(/\bpm\d+\b/g, "pm"),
+    themeTokens(theme),
+    baseTokens(),
+    fontsHref(theme),
+  ]);
 
 /** Where a theme's card images live, relative to the repo root. */
-export const previewPath = (id: string, mode: 'light' | 'dark'): string => `themes/previews/${id}-${mode}.jpg`;
+export const previewPath = (id: string, mode: "light" | "dark"): string =>
+  `themes/previews/${id}-${mode}.jpg`;
 
 /** The README's gallery: a table of card images that follow the reader's GitHub light or dark mode. `prefix` leads from the README to the repo root. */
-export function readmeGallery(themes: readonly Theme[], prefix: string): string {
-  const cell = (t: Theme): string => `<td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="${prefix}${previewPath(t.id, 'dark')}"><img src="${prefix}${previewPath(t.id, 'light')}" width="250" alt="${esc(`${t.name} theme: ${t.vibe}`)}"></picture><br><b>${esc(t.name)}</b> · ${esc(t.tag)}</td>`;
+export function readmeGallery(
+  themes: readonly Theme[],
+  prefix: string,
+): string {
+  const cell = (t: Theme): string =>
+    `<td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="${prefix}${previewPath(t.id, "dark")}"><img src="${prefix}${previewPath(t.id, "light")}" width="250" alt="${esc(`${t.name} theme: ${t.vibe}`)}"></picture><br><b>${esc(t.name)}</b> · ${esc(t.tag)}</td>`;
   const rows: string[] = [];
-  for (let i = 0; i < themes.length; i += 3) rows.push(`<tr>${themes.slice(i, i + 3).map(cell).join('')}</tr>`);
-  return `<table>\n${rows.join('\n')}\n</table>`;
+  for (let i = 0; i < themes.length; i += 3)
+    rows.push(
+      `<tr>${themes
+        .slice(i, i + 3)
+        .map(cell)
+        .join("")}</tr>`,
+    );
+  return `<table>\n${rows.join("\n")}\n</table>`;
 }

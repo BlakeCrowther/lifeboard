@@ -5,7 +5,7 @@ description: Ecosystem creatures rest the way their real animal does (cling to a
 status: stable
 design_status: implemented
 tags: [Ecosystem, models, creature]
-verified: {by: "human:BlakeCrowther", at: 2026-11-20T00:00:00Z}
+verified: { by: "human:BlakeCrowther", at: 2026-11-20T00:00:00Z }
 ---
 
 # Creature resting poses
@@ -16,11 +16,11 @@ Terms: **rest** = the spec field below. **Perch site** = one spot a creature can
 
 ## Today
 
-| | Scenery | Creatures |
-|---|---|---|
-| How it sits | `sit` (upright / follow / drape) in the spec, written into the glb as `lb_sit`, read by `dress()` / `seat()` | none: every creature roams its loop path forever; `rooted` stands on the sand at its path centre |
-| Surface finding | `rockHit` (ray down onto a rock, hit point + face normal), `groundNormal`, `conform` | `keepClear` pushes bodies out of every collider |
-| Clips | shader sway | `idle`, `feed`, `sulk` (baked, armature) |
+|                 | Scenery                                                                                                      | Creatures                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| How it sits     | `sit` (upright / follow / drape) in the spec, written into the glb as `lb_sit`, read by `dress()` / `seat()` | none: every creature roams its loop path forever; `rooted` stands on the sand at its path centre |
+| Surface finding | `rockHit` (ray down onto a rock, hit point + face normal), `groundNormal`, `conform`                         | `keepClear` pushes bodies out of every collider                                                  |
+| Clips           | shader sway                                                                                                  | `idle`, `feed`, `sulk` (baked, armature)                                                         |
 
 Specs are not published with the artifact (only `roster.json`, `biomes.json` and `assets/*-glb.js` are), so the runtime's `spec.*` reads (e.g. `ecosystem.shelter`) get nothing on the live board. Anything the runtime needs from the spec must be in the roster entry or the glb.
 
@@ -33,13 +33,13 @@ Specs are not published with the artifact (only `roster.json`, `biomes.json` and
          "why": "Anemones glue their pedal disc to hard rock and stay there for life."}
 ```
 
-| Field | Values | Meaning |
-|---|---|---|
-| `on` | `rock` · `sand` · `branch` · `prop` | what it rests on. `branch` = anything overhead it can grip (canopy limbs, roots, scenery `perch*` nodes); `prop` = a biome scenery piece |
-| `pose` | `cling` · `lie` · `hang` | `cling`: belly to the surface at any angle (anemone on a rock side, gecko on a wall, sloth under a limb); `lie`: flat on the ground, belly down (flounder, ray); `hang`: head down below a point, held by its grip (bat) |
-| `share` | 0 < share ≤ 1, default 0.35 | fraction of time spent resting. `1` = sessile (needs `locomotion: rooted`) |
-| `bout_s` | `[min, max]` s, default `[10, 25]` | how long one rest lasts |
-| `why` | one sentence, required | reasoned from the real animal: where and how it rests |
+| Field    | Values                              | Meaning                                                                                                                                                                                                                  |
+| -------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `on`     | `rock` · `sand` · `branch` · `prop` | what it rests on. `branch` = anything overhead it can grip (canopy limbs, roots, scenery `perch*` nodes); `prop` = a biome scenery piece                                                                                 |
+| `pose`   | `cling` · `lie` · `hang`            | `cling`: belly to the surface at any angle (anemone on a rock side, gecko on a wall, sloth under a limb); `lie`: flat on the ground, belly down (flounder, ray); `hang`: head down below a point, held by its grip (bat) |
+| `share`  | 0 < share ≤ 1, default 0.35         | fraction of time spent resting. `1` = sessile (needs `locomotion: rooted`)                                                                                                                                               |
+| `bout_s` | `[min, max]` s, default `[10, 25]`  | how long one rest lasts                                                                                                                                                                                                  |
+| `why`    | one sentence, required              | reasoned from the real animal: where and how it rests                                                                                                                                                                    |
 
 Valid pairs: `lie` → `sand`; `cling` → `rock`, `branch`, `prop`; `hang` → `branch`, `prop`. No `rest` = never rests (today's behaviour).
 
@@ -58,12 +58,12 @@ Valid pairs: `lie` → `sand`; `cling` → `rock`, `branch`, `prop`; `hang` → 
 
 **Perch sites**, found when the world is built and claimed one creature per site:
 
-| `on` | How sites are found |
-|---|---|
-| `rock` | `surfaceHit`: a ray from outside a rock toward its centre (generalises `rockHit`, which only casts down); `cling` keeps side faces (normal.y −0.3…0.75) on the camera's half |
-| `sand` | open sand near the creature's path, clear of colliders; normal from `groundNormal` |
+| `on`     | How sites are found                                                                                                                                                                     |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rock`   | `surfaceHit`: a ray from outside a rock toward its centre (generalises `rockHit`, which only casts down); `cling` keeps side faces (normal.y −0.3…0.75) on the camera's half            |
+| `sand`   | open sand near the creature's path, clear of colliders; normal from `groundNormal`                                                                                                      |
 | `branch` | registered by builders (`limb` underside points) and by scenery glb nodes named `perch*`; resolved at the piece's grown-in scale; a `hang` site must leave the body clear of the ground |
-| `prop` | `surfaceHit` on a visible biome scenery piece |
+| `prop`   | `surfaceHit` on a visible biome scenery piece                                                                                                                                           |
 
 No site of the right kind in this biome → the creature keeps roaming; a rest is never faked onto the wrong surface.
 

@@ -26,7 +26,9 @@ import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import bmesh
 import lib
 from mathutils import Vector, noise
@@ -89,7 +91,11 @@ def _run(spec, rng, start, yaw, length, n, wander=None):
         off = 1 - min(1.0, hz / (0.3 * _HH(spec)))  # 1 once past the mound
         # past the mound the stem rides higher and its end curls up: the Ecosystem sets props on uneven sand, sunk ~2 mm,
         # and a stem lying flat there gets buried mid-way, leaving its tip as a floating fragment
-        p.z = hz + r0 * (1.3 + 1.4 * loops * math.sin(math.pi * t) * (1 - t) + off * (1.2 * t + 1.6 * t**4))
+        p.z = hz + r0 * (
+            1.3
+            + 1.4 * loops * math.sin(math.pi * t) * (1 - t)
+            + off * (1.2 * t + 1.6 * t**4)
+        )
         pts.append(p)
     return pts
 
@@ -123,7 +129,9 @@ def _plan(spec):
             sgn = (-1) ** f * rng.choice((1, 1, -1))
             ns = max(3, segs - 3)
             nl = ln * (1 - k / len(path)) * rng.uniform(0.7, 1.0)
-            fp = _run(spec, rng, path[k], yw + sgn * fang * rng.uniform(0.8, 1.2), nl, ns)
+            fp = _run(
+                spec, rng, path[k], yw + sgn * fang * rng.uniform(0.8, 1.2), nl, ns
+            )
             fr = rad * (1 - 0.55 * k / (len(path) - 1)) * 0.9
             out.append((f"s{i}_f{f}", i, fp, taper(fr, ns, 0.5)))
             branches.append((fp, yw + sgn * fang, nl, fr))
@@ -132,7 +140,13 @@ def _plan(spec):
             k = max(1, min(len(path) - 1, int(len(path) * rng.uniform(0.5, 0.95))))
             sgn = rng.choice((-1, 1))
             tp = _run(
-                spec, rng, path[k], yw + sgn * math.radians(rng.uniform(45, 70)), ln * rng.uniform(0.12, 0.22), 2, 0.4
+                spec,
+                rng,
+                path[k],
+                yw + sgn * math.radians(rng.uniform(45, 70)),
+                ln * rng.uniform(0.12, 0.22),
+                2,
+                0.4,
             )
             out.append((f"s{i}_t{t}", i, tp, taper(rad * 0.55, 2, 0.35)))
     return out
@@ -150,7 +164,15 @@ def _heap(spec):
     ph = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
     edge = lambda a: (
         cr
-        * (1 + lob * (0.6 * math.sin(2 * a + ph[0]) + 0.3 * math.sin(3 * a + ph[1]) + 0.25 * math.sin(5 * a + ph[2])))
+        * (
+            1
+            + lob
+            * (
+                0.6 * math.sin(2 * a + ph[0])
+                + 0.3 * math.sin(3 * a + ph[1])
+                + 0.25 * math.sin(5 * a + ph[2])
+            )
+        )
     )
     bm = bmesh.new()
     top = bm.verts.new((0, 0, hh * (1 + knobs * noise.noise(seed))))
@@ -165,14 +187,25 @@ def _heap(spec):
             d = Vector((x, y, 0)) / cr
             nz = noise.noise(d * 2.4 + seed) * 0.65 + noise.noise(d * 5.5 + seed) * 0.35
             # the rim is a skirt sunk below the ground: on sloped sand a flat base edge would show as a pale plate
-            z = -SKIRT * _H(spec) if i == NR else max(hh * (1 - u * u) ** 2 * (1 + knobs * nz), 0.0)
+            z = (
+                -SKIRT * _H(spec)
+                if i == NR
+                else max(hh * (1 - u * u) ** 2 * (1 + knobs * nz), 0.0)
+            )
             ring.append(bm.verts.new((x, y, z)))
         rings.append(ring)
     for s in range(NS):
         bm.faces.new((top, rings[0][s], rings[0][(s + 1) % NS]))
     for i in range(NR - 1):
         for s in range(NS):
-            bm.faces.new((rings[i][s], rings[i + 1][s], rings[i + 1][(s + 1) % NS], rings[i][(s + 1) % NS]))
+            bm.faces.new(
+                (
+                    rings[i][s],
+                    rings[i + 1][s],
+                    rings[i + 1][(s + 1) % NS],
+                    rings[i][(s + 1) % NS],
+                )
+            )
     bm.faces.new(list(reversed(rings[-1])))  # flat base on the ground
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.normal_update()
@@ -193,9 +226,22 @@ def model(spec):
         rr = cr * math.sqrt(rng.uniform(0, 1.0))
         st = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
         st.z = _heap_z(spec, st.x, st.y) + r0 * 0.3
-        path = _run(spec, rng, st, rng.uniform(0, 2 * math.pi), cr * rng.uniform(0.45, 0.8), 3, 1.0)
+        path = _run(
+            spec,
+            rng,
+            st,
+            rng.uniform(0, 2 * math.pi),
+            cr * rng.uniform(0.45, 0.8),
+            3,
+            1.0,
+        )
         cw = r0 * _sh(spec, "heap", "cover_width", 0.85)
-        parts[f"cover{j}"] = lib.tube(f"cover{j}", [tuple(p) for p in path], [cw, cw, cw * 0.8, cw * 0.55], segs=SIDES)
+        parts[f"cover{j}"] = lib.tube(
+            f"cover{j}",
+            [tuple(p) for p in path],
+            [cw, cw, cw * 0.8, cw * 0.55],
+            segs=SIDES,
+        )
     return parts
 
 
@@ -268,7 +314,10 @@ def rig(spec, mesh):
     if not (spec.get("motion") or {}).get("sway"):
         return None, None
     H = _H(spec)
-    bones = [("root", (0, 0, 0), (0, 0, H), None), ("heap", (0, 0, 0), (0, 0, H), "root")]
+    bones = [
+        ("root", (0, 0, 0), (0, 0, H), None),
+        ("heap", (0, 0, 0), (0, 0, H), "root"),
+    ]
     for i, p in STEMS.items():
         n = len(p) - 1
         prev = "heap"
@@ -280,14 +329,19 @@ def rig(spec, mesh):
 
     def wf(co, parts):
         p = next(iter(parts))
-        if not p.startswith("s"):  # mound + cover: the higher, the more it leans with the surge
+        if not p.startswith(
+            "s"
+        ):  # mound + cover: the higher, the more it leans with the surge
             w = min(max(co.z / _HH(spec), 0.0), 1.0)
             return {"heap": w, "root": 1 - w} if w > 0 else {"root": 1.0}
         i = int(p[1:].split("_")[0])
         path = STEMS[i]
         k = min(range(len(path)), key=lambda q: (path[q] - co).length)
         t = k / (len(path) - 1)
-        return lib.lerp_weights(t, [((j + 0.5) / BONES_PER, f"s{i}_{j}") for j in reversed(range(BONES_PER))])
+        return lib.lerp_weights(
+            t,
+            [((j + 0.5) / BONES_PER, f"s{i}_{j}") for j in reversed(range(BONES_PER))],
+        )
 
     lib.skin(mesh, arm, wf)
     return arm, None
@@ -302,9 +356,13 @@ def animate(spec, arm):
     act = lib.new_action(arm, "sway")
     for f in range(N + 1):
         x0 = TAU * k * f / N
-        lean = ms.get("lean", 0.04) * _F(spec)  # surge: the mound top slides ~4% of the footprint, base stays
+        lean = ms.get("lean", 0.04) * _F(
+            spec
+        )  # surge: the mound top slides ~4% of the footprint, base stays
         rots = {"root": [((0, 0, 1), amp * 0.15 * math.sin(x0))]}
-        locs = {"heap": Vector((lean * math.sin(x0), lean * 0.6 * math.sin(x0 + 1.1), 0))}
+        locs = {
+            "heap": Vector((lean * math.sin(x0), lean * 0.6 * math.sin(x0 + 1.1), 0))
+        }
         for i, p in STEMS.items():
             d = p[-1] - p[0]
             d.z = 0
@@ -314,8 +372,13 @@ def animate(spec, arm):
             for j in range(BONES_PER):
                 x = TAU * (k * f / N - lag * (j + 1) / N) - ph
                 g = 0.5 + 1.2 * j  # one wave travelling out to the ends
-                lift = amp * g * 0.4 * (1 - math.cos(x))  # lifts only (never into the sand)
-                rots[f"s{i}_{j}"] = [(side, -lift), ((0, 0, 1), amp * 0.8 * g * math.sin(x))]
+                lift = (
+                    amp * g * 0.4 * (1 - math.cos(x))
+                )  # lifts only (never into the sand)
+                rots[f"s{i}_{j}"] = [
+                    (side, -lift),
+                    ((0, 0, 1), amp * 0.8 * g * math.sin(x)),
+                ]
         lib.key_pose(arm, 1 + f, rots, locs)
     lib.ease_all(act)
     return [act]

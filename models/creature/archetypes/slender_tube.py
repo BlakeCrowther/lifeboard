@@ -17,11 +17,16 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "shared", "blender")
+)
 import lib
 from mathutils import Vector
 
-NOSE, BASE = 0.5, -0.47  # body loft spans snout tip -> tail tip; tail fan reaches ~-0.5L
+NOSE, BASE = (
+    0.5,
+    -0.47,
+)  # body loft spans snout tip -> tail tip; tail fan reaches ~-0.5L
 DEFAULT_PROFILE = [
     (0, 0.26),
     (0.06, 0.26),
@@ -75,7 +80,11 @@ def _rings(spec, nu, seg):
         zc = _zc(spec, u)
         rings.append(
             [
-                (_x(u) * L, math.cos(2 * math.pi * k / seg) * hw * r, zc + math.sin(2 * math.pi * k / seg) * hh * r)
+                (
+                    _x(u) * L,
+                    math.cos(2 * math.pi * k / seg) * hw * r,
+                    zc + math.sin(2 * math.pi * k / seg) * hh * r,
+                )
                 for k in range(seg)
             ]
         )
@@ -84,7 +93,12 @@ def _rings(spec, nu, seg):
 
 def _body(spec, nu, seg, sub):
     L, hh, hw = _dims(spec)
-    b = lib.loft("body", _rings(spec, nu, seg), cap_front=(NOSE * L, 0, _zc(spec, 0)), cap_back=(BASE * L, 0, 0))
+    b = lib.loft(
+        "body",
+        _rings(spec, nu, seg),
+        cap_front=(NOSE * L, 0, _zc(spec, 0)),
+        cap_back=(BASE * L, 0, 0),
+    )
     if sub:
         lib.subsurf(b, sub)
     return b
@@ -99,7 +113,10 @@ def _fan(spec, th):
     length, notches between them), so it reads as a fin and not a disc."""
     L, hh, hw = _dims(spec)
     s = spec.get("parts", {}).get("tail_fan", 0.05) * L
-    ray = lambda deg, r: (-r * s * math.cos(math.radians(deg)), r * s * math.sin(math.radians(deg)))
+    ray = lambda deg, r: (
+        -r * s * math.cos(math.radians(deg)),
+        r * s * math.sin(math.radians(deg)),
+    )
     trail = []
     for i in range(FAN_RAYS):
         a = FAN_SPREAD - 2 * FAN_SPREAD * i / (FAN_RAYS - 1)
@@ -107,15 +124,25 @@ def _fan(spec, th):
         if i < FAN_RAYS - 1:
             trail.append(ray(a - FAN_SPREAD / (FAN_RAYS - 1), 0.88))
     pts = (
-        [(0.012 * L, -0.15 * s), (0.012 * L, 0.15 * s), (0, 0.18 * s), (-0.4 * s, 0.4 * s)]
+        [
+            (0.012 * L, -0.15 * s),
+            (0.012 * L, 0.15 * s),
+            (0, 0.18 * s),
+            (-0.4 * s, 0.4 * s),
+        ]
         + trail
         + [(-0.4 * s, -0.4 * s), (0, -0.18 * s)]
     )
-    return lib.flat_part("tail", pts, th, at=(BASE * L + 0.01 * L, 0, 0), rim=0.004 * L, root=1)
+    return lib.flat_part(
+        "tail", pts, th, at=(BASE * L + 0.01 * L, 0, 0), rim=0.004 * L, root=1
+    )
 
 
 def blockout(spec):
-    return {"body": _body(spec, 16, 8, 0), "tail": _fan(spec, 0.006 * spec["size"]["length_m"])}
+    return {
+        "body": _body(spec, 16, 8, 0),
+        "tail": _fan(spec, 0.006 * spec["size"]["length_m"]),
+    }
 
 
 def model(spec):
@@ -130,12 +157,21 @@ def model(spec):
     H = d.get("height", 1.1) * hh
     n = 7
     us = [u0 + (u1 - u0) * i / (n - 1) for i in range(n)]
-    base = [(_x(u) * L, _zc(spec, u) + _r(spec, u) * hh * 0.45) for u in us]  # sunk in the body: the fin's root
+    base = [
+        (_x(u) * L, _zc(spec, u) + _r(spec, u) * hh * 0.45) for u in us
+    ]  # sunk in the body: the fin's root
     edge = [
-        (_x(u) * L, _zc(spec, u) + _r(spec, u) * hh * 0.7 + H * math.sin(math.pi * i / (n - 1)) ** 0.7)
+        (
+            _x(u) * L,
+            _zc(spec, u)
+            + _r(spec, u) * hh * 0.7
+            + H * math.sin(math.pi * i / (n - 1)) ** 0.7,
+        )
         for i, u in enumerate(us)
     ]  # rounded sail
-    parts["dorsal"] = lib.flat_part("dorsal", base + edge[::-1], th, rim=0.004 * L, root=n - 1)
+    parts["dorsal"] = lib.flat_part(
+        "dorsal", base + edge[::-1], th, rim=0.004 * L, root=n - 1
+    )
     ps = pd.get("pectoral", 0.035) * L
     if ps > 0:
         u = 0.26
@@ -221,18 +257,36 @@ def material(spec, parts):
 
     per = (0.34 - BASE) * L / nr  # rings run from the neck to the tail tip
     fr = op("FRACT", op("DIVIDE", sep.outputs[0], per), 0)
-    band = op("MULTIPLY", op("LESS_THAN", fr, rw), op("LESS_THAN", sep.outputs[0], _x(0.27) * L))
+    band = op(
+        "MULTIPLY",
+        op("LESS_THAN", fr, rw),
+        op("LESS_THAN", sep.outputs[0], _x(0.27) * L),
+    )
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     nt.links.new(band, mix.inputs["Factor"])
     nt.links.new(g.outputs[0], mix.inputs["A"])
     mix.inputs["B"].default_value = ring
     col = mix.outputs["Result"]
-    if pat.get("eye_stripe", True):  # accent stripe through the eye, snout to gill: reads the face at card size
+    if pat.get(
+        "eye_stripe", True
+    ):  # accent stripe through the eye, snout to gill: reads the face at card size
         sx0, sx1 = _x(0.24) * L, NOSE * L
-        inx = op("MULTIPLY", op("GREATER_THAN", sep.outputs[0], sx0), op("LESS_THAN", sep.outputs[0], sx1))
-        zc = op("ADD", op("MULTIPLY", op("GREATER_THAN", sep.outputs[0], _x(0.13) * L), 0), 0.22 * hh)
-        inz = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", sep.outputs[2], zc), 0), 0.13 * hh)
+        inx = op(
+            "MULTIPLY",
+            op("GREATER_THAN", sep.outputs[0], sx0),
+            op("LESS_THAN", sep.outputs[0], sx1),
+        )
+        zc = op(
+            "ADD",
+            op("MULTIPLY", op("GREATER_THAN", sep.outputs[0], _x(0.13) * L), 0),
+            0.22 * hh,
+        )
+        inz = op(
+            "LESS_THAN",
+            op("ABSOLUTE", op("SUBTRACT", sep.outputs[2], zc), 0),
+            0.13 * hh,
+        )
         side = op("GREATER_THAN", op("ABSOLUTE", sep.outputs[1], 0), 0.35 * hw * 0.3)
         mask = op("MULTIPLY", op("MULTIPLY", inx, inz), side)
         m2 = nt.nodes.new("ShaderNodeMix")
@@ -288,12 +342,22 @@ def rig(spec, mesh):
     du = spec.get("parts", {}).get("dorsal", {})
     dm = (du.get("u0", 0.4) + du.get("u1", 0.56)) / 2
     bones.append(
-        ("dorsal", (X(dm), 0, _r(spec, dm) * hh * 0.6), (X(dm), 0, _r(spec, dm) * hh * 0.6 + 0.04 * L), "spine2")
+        (
+            "dorsal",
+            (X(dm), 0, _r(spec, dm) * hh * 0.6),
+            (X(dm), 0, _r(spec, dm) * hh * 0.6 + 0.04 * L),
+            "spine2",
+        )
     )
     for side, sgn in (("pecL", 1), ("pecR", -1)):
         y = _r(spec, 0.26) * hw * 0.9
         bones.append(
-            (side, (X(0.26), sgn * y, -0.1 * hh), (X(0.26) - 0.035 * L, sgn * (y + 0.01 * L), -0.1 * hh), "root")
+            (
+                side,
+                (X(0.26), sgn * y, -0.1 * hh),
+                (X(0.26) - 0.035 * L, sgn * (y + 0.01 * L), -0.1 * hh),
+                "root",
+            )
         )
     bones.append(lib.jaw_bone("head"))
     bones += lib.mouth_corner_bones()
@@ -349,12 +413,23 @@ def _idle_pose(spec, f):
     rots = {}
     for i, bn in enumerate(CHAIN):
         a = amp / (1.25 ** (len(CHAIN) - 1 - i))
-        rots[bn] = [(Z, a * _w(k, f - lag * i, N)), (Y, 0.4 * a * _w(1, f - lag * i, N, 0.7))]
-    rots["root"] = [(Y, math.radians(5) * _w(1, f, N)), (Z, 0.35 * amp * _w(k, f, N, math.pi))]
-    rots["head"] = [(Z, -0.3 * amp * _w(k, f, N)), (Y, -math.radians(3) * _w(1, f, N, 1.3))]
+        rots[bn] = [
+            (Z, a * _w(k, f - lag * i, N)),
+            (Y, 0.4 * a * _w(1, f - lag * i, N, 0.7)),
+        ]
+    rots["root"] = [
+        (Y, math.radians(5) * _w(1, f, N)),
+        (Z, 0.35 * amp * _w(k, f, N, math.pi)),
+    ]
+    rots["head"] = [
+        (Z, -0.3 * amp * _w(k, f, N)),
+        (Y, -math.radians(3) * _w(1, f, N, 1.3)),
+    ]
     rots["dorsal"] = [(Xax, math.radians(22) * _w(4 * k, f, N))]
     for side, sgn in (("pecL", 1), ("pecR", -1)):
-        rots[side] = [(Z, sgn * math.radians(28) * _w(4 * k, f, N, 0 if sgn > 0 else 0.8))]
+        rots[side] = [
+            (Z, sgn * math.radians(28) * _w(4 * k, f, N, 0 if sgn > 0 else 0.8))
+        ]
     return rots
 
 
@@ -402,7 +477,9 @@ def animate(spec, arm):
         rots["root"] = rots["root"] + [(Y, math.radians(pitch) * 0.25)]
         for i, bn in enumerate(CHAIN):
             rots[bn] = rots[bn] + [(Y, -arch * math.radians(9) * (1 if i < 2 else 0.5))]
-        rots["dorsal"] = rots["dorsal"] + [(Xax, math.radians(18) * bz * (1 if round(t * 20) % 2 else -1))]
+        rots["dorsal"] = rots["dorsal"] + [
+            (Xax, math.radians(18) * bz * (1 if round(t * 20) % 2 else -1))
+        ]
         lib.key_pose(arm, 1 + round(t * M), rots, {"root": Vector((dx, 0, 0.12 * dx))})
     lib.key_mouth(
         arm,
@@ -444,7 +521,10 @@ def _sulk(spec, arm):
     droop = math.radians(max(ms.get("droop_deg", SULK_DROOP_MIN), SULK_DROOP_MIN))
     act = lib.new_action(arm, "sulk")
     for f in range(0, N + 1):
-        rots = {bn: [(Z, amp * (0.6 + 0.2 * i) * _w(k, f - 5 * i, N)), (Y, -droop * 0.3)] for i, bn in enumerate(CHAIN)}
+        rots = {
+            bn: [(Z, amp * (0.6 + 0.2 * i) * _w(k, f - 5 * i, N)), (Y, -droop * 0.3)]
+            for i, bn in enumerate(CHAIN)
+        }
         rots["root"] = [(Y, droop * 0.8 + math.radians(1.5) * _w(1, f, N))]
         rots["head"] = [(Y, droop * 0.6)]
         rots["dorsal"] = [(Xax, math.radians(4) * _w(k, f, N))]

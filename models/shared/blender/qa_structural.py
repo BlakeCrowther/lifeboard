@@ -59,8 +59,15 @@ def rest_points():
 
 
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes)
-MESH_MAX = 15 if spec.get("kind", "creature") == "plant" else 3  # plants: <= 3 per stage x 5 stages
-check("shape-check", f"meshes 1-{MESH_MAX}", 1 <= len(meshes) <= MESH_MAX, f"{len(meshes)}")
+MESH_MAX = (
+    15 if spec.get("kind", "creature") == "plant" else 3
+)  # plants: <= 3 per stage x 5 stages
+check(
+    "shape-check",
+    f"meshes 1-{MESH_MAX}",
+    1 <= len(meshes) <= MESH_MAX,
+    f"{len(meshes)}",
+)
 check("shape-check", f"tris <= {TRIS[rar]}", tris <= TRIS[rar], f"{tris}")
 pts = rest_points()
 mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
@@ -70,12 +77,21 @@ mats = {m.name for o in meshes for m in o.data.materials if m}
 check("shape-check", "materials <= 3", len(mats) <= 3, f"{sorted(mats)}")
 texmax = max([max(i.size) for i in bpy.data.images if i.size[0]] or [0])
 check("shape-check", f"texture <= {TEX[rar]}", texmax <= TEX[rar], f"{texmax}")
-nan = any(not all(math.isfinite(c) for c in v.co) for o in meshes for v in o.data.vertices)
+nan = any(
+    not all(math.isfinite(c) for c in v.co) for o in meshes for v in o.data.vertices
+)
 check("shape-check", "no NaN/inf vertices", not nan)
 if spec.get("kind") == "scenery":  # static props have no rig; swaying ones exactly one
     sw = (spec.get("motion") or {}).get("sway") or {}
-    want = 1 if sw and sw.get("mode") != "shader" else 0  # shader sway: moved by the Ecosystem, no rig
-    check("shape-check", f"{want} armature (sway {'yes' if want else 'no'})", len(arms) == want, f"{len(arms)}")
+    want = (
+        1 if sw and sw.get("mode") != "shader" else 0
+    )  # shader sway: moved by the Ecosystem, no rig
+    check(
+        "shape-check",
+        f"{want} armature (sway {'yes' if want else 'no'})",
+        len(arms) == want,
+        f"{len(arms)}",
+    )
 else:
     check("shape-check", "one armature", len(arms) == 1, f"{len(arms)}")
 meta = {}
@@ -83,7 +99,9 @@ meta = {}
 # export; build.py records each lib.eye() in build_meta.json and we check that. Missing meta = FAIL (not skipped).
 sid = spec["id"]
 here = os.path.dirname(os.path.abspath(GLB))
-root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # models/
+root = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)  # models/
 meta_p = next(
     (
         p
@@ -97,7 +115,12 @@ meta_p = next(
     None,
 )
 if meta_p is None:
-    check("shape-check", "build_meta.json present (eye size record)", False, "rebuild with blender/build.py")
+    check(
+        "shape-check",
+        "build_meta.json present (eye size record)",
+        False,
+        "rebuild with blender/build.py",
+    )
 else:
     meta = json.load(open(meta_p))
     eyes = meta.get("eyes", [])
@@ -119,7 +142,12 @@ else:
         )
 if arms:
     a = arms[0]
-    check("shape-check", f"bones <= {BONES[rar]}", len(a.data.bones) <= BONES[rar], f"{len(a.data.bones)}")
+    check(
+        "shape-check",
+        f"bones <= {BONES[rar]}",
+        len(a.data.bones) <= BONES[rar],
+        f"{len(a.data.bones)}",
+    )
     over = 0
     unnorm = 0
     unweighted = 0
@@ -137,14 +165,22 @@ if arms:
                 unnorm += 1
     check("shape-check", "<= 4 influences per vertex", over == 0, f"{over} verts over")
     check("shape-check", "weights normalized", unnorm == 0, f"{unnorm} verts")
-    check("shape-check", "every vertex weighted", unweighted == 0, f"{unweighted} verts")
+    check(
+        "shape-check", "every vertex weighted", unweighted == 0, f"{unweighted} verts"
+    )
 
 KIND = spec.get("kind", "creature")
-KQA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), KIND, "qa.py")
+KQA = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    KIND,
+    "qa.py",
+)
 if not os.path.exists(KQA):
     raise SystemExit(f"no kind qa for kind {KIND!r}: {KQA}")
 L = max(dim.x, dim.y)  # default scale; the kind's shape_check() sets its own "length"
-exec(compile(open(KQA).read(), KQA, "exec"), globals())  # defines shape_check(), motion_check()
+exec(
+    compile(open(KQA).read(), KQA, "exec"), globals()
+)  # defines shape_check(), motion_check()
 shape_check()  # pyright: ignore[reportUndefinedVariable]
 
 # ---------- motion-check (animation; shared helpers; clips + rules come from the kind) ----------
@@ -167,7 +203,16 @@ def pose(f):
 
 
 def delta(p, q):
-    return max(abs(a[i][j] - b[i][j]) for a, b in zip(p, q) for i in range(4) for j in range(4)) if p else 0
+    return (
+        max(
+            abs(a[i][j] - b[i][j])
+            for a, b in zip(p, q)
+            for i in range(4)
+            for j in range(4)
+        )
+        if p
+        else 0
+    )
 
 
 def verts(f):
@@ -178,7 +223,9 @@ def verts(f):
         e = o.evaluated_get(d)
         m = e.to_mesh()
         step = max(1, len(m.vertices) // 1500)
-        out += [o.matrix_world @ m.vertices[i].co for i in range(0, len(m.vertices), step)]
+        out += [
+            o.matrix_world @ m.vertices[i].co for i in range(0, len(m.vertices), step)
+        ]
         e.to_mesh_clear()
     return out
 
@@ -188,15 +235,31 @@ def motion(act):
     a frame whose acceleration is far above the clip's typical acceleration (a discontinuity, not just fast motion)."""
     s, e = map(int, act.frame_range)
     P = [verts(f) for f in range(s, e + 1)]
-    speed = max(max((a - b).length for a, b in zip(P[i + 1], P[i])) for i in range(len(P) - 1)) / L
-    acc = [max((a - 2 * b + c).length for a, b, c in zip(P[i - 1], P[i], P[i + 1])) / L for i in range(1, len(P) - 1)]
+    speed = (
+        max(
+            max((a - b).length for a, b in zip(P[i + 1], P[i]))
+            for i in range(len(P) - 1)
+        )
+        / L
+    )
+    acc = [
+        max((a - 2 * b + c).length for a, b, c in zip(P[i - 1], P[i], P[i + 1])) / L
+        for i in range(1, len(P) - 1)
+    ]
     # a pop is an isolated frame: much sharper than both neighbours (smooth accent beats ramp up and down)
-    nb = lambda i: max(acc[i - 1] if i > 0 else 0, acc[i + 1] if i + 1 < len(acc) else 0)
+    nb = lambda i: max(
+        acc[i - 1] if i > 0 else 0, acc[i + 1] if i + 1 < len(acc) else 0
+    )
     # floor is relative to the clip's own typical acceleration (median) so body shape/size doesn't flip a borderline frame:
     # a pop must clear 0.03 L/frame^2 AND 3x the clip median AND 1.6x both neighbours
     med = sorted(acc)[len(acc) // 2] if acc else 0
-    spike = max((x for i, x in enumerate(acc) if x > max(0.03, 3 * med) and x > 1.6 * nb(i)), default=0)
-    amp = max(max((a - b).length for a, b in zip(P[i], P[0])) for i in range(len(P))) / L
+    spike = max(
+        (x for i, x in enumerate(acc) if x > max(0.03, 3 * med) and x > 1.6 * nb(i)),
+        default=0,
+    )
+    amp = (
+        max(max((a - b).length for a, b in zip(P[i], P[0])) for i in range(len(P))) / L
+    )
     return speed, spike, amp
 
 
@@ -213,4 +276,9 @@ rep = {
     "pass": all(c["pass"] for c in checks),
 }
 json.dump(rep, open(OUT, "w"), indent=1)
-print("QA_STRUCTURAL", "PASS" if rep["pass"] else "FAIL", sum(not c["pass"] for c in checks), "failing")
+print(
+    "QA_STRUCTURAL",
+    "PASS" if rep["pass"] else "FAIL",
+    sum(not c["pass"] for c in checks),
+    "failing",
+)

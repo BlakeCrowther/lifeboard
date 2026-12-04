@@ -6,12 +6,7 @@
       "name": "Seagrass lagoon",
       "medium": "water",
       "light": "bright, dappled shallows",
-      "locomotion": [
-        "swim",
-        "drift",
-        "crawl",
-        "rooted"
-      ],
+      "locomotion": ["swim", "drift", "crawl", "rooted"],
       "examples": [
         "bucktooth parrotfish",
         "pipefish",
@@ -27,33 +22,21 @@
             {
               "id": "turtle_grass_blades",
               "mode": "field",
-              "count": [
-                14,
-                18
-              ],
-              "scale": [
-                0.3,
-                0.9
-              ],
+              "count": [14, 18],
+              "scale": [0.3, 0.9],
               "pass_through": true
             },
             {
               "id": "sand_dollar",
               "mode": "scatter",
               "count": 5,
-              "scale": [
-                1.5,
-                2.0
-              ]
+              "scale": [1.5, 2.0]
             },
             {
               "id": "eelgrass_tuft",
               "mode": "cluster",
               "count": 5,
-              "scale": [
-                0.8,
-                1.05
-              ],
+              "scale": [0.8, 1.05],
               "pass_through": true
             }
           ]
@@ -65,20 +48,14 @@
               "id": "turtle_grass_blades",
               "mode": "scatter",
               "count": 8,
-              "scale": [
-                0.9,
-                1.25
-              ],
+              "scale": [0.9, 1.25],
               "pass_through": true
             },
             {
               "id": "eelgrass_tuft",
               "mode": "cluster",
               "count": 6,
-              "scale": [
-                0.85,
-                1.1
-              ],
+              "scale": [0.85, 1.1],
               "pass_through": true
             }
           ]
@@ -89,10 +66,7 @@
             {
               "id": "eelgrass_tuft",
               "mode": "landmark",
-              "scale": [
-                2.0,
-                2.0
-              ],
+              "scale": [2.0, 2.0],
               "pass_through": true
             },
             {
@@ -100,20 +74,14 @@
               "mode": "scatter",
               "area": "edge",
               "count": 8,
-              "scale": [
-                1.0,
-                1.35
-              ],
+              "scale": [1.0, 1.35],
               "pass_through": true
             },
             {
               "id": "sand_dollar",
               "mode": "scatter",
               "count": 3,
-              "scale": [
-                1.7,
-                2.1
-              ]
+              "scale": [1.7, 2.1]
             }
           ]
         },
@@ -123,14 +91,8 @@
             {
               "id": "turtle_grass_blades",
               "mode": "field",
-              "count": [
-                28,
-                36
-              ],
-              "scale": [
-                0.35,
-                1.1
-              ],
+              "count": [28, 36],
+              "scale": [0.35, 1.1],
               "pass_through": true
             },
             {
@@ -138,10 +100,7 @@
               "mode": "scatter",
               "area": "back",
               "count": 6,
-              "scale": [
-                1.5,
-                1.9
-              ],
+              "scale": [1.5, 1.9],
               "pass_through": true
             }
           ]
@@ -152,20 +111,14 @@
             {
               "id": "eelgrass_tuft",
               "mode": "landmark",
-              "scale": [
-                2.5,
-                2.5
-              ],
+              "scale": [2.5, 2.5],
               "pass_through": true
             },
             {
               "id": "turtle_grass_blades",
               "mode": "cluster",
               "count": 8,
-              "scale": [
-                1.0,
-                1.3
-              ],
+              "scale": [1.0, 1.3],
               "pass_through": true
             },
             {
@@ -173,10 +126,7 @@
               "mode": "scatter",
               "area": "edge",
               "count": 6,
-              "scale": [
-                1.2,
-                1.6
-              ],
+              "scale": [1.2, 1.6],
               "pass_through": true
             }
           ]
@@ -184,21 +134,13 @@
       ],
       "frame": {
         "ground": "#d8c48a",
-        "water": [
-          "#6fd6c0",
-          "#1d6b78"
-        ],
+        "water": ["#6fd6c0", "#1d6b78"],
         "dens": 0.8,
         "light": 1.1
       },
       "look": {
         "shape": "swaying grass blades: dense low tufts of long, thin, leaning blades",
-        "palette": [
-          "#6fd6c0",
-          "#1d6b78",
-          "#d8c48a",
-          "#ff9f43"
-        ],
+        "palette": ["#6fd6c0", "#1d6b78", "#d8c48a", "#ff9f43"],
         "ground": "pale shell-flecked sand between seagrass beds",
         "owns": [
           "eelgrass tuft",
@@ -215,10 +157,7 @@
         "form": "drift algae mats",
         "grows_on": "ground",
         "count": 30,
-        "scale": [
-          0.8,
-          1.4
-        ],
+        "scale": [0.8, 1.4],
         "murk": "#c4b08a",
         "murk_name": "silt"
       }

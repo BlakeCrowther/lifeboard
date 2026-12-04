@@ -2,7 +2,7 @@
    pixel ratio with every effect on, and gives effects up one level at a time only while frames stay slow: bloom first,
    then pixel ratio in steps down to a floor that still looks clean, then shadows. It climbs back after a long smooth
    stretch, and a level that proved too heavy is not tried again. */
-import { clamp } from './rules.ts';
+import { clamp } from "./rules.ts";
 
 export interface QualityLevel {
   bloom: boolean;
@@ -38,9 +38,23 @@ const WORTHWHILE_GAIN = 1.25;
 export function qualityLevels(devicePixelRatio: number): QualityLevel[] {
   const full = clamp(devicePixelRatio || 1, 1, MAX_PIXEL_RATIO);
   const floor = Math.min(full, MIN_PIXEL_RATIO);
-  const level = (pixelRatio: number, bloom: boolean, shadows: boolean): QualityLevel => ({ bloom, pixelRatio, samples: samplesFor(pixelRatio), shadows });
+  const level = (
+    pixelRatio: number,
+    bloom: boolean,
+    shadows: boolean,
+  ): QualityLevel => ({
+    bloom,
+    pixelRatio,
+    samples: samplesFor(pixelRatio),
+    shadows,
+  });
   const levels = [level(full, true, true), level(full, false, true)];
-  for (let ratio = full - PIXEL_RATIO_STEP; ratio > floor; ratio -= PIXEL_RATIO_STEP) levels.push(level(ratio, false, true));
+  for (
+    let ratio = full - PIXEL_RATIO_STEP;
+    ratio > floor;
+    ratio -= PIXEL_RATIO_STEP
+  )
+    levels.push(level(ratio, false, true));
   if (floor < full) levels.push(level(floor, false, true));
   levels.push(level(floor, false, false));
   return levels;
@@ -70,15 +84,44 @@ export interface RememberedQuality {
 }
 
 /** The starting state at `now`: full quality, or what was remembered if it still fits a ladder of `levelCount` levels. */
-export function startQuality(remembered?: unknown, levelCount = 0, now = 0): QualityState {
-  const kept = remembered && typeof remembered === 'object' ? (remembered as Partial<RememberedQuality>) : {};
-  const settled = typeof kept.settledAt === 'number' && now >= kept.settledAt && now - kept.settledAt < SETTLED_FOR_MS;
-  const level = !settled && typeof kept.level === 'number' && Number.isInteger(kept.level) && kept.level > 0 && kept.level < levelCount ? kept.level : 0;
-  return { level, slow: 0, smooth: 0, best: 0, climbed: false, fullFps: null, settled };
+export function startQuality(
+  remembered?: unknown,
+  levelCount = 0,
+  now = 0,
+): QualityState {
+  const kept =
+    remembered && typeof remembered === "object"
+      ? (remembered as Partial<RememberedQuality>)
+      : {};
+  const settled =
+    typeof kept.settledAt === "number" &&
+    now >= kept.settledAt &&
+    now - kept.settledAt < SETTLED_FOR_MS;
+  const level =
+    !settled &&
+    typeof kept.level === "number" &&
+    Number.isInteger(kept.level) &&
+    kept.level > 0 &&
+    kept.level < levelCount
+      ? kept.level
+      : 0;
+  return {
+    level,
+    slow: 0,
+    smooth: 0,
+    best: 0,
+    climbed: false,
+    fullFps: null,
+    settled,
+  };
 }
 
 /** The state after one measured window of `fps` frames per second, for a ladder of `levelCount` levels. */
-export function nextQuality(state: QualityState, fps: number, levelCount: number): QualityState {
+export function nextQuality(
+  state: QualityState,
+  fps: number,
+  levelCount: number,
+): QualityState {
   if (state.settled) return state;
   const last = levelCount - 1;
   if (fps < SLOW_FPS) {
@@ -86,14 +129,37 @@ export function nextQuality(state: QualityState, fps: number, levelCount: number
     if (slow < SLOW_WINDOWS) return { ...state, slow, smooth: 0 };
     const fullFps = state.fullFps ?? (state.level === 0 ? fps : null);
     if (state.level >= last) {
-      if (fullFps !== null && fps < fullFps * WORTHWHILE_GAIN) return { ...state, level: 0, slow: 0, smooth: 0, fullFps, settled: true };
+      if (fullFps !== null && fps < fullFps * WORTHWHILE_GAIN)
+        return {
+          ...state,
+          level: 0,
+          slow: 0,
+          smooth: 0,
+          fullFps,
+          settled: true,
+        };
       return { ...state, slow: 0, smooth: 0, fullFps };
     }
     const level = Math.min(last, state.level + (fps < VERY_SLOW_FPS ? 2 : 1));
-    return { level, slow: 0, smooth: 0, best: state.climbed ? state.level + 1 : state.best, climbed: false, fullFps, settled: false };
+    return {
+      level,
+      slow: 0,
+      smooth: 0,
+      best: state.climbed ? state.level + 1 : state.best,
+      climbed: false,
+      fullFps,
+      settled: false,
+    };
   }
   if (fps < SMOOTH_FPS) return { ...state, slow: 0, smooth: 0 };
   const smooth = state.smooth + 1;
-  if (smooth < SMOOTH_WINDOWS || state.level <= state.best) return { ...state, slow: 0, smooth: Math.min(smooth, SMOOTH_WINDOWS) };
-  return { ...state, level: state.level - 1, slow: 0, smooth: 0, climbed: true };
+  if (smooth < SMOOTH_WINDOWS || state.level <= state.best)
+    return { ...state, slow: 0, smooth: Math.min(smooth, SMOOTH_WINDOWS) };
+  return {
+    ...state,
+    level: state.level - 1,
+    slow: 0,
+    smooth: 0,
+    climbed: true,
+  };
 }

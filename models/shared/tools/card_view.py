@@ -37,14 +37,25 @@ def main() -> None:
     kind = spec.get("kind", "creature")
     if kind == "plant":
         return
-    ppm, scale, note = json.loads((Path(root) / "shared" / "card_view.json").read_text())["px_per_m"], 1.0, ""
+    ppm, scale, note = (
+        json.loads((Path(root) / "shared" / "card_view.json").read_text())["px_per_m"],
+        1.0,
+        "",
+    )
     if kind == "scenery":
         note = "not placed in biomes.json: scale 1"
         path = model_files.resolve("biomes.json")
         for b in json.loads(path.read_text()).get("biomes", []) if path else []:
-            mine = placement_scales(b, spec["id"]) if b.get("id") == spec.get("biome") else []
+            mine = (
+                placement_scales(b, spec["id"])
+                if b.get("id") == spec.get("biome")
+                else []
+            )
             if mine:
-                scale, note = min(mine), f"smallest biome placement, scale {min(mine):g}"
+                scale, note = (
+                    min(mine),
+                    f"smallest biome placement, scale {min(mine):g}",
+                )
     print(ppm, scale, note)
 
 

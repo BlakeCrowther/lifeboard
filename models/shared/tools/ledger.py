@@ -32,7 +32,9 @@ from collections.abc import Iterator
 from typing import Any
 
 RUNS = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "out", "runs"
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "out",
+    "runs",
 )  # models/out/runs
 MODELS = os.path.dirname(os.path.dirname(RUNS))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,7 +68,9 @@ def _now() -> float:
 
 
 PREVIEWS_PER_ROUND = 5  # uncounted trial builds allowed between two counted builds
-EXTRA_BUILDS = 2  # counted builds that may fail the code gates (no judging) beyond one per round
+EXTRA_BUILDS = (
+    2  # counted builds that may fail the code gates (no judging) beyond one per round
+)
 
 
 def _rounds(st: dict[str, Any]) -> int:
@@ -76,14 +80,17 @@ def _rounds(st: dict[str, Any]) -> int:
 
 def _summary(st: dict[str, Any]) -> dict[str, Any]:
     mins = (_now() - st["started_at"] - st.get("waited_s", 0.0)) / 60
-    if "rounds_max" not in st:  # runs started before rounds existed: builds were the limit
+    if (
+        "rounds_max" not in st
+    ):  # runs started before rounds existed: builds were the limit
         return {
             "run_id": st["run_id"],
             "builds_used": len(st["builds"]),
             "builds_max": st["builds_max"],
             "minutes_used": round(mins, 1),
             "minutes_max": st["minutes_max"],
-            "exhausted": len(st["builds"]) >= st["builds_max"] or mins >= st["minutes_max"],
+            "exhausted": len(st["builds"]) >= st["builds_max"]
+            or mins >= st["minutes_max"],
             "judges": len(st["judges"]),
         }
     rmax, used = st["rounds_max"], _rounds(st)
@@ -96,7 +103,9 @@ def _summary(st: dict[str, Any]) -> dict[str, Any]:
         "minutes_used": round(mins, 1),
         "minutes_max": st["minutes_max"],
         "minutes_queued": round(st.get("waited_s", 0.0) / 60, 1),
-        "exhausted": used >= rmax or len(st["builds"]) >= rmax + EXTRA_BUILDS or mins >= st["minutes_max"],
+        "exhausted": used >= rmax
+        or len(st["builds"]) >= rmax + EXTRA_BUILDS
+        or mins >= st["minutes_max"],
         "judges": len(st["judges"]),
     }
 
@@ -127,14 +136,20 @@ def add_wait(run_id: str, seconds: float) -> tuple[bool, str]:
         return False, f"unknown run {run_id}"
     st["waited_s"] = st.get("waited_s", 0.0) + max(0.0, float(seconds))
     _save(st)
-    return True, f"queued {seconds:.0f} s for a build slot ({st['waited_s'] / 60:.1f} min in all, not counted)"
+    return (
+        True,
+        f"queued {seconds:.0f} s for a build slot ({st['waited_s'] / 60:.1f} min in all, not counted)",
+    )
 
 
 def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
     """Called by build.py --run before any Blender work. Returns (ok, message)."""
     st = load_run(run_id)
     if st is None:
-        return False, f"BUDGET EXHAUSTED: unknown run {run_id} (start it with ledger.py start)"
+        return (
+            False,
+            f"BUDGET EXHAUSTED: unknown run {run_id} (start it with ledger.py start)",
+        )
     last = st["builds"][-1]["n"] if st["builds"] else 0
     if (
         last
@@ -147,14 +162,19 @@ def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
         )
     s = _summary(st)
     if s["exhausted"]:
-        st["refused"].append({"kind": "build", "creature": creature_id, "at": time.strftime("%H:%M:%S")})
+        st["refused"].append(
+            {"kind": "build", "creature": creature_id, "at": time.strftime("%H:%M:%S")}
+        )
         _save(st)
         lim = (
             f"{s['rounds_used']}/{s['rounds_max']} judge rounds, {s['builds_used']}/{s['builds_cap']} builds"
             if "rounds_max" in s
             else f"{s['builds_used']}/{s['builds_max']} builds"
         )
-        return False, f"BUDGET EXHAUSTED: {lim}, {s['minutes_used']}/{s['minutes_max']:g} min"
+        return (
+            False,
+            f"BUDGET EXHAUSTED: {lim}, {s['minutes_used']}/{s['minutes_max']:g} min",
+        )
     st["builds"].append(
         {
             "n": len(st["builds"]) + 1,
@@ -170,7 +190,10 @@ def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
         if "rounds_max" in s
         else f"{len(st['builds'])}/{st['builds_max']}"
     )
-    return True, f"build {len(st['builds'])} ({creature_id}, {cap}), {s['minutes_used']}/{s['minutes_max']:g} min used"
+    return (
+        True,
+        f"build {len(st['builds'])} ({creature_id}, {cap}), {s['minutes_used']}/{s['minutes_max']:g} min used",
+    )
 
 
 def record_preview(run_id: str, creature_id: str) -> tuple[bool, str]:
@@ -181,7 +204,9 @@ def record_preview(run_id: str, creature_id: str) -> tuple[bool, str]:
     s = _summary(st)
     if s["minutes_used"] >= s["minutes_max"]:
         return False, f"BUDGET EXHAUSTED: {s['minutes_used']}/{s['minutes_max']:g} min"
-    last = st["builds"][-1]["at_s"] if st["builds"] and "at_s" in st["builds"][-1] else 0
+    last = (
+        st["builds"][-1]["at_s"] if st["builds"] and "at_s" in st["builds"][-1] else 0
+    )
     since = [p for p in st.get("previews", []) if p.get("at_s", 0) >= last]
     if len(since) >= PREVIEWS_PER_ROUND:
         return (
@@ -189,27 +214,47 @@ def record_preview(run_id: str, creature_id: str) -> tuple[bool, str]:
             f"PREVIEW CAP: {len(since)} trial builds since the last counted build; rethink the design (spec or archetype) instead of nudging numbers",
         )
     st.setdefault("previews", []).append(
-        {"creature": creature_id, "at": time.strftime("%H:%M:%S"), "at_s": _now(), "minute": s["minutes_used"]}
+        {
+            "creature": creature_id,
+            "at": time.strftime("%H:%M:%S"),
+            "at_s": _now(),
+            "minute": s["minutes_used"],
+        }
     )
     _save(st)
-    return True, f"preview {len(st['previews'])} (uncounted), {s['minutes_used']}/{s['minutes_max']:g} min used"
+    return (
+        True,
+        f"preview {len(st['previews'])} (uncounted), {s['minutes_used']}/{s['minutes_max']:g} min used",
+    )
 
 
-def record_judge(run_id: str, creature_id: str, agent_id: str, reply: dict[str, Any] | None = None) -> tuple[bool, str]:
+def record_judge(
+    run_id: str, creature_id: str, agent_id: str, reply: dict[str, Any] | None = None
+) -> tuple[bool, str]:
     st = load_run(run_id)
     if st is None:
         return False, f"unknown run {run_id}"
     prev = next((j for j in st["judges"] if j["agent_id"] == agent_id), None)
     if prev:
         st["refused"].append(
-            {"kind": "judge", "creature": creature_id, "agent_id": agent_id, "at": time.strftime("%H:%M:%S")}
+            {
+                "kind": "judge",
+                "creature": creature_id,
+                "agent_id": agent_id,
+                "at": time.strftime("%H:%M:%S"),
+            }
         )
         _save(st)
         return (
             False,
             f"REFUSED: judge agent {agent_id} already judged {prev['creature']} (judge #{prev['n']}); spawn a fresh judge",
         )
-    j = {"n": len(st["judges"]) + 1, "creature": creature_id, "agent_id": agent_id, "at": time.strftime("%H:%M:%S")}
+    j = {
+        "n": len(st["judges"]) + 1,
+        "creature": creature_id,
+        "agent_id": agent_id,
+        "at": time.strftime("%H:%M:%S"),
+    }
     j["build"] = st["builds"][-1]["n"] if st["builds"] else 0
     if reply is not None:
         j["reply"] = reply
@@ -221,7 +266,9 @@ def record_judge(run_id: str, creature_id: str, agent_id: str, reply: dict[str, 
 ROUTED = "placement"  # judge fixes about how the Ecosystem package (src/packages/ecosystem) places copies (spacing, variety, sinking): the runtime's, not the model's
 
 
-def _graded(st: dict[str, Any], cid: str | None = None) -> dict[Any, list[dict[str, Any]]]:
+def _graded(
+    st: dict[str, Any], cid: str | None = None
+) -> dict[Any, list[dict[str, Any]]]:
     """{build: [judge, ...]} for judges that carried a reply."""
     out = {}
     for j in st["judges"]:
@@ -231,7 +278,11 @@ def _graded(st: dict[str, Any], cid: str | None = None) -> dict[Any, list[dict[s
 
 
 def _medians(js: list[dict[str, Any]]) -> tuple[dict[str, float], float]:
-    keys = [k for k, v in js[0]["reply"].items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    keys = [
+        k
+        for k, v in js[0]["reply"].items()
+        if isinstance(v, (int, float)) and not isinstance(v, bool)
+    ]
     med = {k: statistics.median(j["reply"].get(k, 0) for j in js) for k in keys}
     return med, round(sum(med.values()) / max(1, len(med)), 2)
 
@@ -245,7 +296,10 @@ def _kind(cid: str) -> str | None:
                 p = os.path.join(base, k, "specs", sub, cid + ".json")
                 if os.path.exists(p):
                     return json.load(open(p)).get("kind", k)
-    for p in (os.path.join(MODELS, "out", cid, "spec.json"), os.path.join(MODELS, "out", "dryrun", cid, "spec.json")):
+    for p in (
+        os.path.join(MODELS, "out", cid, "spec.json"),
+        os.path.join(MODELS, "out", "dryrun", cid, "spec.json"),
+    ):
         if os.path.exists(p):
             return json.load(open(p)).get("kind", "creature")
     return None
@@ -259,7 +313,11 @@ def _judge(js: list[dict[str, Any]]) -> tuple[dict[str, float], float, bool | No
         if kind is None:
             raise judge_verdict.NoVerdict("no spec")
         rule = judge_verdict.load_rule(kind)
-        usable = [(j["agent_id"], j["reply"]) for j in js if not judge_verdict.problems(j["reply"], rule)]
+        usable = [
+            (j["agent_id"], j["reply"])
+            for j in js
+            if not judge_verdict.problems(j["reply"], rule)
+        ]
         v = judge_verdict.verdict(rule, usable[-rule["judges"] :])
         return v["medians"], v["mean_of_medians"], v["pass"]
     except judge_verdict.NoVerdict:
@@ -270,7 +328,11 @@ def _judge(js: list[dict[str, Any]]) -> tuple[dict[str, float], float, bool | No
 def _fixes(j: dict[str, Any]) -> Iterator[tuple[str, str]]:
     """A judge's fixes as (criterion, text). Judges tag each fix with the criterion it raises; untagged ones are 'general'."""
     for f in j["reply"].get("fix") or []:
-        yield (f.get("criterion", "general"), f.get("fix", "")) if isinstance(f, dict) else ("general", f)
+        yield (
+            (f.get("criterion", "general"), f.get("fix", ""))
+            if isinstance(f, dict)
+            else ("general", f)
+        )
 
 
 def _lowest(med: dict[str, float]) -> list[str]:
@@ -289,15 +351,28 @@ def notes(run_id: str, cid: str | None = None) -> tuple[bool, str]:
     lines, last = [], max(g)
     for b, js in sorted(g.items()):
         med, mean, passed = _judge(js)
-        verdict = {True: "PASS", False: "FAIL", None: "NO VERDICT (too few usable replies or no spec)"}[passed]
+        verdict = {
+            True: "PASS",
+            False: "FAIL",
+            None: "NO VERDICT (too few usable replies or no spec)",
+        }[passed]
         lines.append(
-            f"build {b}: {len(js)} judges, mean {mean}, {verdict}  " + " ".join(f"{k}={v:g}" for k, v in med.items())
+            f"build {b}: {len(js)} judges, mean {mean}, {verdict}  "
+            + " ".join(f"{k}={v:g}" for k, v in med.items())
         )
     med, _, _ = _judge(g[last])
     order = sorted(med, key=lambda k: (med[k], k)) + ["general", ROUTED]
-    lines.append(f"fixes by criterion (lowest first; `plan` must take one of {_lowest(med)}):")
+    lines.append(
+        f"fixes by criterion (lowest first; `plan` must take one of {_lowest(med)}):"
+    )
     for c in order:
-        rows = [(b, t) for b, js in sorted(g.items()) for j in js for cc, t in _fixes(j) if cc == c]
+        rows = [
+            (b, t)
+            for b, js in sorted(g.items())
+            for j in js
+            for cc, t in _fixes(j)
+            if cc == c
+        ]
         if not rows:
             continue
         tag = (
@@ -313,7 +388,12 @@ def notes(run_id: str, cid: str | None = None) -> tuple[bool, str]:
 
 
 def plan(
-    run_id: str, cid: str, fixes: list[str], skips: dict[str, str], summary: str, polish_max: int = 2
+    run_id: str,
+    cid: str,
+    fixes: list[str],
+    skips: dict[str, str],
+    summary: str,
+    polish_max: int = 2,
 ) -> tuple[bool, str]:
     st = load_run(run_id)
     if st is None:
@@ -361,9 +441,15 @@ def plan(
         }
     )
     _save(st)
-    kind = f"polish round {polish + 1}/{polish_max}" if passed else "retry (failed build; not a polish round)"
-    return True, f"plan after build {last} recorded, {kind} (fixes {fixes or '-'}; skips {list(skips) or '-'})" + (
-        f"; passing build {last} snapshotted to {snap}" if snap else ""
+    kind = (
+        f"polish round {polish + 1}/{polish_max}"
+        if passed
+        else "retry (failed build; not a polish round)"
+    )
+    return (
+        True,
+        f"plan after build {last} recorded, {kind} (fixes {fixes or '-'}; skips {list(skips) or '-'})"
+        + (f"; passing build {last} snapshotted to {snap}" if snap else ""),
     )
 
 
@@ -383,15 +469,29 @@ def best(run_id: str, cid: str, below_bar: bool = False) -> tuple[bool, str]:
         if rows:
             return False, "a build passed: ship it with plain `best`, not --below-bar"
         if not _summary(st)["exhausted"]:
-            return False, "budget not spent: keep retrying before shipping below the bar"
+            return (
+                False,
+                "budget not spent: keep retrying before shipping below the bar",
+            )
         rows = [r for r in judged if r[0] is not None]
     if not rows:
         return False, "no judged build" if below_bar else "no passing build"
     mean, b = max(rows)
     snap = os.path.join(RUNS, run_id, f"build{b}")
     latest = st["builds"][-1]["n"] if st["builds"] else 0
-    where = f"out/{cid}/ (latest build)" if b == latest else (snap if os.path.isdir(snap) else "MISSING SNAPSHOT")
-    return True, json.dumps({"build": b, "mean": mean, "files": where, **({"below_bar": True} if below_bar else {})})
+    where = (
+        f"out/{cid}/ (latest build)"
+        if b == latest
+        else (snap if os.path.isdir(snap) else "MISSING SNAPSHOT")
+    )
+    return True, json.dumps(
+        {
+            "build": b,
+            "mean": mean,
+            "files": where,
+            **({"below_bar": True} if below_bar else {}),
+        }
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -469,7 +569,17 @@ def main(argv: list[str]) -> int:
         if st is None:
             print(f"unknown run {rest[0]}")
             return 2
-        print(json.dumps(dict(_summary(st), builds=st["builds"], judges=st["judges"], refused=st["refused"]), indent=1))
+        print(
+            json.dumps(
+                dict(
+                    _summary(st),
+                    builds=st["builds"],
+                    judges=st["judges"],
+                    refused=st["refused"],
+                ),
+                indent=1,
+            )
+        )
         return 0
     print(__doc__)
     return 2

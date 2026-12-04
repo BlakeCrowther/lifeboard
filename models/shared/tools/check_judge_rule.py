@@ -38,7 +38,9 @@ STRAY = re.compile(
 
 
 def stray_numbers() -> Iterator[str]:
-    paths = [REPO / d for d in DOCS] + [p for g in DOC_GLOBS for p in sorted(REPO.glob(g))]
+    paths = [REPO / d for d in DOCS] + [
+        p for g in DOC_GLOBS for p in sorted(REPO.glob(g))
+    ]
     for path in paths:
         if not path.exists():
             continue

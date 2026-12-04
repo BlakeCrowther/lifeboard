@@ -3,31 +3,55 @@
    writes day_results/<day> for every day before today, from the game start on, that has none. It freezes only from data
    the db confirmed after the last of those days ended (a saved copy, or a page that slept through midnight with its
    listeners quiet, re-reads first), and writes a day only after reading from the db that no device froze it yet. */
-import { dateOfInstant, settledToday } from '../../dates/clock.ts';
-import type { DateString } from '../../dates/index.ts';
-import { daysToFreeze, type DayResult, type GameTask } from '../../game/derive.ts';
-import { ringTally, type CommittedTask, type RingDay } from '../../tasks/index.ts';
-import type { BoardTask } from '../board-model.ts';
-import { boardTimeUndecided } from './board-time.ts';
-import { clock } from './clock.ts';
-import { model, store } from './state.ts';
-import { effectiveDateOf } from './tasks.ts';
+import { dateOfInstant, settledToday } from "../../dates/clock.ts";
+import type { DateString } from "../../dates/index.ts";
+import {
+  daysToFreeze,
+  type DayResult,
+  type GameTask,
+} from "../../game/derive.ts";
+import {
+  ringTally,
+  type CommittedTask,
+  type RingDay,
+} from "../../tasks/index.ts";
+import type { BoardTask } from "../board-model.ts";
+import { boardTimeUndecided } from "./board-time.ts";
+import { clock } from "./clock.ts";
+import { model, store } from "./state.ts";
+import { effectiveDateOf } from "./tasks.ts";
 
 /** The board day a task was finished; null while open. */
-export const doneDateOf = (t: Pick<BoardTask, 'done' | 'doneAt'>): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
+export const doneDateOf = (
+  t: Pick<BoardTask, "done" | "doneAt">,
+): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
 /** The board's tasks as the game and the ring tally read them. */
-export const gameTasks = (): (GameTask & CommittedTask)[] => model.tasks.map((t) => ({ eff: effectiveDateOf(t), done: t.done, doneDate: doneDateOf(t), days: t.days }));
+export const gameTasks = (): (GameTask & CommittedTask)[] =>
+  model.tasks.map((t) => ({
+    eff: effectiveDateOf(t),
+    done: t.done,
+    doneDate: doneDateOf(t),
+    days: t.days,
+  }));
 
 /** day_results by board day. */
 export function frozenDays(): Record<DateString, DayResult> {
   const days: Record<DateString, DayResult> = {};
-  for (const doc of store.all('day_results')) days[doc.id] = { committed: doc.committed, done: doc.done, blight: doc.blight ?? null, finishedAge: doc.finished_age ?? null };
+  for (const doc of store.all("day_results"))
+    days[doc.id] = {
+      committed: doc.committed,
+      done: doc.done,
+      blight: doc.blight ?? null,
+      finishedAge: doc.finished_age ?? null,
+    };
   return days;
 }
 
 export function boardRingTally(): Record<DateString, RingDay> {
   const tally = ringTally(gameTasks());
-  for (const [date, result] of Object.entries(frozenDays())) if (date < clock.today) tally[date] = { committed: result.committed, done: result.done };
+  for (const [date, result] of Object.entries(frozenDays()))
+    if (date < clock.today)
+      tally[date] = { committed: result.committed, done: result.done };
   return tally;
 }
 
@@ -43,27 +67,47 @@ let retryAt = 0;
 
 /** Freezes the closed days that have no result yet (SPEC.md Frozen days). Safe to call on every store change and render. */
 export function freezeClosedDays(): void {
-  if (store.state.status !== 'ready' || !store.ready || freezing || boardTimeUndecided()) return;
-  const start = store.get('game_state', 'game')?.started;
+  if (
+    store.state.status !== "ready" ||
+    !store.ready ||
+    freezing ||
+    boardTimeUndecided()
+  )
+    return;
+  const start = store.get("game_state", "game")?.started;
   if (!start) return;
   const upTo = settledToday();
   if (frozenFor === upTo || Date.now() < retryAt) return;
   /* the data must be what the db held after the last day to freeze ended, not a copy from before it */
   const confirmed = store.confirmedSince();
   if (confirmed == null || dateOfInstant(confirmed) < upTo) {
-    if (Date.now() >= nextResync) { nextResync = Date.now() + RESYNC_EVERY_MS; void store.resync(); }
+    if (Date.now() >= nextResync) {
+      nextResync = Date.now() + RESYNC_EVERY_MS;
+      void store.resync();
+    }
     return;
   }
-  const days = daysToFreeze({ today: upTo, tasks: gameTasks(), start, dayResults: frozenDays() });
+  const days = daysToFreeze({
+    today: upTo,
+    tasks: gameTasks(),
+    start,
+    dayResults: frozenDays(),
+  });
   frozenFor = upTo;
   freezing = true;
   void (async () => {
     for (const day of days) {
-      if (store.get('day_results', day.date)) continue;
+      if (store.get("day_results", day.date)) continue;
       try {
-        await store.createIfAbsent('day_results', day.date, { committed: day.committed, done: day.done, blight: day.blight, finished_age: day.finishedAge, created_at: Date.now() });
+        await store.createIfAbsent("day_results", day.date, {
+          committed: day.committed,
+          done: day.done,
+          blight: day.blight,
+          finished_age: day.finishedAge,
+          created_at: Date.now(),
+        });
       } catch (e: unknown) {
-        console.warn('[rings] freeze', day.date, e);
+        console.warn("[rings] freeze", day.date, e);
         frozenFor = null;
         retryAt = Date.now() + RETRY_AFTER_MS;
         break;

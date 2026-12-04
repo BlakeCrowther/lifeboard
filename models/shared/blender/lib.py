@@ -14,7 +14,9 @@ FPS = 24
 Obj = bpy.types.Object
 Vec3 = tuple[float, float, float]
 RGBA = tuple[float, float, float, float]
-BoneDef = tuple[str, tuple[float, ...], tuple[float, ...], str | None]  # (name, head, tail, parent) in world metres
+BoneDef = tuple[
+    str, tuple[float, ...], tuple[float, ...], str | None
+]  # (name, head, tail, parent) in world metres
 Spec = dict[str, Any]  # the model spec JSON (models/<kind>/specs/<id>.json)
 NodeTree = bpy.types.ShaderNodeTree
 Socket = bpy.types.NodeSocket
@@ -38,7 +40,9 @@ def link(obj: Obj) -> Obj:
 def hex_rgba(h: str, a: float = 1.0) -> RGBA:
     h = h.lstrip("#")
     c = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]  # sRGB → linear
+    lin = [
+        x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c
+    ]  # sRGB → linear
     return (*lin, a)
 
 
@@ -53,7 +57,10 @@ def mesh_from_bmesh(name: str, bm: bmesh.types.BMesh) -> Obj:
 
 
 def loft(
-    name: str, rings: Sequence[Sequence[Vec3]], cap_front: Vec3 | None = None, cap_back: Vec3 | None = None
+    name: str,
+    rings: Sequence[Sequence[Vec3]],
+    cap_front: Vec3 | None = None,
+    cap_back: Vec3 | None = None,
 ) -> Obj:
     """rings: list of lists of (x,y,z) with equal length, ordered front→back. Caps are single points."""
     bm = bmesh.new()
@@ -111,12 +118,16 @@ def flat_part(
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if rim > 0:
             caps = [g for g in r["geom"] if isinstance(g, bmesh.types.BMFace)] + [f]
-            bmesh.ops.inset_individual(bm, faces=caps, thickness=rim, use_even_offset=True)
+            bmesh.ops.inset_individual(
+                bm, faces=caps, thickness=rim, use_even_offset=True
+            )
             for fc in bm.faces:
                 fc.material_index = 0 if fc in caps else 1
         columns = []
     else:
-        bm, columns = _tapered_membrane(pts_xz, root, thickness, edge, rings, rim, smooth)
+        bm, columns = _tapered_membrane(
+            pts_xz, root, thickness, edge, rings, rim, smooth
+        )
     o = mesh_from_bmesh(name, bm)
     o.location = at
     o.rotation_euler = rot
@@ -169,7 +180,9 @@ def _tapered_membrane(pts_xz, root, thickness, edge, rings, rim, smooth):
     two end columns are the corners where the free edge meets the root, a single vertex each. Returns (bmesh, the
     inner columns' (root, free edge) XZ end points for measure_flat_parts)."""
     P = [Vector((x, 0, z)) for x, z in pts_xz]
-    free = _through([P[0]] + P[: root - 1 : -1], smooth)  # outline[0] backwards round to outline[root]
+    free = _through(
+        [P[0]] + P[: root - 1 : -1], smooth
+    )  # outline[0] backwards round to outline[root]
     fl = [0.0]
     for a, b in zip(free, free[1:]):
         fl.append(fl[-1] + (b - a).length)
@@ -195,7 +208,9 @@ def _tapered_membrane(pts_xz, root, thickness, edge, rings, rim, smooth):
         tj, bj = [], []
         for s in ring_s(j):
             p = base[j].lerp(free[j], s)
-            t = thickness * (edge + (1 - edge) * (1 - s * s))  # holds near the root, thins over the outer part
+            t = thickness * (
+                edge + (1 - edge) * (1 - s * s)
+            )  # holds near the root, thins over the outer part
             tj.append(bm.verts.new((p.x, t / 2, p.z)))
             bj.append(bm.verts.new((p.x, -t / 2, p.z)))
         top.append(tj)
@@ -209,8 +224,12 @@ def _tapered_membrane(pts_xz, root, thickness, edge, rings, rim, smooth):
     on_rim = lambda k: 1 if rim > 0 and k >= K - 1 else 0
     for j in range(M - 1):
         for k in range(K):
-            face([top[j][k], top[j + 1][k], top[j + 1][k + 1], top[j][k + 1]], on_rim(k))
-            face([bot[j][k + 1], bot[j + 1][k + 1], bot[j + 1][k], bot[j][k]], on_rim(k))
+            face(
+                [top[j][k], top[j + 1][k], top[j + 1][k + 1], top[j][k + 1]], on_rim(k)
+            )
+            face(
+                [bot[j][k + 1], bot[j + 1][k + 1], bot[j + 1][k], bot[j][k]], on_rim(k)
+            )
         face([top[j][K], top[j + 1][K], bot[j + 1][K], bot[j][K]], 1 if rim > 0 else 0)
         face([bot[j][0], bot[j + 1][0], top[j + 1][0], top[j][0]], 0)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -218,7 +237,9 @@ def _tapered_membrane(pts_xz, root, thickness, edge, rings, rim, smooth):
     # the sheets meet the root and edge bands nearly square on: smooth shading would average across that corner and
     # darken the fin's root and rim, so those edges stay sharp (the sheets themselves still shade smooth)
     for e in bm.edges:
-        if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0) > math.radians(45):
+        if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(
+            e.link_faces[1].normal, 0.0
+        ) > math.radians(45):
             e.smooth = False
     return bm, [(tuple(base[j].xz), tuple(free[j].xz)) for j in range(1, M - 1)]
 
@@ -256,7 +277,9 @@ def measure_flat_parts(steps: int = 40) -> None:
         rec["root_thickness_m"], rec["edge_thickness_m"] = med(roots), med(edges)
 
 
-def surface_hit(o: Obj, origin: Vec3, direction: Vec3) -> tuple[Vector | None, Vector | None]:
+def surface_hit(
+    o: Obj, origin: Vec3, direction: Vec3
+) -> tuple[Vector | None, Vector | None]:
     """First hit of a world-space ray on the evaluated object (subdivision included, so a part mounted there sits on
     the surface the user sees, not on the control cage). Returns (point, normal) in world space, or (None, None). The
     normal faces back along the ray, so it points outward for a ray cast from outside, whatever the face winding."""
@@ -267,14 +290,18 @@ def surface_hit(o: Obj, origin: Vec3, direction: Vec3) -> tuple[Vector | None, V
     mw = o.matrix_world
     inv = mw.inverted()
     tree = BVHTree.FromObject(o, dg)
-    loc, nrm, _, _ = tree.ray_cast(inv @ Vector(origin), (inv.to_3x3() @ Vector(direction)).normalized())
+    loc, nrm, _, _ = tree.ray_cast(
+        inv @ Vector(origin), (inv.to_3x3() @ Vector(direction)).normalized()
+    )
     if loc is None:
         return None, None
     n = (inv.to_3x3().transposed() @ nrm).normalized()
     return mw @ loc, (-n if n.dot(Vector(direction)) > 0 else n)
 
 
-def tube(name: str, path: Sequence[Vec3 | Vector], radii: Sequence[float], segs: int = 6) -> Obj:
+def tube(
+    name: str, path: Sequence[Vec3 | Vector], radii: Sequence[float], segs: int = 6
+) -> Obj:
     """Tapered closed tube along a polyline (tentacles, legs, cerata, antennae, stalks). path: [(x,y,z)] base→tip,
     radii: one per path point. Base and tip are capped with a point so the part is watertight."""
     path = [Vector(p) for p in path]
@@ -286,14 +313,24 @@ def tube(name: str, path: Sequence[Vec3 | Vector], radii: Sequence[float], segs:
         b = t.cross(a)
         rings.append(
             [
-                tuple(p + (a * math.cos(2 * math.pi * k / segs) + b * math.sin(2 * math.pi * k / segs)) * radii[i])
+                tuple(
+                    p
+                    + (
+                        a * math.cos(2 * math.pi * k / segs)
+                        + b * math.sin(2 * math.pi * k / segs)
+                    )
+                    * radii[i]
+                )
                 for k in range(segs)
             ]
         )
     t0 = (path[1] - path[0]).normalized()
     t1 = (path[-1] - path[-2]).normalized()
     return loft(
-        name, rings, cap_front=tuple(path[0] - t0 * radii[0] * 0.3), cap_back=tuple(path[-1] + t1 * radii[-1] * 0.8)
+        name,
+        rings,
+        cap_front=tuple(path[0] - t0 * radii[0] * 0.3),
+        cap_back=tuple(path[-1] + t1 * radii[-1] * 0.8),
     )
 
 
@@ -316,14 +353,18 @@ def eye_material() -> bpy.types.Material:
     return m
 
 
-def eye(name: str, body_height: float, at: Vec3, frac: float = 0.10, segs: int = 16) -> Obj:
+def eye(
+    name: str, body_height: float, at: Vec3, frac: float = 0.10, segs: int = 16
+) -> Obj:
     """Shared STYLE eye: glossy near-black sphere, diameter = frac x body height (clamped to EYE_RANGE).
     body_height = the creature's full body depth/height in meters (not counting fins/outgrowths)."""
     frac = min(max(frac, EYE_RANGE[0]), EYE_RANGE[1])
     d = frac * body_height
     o = sphere(name, d / 2, at, segs)
     o.data.materials.append(eye_material())
-    EYES.append({"name": name, "diameter_m": d, "body_height_m": body_height, "ratio": frac})
+    EYES.append(
+        {"name": name, "diameter_m": d, "body_height_m": body_height, "ratio": frac}
+    )
     return o
 
 
@@ -381,7 +422,9 @@ def mouth(
         v.co = c + a * x * D / 2 + w * y * W / 2 + h * z * G / 2
     o = mesh_from_bmesh(name, bm)
     pal = spec.get("palette", {})
-    m, _, _ = principled("mouth", dark_rgba(pal.get("lip", pal.get("accent", "#111111"))), 0.45, 0.1)
+    m, _, _ = principled(
+        "mouth", dark_rgba(pal.get("lip", pal.get("accent", "#111111"))), 0.45, 0.1
+    )
     o.data.materials.append(m)
     tip = c + a * D / 2
     MOUTHS.append(
@@ -416,7 +459,12 @@ def mouth_corner_bones(parent: str = "jaw", spread: float = 0.38) -> list[BoneDe
     a, w, h = _frame(mt["direction"])
     W = mt["width_m"]
     return [
-        (n, tuple(c + w * s * W * spread), tuple(c + w * s * W * spread + a * W * 0.5), parent)
+        (
+            n,
+            tuple(c + w * s * W * spread),
+            tuple(c + w * s * W * spread + a * W * 0.5),
+            parent,
+        )
         for n, s in (("cornerL", 1), ("cornerR", -1))
     ]
 
@@ -461,7 +509,11 @@ def local_world_axis(arm: Obj, bone: str, i: int) -> Vector:
 
 
 def key_mouth(
-    arm: Obj, beats: Sequence[tuple[float, float]], bone: str = "jaw", frame0: int = 1, frames: int = 48
+    arm: Obj,
+    beats: Sequence[tuple[float, float]],
+    bone: str = "jaw",
+    frame0: int = 1,
+    frames: int = 48,
 ) -> None:
     """beats: [(t 0..1, opening 0..1)] for the jaw bone's scale only (other channels keyed by key_pose).
     Start and end closed (1,1,1) so the clip still starts/ends on the idle pose."""
@@ -488,7 +540,9 @@ def finalize(parts: Sequence[Obj], name: str, tri_budget: int) -> Obj:
         vg = o.vertex_groups.new(name=f"part:{pn}")
         vg.add(range(len(o.data.vertices)), 1.0, "REPLACE")
         if o.name in thin:
-            o.vertex_groups.new(name="decimate_keep").add(range(len(o.data.vertices)), 1.0, "REPLACE")
+            o.vertex_groups.new(name="decimate_keep").add(
+                range(len(o.data.vertices)), 1.0, "REPLACE"
+            )
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts.values():
         o.select_set(True)
@@ -529,7 +583,11 @@ def tris(o: Obj) -> int:
 
 # ---------------- materials ----------------
 def principled(
-    name: str, color: RGBA, rough: float = 0.4, coat: float = 0.3, transmission: float = 0.0
+    name: str,
+    color: RGBA,
+    rough: float = 0.4,
+    coat: float = 0.3,
+    transmission: float = 0.0,
 ) -> tuple[bpy.types.Material, bpy.types.ShaderNodeTree, bpy.types.Node]:
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -541,7 +599,9 @@ def principled(
     return m, m.node_tree, b
 
 
-def coord_along(nt: NodeTree, axis: int, scale: float, offset: float) -> tuple[Socket, bpy.types.Node]:
+def coord_along(
+    nt: NodeTree, axis: int, scale: float, offset: float
+) -> tuple[Socket, bpy.types.Node]:
     """Node output = Object coord[axis] * scale + offset (axis 0=X,1=Y,2=Z)."""
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -554,7 +614,13 @@ def coord_along(nt: NodeTree, axis: int, scale: float, offset: float) -> tuple[S
     return m.outputs[0], tc
 
 
-def wobble(nt: NodeTree, value_out: Socket, tc: bpy.types.Node, amount: float, scale: float = 3.0) -> Socket:
+def wobble(
+    nt: NodeTree,
+    value_out: Socket,
+    tc: bpy.types.Node,
+    amount: float,
+    scale: float = 3.0,
+) -> Socket:
     n = nt.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value = scale
     nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
@@ -570,7 +636,9 @@ def wobble(nt: NodeTree, value_out: Socket, tc: bpy.types.Node, amount: float, s
     return a.outputs[0]
 
 
-def constant_ramp(nt: NodeTree, value_out: Socket, stops: Sequence[tuple[float, RGBA]]) -> Socket:
+def constant_ramp(
+    nt: NodeTree, value_out: Socket, stops: Sequence[tuple[float, RGBA]]
+) -> Socket:
     """stops: [(pos, rgba)] sorted; first stop applies from 0."""
     r = nt.nodes.new("ShaderNodeValToRGB")
     cr = r.color_ramp
@@ -622,8 +690,16 @@ def accent_line(
                 nt.links.new(v, n.inputs[i])
         return n.outputs[0]
 
-    inx = op("MULTIPLY", op("GREATER_THAN", sep.outputs[0], x_min), op("LESS_THAN", sep.outputs[0], x_max))
-    inz = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", sep.outputs[2], z_center), 0), half_width)
+    inx = op(
+        "MULTIPLY",
+        op("GREATER_THAN", sep.outputs[0], x_min),
+        op("LESS_THAN", sep.outputs[0], x_max),
+    )
+    inz = op(
+        "LESS_THAN",
+        op("ABSOLUTE", op("SUBTRACT", sep.outputs[2], z_center), 0),
+        half_width,
+    )
     mask = op("MULTIPLY", inx, inz)
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
@@ -640,7 +716,12 @@ def accent_line(
 
 
 def bake_to_single_material(
-    o: Obj, name: str, size: int, rough: float = 0.35, coat: float = 0.35, out_png: str | None = None
+    o: Obj,
+    name: str,
+    size: int,
+    rough: float = 0.35,
+    coat: float = 0.35,
+    out_png: str | None = None,
 ) -> bpy.types.Image:
     """Smart-UV the mesh, bake diffuse color of all its materials into one image, swap to one PBR material."""
     bpy.ops.object.select_all(action="DESELECT")
@@ -705,13 +786,23 @@ def armature(name: str, bones: Sequence[BoneDef]) -> Obj:
     return arm
 
 
-def skin(mesh: Obj, arm: Obj, weight_fn: Callable[[Vector, set[str]], dict[str, float]]) -> None:
+def skin(
+    mesh: Obj, arm: Obj, weight_fn: Callable[[Vector, set[str]], dict[str, float]]
+) -> None:
     """weight_fn(vertex_co_world, part_names_set) -> {bone: w}. Limits to 4, normalizes, parents mesh to armature."""
-    parts_by_idx = {vg.index: vg.name[5:] for vg in mesh.vertex_groups if vg.name.startswith("part:")}
+    parts_by_idx = {
+        vg.index: vg.name[5:]
+        for vg in mesh.vertex_groups
+        if vg.name.startswith("part:")
+    }
     groups = {b.name: mesh.vertex_groups.new(name=b.name) for b in arm.data.bones}
     for v in mesh.data.vertices:
         parts = {parts_by_idx[g.group] for g in v.groups if g.group in parts_by_idx}
-        w = {k: x for k, x in weight_fn(mesh.matrix_world @ v.co, parts).items() if x > 1e-4}
+        w = {
+            k: x
+            for k, x in weight_fn(mesh.matrix_world @ v.co, parts).items()
+            if x > 1e-4
+        }
         top = sorted(w.items(), key=lambda kv: -kv[1])[:4]
         s = sum(x for _, x in top) or 1
         for bn, x in top:
@@ -723,7 +814,9 @@ def skin(mesh: Obj, arm: Obj, weight_fn: Callable[[Vector, set[str]], dict[str, 
     mesh.parent = arm
 
 
-def empty(name: str, at: Vec3, bone_parent: str | None = None, arm: Obj | None = None) -> Obj:
+def empty(
+    name: str, at: Vec3, bone_parent: str | None = None, arm: Obj | None = None
+) -> Obj:
     e = link(bpy.data.objects.new(name, None))
     e.empty_display_size = 0.01
     if arm and bone_parent:
@@ -780,7 +873,9 @@ def key_pose(
         pb.rotation_quaternion = q
         lv = locs.get(pb.name)
         pb.location = (
-            (local_axis(arm, pb.name, lv.normalized()) * lv.length) if lv is not None and lv.length > 0 else Vector()
+            (local_axis(arm, pb.name, lv.normalized()) * lv.length)
+            if lv is not None and lv.length > 0
+            else Vector()
         )
         pb.keyframe_insert("rotation_quaternion", frame=frame)
         pb.keyframe_insert("location", frame=frame)
@@ -843,7 +938,11 @@ def placement_extras(o: Obj, spec: Spec) -> None:
         o["lb_sit"] = sit
 
 
-def shader_sway(o: Obj, spec: Spec, weight_fn: Callable[[Spec, Vector], tuple[float, float]] | None = None) -> None:
+def shader_sway(
+    o: Obj,
+    spec: Spec,
+    weight_fn: Callable[[Spec, Vector], tuple[float, float]] | None = None,
+) -> None:
     """Sway done by the Ecosystem's vertex shader instead of bones: no armature, no animation data in the file.
     Writes two per-vertex float attributes, exported as glTF _SWAY_W / _SWAY_P (three.js: _sway_w / _sway_p):
       _SWAY_W 0..1  how far this point may move (0 = rooted, 1 = free tip)
@@ -854,7 +953,10 @@ def shader_sway(o: Obj, spec: Spec, weight_fn: Callable[[Spec, Vector], tuple[fl
     H = spec["size"]["height_m"]
     F = spec["size"].get("footprint_m", H)
     if weight_fn is None:
-        weight_fn = lambda sp, co: (min(1.0, max(0.0, co.z / H)) ** 2, min(1.0, max(0.0, co.z / H)))
+        weight_fn = lambda sp, co: (
+            min(1.0, max(0.0, co.z / H)) ** 2,
+            min(1.0, max(0.0, co.z / H)),
+        )
     me = o.data
     for nm in ("_SWAY_W", "_SWAY_P"):
         if nm in me.attributes:
@@ -882,7 +984,12 @@ def silhouette_renders(prefix: str, L: float, res: int = 384) -> list[str]:
     w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     blk = bpy.data.materials.new("sil")
     blk.use_nodes = True
-    blk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0, 0, 0, 1)
+    blk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
+        0,
+        0,
+        0,
+        1,
+    )
     blk.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
     for o in sc.objects:
         if o.type == "MESH":
@@ -894,7 +1001,10 @@ def silhouette_renders(prefix: str, L: float, res: int = 384) -> list[str]:
     cam = link(bpy.data.objects.new("s", cd))
     sc.camera = cam
     outs = []
-    for view, loc, rot in (("side", (0, -4 * L, 0), (math.pi / 2, 0, 0)), ("top", (0, 0, 4 * L), (0, 0, 0))):
+    for view, loc, rot in (
+        ("side", (0, -4 * L, 0), (math.pi / 2, 0, 0)),
+        ("top", (0, 0, 4 * L), (0, 0, 0)),
+    ):
         cam.location = loc
         cam.rotation_euler = rot
         p = f"{prefix}_{view}.png"

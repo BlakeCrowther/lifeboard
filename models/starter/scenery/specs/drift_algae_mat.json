@@ -31,10 +31,7 @@
     }
   },
   "palette": {
-    "main": [
-      "#66501f",
-      "#8f3e1f"
-    ],
+    "main": ["#66501f", "#8f3e1f"],
     "accent": "#4a3b12"
   },
   "material": {

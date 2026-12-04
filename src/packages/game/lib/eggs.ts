@@ -1,7 +1,7 @@
 /* The daily egg (SPEC.md Daily egg): one a day with tasks committed, hatching into a resident when the ring fills.
    Derived from the ring history and a seed per day, so every load agrees. */
-import { RULES, type Rarity } from './rules.ts';
-import type { DayTide } from './reef.ts';
+import { RULES, type Rarity } from "./rules.ts";
+import type { DayTide } from "./reef.ts";
 
 type DateString = string;
 
@@ -16,7 +16,7 @@ export interface EggDay {
   finishedAge: number;
 }
 
-export type EggOutcome = 'waiting' | 'hatched' | 'lost';
+export type EggOutcome = "waiting" | "hatched" | "lost";
 
 export interface Egg {
   date: DateString;
@@ -28,14 +28,21 @@ export interface Egg {
 
 /** Chance of a rare egg after `streak` full-ring days in a row; `aged` when an old task was finished the day before. */
 export const rareEggChance = (streak: number, aged: boolean): number =>
-  Math.min(RULES.egg.rareMax, RULES.egg.rareChance + RULES.egg.streakBonus * streak) + (aged ? RULES.egg.agedBonus : 0);
+  Math.min(
+    RULES.egg.rareMax,
+    RULES.egg.rareChance + RULES.egg.streakBonus * streak,
+  ) + (aged ? RULES.egg.agedBonus : 0);
 
 /**
  * One entry per day, in order (the last day is today and still open): the day's egg, or null when it had none
  * (before `from`, nothing committed, or the day started bleached). An egg's rarity is fixed by the days before it;
  * `roll(date)` is that day's draw, 0..1. Exotic eggs are limited to `egg.exoticPerBiome` hatched in a biome.
  */
-export function eggsOf(days: EggDay[], from: DateString | null, roll: (date: DateString) => number): (Egg | null)[] {
+export function eggsOf(
+  days: EggDay[],
+  from: DateString | null,
+  roll: (date: DateString) => number,
+): (Egg | null)[] {
   const rules = RULES.egg;
   let streak = 0;
   let exoticsHatched = 0;
@@ -50,11 +57,21 @@ export function eggsOf(days: EggDay[], from: DateString | null, roll: (date: Dat
     before = day;
     let egg: Egg | null = null;
     if (from != null && day.date >= from && day.tide && !day.bleached) {
-      const exotic = agedBy >= rules.agedExotic && exoticsHatched < rules.exoticPerBiome;
-      const rarity: Rarity = exotic ? 'exotic' : roll(day.date) < rareEggChance(streak, agedBy >= rules.agedRare) ? 'rare' : 'common';
+      const exotic =
+        agedBy >= rules.agedExotic && exoticsHatched < rules.exoticPerBiome;
+      const rarity: Rarity = exotic
+        ? "exotic"
+        : roll(day.date) < rareEggChance(streak, agedBy >= rules.agedRare)
+          ? "rare"
+          : "common";
       const open = index === days.length - 1;
-      egg = { date: day.date, biome: day.biome, rarity, outcome: day.tide.full ? 'hatched' : open ? 'waiting' : 'lost' };
-      if (egg.outcome === 'hatched' && rarity === 'exotic') exoticsHatched++;
+      egg = {
+        date: day.date,
+        biome: day.biome,
+        rarity,
+        outcome: day.tide.full ? "hatched" : open ? "waiting" : "lost",
+      };
+      if (egg.outcome === "hatched" && rarity === "exotic") exoticsHatched++;
     }
     /* the streak the next day's egg sees: days with nothing committed pause it */
     if (day.tide) streak = day.tide.full ? streak + 1 : 0;
@@ -67,11 +84,22 @@ export function eggsOf(days: EggDay[], from: DateString | null, roll: (date: Dat
  * old was finished today so tomorrow's egg is exotic, while fewer than `egg.exoticPerBiome` exotics have hatched there.
  * `days` and `eggs` are eggsOf's input and output; the last day is today.
  */
-export function exoticOwed(days: readonly EggDay[], eggs: readonly (Egg | null)[], biome: number, from: DateString | null): boolean {
+export function exoticOwed(
+  days: readonly EggDay[],
+  eggs: readonly (Egg | null)[],
+  biome: number,
+  from: DateString | null,
+): boolean {
   const today = days[days.length - 1];
   if (!today || from == null) return false;
-  const here = eggs.filter((egg): egg is Egg => egg?.biome === biome && egg.rarity === 'exotic');
-  if (here.filter((egg) => egg.outcome === 'hatched').length >= RULES.egg.exoticPerBiome) return false;
+  const here = eggs.filter(
+    (egg): egg is Egg => egg?.biome === biome && egg.rarity === "exotic",
+  );
+  if (
+    here.filter((egg) => egg.outcome === "hatched").length >=
+    RULES.egg.exoticPerBiome
+  )
+    return false;
   return here.length > 0 || today.finishedAge >= RULES.egg.agedExotic;
 }
 
@@ -79,9 +107,18 @@ export function exoticOwed(days: readonly EggDay[], eggs: readonly (Egg | null)[
  * The species an egg hatches: one from the biome's pool of that rarity that no resident is yet, else any of that rarity,
  * else any species in the pool. `pick` is 0..1. Null with an empty pool.
  */
-export function hatchSpecies(pool: { id: string; rarity?: string | null }[], rarity: Rarity, hatched: string[], pick: number): string | null {
-  const ofRarity = pool.filter((species) => (species.rarity ?? 'common') === rarity);
+export function hatchSpecies(
+  pool: { id: string; rarity?: string | null }[],
+  rarity: Rarity,
+  hatched: string[],
+  pick: number,
+): string | null {
+  const ofRarity = pool.filter(
+    (species) => (species.rarity ?? "common") === rarity,
+  );
   const fresh = ofRarity.filter((species) => !hatched.includes(species.id));
   const from = fresh.length ? fresh : ofRarity.length ? ofRarity : pool;
-  return from[Math.min(from.length - 1, Math.floor(pick * from.length))]?.id ?? null;
+  return (
+    from[Math.min(from.length - 1, Math.floor(pick * from.length))]?.id ?? null
+  );
 }
