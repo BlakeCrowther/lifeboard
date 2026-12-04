@@ -74,7 +74,6 @@ async function loadManifests(manifests: Manifests, stats: EcosystemStats): Promi
 export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecosystem {
   const href = pageUrl || location.href;
   const hooks = readSceneHooks(href);
-  const isPhone = matchMedia('(max-width:699px), (pointer:coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let engine: Engine | null = null;
   let starting = false;
@@ -163,7 +162,7 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
     try {
       const [kit] = await Promise.all([loadThreeKit(), loadManifestsOnce()]);
       const built = buildEngine(kit, {
-        canvas: card.canvas, stats, hooks, look: card.look, manifests, isPhone, reducedMotion,
+        canvas: card.canvas, stats, hooks, look: card.look, manifests, reducedMotion,
         isOpen: card.isOpen, inView: () => inView, view, sceneBiomeId, biome, weather: () => weather, onScreen,
         departed: (resident) => {
           notices.push(resident);

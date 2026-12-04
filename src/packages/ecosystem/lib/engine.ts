@@ -1,6 +1,6 @@
 /* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery, memorials and creatures,
    game state -> look (scenery by phase and fill, the phase moment), and the render loop (runs only while visible; reduced motion
-   renders single frames). */
+   renders single frames; render quality follows the measured frame rate, quality.ts). */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { EngineContext, LoadedProps, WorldState } from './context.ts';
 import { createCreatureSim, type CreatureDebug } from './creatures.ts';
@@ -14,6 +14,7 @@ import {
   createSeededRandom, createWatchTimer, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
+import { nextQuality, qualityLevels, startQuality, type RememberedQuality } from './quality.ts';
 import { createMemorials, type MemorialsDebug } from './memorials.ts';
 import { createNursery, type NurseryDebug } from './nursery.ts';
 import { createResidentNames, type ResidentNames } from './resident-names.ts';
@@ -22,6 +23,7 @@ import { createSparkles } from './sparkles.ts';
 import type { SceneHooks } from './url-hooks.ts';
 import { seasonValue, weatherAmounts, type WeatherReading } from './weather.ts';
 import { buildWorld } from './world.ts';
+import { zoomRect, type Zoom } from './zoom.ts';
 
 declare global {
   interface Window {
@@ -33,6 +35,7 @@ declare global {
 }
 
 export interface EcosystemStats {
+  /** the last measured window, frames per second */
   fps: number | null;
   bloom: boolean;
   pixelRatio: number | null;
@@ -102,6 +105,8 @@ export interface Manifests {
 export interface LookState {
   yaw: number;
   pitch: number;
+  /** the part of the view that is shown (zoom.ts) */
+  zoom: Zoom;
 }
 
 export interface EngineHost {
@@ -110,7 +115,6 @@ export interface EngineHost {
   hooks: SceneHooks;
   look: LookState;
   manifests: Manifests;
-  isPhone: boolean;
   reducedMotion: MediaQueryList;
   isOpen(): boolean;
   inView(): boolean;
@@ -153,6 +157,14 @@ export interface Engine {
 
 const SEEN_KEY = 'lb-hab-seen';
 const DAY_KEY = 'lb-hab-day';
+/** the quality this device last ran at (RememberedQuality) */
+const QUALITY_KEY = 'lb-hab-quality';
+/** frame rate is measured over windows this long */
+const FPS_WINDOW_MS = 1000;
+/** frames skipped before measuring: shaders compile on the first frames */
+const WARM_UP_FRAMES = 45;
+/** the same skip after a quality change */
+const SETTLE_FRAMES = 10;
 
 export function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -190,14 +202,13 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const { Vector3 } = THREE;
   const { canvas, stats, hooks, look, manifests } = host;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const pixelRatio = Math.min(devicePixelRatio || 1, host.isPhone ? 1.5 : 2);
-  renderer.setPixelRatio(pixelRatio);
-  stats.pixelRatio = pixelRatio;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
+  /* `camera` is the whole composed view, which everything in the scene steers by; `viewCamera` draws the zoomed part of it */
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 150);
+  const viewCamera = camera.clone();
   const random = createSeededRandom(7);
   const shading = createShading(kit);
   const shared = shading.uniforms;
@@ -253,8 +264,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   scene.add(hemisphere);
 
   /* post: MSAA HDR -> bloom -> OutputPass -> grade (saturation drives "bleached") */
-  const composer = new kit.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: host.isPhone ? 2 : 4 }));
-  composer.addPass(new kit.RenderPass(scene, camera));
+  const composer = new kit.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+  composer.addPass(new kit.RenderPass(scene, viewCamera));
   const bloom = new kit.UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 0.9);
   composer.addPass(bloom);
   composer.addPass(new kit.OutputPass());
@@ -268,6 +279,28 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   /* ShaderPass clones the uniforms; put the typed ones back so the look writes reach the material */
   Object.assign(grade.uniforms, gradeUniforms);
   composer.addPass(grade);
+
+  /* quality follows the frame rate */
+  const levels = qualityLevels(devicePixelRatio);
+  /* a QA view (a pinned prop or resident, which the model pipeline's tools photograph and judge) always draws at full quality */
+  const qualityPinned = !!hooks.inspectId || !!hooks.forcedResident;
+  let quality = startQuality(qualityPinned ? null : readJsonStore(QUALITY_KEY), levels.length, Date.now());
+  function applyQuality(): void {
+    const level = levels[quality.level] ?? levels[0];
+    if (!level) return;
+    /* the renderer resizes its canvas at once, so resize() would see nothing to do: the composer is sized here. Its
+       buffers are rebuilt on a size change, which is when a new sample count takes hold. */
+    renderer.setPixelRatio(level.pixelRatio);
+    composer.renderTarget1.samples = level.samples;
+    composer.renderTarget2.samples = level.samples;
+    composer.setPixelRatio(level.pixelRatio);
+    bloom.enabled = level.bloom;
+    sun.castShadow = level.shadows;
+    stats.pixelRatio = level.pixelRatio;
+    stats.bloom = level.bloom;
+    canvas.dataset['quality'] = `${String(level.pixelRatio)}x${level.bloom ? ' bloom' : ''}${level.shadows ? ' shadows' : ''}`;
+  }
+  applyQuality();
 
   /* ===== creatures ===== */
   const creatures = createCreatureSim(ctx, {
@@ -283,7 +316,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   const sparkles = createSparkles(ctx);
   const nursery = createNursery(ctx, sparkles, { reduce: () => host.reducedMotion.matches });
   const memorials = createMemorials(ctx, sparkles);
-  const names = createResidentNames(ctx, canvas, () => host.view(), (species) => describeSpecies(species).name);
+  const names = createResidentNames(ctx, viewCamera, canvas, () => host.view(), (species) => describeSpecies(species).name);
   /* decoded once per page: two residents of one species share it (spawn clones the scene) */
   const gltfs = new Map<string, Promise<GLTF>>();
   function decode(entry: RosterEntry): Promise<GLTF> {
@@ -895,23 +928,65 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   let frameRequest = 0;
   let lastFrame = 0;
   let environmentTick = 0;
-  let fpsFrames = 0;
-  let fpsTime = 0;
-  let fpsChecked = false;
-  let warmUpFrames = 0; /* skip shader-compile frames */
+  let framesToSkip = WARM_UP_FRAMES;
+  let windowStart = 0;
+  let windowFrames = 0;
+  /* one frame drawn at `time`: after each full window, quality takes the measured frame rate */
+  function measure(time: number): void {
+    if (framesToSkip > 0) {
+      framesToSkip--;
+      windowStart = 0;
+      return;
+    }
+    if (!windowStart) {
+      windowStart = time;
+      windowFrames = 0;
+      return;
+    }
+    windowFrames++;
+    const elapsed = time - windowStart;
+    if (elapsed < FPS_WINDOW_MS) return;
+    const fps = (windowFrames * 1000) / elapsed;
+    stats.fps = Math.round(fps);
+    windowStart = time;
+    windowFrames = 0;
+    const next = nextQuality(quality, fps, levels.length);
+    const changed = next.level !== quality.level;
+    quality = next;
+    if (changed) {
+      applyQuality();
+      framesToSkip = SETTLE_FRAMES;
+      writeJsonStore(QUALITY_KEY, { level: quality.level, settledAt: quality.settled ? Date.now() : null } satisfies RememberedQuality);
+    }
+  }
+  let aimed: { zoom: Zoom; fov: number; aspect: number } | null = null;
+  /* viewCamera: the camera's view, cut down to the zoomed part (look.zoom is replaced, never changed in place) */
+  function aimViewCamera(): void {
+    viewCamera.position.copy(camera.position);
+    viewCamera.quaternion.copy(camera.quaternion);
+    if (aimed && aimed.zoom === look.zoom && aimed.fov === camera.fov && aimed.aspect === camera.aspect) return;
+    aimed = { zoom: look.zoom, fov: camera.fov, aspect: camera.aspect };
+    viewCamera.fov = camera.fov;
+    viewCamera.aspect = camera.aspect;
+    const rect = zoomRect(look.zoom);
+    /* a view offset is read as fractions of the full size, so the full view is 1 by 1 */
+    if (rect) viewCamera.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
+    else viewCamera.clearViewOffset();
+    viewCamera.updateProjectionMatrix();
+  }
   function resize(): boolean {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     const ratio = renderer.getPixelRatio();
     if (!width || !height) return false;
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    /* floor: the renderer sizes its canvas with Math.floor, so a rounded comparison would see a fractional size as changed every frame */
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.fov = fieldOfView(width / height);
       camera.updateProjectionMatrix();
       composer.setPixelRatio(ratio);
       composer.setSize(width, height);
-      if (world.snowUniforms) world.snowUniforms.uPx.value = height * ratio * 0.022;
     }
     return true;
   }
@@ -951,6 +1026,9 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       camera.lookAt(center.x, center.y + inspected.radius * 0.4, center.z);
     }
     dome.position.copy(camera.position);
+    aimViewCamera();
+    /* motes are sized in pixels, so they follow the canvas and the zoom */
+    if (world.snowUniforms) world.snowUniforms.uPx.value = canvas.height * 0.022 * look.zoom.scale;
     world.propMixers.forEach((mixer) => mixer.update(reduce || pose ? 0 : dt));
     if (inspected?.mixer) {
       if (inspected.pose) inspected.mixer.setTime(inspected.pose.frac * inspected.duration);
@@ -971,25 +1049,15 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
     composer.render(dt);
     names.step();
-    /* fps over ~2 s after a warm-up; below 40 drops bloom for good */
-    if (!fpsChecked && !reduce && !hooks.inspectId && ++warmUpFrames > 45) {
-      fpsFrames++;
-      fpsTime += dt;
-      if (fpsTime > 2 && fpsFrames > 20) {
-        stats.fps = Math.round(fpsFrames / fpsTime);
-        fpsChecked = true;
-        if (stats.fps < 40) {
-          bloom.enabled = false;
-          stats.bloom = false;
-        }
-      }
-    }
+    if (!reduce && !qualityPinned) measure(time);
     if (running() && (!reduce || creatures.foodCount)) frameRequest = requestAnimationFrame(frame);
   }
   const running = (): boolean => (host.inView() || host.isOpen()) && document.visibilityState === 'visible';
   function kick(): void {
     if (!frameRequest && running()) {
       lastFrame = 0;
+      /* the pause is not a slow frame */
+      windowStart = 0;
       frameRequest = requestAnimationFrame(frame);
     }
   }

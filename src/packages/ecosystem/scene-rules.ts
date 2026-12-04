@@ -1,5 +1,5 @@
 /* The scene's pure rules (no three.js, no DOM): URL hooks, weather and season, manifests, growth, how scenery fills a phase,
-   resting, residents, the nursery, memorials, card text, what the models hold for the board's queue. */
+   resting, residents, the nursery, memorials, card text, what the models hold for the board's queue, render quality, zoom. */
 export { hookFromUrl, readSceneHooks, residentFromUrl, type SceneHooks } from './lib/url-hooks.ts';
 export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading } from './lib/weather.ts';
 export { biomeFor, biomeRoster, hatchPool, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
@@ -14,3 +14,5 @@ export {
   progressAt, sceneryChange, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
 } from './lib/phases.ts';
 export { modelStock, type ModelStock } from './lib/stock.ts';
+export { MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, nextQuality, qualityLevels, SLOW_WINDOWS, SMOOTH_WINDOWS, startQuality, type QualityState } from './lib/quality.ts';
+export { NO_ZOOM, panBy, pinchFactor, wheelFactor, ZOOM_MAX, zoomBy, zoomRect } from './lib/zoom.ts';

@@ -31,7 +31,8 @@ interface Placed {
   radius: number;
 }
 
-export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElement, view: () => SceneView | null, speciesName: (species: string) => string): ResidentNames {
+/** `camera`: the one the scene is drawn with (the zoomed view), so labels and taps land where the creatures show. */
+export function createResidentNames(ctx: EngineContext, camera: Three.PerspectiveCamera, canvas: HTMLCanvasElement, view: () => SceneView | null, speciesName: (species: string) => string): ResidentNames {
   const { THREE } = ctx.kit;
   const stage = canvas.parentElement ?? canvas;
   const bar = document.createElement('div');
@@ -122,14 +123,14 @@ export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElemen
 
   /** a point in the scene -> CSS pixels in the canvas, or null behind the camera */
   function toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
-    point.set(x, y, z).project(ctx.camera);
+    point.set(x, y, z).project(camera);
     if (point.z > 1) return null;
     return { x: ((point.x + 1) / 2) * canvas.clientWidth, y: ((1 - point.y) / 2) * canvas.clientHeight };
   }
 
   function step(): void {
     syncLabels();
-    ctx.camera.updateMatrixWorld();
+    camera.updateMatrixWorld();
     const placed = creatures();
     for (const label of labels()) {
       const creature = placed.get(label.dataset['resident'] ?? '');
@@ -151,14 +152,15 @@ export function createResidentNames(ctx: EngineContext, canvas: HTMLCanvasElemen
     const rect = canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
-    const focal = canvas.clientHeight / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360));
+    /* pixels per unit at distance 1, from the projection itself so it holds when zoomed */
+    const focal = (camera.projectionMatrix.elements[5] * canvas.clientHeight) / 2;
     let best: { id: string; distance: number } | null = null;
-    ctx.camera.updateMatrixWorld();
+    camera.updateMatrixWorld();
     for (const [id, creature] of creatures()) {
       const { holder } = creature;
       const middle = toScreen(holder.position.x, holder.position.y, holder.position.z);
       if (!middle) continue;
-      const depth = Math.max(0.1, ctx.camera.position.distanceTo(holder.position));
+      const depth = Math.max(0.1, camera.position.distanceTo(holder.position));
       const reach = (creature.radius * holder.scale.y * focal) / depth + TAP_SLACK;
       const distance = Math.hypot(middle.x - x, middle.y - y);
       if (distance <= reach && (!best || distance < best.distance)) best = { id, distance };
