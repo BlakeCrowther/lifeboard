@@ -1,4 +1,4 @@
-/* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery and creatures,
+/* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery, memorials and creatures,
    game state -> look (scenery by phase and fill, the phase moment), and the render loop (runs only while visible; reduced motion
    renders single frames). */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -14,6 +14,7 @@ import {
   createSeededRandom, fieldOfView, groundHeight, nextDayRecord, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
+import { createMemorials, type MemorialsDebug } from './memorials.ts';
 import { createNursery, type NurseryDebug } from './nursery.ts';
 import { createResidentNames, type ResidentNames } from './resident-names.ts';
 import { createShading, FUNCS } from './shading.ts';
@@ -87,6 +88,7 @@ export interface EcosystemDebug extends Omit<NurseryDebug, 'hatch'> {
   /** growth pieces pulsing (a finished task) */
   pulsing: number;
   scenery: SceneryDebug;
+  memorials: MemorialsDebug;
 }
 
 export interface Manifests {
@@ -282,6 +284,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   });
   const sparkles = createSparkles(ctx);
   const nursery = createNursery(ctx, sparkles, { reduce: () => host.reducedMotion.matches });
+  const memorials = createMemorials(ctx, sparkles);
   const names = createResidentNames(ctx, canvas, () => host.view(), (species) => describeSpecies(species).name);
   /* decoded once per page: two residents of one species share it (spawn clones the scene) */
   const gltfs = new Map<string, Promise<GLTF>>();
@@ -412,9 +415,11 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       pulses.clear();
       buildWorld(ctx, medium, sceneKey, biome, props);
       nursery.build();
+      memorials.build();
       world.key = worldKey;
     }
     nursery.apply(host.view());
+    memorials.apply(host.view()?.residents, played);
     const spawns = residentSpawnsNow();
     shownKey = spawnsKey(spawns);
     if (spawns) {
@@ -524,7 +529,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     if (!reduce && (time - onScreenSince < 1500 || time < nextLeavingAt)) return;
     for (const id of waitingToLeave) {
       waitingToLeave.delete(id);
-      if (!reduce && creatures.depart(id)) {
+      if (!reduce && (known.get(id)?.died ? playDeath(id) : creatures.depart(id))) {
         nextLeavingAt = time + 2500;
         return;
       }
@@ -532,8 +537,21 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       finishLeaving(id);
     }
   }
+  /* a death (hard mode): its creatures stop and the memorials play it out; it counts as played from the start, so a resync
+     never spawns it again */
+  function playDeath(id: string): boolean {
+    const bodies = creatures.release(id);
+    if (!bodies.length) return false;
+    played.add(id);
+    memorials.die(id, bodies, () => {
+      finishLeaving(id);
+    });
+    stats.creatures = creatures.count;
+    return true;
+  }
   function finishLeaving(id: string): void {
     played.add(id);
+    memorials.apply(host.view()?.residents, played);
     stats.creatures = creatures.count;
     const resident = known.get(id);
     if (resident) host.departed(resident);
@@ -751,6 +769,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function apply(): void {
     syncResidents();
     nursery.apply(host.view());
+    memorials.apply(host.view()?.residents, played);
     const view = host.view() ?? DEFAULT_VIEW;
     const water = world.medium === 'water';
     const cloudiness = view.cloudiness;
@@ -949,6 +968,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     });
     stepLeavings(time, reduce);
     nursery.step(seconds, reduce || !!pose, host.onScreen());
+    memorials.step(reduce ? 10 : dt);
     sparkles.step(reduce ? 1 : dt);
     creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
     composer.render(dt);
@@ -1018,6 +1038,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     get nextUp() {
       return nextUp;
     },
-    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size, scenery: sceneryDebug() }),
+    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size, scenery: sceneryDebug(), memorials: memorials.debug() }),
   };
 }

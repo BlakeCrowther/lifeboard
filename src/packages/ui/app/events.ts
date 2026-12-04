@@ -18,7 +18,7 @@ import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
 import { applyTheme, currentTheme, density, setDensity, setSound, soundOn } from '../shared/theme.ts';
-import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setNamesAlways, setTips } from '../shared/prefs.ts';
+import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setHardMode, setMode, setNamesAlways, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
 import { freezeClosedDays } from '../shared/rings.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
@@ -68,6 +68,7 @@ function onClick(e: MouseEvent): void {
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
     case 'set-names': setNamesAlways(val === 'on'); render(); break;
+    case 'set-hard': setHardMode(val === 'on'); render(); break;
     case 'copy-theme-prompt': {
       void copyText(themeMakePrompt(viewState.themeBrief, currentTheme().name)).then((ok) => { toast(ok ? 'Copied. Paste it into Claude Code in your board’s copy.' : 'Couldn’t copy here.'); });
       break;

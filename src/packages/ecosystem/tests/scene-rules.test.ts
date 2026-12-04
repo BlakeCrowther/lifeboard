@@ -3,9 +3,10 @@ import { RULES } from '../../game/index.ts';
 import { residentFromUrl } from '../index.ts';
 import {
   atProgress, biomeFor, biomeRoster, clearOfNursery, createSeededRandom, DEFAULT_SIZES, FIELD_CAP, fieldLook, fieldOfView, growOrder, hatchPool, hookFromUrl, infoLine,
-  JUVENILE_SCALE, landmarkCost, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt, phaseFill, phaseLabel, pieceShown, piecesShown,
-  pinPhase, placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan,
-  seasonValue, sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts, YESTERDAY_SPOT, FEED_VIEW, feedDropPoint, hideAction,
+  JUVENILE_SCALE, landmarkCost, leavingNotice, livingResidentChip, MEMORIAL_CAP, memorialKind, memorialSpots, nextDayRecord, NURSERY_SPOT, openRadius, phaseAt,
+  phaseFill, phaseLabel, pieceShown, piecesShown, pinPhase, placementPhase, progressAt, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec,
+  rosterIdFor, sceneKeyOf, sceneryChange, sceneryPlan, seasonValue, sizeAt, spawnsKey, TRINKET_CAP, trinketSpots, unlockShare, residentChip, weatherAmounts,
+  YESTERDAY_SPOT, FEED_VIEW, feedDropPoint, hideAction,
   type PhaseAt, type ResidentsView, type SceneView, type Vec3,
 } from '../scene-rules.ts';
 
@@ -255,6 +256,7 @@ describe('card text', () => {
       '30 / 40 Growth · today 80% · residents are sulking: 3 days without a fed ring · finish half of today or the Ragged Sea Hare moves on tonight',
     );
     expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r1' } }, {}, [])).toMatch(/or Pip moves on tonight$/);
+    expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r1', diesTonight: true } }, {}, [])).toMatch(/or Pip dies tonight$/);
   });
   it("names today's egg by rarity before the murk and hunger, and a lost one from yesterday only when there is no egg today", () => {
     const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
@@ -269,9 +271,10 @@ describe('card text', () => {
       "30 / 40 Growth · today 80% · an egg hatches when today's ring fills · 1 overdue: murk clouding the water · residents are sulking: 2 days without a fed ring",
     );
   });
-  it('says who moved on', () => {
-    expect(movedOnNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
-    expect(movedOnNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
+  it('says who moved on, and who died', () => {
+    expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
+    expect(leavingNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
+    expect(leavingNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip', died: true })).toBe('Pip went hungry too long and died');
   });
   it('counts the living residents and names the newest', () => {
     const describe = (species: string) => (species === 'moon_jelly' ? { name: 'Moon Jelly', rarity: 'rare' } : { name: 'Crab', rarity: 'common' });
@@ -336,6 +339,30 @@ describe('nursery', () => {
   });
   it('draws a juvenile at the game\'s egg.juvenileScale', () => {
     expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
+  });
+});
+
+describe('memorials', () => {
+  const apart = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  it('lays memorials at the front, clear of the nursery, its trinkets, the scenery and each other, and draws at most the cap', () => {
+    const rock = [0.9, 1.1, 0.5] as const;
+    const spots = memorialSpots(40, [rock]);
+    expect(spots).toHaveLength(MEMORIAL_CAP);
+    for (const [i, spot] of spots.entries()) {
+      expect(apart(spot, NURSERY_SPOT)).toBeGreaterThanOrEqual(1.1);
+      expect(apart(spot, YESTERDAY_SPOT)).toBeGreaterThanOrEqual(1.1);
+      for (const trinket of trinketSpots(TRINKET_CAP)) expect(apart(spot, trinket)).toBeGreaterThanOrEqual(0.3);
+      expect(apart(spot, [rock[0], rock[1]])).toBeGreaterThanOrEqual(rock[2]);
+      expect(spot[1]).toBeGreaterThanOrEqual(1);
+      for (const other of spots.slice(i + 1)) expect(apart(spot, other)).toBeGreaterThanOrEqual(0.42);
+    }
+    expect(memorialSpots(0)).toEqual([]);
+  });
+  it('never moves a memorial when another resident dies', () => {
+    expect(memorialSpots(3, [[1, 1, 0.4]])).toEqual(memorialSpots(MEMORIAL_CAP, [[1, 1, 0.4]]).slice(0, 3));
+  });
+  it("leaves a shell under water, a feather in the air and bones on land", () => {
+    expect([memorialKind('water'), memorialKind('air'), memorialKind('land'), memorialKind(null)]).toEqual(['shell', 'feather', 'bones', 'shell']);
   });
 });
 

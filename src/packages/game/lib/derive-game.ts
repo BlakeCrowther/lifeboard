@@ -24,6 +24,7 @@ import { cloudiness, dayTide, growthLoss, murkWeight, newReef, reefDay, type Day
 import { dateOfDayNumber, dayHistory, dayNumber, type DayResult, type GameTask } from './day-history.ts';
 import { logLine, nameOn, sortLog, type BoardLogLine } from './board-log.ts';
 import { biomeHistory } from './biome-history.ts';
+import { hardModeOn, type HardModeEntry } from './hard-mode.ts';
 
 type DateString = string;
 
@@ -67,6 +68,8 @@ export interface GameInput {
   eggsFrom?: DateString | null;
   /** frozen days (day_results) by board day: a day before today with one is scored from it, never from the tasks */
   dayResults?: Readonly<Record<DateString, DayResult>> | null;
+  /** hard mode's history (checks/ui_prefs.hardMode, hard-mode.ts): a resident leaving on a day it decides dies */
+  hardMode?: readonly HardModeEntry[] | null;
 }
 
 export interface CalendarSeason {
@@ -219,17 +222,21 @@ export function deriveGame(input: GameInput) {
   const eggs = eggsOf(eggDays, input.eggsFrom ?? null, (date) => seededRandom(hashOf(eggSeed + date))());
   const residentDays = eggDays.map((day, index): ResidentDay => {
     const egg = eggs[index];
-    return { date: day.date, tide: day.tide, biome: biomeAt[first + index] ?? reef.biome, hatched: egg?.outcome === 'hatched' ? { rarity: egg.rarity, biome: egg.biome } : null };
+    return {
+      date: day.date, tide: day.tide, biome: biomeAt[first + index] ?? reef.biome, hatched: egg?.outcome === 'hatched' ? { rarity: egg.rarity, biome: egg.biome } : null,
+      hardMode: hardModeOn(input.hardMode, day.date),
+    };
   });
   const residents = residentFates(input.residents ?? [], residentDays);
   for (const resident of residents.list) {
     if (!resident.left) continue;
+    const event = resident.status === 'died' ? 'residentDied' : 'residentLeft';
     const sameDay = events.find((entry) => entry.date === resident.left);
-    if (sameDay) sameDay.ev.push('residentLeft');
-    else events.push({ date: resident.left, ev: ['residentLeft'] });
+    if (sameDay) sameDay.ev.push(event);
+    else events.push({ date: resident.left, ev: [event] });
   }
   events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  /* board log: eggs, hunger and residents moving on */
+  /* board log: eggs, hunger and residents moving on or dying */
   /* a resident's id and its name as of the line's day; a hatch not stored yet has no id of its own, so no reference */
   const residentRef = (resident: ResidentFate | undefined, date: DateString): BoardLogLine['resident'] =>
     resident && !resident.pending ? { id: resident.id, name: nameOn(resident.names, date) } : undefined;
@@ -252,13 +259,17 @@ export function deriveGame(input: GameInput) {
     } else if (hunger > 0) {
       const leaver = residents.list.find((resident) => resident.id === residents.atRisk.leaves);
       const ref = residentRef(leaver, date);
-      log.push(logLine(date, what, `Residents ${what} (${String(hunger)} day${hunger > 1 ? 's' : ''}): half a ring today feeds them${leaver ? `; ${ref?.name ?? 'the newest'} moves on tonight otherwise` : ''}`, ref));
+      const fate = residents.atRisk.dies ? 'dies' : 'moves on';
+      log.push(logLine(date, what, `Residents ${what} (${String(hunger)} day${hunger > 1 ? 's' : ''}): half a ring today feeds them${leaver ? `; ${ref?.name ?? 'the newest'} ${fate} tonight otherwise` : ''}`, ref));
     }
   });
   for (const resident of residents.list) {
     if (!resident.left) continue;
     const ref = residentRef(resident, resident.left);
-    log.push(logLine(resident.left, 'residentMovedOn', `${ref?.name ?? 'A resident'} went hungry too long and moved on`, ref));
+    const who = ref?.name ?? 'A resident';
+    log.push(resident.status === 'died'
+      ? logLine(resident.left, 'residentDied', `${who} went hungry too long and died`, ref)
+      : logLine(resident.left, 'residentMovedOn', `${who} went hungry too long and moved on`, ref));
   }
   sortLog(log);
   const thisWeek = weekStartDay(today);

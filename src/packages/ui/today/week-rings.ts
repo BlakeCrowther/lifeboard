@@ -3,7 +3,7 @@
    full shows the dusk warning (SPEC.md Dusk warning). */
 import { addDays, daysBetween, type DateString } from '../../dates/index.ts';
 import { dateOfInstant } from '../../dates/clock.ts';
-import { RULES, type DuskWarning } from '../../game/index.ts';
+import type { DuskWarning } from '../../game/index.ts';
 import { missedTaskStatus, ringPercent } from '../../tasks/index.ts';
 import type { BoardTask } from '../board-model.ts';
 import { currentDusk, currentGame, residentNameOf } from '../game/game.ts';
@@ -74,8 +74,8 @@ export interface RingTile {
 /** What ending today as it stands would cost, in plain words ('' when nothing). */
 function duskConsequence(dusk: DuskWarning, eggWaiting: boolean): string {
   const more = `finish ${String(dusk.toFeed)} more to feed them`;
-  if (dusk.leaves) return `${residentNameOf(dusk.leaves) ?? 'Your newest resident'} moves on tonight: ${more}.`;
-  if (dusk.hunger >= RULES.resident.sulkAt) return `They sulk tomorrow: ${more}.`;
+  if (dusk.leaves) return `${residentNameOf(dusk.leaves) ?? 'Your newest resident'} ${dusk.dies ? 'dies' : 'moves on'} tonight: ${more}.`;
+  if (dusk.sulk) return `${dusk.sulk === 'goesOn' ? 'They keep sulking' : 'They sulk tomorrow'}: ${more}.`;
   if (dusk.hunger > 0) return `${more.charAt(0).toUpperCase()}${more.slice(1)}.`;
   return eggWaiting ? `Finish ${String(dusk.left)} more to hatch today's egg.` : '';
 }

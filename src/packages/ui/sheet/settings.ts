@@ -1,10 +1,11 @@
 /* The Settings sheet: every board setting the page can change, each saved as soon as it is picked. Settings only
    lifeboard-setup can change (the weekly run, publishing, the board's own copy) are named, not editable. */
 import { INSTALLED_THEMES, VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
-import { cityOfZone, zoneHistoryOf } from '../../dates/clock.ts';
+import { cityOfZone, todayDate, zoneHistoryOf } from '../../dates/clock.ts';
+import { hardModeChosen, hardModeOn } from '../../game/index.ts';
 import { firstDayOfHabitWeek } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
-import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, namesAlwaysOn, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
+import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, hardModeHistory, namesAlwaysOn, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
 import { profile, store, viewState } from '../shared/state.ts';
 import { currentTheme, darkNow, density, soundOn } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
@@ -21,6 +22,11 @@ const ON_OFF: readonly (readonly [string, string])[] = [['off', 'Off'], ['on', '
 /** One choice row: buttons sharing data-act, the current one pressed. */
 function choice(label: string, act: string, opts: readonly (readonly [string, string])[], cur: string, hint = ''): string {
   return `<div class="set-row"><p class="set-l" id="set-${act}">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(opts.length)},1fr)" role="group" aria-labelledby="set-${act}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-val="${escapeHtml(v)}" aria-pressed="${String(cur === v)}">${l}</button>`).join('')}</div>${hint ? `<p class="qhint">${hint}</p>` : ''}</div>`;
+}
+/* Hard mode (SPEC.md Residents, Hard mode): the switch, what it does, and when a change takes effect */
+function hardModeChoice(): string {
+  const history = hardModeHistory(), chosen = hardModeChosen(history), pending = chosen !== hardModeOn(history, todayDate());
+  return choice('Hard mode', 'set-hard', ON_OFF, chosen ? 'on' : 'off', `A resident that goes hungry too long dies instead of moving on, and leaves a memorial.${pending ? ` ${chosen ? 'Starts' : 'Ends'} tomorrow.` : ''}`);
 }
 /** A text setting saved to checks/profile when it changes (Enter or leaving the field). */
 function textField(label: string, key: string, value: string, placeholder: string, max = 80): string {
@@ -47,7 +53,7 @@ export function settingsFields(): string {
   const zone = zoneHistoryOf(storedProfile()).at(-1)?.tz, boardZone = zone ? cityOfZone(zone) : 'this device’s zone';
   return section('Display', themePicker + ownTheme() + choice('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
       + choice('Density', 'set-density', [['roomy', 'Roomy'], ['compact', 'Compact']], density()) + choice('Sound', 'set-sound', ON_OFF, onOff(soundOn())) + choice('Tips', 'set-tips', ON_OFF, onOff(tipsOn())))
-    + section('Game', choice('Ecosystem', 'set-eco', ON_OFF, onOff(devicePrefs.eco)) + (devicePrefs.eco ? choice('Always show names', 'set-names', ON_OFF, onOff(namesAlwaysOn()), 'Off: a resident’s name shows when you tap it.') : '') + choice('Garden', 'set-garden', ON_OFF, onOff(devicePrefs.garden))
+    + section('Game', choice('Ecosystem', 'set-eco', ON_OFF, onOff(devicePrefs.eco)) + (devicePrefs.eco ? choice('Always show names', 'set-names', ON_OFF, onOff(namesAlwaysOn()), 'Off: a resident’s name shows when you tap it.') + hardModeChoice() : '') + choice('Garden', 'set-garden', ON_OFF, onOff(devicePrefs.garden))
       + choice('Commit lock', 'set-commit-lock', COMMIT_LOCKS, commitLockValue(), 'How long after a task lands on today you can still move it off without it counting as missed.'))
     + section('Assistant', choice('Voice', 'set-voice', voices, voice.key, 'How the assistant writes, and the board’s labels. Theme follows the picked theme; a preset or your own sentence replaces it. The look stays the theme’s.')
       + `<label class="fld"><span class="sr">Your own voice</span><input data-profile="voice" maxlength="${String(VOICE_MAX)}" autocomplete="off" enterkeyhint="done" placeholder="Or describe your own voice" value="${escapeHtml(voice.key === 'custom' ? voice.tone : '')}"></label>`

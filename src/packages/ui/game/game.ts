@@ -5,7 +5,7 @@ import { newUlid, validate, type CollectionDoc } from '../../db/schema.ts';
 import type { StoredDoc } from '../../db/index.ts';
 import { useDb } from '../shared/artifact-runtime.ts';
 import { clock, minutesNow } from '../shared/clock.ts';
-import { ecosystemOn, gameOn, namesAlwaysOn } from '../shared/prefs.ts';
+import { ecosystemOn, gameOn, hardModeHistory, namesAlwaysOn } from '../shared/prefs.ts';
 import { render, scheduleRender } from '../shared/redraw.ts';
 import { boardRingTally, frozenDays, gameTasks } from '../shared/rings.ts';
 import { model, modelRevision, store, viewState } from '../shared/state.ts';
@@ -75,7 +75,7 @@ export function currentGame(): GameState | null {
   try {
     /* names carry the board day each was given, so the log names a resident as it was called that day */
     const residents = residentRecords().map((doc) => ({ ...doc, names: (doc.names ?? []).map((entry) => ({ name: entry.name, date: dateOfInstant(entry.at) })) }));
-    gameRun.game = deriveGame({ today: clock.today, tasks, habits, sessions, start: gameRun.start, breakSkips, ...(skipCost === undefined ? {} : { skipCost }), lessonDates, plantPool: pool, weekStart: clock.weekStart, residents, eggsFrom: eggStart(), dayResults: frozenDays() });
+    gameRun.game = deriveGame({ today: clock.today, tasks, habits, sessions, start: gameRun.start, breakSkips, ...(skipCost === undefined ? {} : { skipCost }), lessonDates, plantPool: pool, weekStart: clock.weekStart, residents, eggsFrom: eggStart(), dayResults: frozenDays(), hardMode: hardModeHistory() });
   } catch (e) { console.warn('[game] derive', e); gameRun.game = null; }
   gameRun.derivedFrom = { revision: modelRevision.count, poolVersion };
   return gameRun.game;
@@ -185,15 +185,18 @@ export function currentDusk(): DuskWarning | null {
   return duskWarning(Math.floor(minutesNow() / 60), boardRingTally()[clock.today], game?.residents.atRisk ?? { hunger: 0, leaves: null });
 }
 
-/** What the scene shows of the residents: who lives here, their shared mood, and leavings not shown yet. */
+/** What the scene shows of the residents: who lives here, their shared mood, leavings not shown yet, and the memorials of
+    those that died here (hard mode), in the order they died. */
 function sceneResidents(g: GameState): NonNullable<SceneView['residents']> {
   const docs = new Map(residentRecords().map((doc) => [doc.id, doc]));
   const here = g.residents.list.filter((resident) => resident.biome === g.reef.biome && !resident.pending);
   const shown = (resident: (typeof here)[number]) => ({ id: resident.id, species: resident.species, name: residentName(docs.get(resident.id)), juvenile: resident.juvenile });
   return {
     living: here.filter((resident) => resident.status === 'living').map(shown),
-    departing: here.filter((resident) => resident.status === 'movedOn' && docs.get(resident.id)?.left_seen !== resident.left).map(shown),
-    hunger: g.residents.hunger, mood: g.residents.mood, leavesTonight: g.residents.atRisk.leaves,
+    departing: here.filter((resident) => (resident.status === 'movedOn' || resident.status === 'died') && docs.get(resident.id)?.left_seen !== resident.left)
+      .map((resident) => (resident.status === 'died' ? { ...shown(resident), died: true } : shown(resident))),
+    hunger: g.residents.hunger, mood: g.residents.mood, leavesTonight: g.residents.atRisk.leaves, diesTonight: g.residents.atRisk.dies,
+    memorials: here.filter((resident) => resident.status === 'died').sort((a, b) => (a.left ?? '').localeCompare(b.left ?? '')).map((resident) => resident.id),
   };
 }
 /* The scene played a resident's leaving: remember it, so it is not replayed on the next open. */

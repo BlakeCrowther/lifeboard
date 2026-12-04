@@ -8,7 +8,7 @@ export type BoardLogKind = 'good' | 'warning' | 'loss';
 export type BoardLogWhat =
   | 'fullRing' | 'eggHatched' | 'phaseGained' | 'biomeFinished'
   | 'eggAtRisk' | 'hungry' | 'sulking' | 'blightRising'
-  | 'eggLost' | 'residentMovedOn' | 'phaseLost' | 'growthLost';
+  | 'eggLost' | 'residentMovedOn' | 'residentDied' | 'phaseLost' | 'growthLost';
 
 export interface BoardLogLine {
   date: DateString;
@@ -22,7 +22,7 @@ export interface BoardLogLine {
 const KIND_OF: Readonly<Record<BoardLogWhat, BoardLogKind>> = {
   fullRing: 'good', eggHatched: 'good', phaseGained: 'good', biomeFinished: 'good',
   eggAtRisk: 'warning', hungry: 'warning', sulking: 'warning', blightRising: 'warning',
-  eggLost: 'loss', residentMovedOn: 'loss', phaseLost: 'loss', growthLost: 'loss',
+  eggLost: 'loss', residentMovedOn: 'loss', residentDied: 'loss', phaseLost: 'loss', growthLost: 'loss',
 };
 const ORDER = Object.keys(KIND_OF) as BoardLogWhat[];
 

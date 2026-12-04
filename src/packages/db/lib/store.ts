@@ -1,7 +1,7 @@
 /* Data layer over the artifact db: one live listener per store collection, validated on load, optimistic local
    writes (rolled back if the db refuses), one write at a time per document, and undo. It also knows since when every
    collection is confirmed by the db (not a saved copy), and can re-read them all, for writes that must not come from
-   stale data (frozen days). */
+   stale data (frozen days); a doc several devices change (board prefs) is rewritten from the db's copy, read just before. */
 import type { DbAdapter, DbSnapshotDoc, DbSnapshotMetadata } from './adapter.ts';
 import { STORE_COLLECTIONS, type CollectionDoc, type StoreCollection } from './schemas.ts';
 import { validate } from './validate.ts';
@@ -225,6 +225,35 @@ export function createStore(options: StoreOptions) {
   }
 
   /**
+   * Replaces a doc with `change(current)`, where `current` is the doc as the db holds it, read right before the write
+   * (null when there is none), so a change made elsewhere that this page never received is kept rather than overwritten
+   * by its stale copy. Shows `change(loaded copy)` at once and puts the loaded copy back if the write fails. Rejects
+   * without writing when the db can't confirm the read. `change` must be pure: it runs twice. Two pages rewriting the
+   * same doc between one's read and its write still both write, and the later write stands.
+   */
+  function rewrite<C extends StoreCollection>(c: C, id: string, change: (current: Body | null) => CollectionDoc<C> | Body, rec?: UndoRecord): Promise<unknown> {
+    const cur = docsOf(c).get(id) ?? null;
+    const shown = change(cur ? clone(cur) : null);
+    const err = invalid(c, shown);
+    if (err) return Promise.reject(err);
+    const before = cur ? clone(cur) : null;
+    note(rec, c, id, before);
+    docsOf(c).set(id, clone(shown as Body)); onChange();
+    return queue(c, id, async () => {
+      const ref = requireDb().collection(c).doc(id);
+      const found = await ref.get();
+      if (found.metadata?.fromCache) throw Object.assign(new Error(`${c}/${id}: the db could not confirm what it holds`), { code: 'unavailable' });
+      let stored: unknown = null;
+      if (found.exists) { try { stored = found.data(); } catch { stored = null; } }
+      const next = change(isPlainObject(stored) ? (stored as Body) : null);
+      const bad = invalid(c, next);
+      if (bad) throw bad;
+      await ref.set(next);
+      docsOf(c).set(id, clone(next as Body)); onChange();
+    }).catch((e: unknown) => { rollback(c, id, before); throw e; });
+  }
+
+  /**
    * The instant (epoch ms) since which every collection is known to match the db: the oldest of their last confirmed
    * deliveries. Null while any collection holds only an unconfirmed copy.
    */
@@ -265,7 +294,7 @@ export function createStore(options: StoreOptions) {
 
   return {
     COLS: STORE_COLLECTIONS,
-    start, all, get, skipped, create, createIfAbsent, put, patch, remove, undo, newId, confirmedSince, resync,
+    start, all, get, skipped, create, createIfAbsent, rewrite, put, patch, remove, undo, newId, confirmedSince, resync,
     state,
     /** True once connected to a db. */
     get ready(): boolean { return !!db; },

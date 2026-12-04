@@ -35,7 +35,7 @@ export interface Reef {
   dioramas: Diorama[];
 }
 
-export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover' | 'residentLeft';
+export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover' | 'residentLeft' | 'residentDied';
 
 /** null = nothing committed: a neutral day, no points, ignored by bleaching. */
 export function dayTide(committed: number, done: number): DayTide | null {
