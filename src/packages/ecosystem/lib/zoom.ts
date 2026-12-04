@@ -1,5 +1,6 @@
 /* Zoom on the scene (pure: no three.js, no DOM): the part of the full view that is shown. Zooming never shows less than
    the scene was composed for (scale 1), and the shown part never leaves the full view. */
+import { clamp } from './rules.ts';
 
 export interface Zoom {
   /** 1 = the whole view */
@@ -20,8 +21,6 @@ export const ZOOM_MAX = 4;
 export const ZOOM_STEP = 1.5;
 export const NO_ZOOM: Readonly<Zoom> = { scale: 1, x: 0.5, y: 0.5 };
 const MIDDLE: ViewPoint = { x: 0.5, y: 0.5 };
-
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 function within(scale: number, x: number, y: number): Zoom {
   const half = 0.5 / scale;
@@ -54,12 +53,12 @@ export function zoomRect(zoom: Zoom): { x: number; y: number; width: number; hei
 /** How much two fingers `distance` apart, having started `startDistance` apart, zoom. */
 export const pinchFactor = (startDistance: number, distance: number): number => (startDistance > 0 && distance > 0 ? distance / startDistance : 1);
 
-/** Whether a wheel event over the scene zooms it rather than scrolling the page: a pinch on a trackpad or ctrl+wheel
-    (browsers report both as a wheel with the ctrl key), or any wheel while the scene is full screen. */
-export const wheelZooms = (event: { ctrlKey: boolean }, fullScreen: boolean): boolean => fullScreen || event.ctrlKey;
+/** the most one wheel event counts for, in pixels: a mouse wheel's notch (about 100) zooms about one button step, while a
+    trackpad's small movements pass as they are */
+const WHEEL_NOTCH = 40;
 
 /** A wheel movement as a zoom factor; a line-mode wheel (a mouse) moves in bigger units than a pixel-mode trackpad. */
 export function wheelFactor(deltaY: number, deltaMode: number): number {
   const pixels = deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * 400 : deltaY;
-  return Math.exp(-clamp(pixels, -120, 120) * 0.01);
+  return Math.exp(-clamp(pixels, -WHEEL_NOTCH, WHEEL_NOTCH) * 0.01);
 }

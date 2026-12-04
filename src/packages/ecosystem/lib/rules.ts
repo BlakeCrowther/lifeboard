@@ -100,6 +100,8 @@ export function createSeededRandom(start = 7): SeededRandom {
   };
 }
 
+export const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
+
 export const smoothstep = (low: number, high: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - low) / (high - low)));
   return t * t * (3 - 2 * t);

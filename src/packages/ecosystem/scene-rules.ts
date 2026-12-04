@@ -14,7 +14,5 @@ export {
   progressAt, sceneryChange, sceneryPlan, sizeAt, type FieldLook, type FillMode, type FloorArea, type PhaseAt, type PieceFill, type SceneryEntry, type SceneryPlan,
 } from './lib/phases.ts';
 export { modelStock, type ModelStock } from './lib/stock.ts';
-export {
-  MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, nextQuality, qualityLevels, SLOW_FPS, SLOW_WINDOWS, SMOOTH_FPS, SMOOTH_WINDOWS, startQuality, type QualityLevel, type QualityState, type RememberedQuality,
-} from './lib/quality.ts';
-export { NO_ZOOM, panBy, pinchFactor, wheelFactor, wheelZooms, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomBy, zoomRect, type ViewPoint, type Zoom } from './lib/zoom.ts';
+export { MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, nextQuality, qualityLevels, SLOW_WINDOWS, SMOOTH_WINDOWS, startQuality, type QualityState } from './lib/quality.ts';
+export { NO_ZOOM, panBy, pinchFactor, wheelFactor, ZOOM_MAX, zoomBy, zoomRect } from './lib/zoom.ts';

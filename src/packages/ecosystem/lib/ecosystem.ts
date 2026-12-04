@@ -85,7 +85,7 @@ export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecos
   /* name settings that arrive before the scene is built */
   let namesAlways = false;
   let onTap: ((id: string) => void) | null = null;
-  const stats: EcosystemStats = { fps: null, bloom: true, pixelRatio: null, shadows: true, creatures: 0, loadMs: null, base: null };
+  const stats: EcosystemStats = { fps: null, bloom: true, pixelRatio: null, creatures: 0, loadMs: null, base: null };
   const manifests: Manifests = { roster: { creatures: [], plants: [], scenery: [] }, biomes: [], biomesLoaded: false, base: null };
   let manifestsLoad: Promise<void> | null = null;
   let manifestsLoaded = false;

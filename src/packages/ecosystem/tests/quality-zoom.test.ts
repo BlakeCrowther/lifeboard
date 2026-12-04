@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, nextQuality, NO_ZOOM, panBy, pinchFactor, qualityLevels, SLOW_WINDOWS, SMOOTH_WINDOWS, startQuality, wheelFactor, wheelZooms,
+  MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, nextQuality, NO_ZOOM, panBy, pinchFactor, qualityLevels, SLOW_WINDOWS, SMOOTH_WINDOWS, startQuality, wheelFactor,
   ZOOM_MAX, zoomBy, zoomRect, type QualityState,
 } from '../scene-rules.ts';
 
@@ -14,8 +14,10 @@ const run = (state: QualityState, fps: number, count: number, levelCount: number
 describe('render quality levels', () => {
   it('starts at the screen ratio, capped, and gives up bloom, then pixels down to the floor, then shadows', () => {
     const levels = qualityLevels(3);
-    expect(levels[0]).toEqual({ bloom: true, pixelRatio: 3, shadows: true });
-    expect(levels[1]).toEqual({ bloom: false, pixelRatio: 3, shadows: true });
+    expect(levels[0]).toEqual({ bloom: true, pixelRatio: 3, samples: 2, shadows: true });
+    expect(levels[1]).toEqual({ bloom: false, pixelRatio: 3, samples: 2, shadows: true });
+    /* fewer pixels get more multisampling: at the floor, edges are smoothed by samples rather than density */
+    expect(levels.map((level) => level.samples)).toEqual([2, 2, 2, 4, 4, 4]);
     expect(levels.slice(2).map((level) => level.pixelRatio)).toEqual([2.5, 2, MIN_PIXEL_RATIO, MIN_PIXEL_RATIO]);
     expect(levels.map((level) => level.shadows)).toEqual([true, true, true, true, true, false]);
     expect(qualityLevels(4)[0]?.pixelRatio).toBe(MAX_PIXEL_RATIO);
@@ -26,10 +28,10 @@ describe('render quality levels', () => {
       const floor = Math.min(ratio, MIN_PIXEL_RATIO);
       expect(Math.min(...levels.map((level) => level.pixelRatio))).toBe(floor);
       /* each level costs no more than the one before, and differs from it */
+      const ratios = levels.map((level) => level.pixelRatio);
+      expect(ratios).toEqual([...ratios].sort((a, b) => b - a));
       levels.slice(1).forEach((level, i) => {
-        const before = levels[i];
-        expect(before && level.pixelRatio <= before.pixelRatio).toBe(true);
-        expect(level).not.toEqual(before);
+        expect(level).not.toEqual(levels[i]);
       });
     }
     expect(qualityLevels(1).map((level) => level.pixelRatio)).toEqual([1, 1, 1]);
@@ -39,7 +41,6 @@ describe('render quality levels', () => {
 describe('render quality follows the frame rate', () => {
   const COUNT = qualityLevels(3).length;
   it('keeps full quality through one slow window and through middling frame rates', () => {
-    expect(nextQuality(startQuality(), 20, COUNT).level).toBe(0);
     expect(run(startQuality(), 50, 30, COUNT).level).toBe(0);
     /* a slow window, a fine one, a slow one: never two in a row */
     let state = startQuality();
@@ -80,13 +81,24 @@ describe('render quality follows the frame rate', () => {
     expect(run(state, 60, SMOOTH_WINDOWS * 5, COUNT).level).toBe(1);
   });
   it('starts from what was remembered, and from full quality when that does not fit', () => {
-    const remembered = startQuality({ level: 3, settled: false }, COUNT);
+    const remembered = startQuality({ level: 3, settledAt: null }, COUNT);
     expect(remembered.level).toBe(3);
     expect(run(remembered, 60, SMOOTH_WINDOWS, COUNT).level).toBe(2);
-    /* a capped refresh rate found on an earlier load: full quality, and no working down again */
-    const capped = startQuality({ level: 0, settled: true }, COUNT);
-    expect(run(capped, 30, 50, COUNT)).toMatchObject({ level: 0, settled: true });
-    for (const stale of [null, 'x', 3, { level: COUNT }, { level: -1 }, { level: 1.5 }, { level: '2' }]) expect(startQuality(stale, COUNT)).toEqual(startQuality());
+    for (const stale of [null, 'x', 3, { level: COUNT }, { level: -1 }, { level: 1.5 }, { level: '2' }, { level: 0, settled: true }]) expect(startQuality(stale, COUNT)).toEqual(startQuality());
+  });
+  it('stays at a remembered level that is still slow: only a page that ran at full quality can tell a capped refresh rate', () => {
+    for (const level of [COUNT - 1, COUNT - 2]) {
+      const slow = run(startQuality({ level, settledAt: null }, COUNT), 40, 40, COUNT);
+      expect(slow).toMatchObject({ level: COUNT - 1, settled: false });
+    }
+  });
+  it('takes a capped refresh rate as read for a day, then checks again', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const found = 1_000_000;
+    expect(startQuality({ level: 0, settledAt: found }, COUNT, found + DAY - 1).settled).toBe(true);
+    expect(startQuality({ level: 0, settledAt: found }, COUNT, found + DAY).settled).toBe(false);
+    /* a clock set back does not hold it for longer */
+    expect(startQuality({ level: 0, settledAt: found }, COUNT, found - 1).settled).toBe(false);
   });
 });
 
@@ -118,6 +130,14 @@ describe('zoom', () => {
       expect(rect.y + rect.height).toBeLessThanOrEqual(1 + 1e-9);
     }
   });
+  it('a pinch from the whole view follows the fingers as they slide', () => {
+    /* zoom about the start point, then slide: the scene that began under the fingers ends under them */
+    const start = { x: 0.3, y: 0.6 };
+    const slid = panBy(zoomBy(NO_ZOOM, 2, start), 0.1, -0.05);
+    const under = { x: slid.x + (start.x + 0.1 - 0.5) / slid.scale, y: slid.y + (start.y - 0.05 - 0.5) / slid.scale };
+    expect(under.x).toBeCloseTo(start.x);
+    expect(under.y).toBeCloseTo(start.y);
+  });
   it('slides with a drag: dragging right shows what was further left', () => {
     const zoomed = zoomBy(NO_ZOOM, 2);
     expect(panBy(zoomed, 0.2, 0).x).toBeCloseTo(0.4);
@@ -132,11 +152,8 @@ describe('zoom', () => {
     expect(wheelFactor(100, 0) * wheelFactor(-100, 0)).toBeCloseTo(1);
     /* one notch of a line-mode mouse wheel is a real step; a wild delta is bounded */
     expect(wheelFactor(-3, 1)).toBeGreaterThan(1.3);
+    /* a mouse wheel's notch is about one button step, not a leap to the limit */
+    expect(wheelFactor(-100, 0)).toBeLessThanOrEqual(1.5);
     expect(wheelFactor(-100000, 0)).toBeLessThan(4);
-  });
-  it('leaves a plain wheel over the card to the page', () => {
-    expect(wheelZooms({ ctrlKey: false }, false)).toBe(false);
-    expect(wheelZooms({ ctrlKey: true }, false)).toBe(true);
-    expect(wheelZooms({ ctrlKey: false }, true)).toBe(true);
   });
 });

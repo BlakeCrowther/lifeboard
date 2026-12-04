@@ -2,7 +2,7 @@
    its `phases` list or, in a board's older biomes.json, its flat `scenery` list. Growth inside the current phase (its fill, 0 at
    the phase's start, 1 at the next threshold) decides how much of each piece shows; earlier phases stay full. Pure: no three.js. */
 import type { Biome, Range, SceneryPlacement } from './manifests.ts';
-import { inNurseryClearing, NURSERY_SPOT, phaseFill, YESTERDAY_SPOT, type SceneView } from './rules.ts';
+import { clamp, inNurseryClearing, NURSERY_SPOT, phaseFill, YESTERDAY_SPOT, type SceneView } from './rules.ts';
 
 const FILL_MODES = ['field', 'scatter', 'cluster', 'landmark'] as const;
 /** How a scenery entry fills its phase: a carpet that thickens and grows (field), pieces one by one (scatter), pieces outward
@@ -67,7 +67,6 @@ export interface FieldLook {
   scale: number;
 }
 
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 const isFillMode = (value: unknown): value is FillMode => FILL_MODES.some((mode) => mode === value);
 const isFloorArea = (value: unknown): value is FloorArea => FLOOR_AREAS.some((area) => area === value);
 const defaultSize = (phase: number): number => DEFAULT_SIZES[Math.min(phase, DEFAULT_SIZES.length - 1)] ?? 1;

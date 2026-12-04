@@ -2,11 +2,14 @@
    pixel ratio with every effect on, and gives effects up one level at a time only while frames stay slow: bloom first,
    then pixel ratio in steps down to a floor that still looks clean, then shadows. It climbs back after a long smooth
    stretch, and a level that proved too heavy is not tried again. */
+import { clamp } from './rules.ts';
 
 export interface QualityLevel {
   bloom: boolean;
   /** canvas pixels per CSS pixel */
   pixelRatio: number;
+  /** multisampling: a dense canvas needs less of it, and its buffers are the scene's biggest memory cost */
+  samples: number;
   shadows: boolean;
 }
 
@@ -15,10 +18,13 @@ export const MAX_PIXEL_RATIO = 3;
 /** below this, edges show stair-steps even with multisampling */
 export const MIN_PIXEL_RATIO = 1.5;
 const PIXEL_RATIO_STEP = 0.5;
+const samplesFor = (pixelRatio: number): number => (pixelRatio > 2 ? 2 : 4);
+/** how long a capped refresh rate is taken as read before it is checked again: low power mode and browser throttling come and go */
+export const SETTLED_FOR_MS = 24 * 60 * 60 * 1000;
 /** a window slower than this (frames per second) counts as slow */
-export const SLOW_FPS = 45;
+const SLOW_FPS = 45;
 /** a window at least this fast counts as smooth */
-export const SMOOTH_FPS = 55;
+const SMOOTH_FPS = 55;
 /** below this the scene is far from smooth, so it gives up two levels at once */
 const VERY_SLOW_FPS = 24;
 /** consecutive slow windows before giving a level up: one hitch (a model decoding, a shader compiling) is not a slow device */
@@ -30,12 +36,13 @@ const WORTHWHILE_GAIN = 1.25;
 
 /** The levels from best to cheapest for a screen. A screen under the floor ratio keeps its own ratio throughout. */
 export function qualityLevels(devicePixelRatio: number): QualityLevel[] {
-  const full = Math.min(MAX_PIXEL_RATIO, Math.max(1, devicePixelRatio || 1));
+  const full = clamp(devicePixelRatio || 1, 1, MAX_PIXEL_RATIO);
   const floor = Math.min(full, MIN_PIXEL_RATIO);
-  const levels: QualityLevel[] = [{ bloom: true, pixelRatio: full, shadows: true }, { bloom: false, pixelRatio: full, shadows: true }];
-  for (let ratio = full - PIXEL_RATIO_STEP; ratio > floor; ratio -= PIXEL_RATIO_STEP) levels.push({ bloom: false, pixelRatio: ratio, shadows: true });
-  if (floor < full) levels.push({ bloom: false, pixelRatio: floor, shadows: true });
-  levels.push({ bloom: false, pixelRatio: floor, shadows: false });
+  const level = (pixelRatio: number, bloom: boolean, shadows: boolean): QualityLevel => ({ bloom, pixelRatio, samples: samplesFor(pixelRatio), shadows });
+  const levels = [level(full, true, true), level(full, false, true)];
+  for (let ratio = full - PIXEL_RATIO_STEP; ratio > floor; ratio -= PIXEL_RATIO_STEP) levels.push(level(ratio, false, true));
+  if (floor < full) levels.push(level(floor, false, true));
+  levels.push(level(floor, false, false));
   return levels;
 }
 
@@ -49,7 +56,7 @@ export interface QualityState {
   best: number;
   /** this level was reached by climbing, so a slow stretch here means it is too heavy */
   climbed: boolean;
-  /** the frame rate when quality first gave a level up */
+  /** the frame rate that made full quality give a level up; null when this page never ran at full quality */
   fullFps: number | null;
   /** no more changes: lowering quality did not buy frames (a capped refresh rate, such as a phone's low power mode) */
   settled: boolean;
@@ -58,13 +65,14 @@ export interface QualityState {
 /** What a page keeps between loads, so a device doesn't work its way down (or find out its refresh rate is capped) every time. */
 export interface RememberedQuality {
   level: number;
-  settled: boolean;
+  /** when (ms since the epoch) lowering quality was found to buy no frames; null = not found */
+  settledAt: number | null;
 }
 
-/** The starting state: full quality, or what was remembered if it still fits a ladder of `levelCount` levels. */
-export function startQuality(remembered?: unknown, levelCount = 0): QualityState {
+/** The starting state at `now`: full quality, or what was remembered if it still fits a ladder of `levelCount` levels. */
+export function startQuality(remembered?: unknown, levelCount = 0, now = 0): QualityState {
   const kept = remembered && typeof remembered === 'object' ? (remembered as Partial<RememberedQuality>) : {};
-  const settled = kept.settled === true;
+  const settled = typeof kept.settledAt === 'number' && now >= kept.settledAt && now - kept.settledAt < SETTLED_FOR_MS;
   const level = !settled && typeof kept.level === 'number' && Number.isInteger(kept.level) && kept.level > 0 && kept.level < levelCount ? kept.level : 0;
   return { level, slow: 0, smooth: 0, best: 0, climbed: false, fullFps: null, settled };
 }
@@ -76,9 +84,9 @@ export function nextQuality(state: QualityState, fps: number, levelCount: number
   if (fps < SLOW_FPS) {
     const slow = state.slow + 1;
     if (slow < SLOW_WINDOWS) return { ...state, slow, smooth: 0 };
-    const fullFps = state.fullFps ?? fps;
+    const fullFps = state.fullFps ?? (state.level === 0 ? fps : null);
     if (state.level >= last) {
-      if (fps < fullFps * WORTHWHILE_GAIN) return { ...state, level: 0, slow: 0, smooth: 0, fullFps, settled: true };
+      if (fullFps !== null && fps < fullFps * WORTHWHILE_GAIN) return { ...state, level: 0, slow: 0, smooth: 0, fullFps, settled: true };
       return { ...state, slow: 0, smooth: 0, fullFps };
     }
     const level = Math.min(last, state.level + (fps < VERY_SLOW_FPS ? 2 : 1));

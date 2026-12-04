@@ -39,7 +39,6 @@ export interface EcosystemStats {
   fps: number | null;
   bloom: boolean;
   pixelRatio: number | null;
-  shadows: boolean;
   creatures: number;
   loadMs: number | null;
   base: string | null;
@@ -162,8 +161,9 @@ const DAY_KEY = 'lb-hab-day';
 const QUALITY_KEY = 'lb-hab-quality';
 /** frame rate is measured over windows this long */
 const FPS_WINDOW_MS = 1000;
-/** frames skipped before measuring: shaders compile on the first frames, and buffers are rebuilt after a quality change */
+/** frames skipped before measuring: shaders compile on the first frames */
 const WARM_UP_FRAMES = 45;
+/** the same skip after a quality change */
 const SETTLE_FRAMES = 10;
 
 export function loadScript(src: string): Promise<void> {
@@ -264,7 +264,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   scene.add(hemisphere);
 
   /* post: MSAA HDR -> bloom -> OutputPass -> grade (saturation drives "bleached") */
-  const composer = new kit.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new kit.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
   composer.addPass(new kit.RenderPass(scene, viewCamera));
   const bloom = new kit.UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 0.9);
   composer.addPass(bloom);
@@ -280,18 +280,24 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   Object.assign(grade.uniforms, gradeUniforms);
   composer.addPass(grade);
 
-  /* quality follows the frame rate: resize() picks a changed pixel ratio up on the next frame */
+  /* quality follows the frame rate */
   const levels = qualityLevels(devicePixelRatio);
   /* a QA view (a pinned prop or resident, which the model pipeline's tools photograph and judge) always draws at full quality */
   const qualityPinned = !!hooks.inspectId || !!hooks.forcedResident;
-  let quality = startQuality(qualityPinned ? null : readJsonStore(QUALITY_KEY), levels.length);
+  let quality = startQuality(qualityPinned ? null : readJsonStore(QUALITY_KEY), levels.length, Date.now());
   function applyQuality(): void {
     const level = levels[quality.level] ?? levels[0];
     if (!level) return;
+    /* the renderer resizes its canvas at once, so resize() would see nothing to do: the composer is sized here. Its
+       buffers are rebuilt on a size change, which is when a new sample count takes hold. */
     renderer.setPixelRatio(level.pixelRatio);
+    composer.renderTarget1.samples = level.samples;
+    composer.renderTarget2.samples = level.samples;
+    composer.setPixelRatio(level.pixelRatio);
     bloom.enabled = level.bloom;
     sun.castShadow = level.shadows;
-    Object.assign(stats, level);
+    stats.pixelRatio = level.pixelRatio;
+    stats.bloom = level.bloom;
     canvas.dataset['quality'] = `${String(level.pixelRatio)}x${level.bloom ? ' bloom' : ''}${level.shadows ? ' shadows' : ''}`;
   }
   applyQuality();
@@ -950,21 +956,21 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     if (changed) {
       applyQuality();
       framesToSkip = SETTLE_FRAMES;
-      writeJsonStore(QUALITY_KEY, { level: quality.level, settled: quality.settled } satisfies RememberedQuality);
+      writeJsonStore(QUALITY_KEY, { level: quality.level, settledAt: quality.settled ? Date.now() : null } satisfies RememberedQuality);
     }
   }
-  let shownZoom = '';
-  /* viewCamera: the camera's view, cut down to the zoomed part */
-  function aimViewCamera(width: number, height: number): void {
+  let aimed: { zoom: Zoom; fov: number; aspect: number } | null = null;
+  /* viewCamera: the camera's view, cut down to the zoomed part (look.zoom is replaced, never changed in place) */
+  function aimViewCamera(): void {
     viewCamera.position.copy(camera.position);
     viewCamera.quaternion.copy(camera.quaternion);
-    const rect = zoomRect(look.zoom);
-    const key = `${String(camera.fov)}|${String(camera.aspect)}|${rect ? `${String(rect.x)},${String(rect.y)},${String(rect.width)}` : ''}`;
-    if (key === shownZoom) return;
-    shownZoom = key;
+    if (aimed && aimed.zoom === look.zoom && aimed.fov === camera.fov && aimed.aspect === camera.aspect) return;
+    aimed = { zoom: look.zoom, fov: camera.fov, aspect: camera.aspect };
     viewCamera.fov = camera.fov;
     viewCamera.aspect = camera.aspect;
-    if (rect) viewCamera.setViewOffset(width, height, rect.x * width, rect.y * height, rect.width * width, rect.height * height);
+    const rect = zoomRect(look.zoom);
+    /* a view offset is read as fractions of the full size, so the full view is 1 by 1 */
+    if (rect) viewCamera.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
     else viewCamera.clearViewOffset();
     viewCamera.updateProjectionMatrix();
   }
@@ -973,7 +979,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const height = canvas.clientHeight;
     const ratio = renderer.getPixelRatio();
     if (!width || !height) return false;
-    /* floor, as the renderer sizes its canvas: rounding here made every frame at a fractional size rebuild the buffers */
+    /* floor: the renderer sizes its canvas with Math.floor, so a rounded comparison would see a fractional size as changed every frame */
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
@@ -1020,7 +1026,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       camera.lookAt(center.x, center.y + inspected.radius * 0.4, center.z);
     }
     dome.position.copy(camera.position);
-    aimViewCamera(canvas.clientWidth, canvas.clientHeight);
+    aimViewCamera();
     /* motes are sized in pixels, so they follow the canvas and the zoom */
     if (world.snowUniforms) world.snowUniforms.uPx.value = canvas.height * 0.022 * look.zoom.scale;
     world.propMixers.forEach((mixer) => mixer.update(reduce || pose ? 0 : dt));
@@ -1050,7 +1056,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   function kick(): void {
     if (!frameRequest && running()) {
       lastFrame = 0;
-      windowStart = 0; /* the pause is not a slow frame */
+      /* the pause is not a slow frame */
+      windowStart = 0;
       frameRequest = requestAnimationFrame(frame);
     }
   }

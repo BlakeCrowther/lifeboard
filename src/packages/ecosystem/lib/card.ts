@@ -1,11 +1,11 @@
 /* The Ecosystem card's DOM, persistent across app renders. Class names and data-h hooks are styled by index.html and
    capture.html, so they keep their short names. Full screen: one tap on the scene opens it over the whole page; the close
    button or Esc closes it. A fixed overlay, not the Fullscreen API (inside the artifact frame that API took the whole page first).
-   Zoom: a pinch, ctrl+wheel or a trackpad pinch (any wheel while full screen), the zoom buttons, and + - 0 while full
-   screen. A one-finger drag over the card still scrolls the page; full screen, it looks around, or slides the view when
-   zoomed in. Closing full screen puts the view back. */
+   Zoom: a one-finger drag over the card still scrolls the page (two fingers pinch); full screen, a drag looks around, or
+   slides the view when zoomed in. Closing full screen puts the view back. */
 import type { LookState } from './engine.ts';
-import { NO_ZOOM, panBy, pinchFactor, wheelFactor, wheelZooms, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomBy, type ViewPoint, type Zoom } from './zoom.ts';
+import { clamp } from './rules.ts';
+import { NO_ZOOM, panBy, pinchFactor, wheelFactor, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomBy, type ViewPoint, type Zoom } from './zoom.ts';
 
 export interface Card {
   element: HTMLElement;
@@ -42,19 +42,21 @@ export function createCard(onLookChange: () => void): Card {
   const canvas = element.querySelector('canvas');
   const stage = element.querySelector<HTMLElement>('.hab');
   const zoomButtons = element.querySelector<HTMLElement>('.hab-zoom');
-  if (!canvas || !stage || !zoomButtons) throw new Error('[ecosystem] card markup incomplete');
+  const zoomIn = zoomButtons?.querySelector<HTMLElement>('[data-zoom="in"]');
+  const zoomOut = zoomButtons?.querySelector<HTMLElement>('[data-zoom="out"]');
+  const zoomReset = zoomButtons?.querySelector<HTMLElement>('[data-zoom="reset"]');
+  if (!canvas || !stage || !zoomButtons || !zoomIn || !zoomOut || !zoomReset) throw new Error('[ecosystem] card markup incomplete');
   const fullScreenButton = field('fs');
   const isOpen = (): boolean => stage.classList.contains('open');
   const look: LookState = { yaw: 0, pitch: 0, zoom: NO_ZOOM };
 
   /* aria-disabled, not disabled: a button that reaches its limit keeps keyboard focus */
-  const zoomButton = (name: string): HTMLElement | null => zoomButtons.querySelector<HTMLElement>(`[data-zoom="${name}"]`);
   const paintZoom = (): void => {
     const zoomed = look.zoom.scale > ZOOM_MIN;
     stage.classList.toggle('zoomed', zoomed);
-    zoomButton('in')?.setAttribute('aria-disabled', String(look.zoom.scale >= ZOOM_MAX));
-    zoomButton('out')?.setAttribute('aria-disabled', String(!zoomed));
-    zoomButton('reset')?.setAttribute('aria-disabled', String(!zoomed));
+    zoomIn.setAttribute('aria-disabled', String(look.zoom.scale >= ZOOM_MAX));
+    zoomOut.setAttribute('aria-disabled', String(!zoomed));
+    zoomReset.setAttribute('aria-disabled', String(!zoomed));
   };
   const setZoom = (zoom: Zoom): void => {
     if (zoom.scale === look.zoom.scale && zoom.x === look.zoom.x && zoom.y === look.zoom.y) return;
@@ -64,8 +66,7 @@ export function createCard(onLookChange: () => void): Card {
   };
   paintZoom();
   /** a point of the page as fractions of the canvas */
-  const viewPoint = (clientX: number, clientY: number): ViewPoint => {
-    const rect = canvas.getBoundingClientRect();
+  const viewPoint = (clientX: number, clientY: number, rect = canvas.getBoundingClientRect()): ViewPoint => {
     return { x: (clientX - rect.left) / (rect.width || 1), y: (clientY - rect.top) / (rect.height || 1) };
   };
   const stepZoom = (name: string | undefined): void => {
@@ -73,7 +74,7 @@ export function createCard(onLookChange: () => void): Card {
     else if (name === 'out') setZoom(zoomBy(look.zoom, 1 / ZOOM_STEP));
     else if (name === 'reset') {
       /* the reset button hides once there is nothing to reset: keep keyboard focus in the group */
-      if (document.activeElement === zoomButton('reset')) zoomButton('in')?.focus({ preventScroll: true });
+      if (document.activeElement === zoomReset) zoomIn.focus({ preventScroll: true });
       setZoom(NO_ZOOM);
     }
   };
@@ -91,7 +92,8 @@ export function createCard(onLookChange: () => void): Card {
     if (!on) {
       look.yaw = 0;
       look.pitch = 0;
-      setZoom(NO_ZOOM);
+      look.zoom = NO_ZOOM;
+      paintZoom();
     }
     onLookChange();
   };
@@ -113,8 +115,13 @@ export function createCard(onLookChange: () => void): Card {
   });
   document.addEventListener('keydown', (event) => {
     if (!isOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'Escape') setFullScreen(false);
-    else if (event.key === '+' || event.key === '=') stepZoom('in');
+    if (event.key === 'Escape') {
+      setFullScreen(false);
+      return;
+    }
+    /* a resident's card opens over the full-screen scene: its fields take these keys as text */
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === '+' || event.key === '=') stepZoom('in');
     else if (event.key === '-' || event.key === '_') stepZoom('out');
     else if (event.key === '0') stepZoom('reset');
   });
@@ -122,62 +129,74 @@ export function createCard(onLookChange: () => void): Card {
   stage.addEventListener(
     'wheel',
     (event) => {
-      if (!wheelZooms(event, isOpen())) return;
+      /* over the card a plain wheel scrolls the page; a trackpad pinch and ctrl+wheel both arrive as a wheel with the ctrl key */
+      if (!isOpen() && !event.ctrlKey) return;
+      const zoom = zoomBy(look.zoom, wheelFactor(event.deltaY, event.deltaMode), viewPoint(event.clientX, event.clientY));
+      /* at a zoom limit over the card, the gesture is the page's (its own zoom) */
+      if (!isOpen() && zoom.scale === look.zoom.scale) return;
       event.preventDefault();
-      setZoom(zoomBy(look.zoom, wheelFactor(event.deltaY, event.deltaMode), viewPoint(event.clientX, event.clientY)));
+      setZoom(zoom);
     },
     { passive: false },
   );
 
-  /* pointers down on the canvas. One: a drag (full screen only; over the card the browser scrolls the page and cancels
-     the pointer). Two: a pinch, which zooms about the point between the fingers and slides the view with it. */
-  const pointers = new Map<number, { x: number; y: number }>();
-  let drag: { x: number; y: number; yaw: number; pitch: number; zoom: Zoom } | null = null;
+  /* Fingers down on the canvas (touch only: a mouse press released off the canvas would never be cleared). Two: a pinch,
+     which zooms about the point between the fingers and slides the view with them. One pointer of any kind, full screen
+     only: a drag (over the card the browser scrolls the page and cancels the pointer). */
+  const fingers = new Map<number, { x: number; y: number }>();
+  let drag: { x: number; y: number; yaw: number; pitch: number; lastX: number; lastY: number } | null = null;
   let pinch: { distance: number; middle: { x: number; y: number }; zoom: Zoom } | null = null;
   const twoFingers = (): { distance: number; middle: { x: number; y: number } } | null => {
-    const [first, second] = [...pointers.values()];
+    const down = fingers.values();
+    const first = down.next().value;
+    const second = down.next().value;
     if (!first || !second) return null;
     return { distance: Math.hypot(first.x - second.x, first.y - second.y), middle: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } };
   };
   canvas.addEventListener('pointerdown', (event) => {
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const fingers = pointers.size === 2 ? twoFingers() : null;
-    if (fingers) {
+    if (event.pointerType === 'touch') fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const spread = fingers.size === 2 ? twoFingers() : null;
+    if (spread) {
       drag = null;
-      pinch = { ...fingers, zoom: look.zoom };
-      for (const id of pointers.keys()) canvas.setPointerCapture(id);
+      pinch = { ...spread, zoom: look.zoom };
+      for (const id of fingers.keys()) canvas.setPointerCapture(id);
       return;
     }
-    if (!isOpen() || pointers.size !== 1) return;
-    drag = { x: event.clientX, y: event.clientY, yaw: look.yaw, pitch: look.pitch, zoom: look.zoom };
+    if (!isOpen() || fingers.size > 1) return;
+    drag = { x: event.clientX, y: event.clientY, yaw: look.yaw, pitch: look.pitch, lastX: event.clientX, lastY: event.clientY };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
-    const pointer = pointers.get(event.pointerId);
-    if (pointer) {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
+    const finger = fingers.get(event.pointerId);
+    if (finger) {
+      finger.x = event.clientX;
+      finger.y = event.clientY;
     }
-    const fingers = pinch ? twoFingers() : null;
-    if (pinch && fingers) {
+    const spread = pinch ? twoFingers() : null;
+    if (pinch && spread) {
       const rect = canvas.getBoundingClientRect();
-      const slid = panBy(pinch.zoom, (fingers.middle.x - pinch.middle.x) / (rect.width || 1), (fingers.middle.y - pinch.middle.y) / (rect.height || 1));
-      setZoom(zoomBy(slid, pinchFactor(pinch.distance, fingers.distance), viewPoint(fingers.middle.x, fingers.middle.y)));
+      /* zoom about where the fingers began, then slide by how far they have moved (the whole view cannot slide, so the
+         slide comes after the zoom) */
+      const zoomed = zoomBy(pinch.zoom, pinchFactor(pinch.distance, spread.distance), viewPoint(pinch.middle.x, pinch.middle.y, rect));
+      setZoom(panBy(zoomed, (spread.middle.x - pinch.middle.x) / (rect.width || 1), (spread.middle.y - pinch.middle.y) / (rect.height || 1)));
       pinchedAt = performance.now();
       return;
     }
     if (!drag) return;
-    if (drag.zoom.scale > ZOOM_MIN) {
-      setZoom(panBy(drag.zoom, (event.clientX - drag.x) / (canvas.clientWidth || 1), (event.clientY - drag.y) / (canvas.clientHeight || 1)));
+    if (look.zoom.scale > ZOOM_MIN) {
+      /* step by step from the view as it is, so a wheel or key zoom during the drag stays */
+      setZoom(panBy(look.zoom, (event.clientX - drag.lastX) / (canvas.clientWidth || 1), (event.clientY - drag.lastY) / (canvas.clientHeight || 1)));
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
       return;
     }
     const sensitivity = 2.2 / Math.max(320, canvas.clientWidth);
-    look.yaw = Math.max(-1, Math.min(1, drag.yaw - (event.clientX - drag.x) * sensitivity));
-    look.pitch = Math.max(-0.25, Math.min(0.35, drag.pitch + (event.clientY - drag.y) * sensitivity * 0.5));
+    look.yaw = clamp(drag.yaw - (event.clientX - drag.x) * sensitivity, -1, 1);
+    look.pitch = clamp(drag.pitch + (event.clientY - drag.y) * sensitivity * 0.5, -0.25, 0.35);
     onLookChange();
   });
   const endPointer = (event: PointerEvent): void => {
-    pointers.delete(event.pointerId);
+    fingers.delete(event.pointerId);
     drag = null;
     if (pinch) pinchedAt = performance.now();
     pinch = null;
@@ -190,7 +209,7 @@ export function createCard(onLookChange: () => void): Card {
   let gestureZoom: Zoom | null = null;
   stage.addEventListener('gesturestart', (event) => {
     event.preventDefault();
-    gestureZoom = pointers.size ? null : look.zoom;
+    gestureZoom = fingers.size ? null : look.zoom;
   });
   stage.addEventListener('gesturechange', (event) => {
     event.preventDefault();
