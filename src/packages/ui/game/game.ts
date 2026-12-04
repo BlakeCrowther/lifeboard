@@ -11,6 +11,7 @@ import { model, modelRevision, store, viewState } from '../shared/state.ts';
 import { toast } from '../shared/toast.ts';
 import { deriveGame, type GameState } from '../../game/derive.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
+import { playCue } from '../shared/theme.ts';
 
 export const gameRun = {
   loading: null as Promise<void> | null,
@@ -169,6 +170,6 @@ async function recordArrival(g: GameState): Promise<void> {
       let off: unknown = null;
       off = col.onSnapshot((snap) => { resolve(snap.docs.some((d) => d.id === id)); if (typeof off === 'function') (off as () => void)(); }, () => { resolve(true); });
     });
-    if (!seen) { await col.doc(id).set(body); toast(`A new resident arrived in your Ecosystem: ${who}`); }
+    if (!seen) { await col.doc(id).set(body); toast(`A new resident arrived in your Ecosystem: ${who}`); playCue('resident'); }
   } catch { /* preview only: never block the board */ }
 }

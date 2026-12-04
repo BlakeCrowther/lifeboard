@@ -4,7 +4,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { DISPLAY_SCALE, type EngineContext } from './context.ts';
 import { firstMaterial, isMesh, piece, type Three } from './kit.ts';
 import type { CreatureSpec, RosterEntry } from './manifests.ts';
-import { groundHeight, restSpec, smoothstep, type RestSpec, type SceneView } from './rules.ts';
+import { feedDropPoint, groundHeight, hideAction, restSpec, smoothstep, type RestSpec, type SceneView } from './rules.ts';
 
 type CreatureState = 'roam' | 'enter' | 'seek' | 'eat' | 'hide' | 'approach' | 'settle' | 'perched' | 'leave';
 
@@ -78,6 +78,8 @@ interface Creature {
   snap: boolean;
   index: number;
   hideSpot: Three.Vector3 | null;
+  /** set once a frame ran with a game state, so hiding at build time snaps into place instead of gliding */
+  placed: boolean;
 }
 
 export interface CreatureDebug {
@@ -210,7 +212,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       id: entry.id, holder, root, mouth, mixer, idle, feed, sulk, perch, loop: idle, shelter: spec.shelter || 'rock', locomotion, path, angle: path.phase, length,
       footY: -box.min.y, position: new Vector3(), previous: new Vector3(), yaw: 0, pitch: 0, state: 'roam', target: null, eatEnd: 0, eaten: 0,
       rest, grip, belly: box.min.y, site: null, perchPose: null, nextRest: null, restEnd: 0, transitionStart: 0,
-      snap: !!rest && (ctx.hooks.forcedPerch || rest.sessile), index: 0, hideSpot: null,
+      snap: !!rest && (ctx.hooks.forcedPerch || rest.sessile), index: 0, hideSpot: null, placed: false,
     };
     creature.position.copy(pathPosition(creature, creature.angle));
     if (enter && locomotion !== 'rooted') {
@@ -395,9 +397,15 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     const first = creatures[0];
     const centerX = first ? first.position.x : 0;
     const centerZ = first ? first.position.z : 1;
+    /* the drop starts inside the camera's view whatever the card's shape (inline or full screen); before the first frame the camera has no pose, so use fixed heights */
+    camera.updateMatrixWorld();
+    const posed = camera.position.lengthSq() > 1;
+    const forward = camera.getWorldDirection(new Vector3());
+    const start = posed ? feedDropPoint(camera.position, forward, camera.fov, camera.aspect, { x: centerX, z: centerZ }, { x: 0, z: -0.6 }) : null;
     for (let i = 0; i < count; i++) {
       const mesh = new THREE.Mesh(foodGeometry, foodMaterial);
-      mesh.position.set(centerX + between(-1, 1), (water ? 3.6 : 3) + between(0, 0.8), centerZ + between(-0.6, 0.6));
+      const top = start ? start.y + between(-0.5, 0.2) : (water ? 3.6 : 3) + between(0, 0.8);
+      mesh.position.set((start ? start.x : centerX) + between(-1, 1), top, (start ? start.z : centerZ) + between(-0.6, 0.6));
       ctx.scene.add(mesh);
       food.push({ mesh, speed: water ? between(0.25, 0.4) : between(0.9, 1.3), claimedBy: null, landed: 0 });
     }
@@ -459,14 +467,21 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       const mope = (sad || hiding) && creature.sulk;
       const wanted = ON_SITE.has(creature.state) && creature.perch ? (creature.rest?.sessile && mope ? creature.sulk : creature.perch) : mope ? creature.sulk : creature.idle;
       /* no lessons for days: tuck in by the creature's shelter (spec shelter, else a rock); food (a lesson) brings it out */
-      if (hiding && creature.state === 'roam' && creature.locomotion !== 'rooted' && !food.length) {
+      const hide = hideAction({ state: creature.state, hiding, hasFood: food.length > 0, rooted: creature.locomotion === 'rooted' });
+      if (hide === 'hide') {
         creature.state = 'hide';
         creature.hideSpot = shelterSpot(creature);
-      }
-      if (creature.state === 'hide' && (!hiding || food.length)) {
+        /* the first frame with a game state: already hiding when the scene is (re)built, not out in the open gliding in */
+        if (view && !creature.placed) {
+          creature.position.copy(creature.hideSpot);
+          creature.previous.copy(creature.position);
+          creature.holder.position.copy(creature.position);
+        }
+      } else if (hide === 'emerge') {
         creature.state = 'roam';
         creature.hideSpot = null;
       }
+      if (view) creature.placed = true;
       if (wanted && creature.loop && wanted !== creature.loop && creature.state !== 'eat') {
         wanted.reset().play();
         creature.loop.crossFadeTo(wanted, 1.2, false);

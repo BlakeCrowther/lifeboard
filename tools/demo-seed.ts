@@ -30,6 +30,11 @@ interface Seed {
   goals: { id: string; year: number; [field: string]: unknown }[];
   listItems: { id: string; [field: string]: unknown }[];
   countdowns: { id: string; date: number; [field: string]: unknown }[];
+  groceries?: { id: string; [field: string]: unknown }[];
+  /** buy_list_items; `added` is a day offset */
+  wishItems?: { id: string; added: number; [field: string]: unknown }[];
+  recipes?: { id: string; [field: string]: unknown }[];
+  giftIdeas?: { id: string; [field: string]: unknown }[];
 }
 
 const DAY_MS = 86_400_000;
@@ -79,6 +84,10 @@ export function buildDocs(seed: Seed, today: string, now = Date.parse(`${today}T
   seed.goals.forEach(({ id, year: offset, ...fields }, i) => ops.push(set('goals', id, { ...fields, year: year + offset, status: 'active', sort_order: i + 1, created_at: now - 30 * DAY_MS })));
   seed.listItems.forEach(({ id, ...fields }, i) => ops.push(set('list_items', id, { ...fields, sort_order: i + 1, created_at: now - 20 * DAY_MS })));
   seed.countdowns.forEach(({ id, date, ...fields }) => ops.push(set('countdowns', id, { ...fields, date: addDays(today, date) })));
+  (seed.groceries ?? []).forEach(({ id, ...fields }, i) => ops.push(set('groceries', id, { ...fields, sort_order: i + 1, created_at: now - DAY_MS })));
+  (seed.wishItems ?? []).forEach(({ id, added, ...fields }, i) => ops.push(set('buy_list_items', id, { ...fields, added_date: addDays(today, added), sort_order: i + 1, created_at: now + added * DAY_MS })));
+  (seed.recipes ?? []).forEach(({ id, ...fields }, i) => ops.push(set('recipes', id, { ...fields, sort_order: i + 1, created_at: now - 5 * DAY_MS })));
+  (seed.giftIdeas ?? []).forEach(({ id, ...fields }, i) => ops.push(set('gift_ideas', id, { ...fields, sort_order: i + 1, created_at: now - 10 * DAY_MS })));
   return ops;
 }
 

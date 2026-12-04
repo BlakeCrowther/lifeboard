@@ -1,16 +1,20 @@
 # Synced from dev-home by sync-standards.sh. Edit it there, not here.
-# Adds every new issue and PR in this repo to the Dev Board user project.
+# Adds new issues and PRs in this repo to the Dev Board user project.
 # GitHub's free plan allows one built-in auto-add workflow per project, so each repo runs this instead.
+# Security: `pull_request` (not `pull_request_target`) gives fork PRs no secrets, so outside code never sees the token.
+# Issues from people without write access are skipped so public spam stays off the board.
 name: dev-board
 on:
   issues:
     types: [opened, reopened, transferred]
-  # pull_request_target so PRs from forks also get the secret; nothing is checked out or run from the PR.
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 permissions: {}
 jobs:
   add:
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
@@ -18,7 +22,7 @@ jobs:
     steps:
       - name: Skip without a token
         if: env.DEV_BOARD_TOKEN == ''
-        run: echo "::warning::DEV_BOARD_TOKEN is not set; run set-dev-board-secret.sh in dev-home"
+        run: echo "::warning::No DEV_BOARD_TOKEN (fork or Dependabot PR, or secret unset); add the item by hand if it matters"
       - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
         if: env.DEV_BOARD_TOKEN != ''
         with:

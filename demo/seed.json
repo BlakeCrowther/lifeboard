@@ -1,38 +1,441 @@
 {
-  "profile": { "name": "Sam", "tz": "America/New_York", "place": "Lakeside", "pets": [{ "name": "Biscuit", "kind": "dog" }], "demo": true },
+  "profile": {
+    "name": "Sam",
+    "tz": "America/New_York",
+    "place": "Lakeside",
+    "pets": [
+      {
+        "name": "Biscuit",
+        "kind": "dog"
+      }
+    ],
+    "demo": true,
+    "voice": "Deadpan and a little silly: dry understatement, never corny, no exclamation marks, no emoji."
+  },
   "tasks": [
-    { "id": "task-groceries", "title": "Plan the week's meals", "category": "Home", "due": 0 },
-    { "id": "task-walk", "title": "Walk Biscuit by the lake", "category": "Pets", "due": 0, "repeat": { "kind": "interval", "every": 1, "unit": "day" } },
-    { "id": "task-dentist", "title": "Book a dental checkup", "category": "Health", "due": 1 },
-    { "id": "task-report", "title": "Send the quarterly report", "category": "Work", "due": 2 },
-    { "id": "task-bills", "title": "Pay the electricity bill", "category": "Money", "due": 3 },
-    { "id": "task-call", "title": "Call a friend back", "category": "Social", "due": 4 },
-    { "id": "task-shelf", "title": "Assemble the bookshelf", "category": "Home", "due": 6 },
-    { "id": "task-budget", "title": "Review the monthly budget", "category": "Money", "due": 8 },
-    { "id": "task-vet", "title": "Renew Biscuit's tags", "category": "Pets", "due": 10 },
-    { "id": "task-sketch", "title": "Sketch the garden layout", "category": "Personal", "due": 12 },
-    { "id": "task-trail", "title": "Pick a trail for the weekend hike", "category": "Personal", "due": null },
-    { "id": "task-filter", "title": "Replace the water filter", "category": "Home", "due": -1 },
-    { "id": "task-receipt", "title": "File last month's receipts", "category": "Money", "due": -3, "done": true }
+    {
+      "id": "task-groceries",
+      "title": "Plan meals that aren't cereal",
+      "category": "Home",
+      "due": 0
+    },
+    {
+      "id": "task-walk",
+      "title": "Walk Biscuit past the same three trees",
+      "category": "Pets",
+      "due": 0,
+      "repeat": {
+        "kind": "interval",
+        "every": 1,
+        "unit": "day"
+      }
+    },
+    {
+      "id": "task-dentist",
+      "title": "Book the dentist I've avoided since spring",
+      "category": "Health",
+      "due": 1
+    },
+    {
+      "id": "task-report",
+      "title": "Send the quarterly report nobody will read",
+      "category": "Work",
+      "due": 2
+    },
+    {
+      "id": "task-bills",
+      "title": "Pay the electricity bill, again",
+      "category": "Money",
+      "due": 3
+    },
+    {
+      "id": "task-call",
+      "title": "Call Dana back. It's been eleven days.",
+      "category": "Social",
+      "due": 4
+    },
+    {
+      "id": "task-shelf",
+      "title": "Assemble the bookshelf. Two spare screws is fine.",
+      "category": "Home",
+      "due": 6
+    },
+    {
+      "id": "task-budget",
+      "title": "Review the budget and have feelings",
+      "category": "Money",
+      "due": 8
+    },
+    {
+      "id": "task-vet",
+      "title": "Renew Biscuit's tags. He remains a good boy.",
+      "category": "Pets",
+      "due": 10
+    },
+    {
+      "id": "task-sketch",
+      "title": "Sketch the garden layout, but smaller this time",
+      "category": "Personal",
+      "due": 12
+    },
+    {
+      "id": "task-trail",
+      "title": "Pick a hike with a bench at the top",
+      "category": "Personal",
+      "due": null
+    },
+    {
+      "id": "task-filter",
+      "title": "Replace the water filter. It knows.",
+      "category": "Home",
+      "due": -1
+    },
+    {
+      "id": "task-receipt",
+      "title": "File receipts in the folder labeled “receipts”",
+      "category": "Money",
+      "due": -3,
+      "done": true
+    }
   ],
   "habits": [
-    { "id": "habit-read", "key": "read", "name": "Read", "target_per_week": 5, "streak_floor_per_week": 3, "icon_key": "book", "sessionDays": [-1, -2, -3, -5, -6, -8, -9, -10, -12, -13, -15, -16, -17, -19, -20, -22, -23, -24, -26] },
-    { "id": "habit-run", "key": "run", "name": "Run", "target_per_week": 3, "streak_floor_per_week": 2, "icon_key": "shoe", "sessionDays": [-1, -4, -6, -8, -11, -13, -15, -18, -20, -22, -25, -27] },
-    { "id": "habit-meditate", "key": "meditate", "name": "Meditate", "target_per_week": 4, "streak_floor_per_week": 2, "icon_key": "lotus", "sessionDays": [-2, -3, -4, -9, -10, -11, -16, -17, -23, -24, -25] },
-    { "id": "habit-guitar", "key": "guitar", "name": "Practice guitar", "target_per_week": 2, "streak_floor_per_week": 1, "icon_key": "drum", "sessionDays": [-2, -7, -9, -14, -21, -23] }
+    {
+      "id": "habit-read",
+      "key": "read",
+      "name": "Read",
+      "target_per_week": 5,
+      "streak_floor_per_week": 3,
+      "icon_key": "book",
+      "sessionDays": [
+        -1,
+        -2,
+        -3,
+        -5,
+        -6,
+        -8,
+        -9,
+        -10,
+        -12,
+        -13,
+        -15,
+        -16,
+        -17,
+        -19,
+        -20,
+        -22,
+        -23,
+        -24,
+        -26
+      ]
+    },
+    {
+      "id": "habit-run",
+      "key": "run",
+      "name": "Run",
+      "target_per_week": 3,
+      "streak_floor_per_week": 2,
+      "icon_key": "shoe",
+      "sessionDays": [
+        -1,
+        -4,
+        -6,
+        -8,
+        -11,
+        -13,
+        -15,
+        -18,
+        -20,
+        -22,
+        -25,
+        -27
+      ]
+    },
+    {
+      "id": "habit-meditate",
+      "key": "meditate",
+      "name": "Sit still for ten minutes",
+      "target_per_week": 4,
+      "streak_floor_per_week": 2,
+      "icon_key": "lotus",
+      "sessionDays": [
+        -2,
+        -3,
+        -4,
+        -9,
+        -10,
+        -11,
+        -16,
+        -17,
+        -23,
+        -24,
+        -25
+      ]
+    },
+    {
+      "id": "habit-drumming",
+      "key": "drumming",
+      "name": "Drumming",
+      "target_per_week": 2,
+      "streak_floor_per_week": 1,
+      "icon_key": "drum",
+      "sessionDays": [
+        -2,
+        -7,
+        -9,
+        -14,
+        -21,
+        -23
+      ]
+    }
   ],
   "goals": [
-    { "id": "goal-10k", "title": "Run a 10k", "category": "Self Care", "year": 0, "notes": "Build up from 5k over the autumn." },
-    { "id": "goal-books", "title": "Read 24 books", "category": "Personal", "year": 0, "progress_q1": "6 books", "progress_q2": "7 books", "progress_q3": "5 books" }
+    {
+      "id": "goal-10k",
+      "title": "Run a 10k without bringing it up",
+      "category": "Self Care",
+      "year": 0,
+      "notes": "Build up from 5k. Tell no one."
+    },
+    {
+      "id": "goal-books",
+      "title": "Read 24 books (audiobooks count, I checked)",
+      "category": "Personal",
+      "year": 0,
+      "progress_q1": "6 books",
+      "progress_q2": "7 books",
+      "progress_q3": "5 books"
+    }
   ],
   "listItems": [
-    { "id": "list-book-1", "list_key": "books", "title": "The Lantern Keeper", "author": "A. Marlow", "status": "want" },
-    { "id": "list-book-2", "list_key": "books", "title": "Salt and Tide", "author": "R. Okafor", "status": "done" },
-    { "id": "list-movie-1", "list_key": "movies", "title": "Paper Boats", "status": "want" },
-    { "id": "list-show-1", "list_key": "shows", "title": "Harbor Lights", "status": "want" }
+    {
+      "id": "list-book-1",
+      "list_key": "books",
+      "title": "A Field Guide to Puddles",
+      "author": "A. Marlow",
+      "status": "want"
+    },
+    {
+      "id": "list-book-2",
+      "list_key": "books",
+      "title": "Owning Fewer Spoons",
+      "author": "R. Okafor",
+      "status": "done"
+    },
+    {
+      "id": "list-movie-1",
+      "list_key": "movies",
+      "title": "Seven Beige Doors",
+      "status": "want"
+    },
+    {
+      "id": "list-show-1",
+      "list_key": "shows",
+      "title": "Competitive Lawn Bowling, Season 4",
+      "status": "want"
+    },
+    {
+      "id": "list-costume-1",
+      "list_key": "halloween-costumes",
+      "title": "A ghost who is mostly tired",
+      "status": "want"
+    }
   ],
   "countdowns": [
-    { "id": "countdown-trip", "kind": "trip", "title": "Cabin weekend", "date": 21, "detail": "Pack the hiking boots" },
-    { "id": "countdown-rent", "kind": "glance", "title": "Rent due", "date": 6, "detail": "transfer" }
+    {
+      "id": "countdown-trip",
+      "kind": "trip",
+      "title": "Cabin weekend",
+      "date": 21,
+      "detail": "Pack boots. Remember the boots."
+    },
+    {
+      "id": "countdown-rent",
+      "kind": "glance",
+      "title": "Rent due",
+      "date": 6,
+      "detail": "transfer"
+    }
+  ],
+  "groceries": [
+    {
+      "id": "groc-limes",
+      "name": "Limes, more than seems reasonable",
+      "group_name": "Produce",
+      "checked": false
+    },
+    {
+      "id": "groc-spinach",
+      "name": "Spinach (aspirational)",
+      "group_name": "Produce",
+      "checked": false
+    },
+    {
+      "id": "groc-yogurt",
+      "name": "Greek yogurt",
+      "group_name": "Dairy",
+      "checked": false
+    },
+    {
+      "id": "groc-rice",
+      "name": "Jasmine rice",
+      "group_name": "Pantry",
+      "checked": false
+    },
+    {
+      "id": "groc-bread",
+      "name": "Sourdough",
+      "group_name": "Bakery",
+      "checked": true
+    }
+  ],
+  "wishItems": [
+    {
+      "id": "wish-rack",
+      "name": "Wall bike rack",
+      "tag": "love",
+      "price": "$45",
+      "url": "https://www.amazon.com/dp/B000000001",
+      "notes": "Holds two bikes. I own one bike.\n\nResearch 2026-12-01: **Steel wall rack** (welded, lifetime warranty). Buy now.\n- Best price: [Example Outdoors](https://www.example.com/racks/steel-2) $45\n- Typical low $42 (price history)\n- Watch: a cheaper 1-bike variant shows on the same page\nCompare https://www.example.com/bike-racks",
+      "added": -3,
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.com/racks/steel-2",
+          "label": "Steel two-bike wall rack",
+          "price": "$45",
+          "note": "Top pick",
+          "image": "data:image/webp;base64,UklGRrwCAABXRUJQVlA4ILACAADwEQCdASp4AHgAPp1OoEulpKMhphv5OLATiWMA1TQ6rV+5cawsD1K7YDzAY6T6AHTCI2mcA65iUtBP8xSMgrepSRX1QBtJMLLwyILjruldmDD8fEAsXKZJxyGdpODtnxY1kcwwAgqHFRwX9TDoOzDwMfJ0E4CQb+dlsMR9c51Ta4kVhzGM8MQ3XiXiAAcB2Jfzen//3eagAAD+97eeiJiN02AnihkRHfvPv8ZGf2jBjH1/eXkneEi5urncIHyfE+C/0n3VY65zj3aZXMIKs0hN/uI3bmELB+/4TiKJTNhMZc12rDnTIiDUe9a59QCeD46iPdMfrR5aJE2n/vGw39Jej7+06E0RezuAAGnzo3wHyMAf6k3Ws1z6EomxRKFX4y0jysMF9LkUhwPpTt95Y+WVtuGivVCY6vp7AH5deGpF4LsxmN0rhs1VLQG/ioWg1T89eA0uOcMxQZXzNZX15/jf9oh6Yfn3IsL1sqOQkwc1VEcx5GMs88N1/69r8vOkigqaXQXNVs/laXaN5efuCuslBh8nrOO8Fl6sk9yVgJtMZfi32H4VnCHYkMmvqGryPt2yMb3wRML+NHaWnOvF2T5zA6EF+UFhZpvQj+nglw+TtaYdkyS44OBY2HBiPucoudXLurSJlm+HorPQtm9zsRL4nmdK+4kVoAQ03UJ1Ioir+Xfgg/2V2+qr4dSc1/3lz4H0z57a9CKuZPH08JWf4loq7R8/tDTBRr7eCZRxlKHkd2qNsFuI0JJUfimYMIiSCUth/ImAINaOFFw5fBDz3zw1JxJ3/AFJC8uJpl1Nxi0jRDt3RvVisN1H1ncs0oHw+cBHfWDwQmdR0co/ZtBtnhExvO5IOGOzuB6nyWKh9G2BZK/jhjBWOiOgejBiwsvKM3bAAg5Com63ZaAFrwbAAAAA"
+        },
+        {
+          "url": "https://shop.example.org/storage/bike-hook",
+          "label": "Bike hooks, pair",
+          "price": "$19",
+          "note": "Budget"
+        },
+        {
+          "url": "https://www.example.net/racks/pivot-4",
+          "label": "Pivoting four-bike rack, powder coated",
+          "price": "$129",
+          "note": "Splurge"
+        },
+        {
+          "url": "https://used.example.com/listing/wall-rack",
+          "label": "Same steel rack, open box",
+          "price": "$32",
+          "note": "Used"
+        },
+        {
+          "url": "https://reviews.example.com/best-bike-storage",
+          "label": "Bike storage tested for two years",
+          "note": "Review"
+        }
+      ]
+    },
+    {
+      "id": "wish-kettle",
+      "name": "Gooseneck kettle",
+      "tag": "like",
+      "price": "$80",
+      "url": "https://www.example.com/kettles/gooseneck",
+      "notes": "For pouring water slowly, with intent.\n\nResearch 2026-12-01: **Gooseneck kettle, stainless**. Wait for ~$65 (spring sale).\n- Why it lasts: stainless body, replaceable lid knob",
+      "added": -12,
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.com/kettles/gooseneck",
+          "label": "Stovetop gooseneck kettle",
+          "price": "$80",
+          "image": "data:image/webp;base64,UklGRmoCAABXRUJQVlA4IF4CAACQEACdASp4AHgAPp1OokwlpCMiI5SZ+LATiWkGfzz/cRNMwPpXZAmKKge1N7cPSikIQg2pg8owK/MpccY9lUMxObWuH5Y0tervj9i/44/5j48flj2yMIZfS/Zw+mvepzayk7qt9BQ7bKFYIpPeMwl7yabsaDJxv0BODu3UbbrrTr6TJ+63cHgCvLeqyBwA/vcpegbvYg8CFwxBUTyzodGQNET5AELCWEsH57xwLK7+lqv9QavuaQQe74uwWtj5u5tL492gd54/OUeZEAC9uemCqHmX1IW5t6rKrRZQ3TpO58hzaPGzsE9oxqbRh61R4sec/GEfhLfQLqqh1YisU06ArZXbOGMLF5IBT4r+Quyv88Qj1DukNTgvRbGHHZ930pTrj7ePuXPq6f/Ar+iW18G2axQYzHmf7ArQlAV01KYxcTL5o0wTEGmqxG113a4iHHkI9K+Pi4jKlRhyc5vIS8GWgdSeuTF910Ll8OKM92vPK0Lm78CAfE9yB8zTSLjyiOoP6ZE7YznXSXX46Qmqj0Ts0XQmIfklc7uj3xUHLXyBRdLcJiu5H0QxnwuNSBJz8zQUA81BtNo0Txhn8W4EoVrffLPiPXDSDi710Crwp13STrprANqsDkNRL72AorS+Jd7GfApAnPkP9ZWeDG1qgyFZdfBH0Xs6by7TH2CMqJ1Uq09cc0kYAV3EZYQF8QQrnuBKVN2zVPg99l4YLTzifyShaxzeaE5b2VDLYynrG1V/0MyoGxvnGxpe3+8hh+FgC/ocRCM8grF2l7WyrE79Jy69f8CIV7+fAaI4+hwAAAA="
+        }
+      ]
+    },
+    {
+      "id": "wish-boots",
+      "name": "Rain boots",
+      "tag": "need",
+      "price": "$60",
+      "url": null,
+      "notes": "Current pair is mostly holes.",
+      "added": -1,
+      "status": "waiting"
+    },
+    {
+      "id": "wish-tent",
+      "name": "Two-person tent",
+      "tag": "one_day",
+      "price": "$300",
+      "url": null,
+      "notes": "For one person and their stuff.",
+      "added": -40,
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.net/tents/2p",
+          "label": "Two-person backpacking tent",
+          "price": "$300",
+          "image": "data:image/webp;base64,UklGRmoCAABXRUJQVlA4IF4CAACwEQCdASp4AHgAPp1KnkolpKKhrJhYALATiWcA0JirJ0EcCuF1fk0fyAPYidDkBVgJCVfZc+GgKOEXklzm0fM+IqJ8Dt250VWe8TgL+PuRFJl5lAphMsPGm37UEqYtOlXQsoFOMKMKvJJbRVaobqPLAjShaWjfRGQ4aitObAkdG5AwoVYHAS2WmXd/k6NJPKUEEp5XvOwA/vYB+cJTIySVBknKcqldrATAZDl/PZZk5w7iI75+9bYjl4/eskest9VvXKQzR5Ok4QaQ4PsfHY6+vpFoJwRy0NufVXAx0mxIwyFPk5i/NXq00FVLI4lOWiGK50S/ydXaHOu0SRxbkA4v5VLwizGZBDS2Kkk4R+oomOGjvZfvTE8rNed98KbCuk3Ty1rXOsjuAJUxG860fo/LOipPt8EbxM0/JF/gSi1jn+4njcrq1HQiXjA+Fgx+JHKibfn0FFtQfW0uqLt2hRcfSWd1ORwa4vpN3YbwL9+KolXc8ialnUk1ZPGSuxbl9gu8And6va8LoXWHoJ8S30u+WtJ19rOSwoyngTMsDT1n5oSi21pV10OwoqQgYOttoL/O7EVhiP2Sxkg8akGpVPUp+AkO3Ow3uX3a0R7Wufo0feEADU+xPpPz9PbNgFQOrCQ/KTytCXc4Mpf7dBMbSWLqpwq9JZc1x8VicoxnoSJgyuEuOCd57Tk6N3x0/vdsFKT/hSJJ5r8uy6JkEedtDLwDQbEfiTUPsUGTVx9XXd9COvt/Ps4YWq7BRegQPvzIistJxDr7IUbAVuZ1NwrbZmlCD9RgzTqFOI5ApAAAAAA="
+        }
+      ]
+    },
+    {
+      "id": "wish-lamp",
+      "name": "A lamp that isn't that lamp",
+      "tag": "love",
+      "price": "$35",
+      "url": null,
+      "notes": "",
+      "added": -20,
+      "status": "bought"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe-curry",
+      "name": "Chickpea curry",
+      "mood": "Tuesday",
+      "time": "35 min",
+      "ingredients": [
+        "Chickpeas",
+        "Coconut milk",
+        "Spinach",
+        "Jasmine rice"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "recipe-tacos",
+      "name": "Fish tacos",
+      "mood": "Pretending it's summer",
+      "time": "25 min",
+      "ingredients": [
+        "White fish",
+        "Tortillas",
+        "Limes",
+        "Cabbage"
+      ],
+      "status": "planned"
+    }
+  ],
+  "giftIdeas": [
+    {
+      "id": "gift-jo-1",
+      "person": "Jo",
+      "idea": "Pottery class she'll mention for years",
+      "status": "idea"
+    },
+    {
+      "id": "gift-alex-1",
+      "person": "Alex",
+      "idea": "Bird guide (he points at pigeons)",
+      "status": "idea",
+      "url": "https://www.example.com/books/birds",
+      "links": [
+        {
+          "url": "https://www.example.com/books/birds",
+          "label": "Field guide to birds, 2nd ed.",
+          "price": "$24"
+        }
+      ]
+    }
   ]
 }

@@ -17,9 +17,12 @@ import { toast } from '../shared/toast.ts';
 import { newTaskBody, ruleDescription, ruleShortLabel, runWrite } from '../shared/writes.ts';
 import { boardListKinds } from '../lists/view.ts';
 import { guessAisle } from '../list-kinds.ts';
+import { voiceNewTask } from '../actions/task-voice.ts';
 import { chatLogHtml, sendChat } from './chat.ts';
+import { settingsFields } from './settings.ts';
 import { quickSync, readRule, repeatFields } from './repeat-fields.ts';
 import { REPEAT_PRESETS, presetOf } from '../repeat-presets.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { parseQuickAdd } from '../quick-add.ts';
 
 const TASK_ICONS = ['spark', 'heart', 'med', 'pill', 'coin', 'receipt', 'house', 'wrench', 'leaf', 'dog', 'cat', 'rings', 'gift', 'chat', 'phone', 'car', 'book', 'mountain', 'wave', 'lotus', 'laptop', 'target'];
@@ -32,7 +35,7 @@ export function fabConfig(): { label: string; sheet: Sheet } {
   if (tab === 'grow') return viewState.growView !== 'goals' ? (model.habits.length ? { label: 'Log a habit', sheet: { kind: 'log' } } : { label: 'New habit', sheet: { kind: 'habit' } }) : { label: 'New goal', sheet: { kind: 'goal' } };
   if (tab === 'life') { const g = LIFE_AREA_GROUPS[viewState.lifeArea] ?? 'Personal'; return { label: 'New ' + g.toLowerCase() + ' task', sheet: { kind: 'task', defaults: { group: g } } }; }
   if (tab === 'plan') return { label: 'New task on ' + shortDate(viewState.calendarDay), sheet: { kind: 'task', defaults: { due: viewState.calendarDay } } };
-  return { label: 'New task', sheet: { kind: 'task' } };
+  return { label: boardVoice().strings.addTask, sheet: { kind: 'task' } };
 }
 
 const sheetEl = (): HTMLElement | null => document.getElementById('sheet');
@@ -40,6 +43,7 @@ let lastFocus: Element | null = null;
 export function openSheet(config: Sheet): void {
   lastFocus = document.activeElement;
   viewState.sheet = { ...config };
+  delete sheetEl()?.dataset['sheetKey'];
   renderSheet();
   const sh = sheetEl();
   if (!sh) return;
@@ -88,10 +92,19 @@ function taskFields(c: Sheet, editing: (typeof model.tasks)[number] | null): { t
   return { title: editing ? 'Edit task' : 'New task', fields, submit: editing ? 'Save' : 'Add task' };
 }
 
+/* Editing a wish list item: name, price, link and notes. Its tag changes from the row's tray, since that restarts the timer. */
+function wishEditFields(w: (typeof model.buyListItems)[number]): string {
+  return `<label class="fld"><span>Name</span><input name="name" required autocomplete="off" value="${escapeHtml(w.name)}"></label>
+      <div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120" value="${escapeHtml(w.price)}"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://" value="${escapeHtml(safeUrl(w.url))}"></label></div>
+      ${wishNotesField(w.notes, true)}`;
+}
+const wishNotesField = (notes: string, focus = false): string =>
+  `<label class="fld"><span>Notes and links</span><textarea name="notes" ${focus ? 'autofocus ' : ''}placeholder="Why you want it, sizes, reviews, other links (one per line)">${escapeHtml(notes)}</textarea></label>`;
+
 function itemFields(c: Sheet): string {
   const defs = boardListKinds(), key = defs.some((l) => l.key === c.list) ? (c.list ?? 'groceries') : 'groceries';
   const extra = key === 'groceries' ? `<label class="fld"><span>Aisle</span><select name="sec"><option value="">Guess for me</option>${GROCERY_AISLES.map((s) => `<option>${s}</option>`).join('')}</select></label>`
-    : key === 'wish' ? `<fieldset class="fld"><legend>How much do you want it?</legend>${radios('tag', Object.entries(BUY_LIST_TAGS).map(([k, t]) => [k, `${t.label} <small class="muted" style="font-weight:400">${t.days === 0 ? 'now' : t.days ? String(t.days) + 'd' : '∞'}</small>`] as const), 'love')}</fieldset><div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label></div>`
+    : key === 'wish' ? `<fieldset class="fld"><legend>How much do you want it?</legend>${radios('tag', Object.entries(BUY_LIST_TAGS).map(([k, t]) => [k, `${t.label} <small class="muted" style="font-weight:400">${t.days === 0 ? 'now' : t.days ? String(t.days) + 'd' : '∞'}</small>`] as const), 'love')}</fieldset><div class="two"><label class="fld"><span>Price</span><input name="price" placeholder="about $120"></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label></div>${wishNotesField('')}`
     : key === 'recipes' ? `<div class="two"><label class="fld"><span>Mood or cuisine</span><input name="mood" placeholder="Rice bowl"></label><label class="fld"><span>Time</span><input name="time" placeholder="30 min"></label></div><label class="fld"><span>Ingredients, one per line</span><textarea name="ing"></textarea></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
     : key === 'gifts' ? `<label class="fld"><span>For</span><input name="person" required list="people" autocomplete="off"><datalist id="people">${[...new Set(model.giftIdeas.map((g) => g.person))].map((p) => `<option value="${escapeHtml(p)}">`).join('')}</datalist></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
     : key === 'books' ? `<label class="fld"><span>Author</span><input name="by"></label>` : '';
@@ -106,11 +119,13 @@ export function renderSheet(): void {
   if (c.kind === 'task' && c.id && !editing) { closeSheet(); return; }
   const editingHabit = c.kind === 'habit' && c.id ? model.habits.find((h) => h.id === c.id) ?? null : null;
   if (c.kind === 'habit' && c.id && !editingHabit) { closeSheet(); return; }
+  const editingWish = c.kind === 'item' && c.id ? model.buyListItems.find((w) => w.id === c.id) ?? null : null;
+  if (c.kind === 'item' && c.id && !editingWish) { closeSheet(); return; }
   const kindButtons: [string, string][] = [['task', 'Task'], ['item', 'List item'], ['goal', 'Goal'], [model.habits.length ? 'log' : 'habit', 'Habit']];
-  const kinds = !editing && !editingHabit && c.kind !== 'chat' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
+  const kinds = !editing && !editingHabit && !editingWish && c.kind !== 'chat' && c.kind !== 'settings' ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === 'Habit' && (c.kind === 'log' || c.kind === 'habit')))}">${l}</button>`).join('')}</div>` : '';
   let title: string, fields: string, submit: string;
   if (c.kind === 'task') ({ title, fields, submit } = taskFields(c, editing));
-  else if (c.kind === 'item') { title = 'Add to a list'; submit = 'Add'; fields = itemFields(c); }
+  else if (c.kind === 'item') ({ title, submit, fields } = editingWish ? { title: 'Edit wish', submit: 'Save', fields: wishEditFields(editingWish) } : { title: 'Add to a list', submit: 'Add', fields: itemFields(c) });
   else if (c.kind === 'goal') {
     title = 'New goal'; submit = 'Add goal';
     fields = `<label class="fld"><span>Goal</span><input name="title" required autofocus autocomplete="off" placeholder="e.g. Surf Mavericks (watch, not ride)" value="${escapeHtml(c.name || '')}"></label>
@@ -125,6 +140,9 @@ export function renderSheet(): void {
       <div class="two"><label class="fld"><span>Target</span><input type="number" name="target" min="1" max="14" value="${String(eh ? eh.target : 3)}" inputmode="numeric" ${eh ? 'autofocus' : ''}></label><label class="fld"><span>Floor</span><input type="number" name="floor" min="1" max="14" value="${String(eh ? eh.floor : 1)}" inputmode="numeric"></label></div>
       <p class="qhint">Per week: hit the floor by the week's end to keep the streak. Per day: hit it every day; one missed day ends the week's streak and withers the plant.${eh ? ' Changes re-score past weeks too (streaks, plants).' : ''}</p>
       <label class="fld"><span>Notes</span><textarea name="notes" placeholder="What counts as a session">${eh ? escapeHtml(eh.notes) : ''}</textarea></label>`;
+  } else if (c.kind === 'settings') {
+    title = 'Settings'; submit = '';
+    fields = settingsFields();
   } else if (c.kind === 'chat') {
     const t = model.tasks.find((x) => x.id === c.taskId), started = !!c.messages?.length;
     title = 'Ask Claude'; submit = '';
@@ -142,11 +160,15 @@ export function renderSheet(): void {
       <button type="button" class="link" data-act="sheet-kind" data-val="habit" style="margin-top:6px">${icon('plus', 16)} New habit</button>`;
   }
   const eh = editingHabit;
+  // A redraw of the same open sheet keeps its scroll, so a tap low in Settings doesn't jump to the top (renderPage restores focus).
+  const key = `${c.kind}:${c.id ?? ''}`, scroll = sh.dataset['sheetKey'] === key ? sh.querySelector('.sh-b')?.scrollTop ?? 0 : 0;
+  sh.dataset['sheetKey'] = key;
   sh.innerHTML = `<div class="grab" aria-hidden="true"></div><form data-form="sheet" novalidate style="display:contents">
     <div class="sh-h"><h2 id="sheetT">${title}</h2><button type="button" class="iconbtn" data-act="sheet-close" aria-label="Close">${icon('x')}</button></div>
     <div class="sh-b">${kinds}${fields}</div>
     ${submit ? `<div class="sh-f">${editing ? `<button type="button" class="btn" data-act="sheet-del" data-id="${editing.id}" aria-label="Delete task">${icon('trash', 18)}</button>` : ''}${eh ? `<button type="button" class="btn" data-act="habit-del" data-id="${eh.id}" aria-label="Remove habit ${escapeHtml(eh.name)}">${icon('trash', 18)}Remove</button><button type="button" class="btn" data-act="habit-hide" data-id="${eh.id}" aria-label="Hide habit ${escapeHtml(eh.name)}">Hide</button>` : ''}<button type="submit" class="btn primary" id="sheetSubmit">${submit}</button></div>` : ''}
   </form>`;
+  if (scroll) { const body = sh.querySelector('.sh-b'); if (body) body.scrollTop = scroll; }
   quickSync(true);
 }
 
@@ -171,20 +193,26 @@ function submitTask(form: HTMLFormElement, f: Record<string, FormDataEntryValue>
     void runWrite((rec) => store.patch('tasks', id, patch, rec), 'Task saved');
   } else {
     const when = patch.due_date || patch.deadline_date ? relativeDay(effectiveDateOf({ due: patch.due_date ?? null, deadline: patch.deadline_date ?? null }) ?? '') : 'no date yet';
-    void runWrite((rec) => store.create('tasks', newTaskBody({ title, category: patch.category, notes, due_date: patch.due_date, deadline_date: patch.deadline_date, rule, project: patch.project, icon_key: chosenIcon || iconForTitle(title, profile.pets) }), rec),
-      `Added “${title}” · ${when}${rule ? ' · ' + ruleShortLabel(rule).toLowerCase() : ''}`);
+    const category = patch.category ?? 'Personal';
+    void runWrite((rec) => store.create('tasks', newTaskBody({ title, category, notes, due_date: patch.due_date, deadline_date: patch.deadline_date, rule, project: patch.project, icon_key: chosenIcon || iconForTitle(title, profile.pets) }), rec),
+      `Added “${title}” · ${when}${rule ? ' · ' + ruleShortLabel(rule).toLowerCase() : ''}`)?.then((newId) => { if (typeof newId === 'string') void voiceNewTask(newId, title, category); }, () => undefined);
   }
   return true;
 }
-function submitItem(form: HTMLFormElement, f: Record<string, FormDataEntryValue>): boolean {
+function submitItem(form: HTMLFormElement, f: Record<string, FormDataEntryValue>, c: Sheet): boolean {
   const name = fieldText(f, 'name').trim();
   if (!name) { focusField(form, 'name'); toast('Add a name first'); return false; }
+  const editId = c.id;
+  if (editId) {
+    void runWrite((rec) => store.patch('buy_list_items', editId, { name, price: fieldText(f, 'price').trim(), url: safeUrl(fieldText(f, 'url')) || null, notes: fieldText(f, 'notes').trim() }, rec), 'Saved');
+    return true;
+  }
   const list = fieldText(f, 'list'), url = safeUrl(fieldText(f, 'url')) || null, person = fieldText(f, 'person').trim();
   if (list === 'gifts' && !person) { focusField(form, 'person'); toast('Who is it for?'); return false; }
   const tag = fieldText(f, 'tag');
   void runWrite((rec) => {
     if (list === 'groceries') return store.create('groceries', { name, group_name: fieldText(f, 'sec') || guessAisle(name), checked: false, sort_order: 9999 }, rec);
-    if (list === 'wish') return store.create('buy_list_items', { name, tag: isBuyListTag(tag) ? tag : 'love', price: fieldText(f, 'price').trim(), url, notes: '', status: 'waiting', added_date: clock.today, sort_order: 9999 }, rec);
+    if (list === 'wish') return store.create('buy_list_items', { name, tag: isBuyListTag(tag) ? tag : 'love', price: fieldText(f, 'price').trim(), url, notes: fieldText(f, 'notes').trim(), status: 'waiting', added_date: clock.today, sort_order: 9999 }, rec);
     if (list === 'recipes') return store.create('recipes', { name, mood: fieldText(f, 'mood').trim(), url, notes: '', time: fieldText(f, 'time').trim(), ingredients: fieldText(f, 'ing').split('\n').map((x) => x.trim()).filter(Boolean), status: 'planned', cooked_at: null, session_ref: null, sort_order: 9999 }, rec);
     if (list === 'gifts') return store.create('gift_ideas', { person, idea: name, url, status: 'idea', sort_order: 9999 }, rec);
     return store.create('list_items', { list_key: list, title: name, author: list === 'books' ? fieldText(f, 'by').trim() || null : null, url, notes: '', status: 'want', sort_order: 9999 }, rec);
@@ -221,7 +249,9 @@ export function submitSheet(form: HTMLFormElement): void {
   const f = Object.fromEntries(new FormData(form).entries()), c = viewState.sheet;
   if (!c) return;
   if (c.kind === 'chat') { void sendChat(fieldText(f, 'msg').trim(), renderSheet); return; }
-  const done = c.kind === 'task' ? submitTask(form, f, c) : c.kind === 'item' ? submitItem(form, f) : c.kind === 'goal' ? submitGoal(f) : c.kind === 'habit' ? submitHabit(f, c) : true;
+  /* Enter in a Settings field saves it (its change event) and keeps Settings open */
+  if (c.kind === 'settings') { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); return; }
+  const done = c.kind === 'task' ? submitTask(form, f, c) : c.kind === 'item' ? submitItem(form, f, c) : c.kind === 'goal' ? submitGoal(f) : c.kind === 'habit' ? submitHabit(f, c) : true;
   if (!done) return;
   closeSheet();
   render();
