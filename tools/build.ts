@@ -36,7 +36,9 @@ if (process.argv.includes('--watch')) {
   await Promise.all([build(pages), build(fakeDb)]);
   // The board's first load: a library that drags in its locales or a second copy of itself shows up here first.
   // The game chunks load later, only with the game on, and are not counted. Raise the budget on purpose, never to get past it.
-  const BUDGET_BYTES = 300_000;
+  // Raised from 300 KB when themes and the game's stakes (board time, frozen days, eggs, resident cards) met on main:
+  // each fit alone; together the first load needs them all, spread over many modules with no one library to drop.
+  const BUDGET_BYTES = 330_000;
   const size = statSync('dist/app.js').size;
   if (size > BUDGET_BYTES) {
     console.error(`dist/app.js is ${String(size)} bytes, over the ${String(BUDGET_BYTES)} byte budget (check the bundle with esbuild --metafile)`);
