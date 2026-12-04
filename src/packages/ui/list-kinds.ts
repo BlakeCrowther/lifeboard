@@ -1,7 +1,7 @@
 /* The lists the Lists tab shows, the grocery aisle guess, and the wish list's cooling-off timer. Pure. */
 import { addDays, daysBetween, type DateString } from '../dates/index.ts';
 import { BUY_LIST_TAGS } from '../tasks/icons.ts';
-import { GROCERY_AISLES, type BuyListItem, type Grocery, type GroceryAisle } from './board-model.ts';
+import { GROCERY_AISLES, type BuyListItem, type Grocery, type GroceryAisle, type ShopLink } from './board-model.ts';
 import { escapeHtml } from './shared/format.ts';
 
 export interface ListKind {
@@ -91,16 +91,60 @@ export function researchLinks(item: Pick<BuyListItem, 'name' | 'url'>): Research
   return links;
 }
 
-/** Plain-text notes as HTML: escaped, line breaks kept, http(s) URLs as links that open in a new tab. */
+const siteOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+/** example.com, or example.com/… when the link goes deeper */
+const shortUrl = (url: string): string => { try { const u = new URL(url); return u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch { return url; } };
+const anchor = (href: string, inner: string, cls = ''): string => `<a${cls ? ` class="${cls}"` : ''} href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+
+/* [label](url) | **bold** | bare url */
+const INLINE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|(https?:\/\/[^\s<>"']+)/gi;
+function inlineHtml(text: string): string {
+  let out = '', last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    out += escapeHtml(text.slice(last, m.index));
+    last = m.index + m[0].length;
+    const [, label, href, bold, bare] = m;
+    if (label && href) out += anchor(href, escapeHtml(label));
+    else if (bold) out += `<b>${inlineHtml(bold)}</b>`;
+    else if (bare) {
+      const url = bare.replace(/[.,;:!?)\]]+$/, '');
+      out += anchor(url, escapeHtml(shortUrl(url))) + escapeHtml(bare.slice(url.length));
+    }
+  }
+  return out + escapeHtml(text.slice(last));
+}
+
+/** Notes as HTML: `- ` bullets, [label](url) and bare http(s) links (new tab), **bold**, line breaks; a blank line starts a new paragraph. All else escaped. */
 export function notesHtml(notes: string): string {
-  const escape = escapeHtml;
-  return notes.split(/(https?:\/\/[^\s<>"']+)/i).map((part, i) => {
-    if (i % 2 === 0) return escape(part).replace(/\n/g, '<br>');
-    const url = part.replace(/[.,;:!?)\]]+$/, ''), tail = part.slice(url.length);
-    let label = url;
-    try { const u = new URL(url); label = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch { /* keep the raw text */ }
-    return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>${escape(tail)}`;
-  }).join('');
+  const blocks: string[] = [];
+  let para: string[] = [], items: string[] = [];
+  const flush = (): void => {
+    if (para.length) blocks.push(`<p>${para.map(inlineHtml).join('<br>')}</p>`);
+    if (items.length) blocks.push(`<ul>${items.map((i) => `<li>${inlineHtml(i)}</li>`).join('')}</ul>`);
+    para = [];
+    items = [];
+  };
+  for (const line of notes.split(/\r?\n/)) {
+    const bullet = /^\s*[-*•]\s+(.*\S)/.exec(line)?.[1];
+    if (bullet) { if (para.length) flush(); items.push(bullet); }
+    else if (!line.trim()) flush();
+    else { if (items.length) flush(); para.push(line.trim()); }
+  }
+  flush();
+  return blocks.join('');
+}
+
+const hueOf = (s: string): number => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
+/** Shop links as bookmark cards (picture, site, label, price), each opening in a new tab; '' when there are none. Inline markup, so it fits in a row's span. */
+export function linkCardsHtml(links: readonly ShopLink[]): string {
+  if (!links.length) return '';
+  return `<span class="lcards">${links.map((l) => {
+    const site = siteOf(l.url);
+    const pic = l.image
+      ? `<img class="lc-pic" src="${escapeHtml(l.image)}" alt="" loading="lazy">`
+      : `<span class="lc-pic lc-tile" style="--h:${String(hueOf(site))}" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span>`;
+    return anchor(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
+  }).join('')}</span>`;
 }
 
 /** The grocery list as plain text to paste or share: items still needed, grouped by aisle in store order. */

@@ -27,6 +27,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Big days**: UI label for countdowns of any kind but `glance` (weddings, trips, birthdays), on Life → Home & Pets and in the Today header. **Glance**: countdowns with kind `glance`, the small ones shown only in the header.
 - **Buy list** (`buy_list_items`, code `buyListItems`): things to buy, each with a wait tag (need, love, like, one day) that sets how long it waits before it's ready.
 - **Gift ideas** (`gift_ideas`, code `giftIdeas`): ideas per person, marked given.
+- **Shop links** (`links` on `buy_list_items` and `gift_ideas`, code `ShopLink`): links research found (url, label, price, image), shown as cards with a picture. `image` must be a small `data:` image or an artifact `/_blob/` asset: the published page's content security policy blocks remote images, so a remote URL shows the site's initial instead.
 - **Lists** (`list_items`, code `listItemsByKey`): books, films and other lists, grouped by `list_key`.
 - **Groceries** (`groceries`), **Recipes** (`recipes`), **Goals** (`goals`), **Logs** (`logs`): same name in code and UI.
 - **Snapshot** (`snapshots`): fetched outside data (calendar, conditions) the page shows.

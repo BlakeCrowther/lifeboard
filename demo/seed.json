@@ -289,19 +289,40 @@
       "tag": "love",
       "price": "$45",
       "url": "https://www.amazon.com/dp/B000000001",
-      "notes": "Holds two bikes. Compare https://www.example.com/bike-racks",
+      "notes": "Holds two bikes.\n\nResearch 2026-12-01: **Steel wall rack** (welded, lifetime warranty). Buy now.\n- Best price: [Example Outdoors](https://www.example.com/racks/steel-2) $45\n- Typical low $42 (price history)\n- Watch: a cheaper 1-bike variant shows on the same page\nCompare https://www.example.com/bike-racks",
       "added": -3,
-      "status": "waiting"
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.com/racks/steel-2",
+          "label": "Steel two-bike wall rack",
+          "price": "$45",
+          "image": "data:image/webp;base64,UklGRrwCAABXRUJQVlA4ILACAADwEQCdASp4AHgAPp1OoEulpKMhphv5OLATiWMA1TQ6rV+5cawsD1K7YDzAY6T6AHTCI2mcA65iUtBP8xSMgrepSRX1QBtJMLLwyILjruldmDD8fEAsXKZJxyGdpODtnxY1kcwwAgqHFRwX9TDoOzDwMfJ0E4CQb+dlsMR9c51Ta4kVhzGM8MQ3XiXiAAcB2Jfzen//3eagAAD+97eeiJiN02AnihkRHfvPv8ZGf2jBjH1/eXkneEi5urncIHyfE+C/0n3VY65zj3aZXMIKs0hN/uI3bmELB+/4TiKJTNhMZc12rDnTIiDUe9a59QCeD46iPdMfrR5aJE2n/vGw39Jej7+06E0RezuAAGnzo3wHyMAf6k3Ws1z6EomxRKFX4y0jysMF9LkUhwPpTt95Y+WVtuGivVCY6vp7AH5deGpF4LsxmN0rhs1VLQG/ioWg1T89eA0uOcMxQZXzNZX15/jf9oh6Yfn3IsL1sqOQkwc1VEcx5GMs88N1/69r8vOkigqaXQXNVs/laXaN5efuCuslBh8nrOO8Fl6sk9yVgJtMZfi32H4VnCHYkMmvqGryPt2yMb3wRML+NHaWnOvF2T5zA6EF+UFhZpvQj+nglw+TtaYdkyS44OBY2HBiPucoudXLurSJlm+HorPQtm9zsRL4nmdK+4kVoAQ03UJ1Ioir+Xfgg/2V2+qr4dSc1/3lz4H0z57a9CKuZPH08JWf4loq7R8/tDTBRr7eCZRxlKHkd2qNsFuI0JJUfimYMIiSCUth/ImAINaOFFw5fBDz3zw1JxJ3/AFJC8uJpl1Nxi0jRDt3RvVisN1H1ncs0oHw+cBHfWDwQmdR0co/ZtBtnhExvO5IOGOzuB6nyWKh9G2BZK/jhjBWOiOgejBiwsvKM3bAAg5Com63ZaAFrwbAAAAA"
+        },
+        {
+          "url": "https://shop.example.org/storage/bike-hook",
+          "label": "Bike hooks, pair",
+          "price": "$19"
+        }
+      ]
     },
     {
       "id": "wish-kettle",
       "name": "Gooseneck kettle",
       "tag": "like",
       "price": "$80",
-      "url": null,
-      "notes": "",
+      "url": "https://www.example.com/kettles/gooseneck",
+      "notes": "Research 2026-12-01: **Gooseneck kettle, stainless**. Wait for ~$65 (spring sale).\n- Why it lasts: stainless body, replaceable lid knob",
       "added": -12,
-      "status": "waiting"
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.com/kettles/gooseneck",
+          "label": "Stovetop gooseneck kettle",
+          "price": "$80",
+          "image": "data:image/webp;base64,UklGRmoCAABXRUJQVlA4IF4CAACQEACdASp4AHgAPp1OokwlpCMiI5SZ+LATiWkGfzz/cRNMwPpXZAmKKge1N7cPSikIQg2pg8owK/MpccY9lUMxObWuH5Y0tervj9i/44/5j48flj2yMIZfS/Zw+mvepzayk7qt9BQ7bKFYIpPeMwl7yabsaDJxv0BODu3UbbrrTr6TJ+63cHgCvLeqyBwA/vcpegbvYg8CFwxBUTyzodGQNET5AELCWEsH57xwLK7+lqv9QavuaQQe74uwWtj5u5tL492gd54/OUeZEAC9uemCqHmX1IW5t6rKrRZQ3TpO58hzaPGzsE9oxqbRh61R4sec/GEfhLfQLqqh1YisU06ArZXbOGMLF5IBT4r+Quyv88Qj1DukNTgvRbGHHZ930pTrj7ePuXPq6f/Ar+iW18G2axQYzHmf7ArQlAV01KYxcTL5o0wTEGmqxG113a4iHHkI9K+Pi4jKlRhyc5vIS8GWgdSeuTF910Ll8OKM92vPK0Lm78CAfE9yB8zTSLjyiOoP6ZE7YznXSXX46Qmqj0Ts0XQmIfklc7uj3xUHLXyBRdLcJiu5H0QxnwuNSBJz8zQUA81BtNo0Txhn8W4EoVrffLPiPXDSDi710Crwp13STrprANqsDkNRL72AorS+Jd7GfApAnPkP9ZWeDG1qgyFZdfBH0Xs6by7TH2CMqJ1Uq09cc0kYAV3EZYQF8QQrnuBKVN2zVPg99l4YLTzifyShaxzeaE5b2VDLYynrG1V/0MyoGxvnGxpe3+8hh+FgC/ocRCM8grF2l7WyrE79Jy69f8CIV7+fAaI4+hwAAAA="
+        }
+      ]
     },
     {
       "id": "wish-boots",
@@ -321,7 +342,15 @@
       "url": null,
       "notes": "",
       "added": -40,
-      "status": "waiting"
+      "status": "waiting",
+      "links": [
+        {
+          "url": "https://www.example.net/tents/2p",
+          "label": "Two-person backpacking tent",
+          "price": "$300",
+          "image": "data:image/webp;base64,UklGRmoCAABXRUJQVlA4IF4CAACwEQCdASp4AHgAPp1KnkolpKKhrJhYALATiWcA0JirJ0EcCuF1fk0fyAPYidDkBVgJCVfZc+GgKOEXklzm0fM+IqJ8Dt250VWe8TgL+PuRFJl5lAphMsPGm37UEqYtOlXQsoFOMKMKvJJbRVaobqPLAjShaWjfRGQ4aitObAkdG5AwoVYHAS2WmXd/k6NJPKUEEp5XvOwA/vYB+cJTIySVBknKcqldrATAZDl/PZZk5w7iI75+9bYjl4/eskest9VvXKQzR5Ok4QaQ4PsfHY6+vpFoJwRy0NufVXAx0mxIwyFPk5i/NXq00FVLI4lOWiGK50S/ydXaHOu0SRxbkA4v5VLwizGZBDS2Kkk4R+oomOGjvZfvTE8rNed98KbCuk3Ty1rXOsjuAJUxG860fo/LOipPt8EbxM0/JF/gSi1jn+4njcrq1HQiXjA+Fgx+JHKibfn0FFtQfW0uqLt2hRcfSWd1ORwa4vpN3YbwL9+KolXc8ialnUk1ZPGSuxbl9gu8And6va8LoXWHoJ8S30u+WtJ19rOSwoyngTMsDT1n5oSi21pV10OwoqQgYOttoL/O7EVhiP2Sxkg8akGpVPUp+AkO3Ow3uX3a0R7Wufo0feEADU+xPpPz9PbNgFQOrCQ/KTytCXc4Mpf7dBMbSWLqpwq9JZc1x8VicoxnoSJgyuEuOCd57Tk6N3x0/vdsFKT/hSJJ5r8uy6JkEedtDLwDQbEfiTUPsUGTVx9XXd9COvt/Ps4YWq7BRegQPvzIistJxDr7IUbAVuZ1NwrbZmlCD9RgzTqFOI5ApAAAAAA="
+        }
+      ]
     },
     {
       "id": "wish-lamp",
@@ -373,7 +402,15 @@
       "id": "gift-alex-1",
       "person": "Alex",
       "idea": "Field guide to birds",
-      "status": "idea"
+      "status": "idea",
+      "url": "https://www.example.com/books/birds",
+      "links": [
+        {
+          "url": "https://www.example.com/books/birds",
+          "label": "Field guide to birds, 2nd ed.",
+          "price": "$24"
+        }
+      ]
     }
   ]
 }
