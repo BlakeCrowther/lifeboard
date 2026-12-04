@@ -1,11 +1,14 @@
 /* Creatures: spawning roster glbs, roaming their loop paths, steering to food (idle -> feed -> idle, mouth aimed at the food),
    hiding by shelter when lessons lapse, gathering at the front when residents sulk from hunger, a resident's leaving (it travels
-   off screen, then is removed), and resting (docs/design/creature-rest.md): roam -> approach -> settle -> perched -> leave -> enter. */
+   off screen, then is removed), and resting (docs/design/creature-rest.md): roam -> approach -> settle -> perched -> leave -> enter.
+   A juvenile resident (hatched, not grown) is drawn at JUVENILE_SCALE and grows to full size in place once it is grown; a new
+   hatchling comes out of today's egg. */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { DISPLAY_SCALE, type EngineContext } from './context.ts';
 import { firstMaterial, isMesh, piece, type Three } from './kit.ts';
 import type { CreatureSpec, RosterEntry } from './manifests.ts';
-import { feedDropPoint, groundHeight, hideAction, restSpec, scenePace, smoothstep, type RestSpec, type SceneView } from './rules.ts';
+import type { Hatchling } from './nursery.ts';
+import { feedDropPoint, groundHeight, hideAction, JUVENILE_SCALE, restSpec, scenePace, smoothstep, type RestSpec, type SceneView } from './rules.ts';
 
 type CreatureState = 'roam' | 'enter' | 'seek' | 'eat' | 'hide' | 'gather' | 'depart' | 'approach' | 'settle' | 'perched' | 'leave';
 
@@ -88,6 +91,14 @@ interface Creature {
   index: number;
   /** where it waits while hiding or gathering */
   waitSpot: Three.Vector3 | null;
+  /** drawn at this share of its full size: JUVENILE_SCALE while juvenile, easing to 1 as it grows */
+  size: number;
+  /** its measures at full size; length, footY, belly and grip are these times `size` */
+  full: { length: number; footY: number; belly: number; grip: Three.Vector3 };
+  /** a hatchling coming out of today's egg: hidden until the shell opens, then rising out of it */
+  emerge: Hatchling | null;
+  /** frame clock seconds when it started rising out of the egg; 0 = not yet */
+  emergeStart: number;
   /** set once a frame ran with a game state, so hiding at build time snaps into place instead of gliding */
   placed: boolean;
 }
@@ -107,14 +118,20 @@ export interface CreatureDebug {
   quat: number[];
   box: number[][];
   ground: number;
+  juvenile: boolean;
+  /** drawn at this share of its full size */
+  scale: number;
+  /** still coming out of the egg */
+  emerging: boolean;
 }
 
 export interface CreatureSim {
   readonly count: number;
   readonly foodCount: number;
   clear(): void;
-  /** `resident`: the resident it is, or null for a roster creature with no resident (no residents view, a forced test resident) */
-  spawn(gltf: GLTF, entry: RosterEntry, spec: CreatureSpec, copy: number, enter: boolean, resident: string | null): void;
+  /** `resident`: the resident it is, or null for a roster creature with no resident (no residents view, a forced test resident);
+      `hatchling`: a new one comes out of today's egg there instead of entering from the side */
+  spawn(gltf: GLTF, entry: RosterEntry, spec: CreatureSpec, copy: number, enter: boolean, resident: string | null, hatchling?: Hatchling | null): void;
   /** each resident on screen, and whether its leaving has started */
   residents(): Map<string, boolean>;
   /** start a resident's leaving; false = no creature for it */
@@ -160,6 +177,23 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
   let pathSeed = 0;
 
   const isGrounded = (creature: Creature): boolean => creature.locomotion === 'walk' || creature.locomotion === 'crawl';
+  /* residents the view marks juvenile (living or leaving) */
+  const juveniles = (): Set<string> => {
+    const residents = options.view()?.residents;
+    const out = new Set<string>();
+    if (residents) for (const resident of [...residents.living, ...residents.departing]) if (resident.juvenile) out.add(resident.id);
+    return out;
+  };
+  const sizeFor = (creature: Creature, young: Set<string>): number => (creature.resident && young.has(creature.resident) ? JUVENILE_SCALE : 1);
+  /* draw it at `size` of its full size; `shown` = the holder's scale when that differs (coming out of the egg, a rooted leaving) */
+  function setSize(creature: Creature, size: number, shown = size): void {
+    creature.size = size;
+    creature.length = creature.full.length * size;
+    creature.footY = creature.full.footY * size;
+    creature.belly = creature.full.belly * size;
+    creature.grip.copy(creature.full.grip).multiplyScalar(size);
+    creature.holder.scale.setScalar(shown);
+  }
 
   function pathPosition(creature: Creature, angle: number): Three.Vector3 {
     const path = creature.path;
@@ -172,7 +206,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     return new Vector3(x, ground + path.height + Math.sin(angle * 2) * 0.18, z);
   }
 
-  function spawn(gltf: GLTF, entry: RosterEntry, spec: CreatureSpec, copy: number, enter: boolean, resident: string | null): void {
+  function spawn(gltf: GLTF, entry: RosterEntry, spec: CreatureSpec, copy: number, enter: boolean, resident: string | null, hatchling: Hatchling | null = null): void {
     const root = ctx.kit.skeletonUtils.clone(gltf.scene);
     const holder = new THREE.Group();
     holder.add(root);
@@ -238,9 +272,17 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       footY: -box.min.y, position: new Vector3(), previous: new Vector3(), yaw: 0, pitch: 0, state: 'roam', target: null, eatEnd: 0, eaten: 0,
       rest, grip, belly: box.min.y, site: null, perchPose: null, nextRest: null, restEnd: 0, transitionStart: 0,
       snap: !!rest && (ctx.hooks.forcedPerch || rest.sessile), index: 0, waitSpot: null, placed: false,
+      size: 1, full: { length, footY: -box.min.y, belly: box.min.y, grip: grip.clone() }, emerge: null, emergeStart: 0,
     };
+    setSize(creature, sizeFor(creature, juveniles()));
     creature.position.copy(pathPosition(creature, creature.angle));
-    if (enter && locomotion !== 'rooted') {
+    if (enter && locomotion !== 'rooted' && hatchling) {
+      /* comes out of today's egg once its shell opens */
+      creature.state = 'enter';
+      creature.emerge = hatchling;
+      creature.position.copy(hatchling.at);
+      holder.visible = false;
+    } else if (enter && locomotion !== 'rooted') {
       /* swims or flies in from the edge */
       creature.state = 'enter';
       creature.position.x = (copy % 2 ? -1 : 1) * 9;
@@ -443,7 +485,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
   function departed(creature: Creature, dt: number, motion: number): boolean {
     const elapsed = (creature.departTime += dt * motion);
     if (creature.locomotion === 'rooted') {
-      creature.holder.scale.setScalar(Math.max(0.01, 1 - smoothstep(0, 1.5, elapsed)));
+      creature.holder.scale.setScalar(creature.size * Math.max(0.01, 1 - smoothstep(0, 1.5, elapsed)));
       return elapsed >= 1.5;
     }
     if (elapsed > 25 || Math.abs(creature.position.x) > 12.5) return true;
@@ -526,6 +568,37 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     spot.y = groundHeight(spot.x, spot.z) + (isGrounded(creature) ? creature.footY : creature.length * 0.6);
     return spot;
   }
+  /* A hatchling out of the egg: hidden until the shell opens, then it grows from a speck as it rises out, turned toward where
+     it will swim. true while that lasts (the caller skips its other steps); with no motion it is simply out. */
+  const EMERGE_SECONDS = 1.3;
+  function stepEmerge(creature: Creature, seconds: number, dt: number, motion: number): boolean {
+    const emerge = creature.emerge;
+    if (!emerge) return false;
+    const opens = emerge.opensAt();
+    if (motion && seconds < opens) {
+      creature.holder.visible = false;
+      return true;
+    }
+    if (!creature.emergeStart) creature.emergeStart = seconds;
+    const progress = motion ? Math.min(1, (seconds - creature.emergeStart) / EMERGE_SECONDS) : 1;
+    const eased = smoothstep(0, 1, progress);
+    creature.holder.visible = true;
+    creature.position.copy(emerge.at);
+    creature.position.y += eased * (0.35 + creature.length * 0.5);
+    creature.previous.copy(creature.position);
+    const goal = pathPosition(creature, creature.angle);
+    creature.yaw = Math.atan2(-(goal.z - creature.position.z), goal.x - creature.position.x);
+    creature.pitch = 0;
+    creature.holder.position.copy(creature.position);
+    creature.holder.quaternion.setFromEuler(scratchEuler.set(0, creature.yaw, 0, 'YZX'));
+    creature.holder.scale.setScalar(creature.size * (0.2 + 0.8 * eased));
+    creature.mixer.update(dt * motion);
+    if (progress < 1) return true;
+    creature.emerge = null;
+    creature.holder.scale.setScalar(creature.size);
+    return false;
+  }
+
   /* `rawDt`: the frame's time step; the mood's pace (scenePace) slows everything but a leaving */
   function step(rawDt: number, seconds: number, motion: number): void {
     const view = options.view();
@@ -535,6 +608,7 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     const gathering = view?.residents?.mood === 'sulking';
     const hiding = !!view?.lessons.hide && !gathering;
     const gone: Creature[] = [];
+    const young = juveniles();
     creatures.forEach((creature, i) => {
       creature.index = i;
     });
@@ -543,6 +617,17 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
       frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
     for (const creature of creatures) {
+      if (creature.emerge && !creature.leaving && stepEmerge(creature, seconds, rawDt, motion)) continue;
+      if (creature.emerge) {
+        creature.emerge = null;
+        creature.holder.visible = true;
+      }
+      /* grown up: ease to full size where it is (no motion: at once) */
+      const size = sizeFor(creature, young);
+      if (size !== creature.size && creature.state !== 'depart') {
+        const next = motion ? creature.size + (size - creature.size) * Math.min(1, rawDt * 1.6) : size;
+        setSize(creature, Math.abs(size - next) < 0.003 ? size : next);
+      }
       if (creature.leaving && creature.state !== 'depart' && creature.state !== 'eat') startDeparture(creature);
       const dt = creature.state === 'depart' ? rawDt : rawDt * pace;
       const restPoint = stepRest(creature, seconds, dt, motion, hiding || gathering);
@@ -723,8 +808,9 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
     },
     dropFood,
     step,
-    debug: () =>
-      creatures.map((creature) => {
+    debug: () => {
+      const young = juveniles();
+      return creatures.map((creature) => {
         const box = new THREE.Box3().setFromObject(creature.root);
         return {
           id: creature.id, resident: creature.resident, leaving: creature.leaving, state: creature.state, eaten: creature.eaten, loco: creature.locomotion, pos: rounded(creature.position.toArray(), 2),
@@ -733,8 +819,10 @@ export function createCreatureSim(ctx: EngineContext, options: SimOptions): Crea
           site: creature.site ? { p: rounded(creature.site.point.toArray(), 2), n: rounded(creature.site.normal.toArray(), 2) } : null,
           quat: rounded(creature.holder.quaternion.toArray(), 3), box: [rounded(box.min.toArray(), 2), rounded(box.max.toArray(), 2)],
           ground: +groundHeight(creature.position.x, creature.position.z).toFixed(2),
+          juvenile: sizeFor(creature, young) < 1, scale: +creature.size.toFixed(3), emerging: !!creature.emerge,
         };
-      }),
+      });
+    },
   };
 }
 

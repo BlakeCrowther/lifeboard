@@ -27,7 +27,10 @@ export const RULES = {
     perPct: 10, fullBonus: 5, phases: 5, targetWeeks: 4.5, defaultDaily: 9, trailingDays: 28, cloudyAt: 10, murkPerPush: 0.34, blightAfter: 4, blightAt: 10,
     lossBelow: 0.25, lossPts: 5, blightDrainAt: 0.5, blightDrain: 5, lossCap: 10, minDaily: 9, minBestShare: 0.75,
   },
-  arrival: { fullDaysForRare: 6, rareOverdue: 7, exoticOverdue: 30, overdueDropsPerWeek: 1 as number | null, exoticPerBiome: 1 },
+  /* the daily egg. rareChance + streakBonus per full-ring day in a row, up to rareMax; agedBonus when a task agedRare+ days old
+     was finished the day before; one agedExotic+ days old makes the egg exotic (exoticPerBiome hatched per biome).
+     A hatchling is drawn at juvenileScale until it has been fed growDays days. */
+  egg: { rareChance: 0.1, streakBonus: 0.05, rareMax: 0.3, agedBonus: 0.1, agedRare: 7, agedExotic: 30, exoticPerBiome: 1, juvenileScale: 0.5, growDays: 7 },
   /* fedAt: ring share that feeds every resident; sulkAt, leaveAt: hungry days in a row; cap: residents living in one biome */
   resident: { fedAt: 0.5, sulkAt: 2, leaveAt: 4, cap: 8 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },

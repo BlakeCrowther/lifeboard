@@ -7,7 +7,7 @@
      (rescheduling doesn't reset it); tasks without committed days use their current date. A past day's blight counts the
      tasks still on the board that were open at the end of that day.
    - Growth loss applies when a day closes, so today never loses anything while it is still in progress.
-   - Arrival this week = the better of weekArrival(week start..today tides) and an aged-task drop this week, else 'common';
+   - Arrival this week (the species the weekly run adds to the pool) = as rare as the week's best egg, else 'common';
      none while bleached.
    - Garden: weeks run from the garden start; each habit's plot runs plotWeek on finished weeks only (the current week is
      still open). "Thirsty" = this week below floor with <= need+2 days left (the habit rings' rule).
@@ -16,7 +16,8 @@ import { firstCommittedDay, pushCount, ringTally } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
 import { residentFates, type ResidentDay, type ResidentRecord } from './residents.ts';
-import { blight, cloudiness, dayTide, growthLoss, murkWeight, newReef, overdueReward, reefDay, weekArrival, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
+import { eggsOf, type Egg, type EggDay } from './eggs.ts';
+import { blight, cloudiness, dayTide, growthLoss, murkWeight, newReef, reefDay, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 
 type DateString = string;
 
@@ -63,6 +64,8 @@ export interface GameInput {
   plantPool?: PlantPool | null;
   /** stored residents; who is hungry or moved on is derived from them and the ring history */
   residents?: ResidentRecord[];
+  /** the first day with a daily egg; none are derived without it, so a board from before eggs gets no hatches for its past */
+  eggsFrom?: DateString | null;
 }
 
 export interface CalendarSeason {
@@ -195,11 +198,19 @@ export function deriveGame(input: GameInput) {
   const events: { date: DateString; ev: ReefEvent[] }[] = [];
   const tides: (DayTide | null)[] = [];
   const biomeAt: Record<number, number> = {};
-  const residentDays: ResidentDay[] = [];
+  const eggDays: EggDay[] = [];
+  /* the oldest task finished each day, by its age that day */
+  const finishedAge: Record<number, number> = {};
+  for (const task of tasks) {
+    if (!task.done || !task.doneDate) continue;
+    const day = dayNumber(task.doneDate);
+    finishedAge[day] = Math.max(finishedAge[day] ?? 0, ageAt(task, day));
+  }
   for (let day = first; day <= today; day++) {
     const ring = tally[dateOfDayNumber(day)];
     const tide = ring?.committed ? dayTide(ring.committed, ring.done) : null;
     tides.push(tide);
+    eggDays.push({ date: dateOfDayNumber(day), tide, biome: reef.biome, bleached: reef.bleached, finishedAge: finishedAge[day] ?? 0 });
     const dayEvents = reefDay(reef, day - first, tide, blightOn(day), day < today);
     const skips = skipsOn[day] ?? 0;
     if (skips && skipCost > 0) {
@@ -210,8 +221,13 @@ export function deriveGame(input: GameInput) {
     }
     if (dayEvents.length) events.push({ date: dateOfDayNumber(day), ev: dayEvents });
     biomeAt[day] = reef.biome;
-    residentDays.push({ date: dateOfDayNumber(day), tide, biome: reef.biome });
   }
+  const eggSeed = input.start ?? '';
+  const eggs = eggsOf(eggDays, input.eggsFrom ?? null, (date) => seededRandom(hashOf(eggSeed + date))());
+  const residentDays = eggDays.map((day, index): ResidentDay => {
+    const egg = eggs[index];
+    return { date: day.date, tide: day.tide, biome: biomeAt[first + index] ?? reef.biome, hatched: egg?.outcome === 'hatched' ? { rarity: egg.rarity, biome: egg.biome } : null };
+  });
   const residents = residentFates(input.residents ?? [], residentDays);
   for (const resident of residents.list) {
     if (!resident.left) continue;
@@ -227,26 +243,10 @@ export function deriveGame(input: GameInput) {
   const startDate = start != null ? dateOfDayNumber(start) : '';
   const murkWeights = open.map((task) => murkWeight(!!task.eff && dayNumber(task.eff) < today, pushCount({ eff: task.eff ?? null, days: task.days?.filter((date) => date >= startDate) })));
   const pushedCount = open.filter((task, index) => !(task.eff && dayNumber(task.eff) < today) && (murkWeights[index] ?? 0) > 0).length;
-  /* finishing a long-pushed task brings a rare/exotic arrival (capped per week, exotic per biome) */
-  const biomeStart = first + reef.startDay;
-  const drops = { weekDrops: 0, exotics: 0 };
-  let dropWeek: number | null = null;
-  let weekDrop: Rarity | null = null;
-  const finishedInBiome = tasks
-    .filter((task) => task.done && task.doneDate && dayNumber(task.doneDate) >= biomeStart)
-    .sort((a, b) => ((a.doneDate ?? '') < (b.doneDate ?? '') ? -1 : 1));
-  for (const task of finishedInBiome) {
-    const day = dayNumber(task.doneDate as string);
-    const week = weekStartDay(day);
-    if (week !== dropWeek) {
-      dropWeek = week;
-      drops.weekDrops = 0;
-    }
-    const got = overdueReward(drops, ageAt(task, day));
-    if (got && week === thisWeek) weekDrop = got;
-  }
-  const tideArrival = weekArrival(weekTides);
-  const arrival: Rarity | null = weekDrop && RARITY_RANK[weekDrop] > RARITY_RANK[tideArrival ?? 'common'] ? weekDrop : tideArrival;
+  /* the species the weekly run adds to the biome's pool: as rare as the best egg hatched this week */
+  const weekEggs = eggs.slice(Math.max(0, eggs.length - (today - thisWeek + 1))).filter((egg): egg is Egg => egg?.outcome === 'hatched');
+  const arrival = weekEggs.reduce<Rarity>((best, egg) => (RARITY_RANK[egg.rarity] > RARITY_RANK[best] ? egg.rarity : best), 'common');
+  const recentEggs = eggs.slice(-14).filter((egg): egg is Egg => egg !== null);
   const todayTide = tides[tides.length - 1] ?? null;
 
   /* ---- garden ---- */
@@ -359,11 +359,13 @@ export function deriveGame(input: GameInput) {
     todayTide, weekTides, events,
     lessons: lessonState(input.lessonDates, today),
     breaks: { skipsToday: skipsOn[today] ?? 0, skipCost, lost: Math.round(lost), sad: (skipsOn[today] ?? 0) > 0 },
-    overdue: overdueCount, pushed: pushedCount, cloudiness: cloudiness(murkWeights), blight: blightOn(today), agedDrop: weekDrop,
+    overdue: overdueCount, pushed: pushedCount, cloudiness: cloudiness(murkWeights), blight: blightOn(today),
     /* Growth taken back when yesterday closed, and what today would take if it ended as it stands */
     growth: { lostYesterday: Math.round(reef.lost[reef.lost.length - 2] ?? 0), atRisk: growthLoss(todayTide, blightOn(today)) },
     residents,
-    arrival: reef.bleached ? null : (arrival ?? 'common'), arrivalWeek: dateOfDayNumber(thisWeek),
+    /* today's egg, yesterday's (its shell or its loss shows for a day), the last two weeks for the ring card, and the full-ring run the next egg's odds come from */
+    eggs: { today: eggs[eggs.length - 1] ?? null, yesterday: eggs[eggs.length - 2] ?? null, recent: recentEggs, lostHere: eggs.filter((egg) => egg?.outcome === 'lost' && egg.biome === reef.biome).length },
+    arrival: reef.bleached ? null : arrival, arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,
     plots, history, gardenStats,

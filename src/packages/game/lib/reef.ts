@@ -1,6 +1,6 @@
-/* Ecosystem growth from the daily ring: Growth points, adaptive phases, biomes, bleaching, arrivals, murk and blight.
+/* Ecosystem growth from the daily ring: Growth points, adaptive phases, biomes, bleaching, murk and blight.
    Days are plain integers. SPEC.md (the Ecosystem growth section). */
-import { RULES, type Rarity } from './rules.ts';
+import { RULES } from './rules.ts';
 
 export interface DayTide {
   /** ring %, 0..1 */
@@ -33,10 +33,6 @@ export interface Reef {
   bestDaily: number;
   bleached: boolean;
   dioramas: Diorama[];
-  /** overdue drops this week (reset each week) */
-  weekDrops: number;
-  /** exotic overdue drops this biome */
-  exotics: number;
 }
 
 export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover' | 'residentLeft';
@@ -56,7 +52,7 @@ export function phaseThresholds(dailyAverage: number): number[] {
   return Array.from({ length: tide.phases }, (_, index) => Math.round(perPhase * (index + 1)));
 }
 
-export const newReef = (): Reef => ({ biome: 0, startDay: 0, pts: 0, phase: 0, th: phaseThresholds(RULES.tide.defaultDaily), log: [], lost: [], bestDaily: 0, bleached: false, dioramas: [], weekDrops: 0, exotics: 0 });
+export const newReef = (): Reef => ({ biome: 0, startDay: 0, pts: 0, phase: 0, th: phaseThresholds(RULES.tide.defaultDaily), log: [], lost: [], bestDaily: 0, bleached: false, dioramas: [] });
 
 const averagePct = (tides: DayTide[]): number => (tides.length ? tides.reduce((sum, tide) => sum + tide.pct, 0) / tides.length : 1);
 
@@ -101,7 +97,7 @@ export function reefDay(reef: Reef, day: number, tide: DayTide | null, blightSha
       const span = reef.log.slice(-days);
       reef.dioramas.push({ biome: reef.biome, days, start: reef.startDay, end: day, full: span.filter((entry) => entry?.full).length, pts: Math.round(reef.pts) });
       const floor = Math.min(RULES.tide.minDaily, reef.bestDaily * RULES.tide.minBestShare);
-      Object.assign(reef, { biome: reef.biome + 1, startDay: day + 1, pts: 0, phase: 0, th: phaseThresholds(Math.max(pace ?? 0, floor)), exotics: 0 });
+      Object.assign(reef, { biome: reef.biome + 1, startDay: day + 1, pts: 0, phase: 0, th: phaseThresholds(Math.max(pace ?? 0, floor)) });
       events.push('biome');
     }
   }
@@ -115,25 +111,6 @@ export function reefDay(reef: Reef, day: number, tide: DayTide | null, blightSha
     events.push('recover');
   }
   return events;
-}
-
-/** A rare arrival when the week had fullDaysForRare full rings. */
-export const weekArrival = (tides: (DayTide | null)[]): Rarity | null => (tides.filter((tide) => tide?.full).length >= RULES.arrival.fullDaysForRare ? 'rare' : null);
-
-/** Arrival earned by finishing a task `age` days after it was first committed. */
-export const overdueDrop = (age: number): Rarity | null => (age >= RULES.arrival.exoticOverdue ? 'exotic' : age >= RULES.arrival.rareOverdue ? 'rare' : null);
-
-/** overdueDrop, capped per week (caller resets counter.weekDrops each week) and exotic per biome. Mutates the counter. */
-export function overdueReward(counter: { weekDrops: number; exotics: number }, age: number): Rarity | null {
-  const arrival = RULES.arrival;
-  if (arrival.overdueDropsPerWeek != null && counter.weekDrops >= arrival.overdueDropsPerWeek) return null;
-  let drop = overdueDrop(age);
-  if (drop === 'exotic' && counter.exotics >= arrival.exoticPerBiome) drop = 'rare';
-  if (drop) {
-    counter.weekDrops++;
-    if (drop === 'exotic') counter.exotics++;
-  }
-  return drop;
 }
 
 /** How much one open task fouls the water: 1 when overdue, else murkPerPush for each time it was pushed, up to 1. */

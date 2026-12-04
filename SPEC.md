@@ -22,7 +22,7 @@ Each input drives exactly one thing, so no system can game another.
 | --- | --- | --- |
 | Habit sessions vs floor and target | Garden: plant growth, health, seeds | Ecosystem, lessons |
 | Daily ring % (tasks) | Ecosystem: growth, phases, biomes | Garden, lessons |
-| Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare arrival | Growth, health, ring % |
+| Lessons answered | Life in the scenes: creatures feeding, pollinators, book species; a perfect lesson week's rare egg | Growth, health, ring % |
 
 - **Week start.** Habit weeks (streaks, the garden, the habits card's "Last week" line) start on one board-wide day, `checks/week_start` (0 Sunday … 6 Saturday, default 1 Monday). `lifeboard-setup` asks for it; the weekly run happens the night before it. Every habit uses it, so nothing is asked per habit.
 - **Game start.** The game starts at zero on the day the game is first turned on (`game_state/game.started`, written once and never overwritten; `game_state` is store-tracked so it is read only after the db fully loads). History before that is ignored; tasks already overdue then count as overdue from that day. The garden opens on the start day itself: its first, partial week is scored like a new habit's (full floor; a miss leaves the seed waiting; days before the start are never misses).
@@ -78,7 +78,7 @@ Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/toda
 
 ## Ecosystem (rings and tasks)
 
-**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, weekly arrival, aged-task arrival drops, murk from overdue and pushed tasks, blight from task age (per-biome look via `neglect`), Growth loss, the pace floor, one phase a day, bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
+**Status:** Partly built. Built: Growth from the ring, ring = done ÷ committed with recorded commitments (`tasks.committed_days`) and the commit lock, adaptive phases, 8 biomes, dioramas, the daily egg, residents, murk from overdue and pushed tasks, blight from task age (per-biome look via `neglect`), Growth loss, the pace floor, one phase a day, bleaching. Not built: Claude-written diorama titles. Claude-invented biomes: built as the `biome-brief` skill, run by `weekly-visitor`.
 
 Every day earns **Growth** from the day's ring %, and Growth moves the current biome through its phases. Biomes take as long as they take, independent of the garden calendar.
 
@@ -128,19 +128,32 @@ Each biome owns its shapes, palette, creatures and plants (`look` in `biomes.jso
 
 Finishing the last phase saves the biome as a **diorama** (biome, days taken, full days, Growth earned) and starts the next. Dioramas show in Grow → Collection with a title and note you can edit. *Planned:* Claude names the run and sums it up.
 
-**Arrivals** (species come from the current biome's pool in `models/roster.json`; each week's arrival is logged to `visitors_met`):
+**Daily egg** (**Status:** Built: the egg, its rarity, hatching, juveniles, trinkets, the weekly arrival. Planned: an egg and nursery look per creature and biome, the perfect lesson week, lost eggs counted on the diorama). Every day with something committed lays one egg in the scene, unless the day started bleached. Fill the ring and it hatches into a resident; end the day short and it is lost.
 
-| Tier | Earned by | Status |
+| The egg's day | What happens |
+| --- | --- |
+| Nothing committed, or the day started bleached | No egg |
+| Ring full | It hatches the moment the ring fills: a **juvenile** resident of the biome the day started in |
+| The day ends with the ring short (also after it hatched, if a task added or unticked left the ring short again) | The egg is lost, and its hatchling with it; its shell shows the next day |
+| It hatches with `resident.cap` residents already living in that biome | No resident: it leaves a **trinket** in the scene instead |
+
+An egg's rarity is fixed by the days before it, so you can see what today's ring is worth:
+
+| Tier | Chance | Status |
 | --- | --- | --- |
-| Common | Any week the ecosystem isn't bleached | Built |
-| Rare | `arrival.fullDaysForRare = 6` full rings in a Mon–Sun week | Built |
+| Rare | `egg.rareChance = 0.1`, plus `egg.streakBonus = 0.05` for each full ring in a row before it, up to `egg.rareMax = 0.3` (a short ring resets the streak; a day with nothing committed pauses it) | Built |
+| Rare | Plus `egg.agedBonus = 0.1` the day after finishing a task `egg.agedRare = 7`+ days after it was first committed (age; pushes don't reset it) | Built |
 | Rare | A perfect lesson week (see Lessons) | Planned |
-| Rare | Finishing a task `arrival.rareOverdue = 7`+ days after it was first committed (age; pushes don't reset it) | Built |
-| Exotic | Finishing a task `arrival.exoticOverdue = 30`+ days after it was first committed | Built |
+| Exotic | The day after finishing a task `egg.agedExotic = 30`+ days old, until `egg.exoticPerBiome = 1` exotic has hatched in the biome | Built |
+| Common | Otherwise | Built |
 
-Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arrival.exoticPerBiome = 1` exotic per biome.
+- The draw is seeded by the game start day and the egg's day, so every load agrees.
+- **Species.** A hatch takes a species of its rarity from the current biome's pool (`models/roster.json`) that no resident is yet, else any of that rarity, else any in the pool. The board stores the resident (`source`: `egg:<day>`) the next time it is open; until then the game counts the hatch as a resident from its day, so hunger and the cap come out the same either way.
+- **Juvenile.** A hatched resident is small (`egg.juvenileScale = 0.5` of full size) until it has been fed on `egg.growDays = 7` days.
+- **Arrival.** Once a week the weekly run adds one new species to the biome's pool: the week's **arrival**. It is as rare as the best egg hatched that week (none while the scene is bleached), and reaches the scene only by hatching from a later egg.
+- Eggs begin the day a board first loads with them (`game_state/eggs.started`); earlier days get none.
 
-**Residents** (**Status:** Built; names and the Collection list are planned). An arrival settles as a **resident** of the current biome: a stored record (`residents`) with its own id, its species, the day it settled and how it came (`source`: `arrival:<week>`; one resident per source). Residents must be fed by your rings, or they leave.
+**Residents** (**Status:** Built; names and the Collection list are planned). A hatched egg becomes a **resident** of its biome: a stored record (`residents`) with its own id, its species, the day it hatched and how it came (`source`: `egg:<day>`, or `arrival:<week>` for one from before eggs; one resident per source: if two open pages both store a hatch, the record with the smaller id counts). Residents must be fed by your rings, or they leave.
 
 | Day | Effect on every resident living in the current biome |
 | --- | --- |
@@ -152,9 +165,9 @@ Aged-task drops are capped: `arrival.overdueDropsPerWeek = 1` a week and `arriva
 
 - Hunger is one number shared by all residents, derived from the ring history; with no resident living in the current biome there is none, so one settling into a biome emptied by hunger starts at 0.
 - **Moving on** is derived (the day comes from the ring history) and final: the resident never comes back. Its record is kept. The scene plays its leaving the next time the board is open, once (`residents.left_seen`).
-- **Cap.** At most `resident.cap = 8` residents live in a biome. With no room, the week's arrival passes through: it is logged as met and does not settle.
+- **Cap.** At most `resident.cap = 8` residents live in a biome. With no room, a hatch leaves a trinket instead (Daily egg).
 - **Biome end.** Residents stay with the biome they settled in ("lived here"); the next biome starts with none, and hunger starts from 0.
-- A board from before residents were stored gets its current biome's newest arrivals as residents on the first load, settled that day, so earlier hungry days don't count against them.
+- A board from before residents were stored gets the newest creatures its current biome met (`visitors_met`) as residents on the first load, settled that day, so earlier hungry days don't count against them.
 - The scene shows the mood and its cause, apart from the other two: a skipped break (slower, no gathering) and no lesson answered (hiding by their shelter).
 
 **Murk and blight** (both gradual, both reverse as you clear tasks):
@@ -188,7 +201,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Where it shows:** a "N lessons ▾" chip on the ecosystem while any are due. Tapping it drops the deck over the water, one card at a time, about 2 minutes for 5 cards (a full-screen modal on phones). Each answered card feeds the scene. Nothing due: no chip.
 
-**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees next week's arrival is rare or better. It adds to the full-ring rule, so a week can earn it either way.
+**Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees a rare egg the next week. *Planned.*
 
 **Card actions** (no need to message Claude):
 
@@ -228,7 +241,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Status:** Partly built. Built: mutations. Planned: everything else.
 
-Random, decorative, and never change numbers. Rare arrivals are earned, so they're not in this list; lesson animations (Lessons) cover everyday critters like bees and hummingbirds.
+Random, decorative, and never change numbers. Eggs and their rarity are earned, so they're not in this list; lesson animations (Lessons) cover everyday critters like bees and hummingbirds.
 
 | Surprise | What it is | Status |
 | --- | --- | --- |
@@ -252,7 +265,7 @@ One Claude routine runs once a week, the night before the week starts (default S
 
 **Every week:**
 
-1. Makes this week's arrival (`weekly-visitor`).
+1. Makes this week's arrival, a new species for the biome's pool (`weekly-visitor`).
 2. Makes 3D plants for the plots that need one (`season-seeds`, from `checks/game_status.garden.needs`); plants still growing are left alone.
 3. Writes 1–2 notes from Claude for the scenes, in the board's voice (GLOSSARY "Voice").
 4. Suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
@@ -273,10 +286,10 @@ Everything sits in the lifeboard artifact db; no hippocampus dependency. Claude 
 | `habits` | Floor, target, `hidden` (hidden habits leave the board and garden; history kept) |
 | `habit_sessions` | Sessions by date (existing) |
 | `tasks` | Due, deadline, status, completed_at (existing) |
-| `game_state` | `game.started`: the day the game began |
+| `game_state` | `game.started`: the day the game began. `eggs.started`: the first day with a daily egg |
 | `tasks.committed_days` | Dates each task was committed to (Ring %); its first date is the task's age start |
 | `keepsakes` | Your title and note per diorama or pressed plant |
-| `visitors_met` | One doc per creature per week: creature, biome, week, rarity |
+| `visitors_met` | From before residents were stored: one doc per creature per week. Read once to make a board's first residents; no longer written |
 | `residents` | One doc per resident (id is a ULID): species, biome, arrived, source, rarity, names, left_seen. Store-tracked: the game derives hunger and leavings from it |
 | `sources` | Book, video, post, course or note: title, type, size, salience, ladder, summary, status (active / paused / finished) |
 | `lessons` | Source id, level, a prompt and answer per rung, next due, state (active / graduated / dropped), flagged |
@@ -310,11 +323,11 @@ Before building UI, the rules became one pure module (now the game package, no D
 **What each run reports:**
 
 - Garden: deaths and blooms per plot per month, new plants a week (the weekly run's build load), seed rarity mix, dead plot-weeks.
-- Ecosystem: weeks per biome (target 3–6), Growth lost a week and phases lost, rare and exotic arrivals per month, days of cloudy water, bleaching events.
+- Ecosystem: weeks per biome (target 3–6), Growth lost a week and phases lost, eggs hatched and lost, trinkets, residents that moved on, days of cloudy water, bleaching events.
 - Lessons: deck backlog over time at 1, 2 and 4 books a month; days to finish a book; graduation rate.
 - Exploits: e.g. does adding and finishing tiny tasks inflate rings? Does a low floor make death impossible?
 
-**Pass criteria:** every persona sees at least one bloom a month across its plots and one rare arrival per month; bursty and slump personas can die but bloom again within two months; no persona maxes everything without effort; the lesson backlog stays flat at the expected ingest rate.
+**Pass criteria:** every persona sees at least one bloom a month across its plots and one rare hatch per month; bursty and slump personas can die but bloom again within two months; no persona maxes everything without effort; the lesson backlog stays flat at the expected ingest rate.
 
 **Two passes:**
 
@@ -379,12 +392,25 @@ Someone who keeps up loses almost nothing. A pile of 20 old tasks is at full bli
 
 Someone who keeps up almost never loses a resident; a bursty board loses about one in three arrivals. The gamer loses none: committing little and finishing it keeps the ring over half, the same gap as the ring itself (the murk and blight from the pile are what catch that). Light keeps the most residents because its biome never ends, so they pile up toward the cap.
 
+**Run 6 (Dec 1, the daily egg; 200 seeds × 28 weeks):**
+
+| Persona | Eggs a week | Lost a week | Hatched a month (common / rare / exotic) | Trinkets (28 weeks) | Moved on | Living at the end |
+| --- | --- | --- | --- | --- | --- | --- |
+| Steady | 6.8 | 2.8 | 13.0 / 2.8 / 0.0 | 63 | 0.4 | 6.5 |
+| Slump | 6.7 | 3.2 | 11.6 / 2.5 / 0.1 | 57 | 2.7 | 5.8 |
+| Bursty | 6.5 | 3.6 | 9.3 / 2.0 / 0.3 | 46 | 10.2 | 5.8 |
+| Light | 5.3 | 3.5 | 6.3 / 0.9 / 0.1 | 37 | 6.0 | 7.6 |
+| Overachiever | 6.4 | 0.3 | 17.9 / 6.8 / 0.0 | 123 | 0 | 4.9 |
+| Gamer (few commitments) | 7.0 | 4.9 | 7.1 / 1.0 / 0.2 | 30 | 0 | 5.2 |
+
+Every persona hatches a rare about monthly or better. A biome fills in about two weeks of full rings, so more than half of all hatches become trinkets: a full ring late in a biome earns a trinket, not a creature. The gamer's eggs are mostly lost, because its few commitments are finished only some days. The sim has no finished-old-task exotic for the overachiever (no pile).
+
 ## Open questions
 
 - [ ] Grace token: decide after a few months of real data.
 - [ ] Growth loss: do `tide.blightDrain = 5` and `tide.lossPts = 5` stall a real board with a long backlog (Simulation, Run 4)? Check after 4 weeks.
 - [ ] Hunger: is `resident.leaveAt = 4` too fast or too slow on a real board (Simulation, Run 5)? Check after 4 weeks.
-- [ ] Rare-arrival threshold: 6 full rings; check after 4 weeks of real data.
+- [ ] Daily egg: with `resident.cap = 8` most hatches late in a biome are trinkets (Simulation, Run 6). Raise the cap, or make trinkets worth more? Check after 4 weeks.
 - [ ] Seed placement: random now; add a pick menu later?
 - [ ] Biweekly cadence for hard habits (ones done less than weekly fail even a floor of 1).
 - [ ] Freeze closed weeks (`week_results`) before anyone edits a floor or target, or accept that edits re-score the past.

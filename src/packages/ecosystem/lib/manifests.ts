@@ -198,3 +198,16 @@ export function sceneKeyOf(biome: Biome, forcedScene: string | null): string {
   const byMedium: Record<string, string> = { water: 'reef', land: 'meadow', air: 'canopy' };
   return forcedScene || biome.scene || byMedium[biome.medium || 'water'] || 'reef';
 }
+
+/** A biome's own roster creatures, oldest first: the ones listed for it, plus (in water) the ones listed for no biome. */
+export function biomeRoster(roster: Roster, biomeId: number, medium: string): RosterEntry[] {
+  return roster.creatures.filter((entry) => entry.biome === biomeId || (entry.biome == null && medium === 'water'));
+}
+
+/** The species an egg of the game's biome can hatch: that biome's roster creatures, the biome wrapped round biomes.json as
+    the scene wraps it. It takes the game's biome, not the scene's: a test link (?biome=, #resident-) changes what the scene
+    shows, but a hatched resident's species is stored for good. */
+export function hatchPool(roster: Roster, biomes: Biome[], loaded: boolean, gameBiome: number): RosterEntry[] {
+  const biomeId = gameBiome % (biomes.length || 1);
+  return biomeRoster(roster, biomeId, biomeFor(biomes, loaded, biomeId).medium || 'water');
+}

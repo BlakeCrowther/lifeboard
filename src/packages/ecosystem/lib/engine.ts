@@ -1,17 +1,18 @@
-/* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world and creatures,
+/* The engine: renderer, sky dome, lights, post (MSAA HDR -> bloom -> OutputPass -> grade), the world, the nursery and creatures,
    game state -> look, and the render loop (runs only while visible; reduced motion renders single frames). */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { EngineContext, LoadedProps, WorldState } from './context.ts';
 import { createCreatureSim, type CreatureDebug } from './creatures.ts';
 import { FRAMES, LOOKS, PIECE_NAMES } from './frames.ts';
 import { piece, type Three, type ThreeKit } from './kit.ts';
-import { sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
-import { readSpec } from './manifests.ts';
+import { biomeRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './manifests.ts';
 import {
   createSeededRandom, fieldOfView, groundHeight, nextDayRecord, progressOf, readDayRecord, residentSpawns, rosterIdFor, smoothstep, spawnsKey, speciesWords,
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
+import { createNursery, type NurseryDebug } from './nursery.ts';
 import { createShading, FUNCS } from './shading.ts';
+import { createSparkles } from './sparkles.ts';
 import type { SceneHooks } from './url-hooks.ts';
 import { seasonValue, weatherAmounts, type WeatherReading } from './weather.ts';
 import { buildWorld } from './world.ts';
@@ -48,9 +49,13 @@ export interface EcosystemInspect {
   pose(pose: InspectPoseInput | null): boolean;
 }
 
-export interface EcosystemDebug {
+export interface EcosystemDebug extends Omit<NurseryDebug, 'hatch'> {
   food: number;
   creatures: CreatureDebug[];
+  /** a hatch waiting to be seen, or playing */
+  hatch: NurseryDebug['hatch'];
+  /** growth pieces pulsing (a finished task) */
+  pulsing: number;
 }
 
 export interface Manifests {
@@ -98,6 +103,8 @@ export interface Engine {
   kick(): void;
   loadCreatures(): Promise<void>;
   dropFood(count: number): void;
+  /** the newest grown pieces of the world pulse (a finished task shows) */
+  pulse(): void;
   readonly inspect: EcosystemInspect;
   /** the newest roster creature of the scene's biome: its spec name, else its roster id */
   readonly residentName: string | null;
@@ -240,6 +247,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       finishLeaving(resident);
     },
   });
+  const sparkles = createSparkles(ctx);
+  const nursery = createNursery(ctx, sparkles, { reduce: () => host.reducedMotion.matches });
   /* decoded once per page: two residents of one species share it (spawn clones the scene) */
   const gltfs = new Map<string, Promise<GLTF>>();
   function decode(entry: RosterEntry): Promise<GLTF> {
@@ -301,8 +310,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     }
     return out;
   }
-  const biomeCreatures = (biomeId: number, medium: string): RosterEntry[] =>
-    manifests.roster.creatures.filter((entry) => entry.biome === biomeId || (entry.biome == null && medium === 'water'));
+  const biomeCreatures = (biomeId: number, medium: string): RosterEntry[] => biomeRoster(manifests.roster, biomeId, medium);
   const sceneMedium = (): { biomeId: number; medium: string } => {
     const biomeId = host.sceneBiomeId();
     return { biomeId, medium: host.biome(biomeId).medium || 'water' };
@@ -366,9 +374,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     const sceneKey = sceneKeyOf(biome, hooks.forcedScene);
     const worldKey = sceneKey + (props ? '#' + String(biomeId) : '');
     if (medium !== world.medium || worldKey !== world.key) {
+      pulses.clear();
       buildWorld(ctx, medium, sceneKey, biome, props);
+      nursery.build();
       world.key = worldKey;
     }
+    nursery.apply(host.view());
     const spawns = residentSpawnsNow();
     shownKey = spawnsKey(spawns);
     if (spawns) {
@@ -430,7 +441,9 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       try {
         const [gltf, spec] = await Promise.all([decode(entry), specOf(entry)]);
         const isNew = !spawn.leaving && !seen.includes(spawn.id);
-        creatures.spawn(gltf, entry, spec, copy, isNew, spawn.id);
+        /* a hatchling this viewer hasn't seen comes out of today's open egg */
+        const hatchling = isNew && spawn.juvenile && !host.reducedMotion.matches ? nursery.hatchling() : null;
+        creatures.spawn(gltf, entry, spec, copy, isNew, spawn.id, hatchling);
         if (isNew) {
           seen.push(spawn.id);
           writeJsonStore(SEEN_KEY, seen);
@@ -519,6 +532,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   };
   function apply(): void {
     syncResidents();
+    nursery.apply(host.view());
     const view = host.view() ?? DEFAULT_VIEW;
     const water = world.medium === 'water';
     const cloudiness = view.cloudiness;
@@ -616,6 +630,48 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     kick();
   }
 
+  /* ===== a finished task shows: the newest grown pieces pulse once, with a glint ===== */
+  const PULSE_MS = 600;
+  /** pulsing pieces: when it started (frame clock ms), the point it swells about, and its resting position */
+  const pulses = new Map<Three.Object3D, { start: number; pivot: Three.Vector3; position: Three.Vector3 }>();
+  function pulse(): void {
+    if (host.reducedMotion.matches) return;
+    const latest = world.growth
+      .filter((grown) => grown.visible && piece(grown).base && !piece(grown).growStart && !world.ambient.includes(grown))
+      .sort((a, b) => (piece(b).unlockAt ?? 0) - (piece(a).unlockAt ?? 0))
+      .slice(0, 2);
+    const now = performance.now();
+    for (const grown of latest) {
+      const running = pulses.get(grown);
+      if (running) {
+        running.start = now;
+        continue;
+      }
+      grown.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(grown);
+      const center = box.getCenter(new Vector3());
+      pulses.set(grown, { start: now, pivot: new Vector3(center.x, box.min.y, center.z), position: grown.position.clone() });
+      sparkles.burst(new Vector3(center.x, box.max.y, center.z), [0xffffff, 0xfff2b0], 12, { rise: [0.5, 1.1], spread: [0.15, 0.5], gravity: -0.4, life: 0.8, size: 0.07 });
+    }
+    kick();
+  }
+  /* scale about its base point (so a piece built in world space doesn't drift), then back to its resting scale and place */
+  function stepPulses(time: number, reduce: boolean): void {
+    pulses.forEach((pulsing, grown) => {
+      const info = piece(grown);
+      const progress = Math.min(1, Math.max(0, (time - pulsing.start) / PULSE_MS));
+      if (reduce || progress >= 1 || !info.base || info.growStart) {
+        if (info.base && !info.growStart) grown.scale.copy(info.base);
+        grown.position.copy(pulsing.position);
+        pulses.delete(grown);
+        return;
+      }
+      const swell = 1 + 0.14 * Math.sin(Math.PI * progress) * (1 - progress * 0.3);
+      grown.scale.copy(info.base).multiplyScalar(swell);
+      grown.position.copy(pulsing.position).multiplyScalar(swell).addScaledVector(pulsing.pivot, 1 - swell);
+    });
+  }
+
   /* ===== loop ===== */
   let frameRequest = 0;
   let lastFrame = 0;
@@ -685,11 +741,14 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
       grown.scale.copy(info.base).multiplyScalar(Math.max(0.01, eased));
       if (progress >= 1) info.growStart = 0;
     });
+    stepPulses(time, reduce);
     world.rays.forEach((shaft, i) => {
       shaft.lookAt(camera.position.x, shaft.position.y, camera.position.z);
       shaft.rotateZ((piece(shaft).slant ?? 0) + motion * Math.sin(seconds * 0.2 + i) * 0.04);
     });
     stepLeavings(time, reduce);
+    nursery.step(seconds, reduce || !!pose, host.onScreen());
+    sparkles.step(reduce ? 1 : dt);
     creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
     composer.render(dt);
     /* fps over ~2 s after a warm-up; below 40 drops bloom for good */
@@ -738,6 +797,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     dropFood: (count) => {
       creatures.dropFood(count);
     },
+    pulse,
     inspect,
     get residentName() {
       return residentName;
@@ -755,6 +815,6 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     get nextUp() {
       return nextUp;
     },
-    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug() }),
+    debug: () => ({ food: creatures.foodCount, creatures: creatures.debug(), ...nursery.debug(), pulsing: pulses.size }),
   };
 }

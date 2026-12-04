@@ -5,7 +5,7 @@
 import { createCard } from './card.ts';
 import { buildEngine, type EcosystemDebug, type EcosystemInspect, type EcosystemStats, type Engine, type Manifests } from './engine.ts';
 import { loadThreeKit } from './kit.ts';
-import { biomeFor, readBiomes, readRoster, type Biome } from './manifests.ts';
+import { biomeFor, hatchPool, readBiomes, readRoster, type Biome } from './manifests.ts';
 import { infoLine, livingResidentChip, movedOnNotice, phaseFill, phaseLabel, pinPhase, residentChip, speciesWords, type SceneResident, type SceneView } from './rules.ts';
 import { readSceneHooks } from './url-hooks.ts';
 import { conditionText, type WeatherReading } from './weather.ts';
@@ -21,6 +21,9 @@ export interface Ecosystem {
   readonly newestResident: string | null;
   /** that creature's roster id: the species a resident of it records */
   readonly newestSpecies: string | null;
+  /** the game biome's roster creatures, the species an egg there can hatch; null until the roster has loaded (it starts
+      loading with the first setState, before the scene itself) */
+  speciesPool(gameBiome: number): { id: string; rarity?: string | null }[] | null;
   /** called once per departing resident (SceneView.residents.departing), after its leaving has been shown on screen; a
       leaving the viewer didn't see plays again on a later open */
   onResidentLeft(handler: (id: string) => void): void;
@@ -29,7 +32,7 @@ export interface Ecosystem {
   setState(game: SceneView): void;
   /** the board's conditions snapshot, or null */
   setWeather(weather: WeatherReading | null): void;
-  /** drop food particles; nearby creatures steer in and eat */
+  /** a task finished or a lesson answered: drop food particles (nearby creatures steer in and eat) and pulse the newest growth */
   feed(particles?: number): void;
   readonly inspect: EcosystemInspect | null;
   debug(): EcosystemDebug | null;
@@ -60,7 +63,8 @@ async function loadManifests(manifests: Manifests, stats: EcosystemStats): Promi
   }
 }
 
-export function createEcosystem(pageUrl: string): Ecosystem {
+/** `onManifests`: runs once the roster and biomes have loaded (speciesPool is ready), so the board can act on it. */
+export function createEcosystem(pageUrl: string, onManifests?: () => void): Ecosystem {
   const href = pageUrl || location.href;
   const hooks = readSceneHooks(href);
   const isPhone = matchMedia('(max-width:699px), (pointer:coarse)').matches;
@@ -74,6 +78,13 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   let pendingFood = 0;
   const stats: EcosystemStats = { fps: null, bloom: true, pixelRatio: null, creatures: 0, loadMs: null, base: null };
   const manifests: Manifests = { roster: { creatures: [], plants: [], scenery: [] }, biomes: [], biomesLoaded: false, base: null };
+  let manifestsLoad: Promise<void> | null = null;
+  let manifestsLoaded = false;
+  const loadManifestsOnce = (): Promise<void> =>
+    (manifestsLoad ??= loadManifests(manifests, stats).then(() => {
+      manifestsLoaded = true;
+      onManifests?.();
+    }));
   const card = createCard(() => engine?.kick());
   const forcedResident = hooks.forcedResident;
   /* most of the scene in the viewport (inView's margin also counts the scene just off screen, to start loading early) */
@@ -139,7 +150,7 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     const message = card.field('msg');
     message.textContent = 'Loading ecosystem…';
     try {
-      const [kit] = await Promise.all([loadThreeKit(), loadManifests(manifests, stats)]);
+      const [kit] = await Promise.all([loadThreeKit(), loadManifestsOnce()]);
       const built = buildEngine(kit, {
         canvas: card.canvas, stats, hooks, look: card.look, manifests, isPhone, reducedMotion,
         isOpen: card.isOpen, inView: () => inView, view, sceneBiomeId, biome, weather: () => weather, onScreen,
@@ -201,6 +212,10 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     get newestSpecies() {
       return forcedResident ? null : engine ? engine.newestSpecies : null;
     },
+    speciesPool(gameBiome) {
+      if (!manifestsLoaded) return null;
+      return hatchPool(manifests.roster, manifests.biomes, manifests.biomesLoaded, gameBiome).map((entry) => ({ id: entry.id, rarity: entry.rarity ?? null }));
+    },
     onResidentLeft(handler) {
       onLeft = handler;
       for (const id of reportLater.splice(0)) handler(id);
@@ -210,6 +225,7 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     },
     setState(next) {
       game = next;
+      void loadManifestsOnce();
       paintInfo();
       const running = engine;
       if (!running) return;
@@ -233,8 +249,10 @@ export function createEcosystem(pageUrl: string): Ecosystem {
       return engine ? engine.inspect : null;
     },
     feed(particles = 6) {
-      if (engine) engine.dropFood(particles);
-      else pendingFood += particles;
+      if (engine) {
+        engine.dropFood(particles);
+        engine.pulse();
+      } else pendingFood += particles;
     },
     debug: () => (engine ? engine.debug() : null),
   };

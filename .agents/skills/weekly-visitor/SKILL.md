@@ -26,10 +26,8 @@ The board's models live in its store and in `models/board/`; a fresh checkout or
 ## 1. Should a resident come?
 Read the game state from the lifeboard artifact db (see AGENTS.md / `src/packages/game/`). The board writes the Ecosystem's status to `checks/game_status` whenever it changes: `value = { biome, phase, phases, bleached, dioramas, arrival, arrivalWeek }` (ArtifactData `get`). If a page published before the arrival rename wrote the doc, it has `visitor` and `visitorWeek` instead of `arrival` and `arrivalWeek`: read those when the new keys are absent (the board rewrites the doc on its next load). If it's missing, try the old name `checks/labs_reef` (boards before Nov 19 2026); if both are missing (the game was never opened), use biome 0 and common.
 - current `biome`;
-- this week's arrival result (`value.arrival`: `rare`, `common`, or null when bleached);
-- overdue drops (`overdueReward` → `rare` or `exotic`, capped per week and per biome).
-
-The most rare earned this week wins. If the game says no arrival (for example the Ecosystem is bleached), skip and report why.
+- this week's arrival rarity (`value.arrival`: `common`, `rare` or `exotic`, as rare as the best egg hatched this week; null when bleached). The arrival is a new species for the biome's pool: the board hatches it from a later egg (SPEC.md Daily egg).
+ If the game says no arrival (for example the Ecosystem is bleached), skip and report why.
 
 ## 1b. New biome?
 If `models/board/biomes.json` has no entry for `biome`, or `phase == phases - 1` (final phase) and there is no entry for `biome + 1`: run **biome-brief** for that id first (it validates with `check_biome.py`). It doesn't count toward the build budget. If it fails twice, report it and brief this week's creature for the current biome as usual. A biome brief needs no arrival: run it even when the Ecosystem is bleached.

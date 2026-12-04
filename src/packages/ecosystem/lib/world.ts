@@ -6,7 +6,7 @@ import { DISPLAY_SCALE, type EngineContext, type Frame, type LoadedProps } from 
 import { FRAMES } from './frames.ts';
 import { isInstancedMesh, isMesh, positionsOf, isSkinnedMesh, firstMaterial, nodeExtra, piece, type Three } from './kit.ts';
 import type { Biome, ColorValue } from './manifests.ts';
-import { groundHeight, placementPhase, smoothstep, unlockShare } from './rules.ts';
+import { groundHeight, inNurseryClearing, placementPhase, smoothstep, unlockShare } from './rules.ts';
 
 /** where ?inspect= puts the candidate; blight copies keep clear of it */
 const INSPECT_AT: [number, number] = [0, 2.2];
@@ -1049,6 +1049,8 @@ export function buildWorld(ctx: EngineContext, medium: string, sceneKey: string 
         dummy.position.set(x, groundHeight(x, z) - 0.02, z);
         dummy.rotation.set(between(-0.3, 0.3), between(0, 3), between(-0.3, 0.3));
         dummy.scale.set(1, between(0.6, 1.5), 1);
+        /* the nursery's clearing: the blade is drawn at nothing, so every random draw still happens in its order */
+        if (inNurseryClearing(x, z)) dummy.scale.setScalar(0);
         dummy.updateMatrix();
         instances.setMatrixAt(placed, dummy.matrix);
         instances.setColorAt(placed, new THREE.Color().setHSL(between(cover.hue[0], cover.hue[1]), between(0.35, 0.6), between(lightness[0], lightness[1])));

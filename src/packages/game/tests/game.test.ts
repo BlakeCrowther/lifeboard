@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, overdueReward, plotWeek, rarityOf, residentFates, weekResult, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, residentFates, weekResult, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
 import { deriveGame, type GameHabit } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
@@ -134,16 +134,6 @@ describe('ecosystem growth', () => {
     const slack = { pct: 0.3, full: false, pts: 3 };
     const th = finish([full, ...Array.from({ length: 30 }, () => slack)]);
     expect(th).toEqual(phaseThresholds(RULES.tide.minDaily));
-  });
-
-  it('caps overdue arrival drops at one a week and one exotic a biome', () => {
-    const counter = { weekDrops: 0, exotics: 0 };
-    expect(overdueReward(counter, 30)).toBe('exotic');
-    expect(overdueReward(counter, 30)).toBeNull();
-    counter.weekDrops = 0;
-    expect(overdueReward(counter, 45)).toBe('rare');
-    counter.weekDrops = 0;
-    expect(overdueReward(counter, 6)).toBeNull();
   });
 });
 
@@ -280,10 +270,112 @@ describe('residents (SPEC.md Residents)', () => {
     expect(residentFates([...full, resident('elsewhere', 1, 1)].slice(1), daysOf([fed, null])).room).toBe(true);
   });
 
+  it('a hatch lives from its day on, before and after the board stores it, and starts as a juvenile', () => {
+    const half = dayTide(2, 1);
+    const days = daysOf([fed, ...Array.from({ length: RULES.egg.growDays - 2 }, () => half), null]);
+    (days[0] as ResidentDay).hatched = { rarity: 'rare', biome: 0 };
+    const virtual = residentFates([], days);
+    expect(virtual.list).toMatchObject([{ id: 'egg:' + date(1), species: '', arrived: date(1), status: 'living', juvenile: true, pending: { rarity: 'rare' } }]);
+    const stored = residentFates([{ id: 'x', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1) }], days);
+    expect(stored.list).toMatchObject([{ id: 'x', status: 'living', juvenile: true }]);
+    expect(stored.list[0]?.pending).toBeUndefined();
+    const grown = residentFates([], [...days.slice(0, -1), { date: date(days.length), tide: half, biome: 0 }, { date: date(days.length + 1), tide: null, biome: 0 }]);
+    expect(grown.list[0]?.juvenile).toBe(false);
+  });
+
+  it('a stored hatch whose ring fell short again (a task added after it filled) is lost with its egg', () => {
+    const days = daysOf([fed, starved, null]);
+    (days[0] as ResidentDay).hatched = { rarity: 'common', biome: 0 };
+    (days[1] as ResidentDay).hatched = null;
+    const records = [{ id: 'a', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1) }, { id: 'b', species: 'eel', biome: 0, arrived: date(2), source: 'egg:' + date(2) }];
+    expect(residentFates(records, days).list.map((entry) => entry.id)).toEqual(['a']);
+  });
+
+  it('a hatch into a full biome leaves a trinket instead of a resident', () => {
+    const full = Array.from({ length: RULES.resident.cap }, (_, index) => resident(`r${String(index)}`, 1));
+    const days = daysOf([fed, fed, null]);
+    (days[1] as ResidentDay).hatched = { rarity: 'common', biome: 0 };
+    const fates = residentFates(full, days);
+    expect(fates.trinkets).toEqual([{ date: date(2), biome: 0 }]);
+    expect(fates.list).toHaveLength(RULES.resident.cap);
+  });
+
   it('deriveGame logs the day a resident moved on', () => {
     const tasks = [1, 2, 3, 4].map((day) => ({ eff: date(day), done: false, days: [date(day)] }));
     const game = deriveGame({ today: date(6), start: date(1), tasks, residents: [resident('old', 1), resident('new', 1)] });
     expect(game.residents.list.find((entry) => entry.status === 'movedOn')?.left).toBe(date(4));
     expect(game.events.find((entry) => entry.date === date(4))?.ev).toContain('residentLeft');
+  });
+});
+
+describe('daily egg (SPEC.md Daily egg)', () => {
+  const full = dayTide(2, 2);
+  const short = dayTide(4, 1);
+  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
+  const daysOf = (tides: (ReturnType<typeof dayTide>)[], more: Partial<EggDay>[] = []): EggDay[] => tides.map((tide, index) => ({ date: date(index + 1), tide, biome: 0, bleached: false, finishedAge: 0, ...more[index] }));
+  const never = (): number => 0.999;
+
+  it('lays one egg a day with tasks committed: hatched on a full ring, lost when the day ends short, waiting today', () => {
+    const eggs = eggsOf(daysOf([full, short, null, short]), date(1), never);
+    expect(eggs.map((egg) => egg?.outcome ?? null)).toEqual(['hatched', 'lost', null, 'waiting']);
+    expect(eggsOf(daysOf([full, full]), date(1), never)[1]?.outcome).toBe('hatched');
+  });
+
+  it('lays none before the day eggs began, with no start day, or on a day that started bleached', () => {
+    expect(eggsOf(daysOf([full, full, full]), date(3), never).map((egg) => !!egg)).toEqual([false, false, true]);
+    expect(eggsOf(daysOf([full]), null, never)).toEqual([null]);
+    expect(eggsOf(daysOf([full, full], [{}, { bleached: true }]), date(1), never)[1]).toBeNull();
+  });
+
+  it('a streak of full rings raises the rare chance up to egg.rareMax; a short ring resets it, an empty day pauses it', () => {
+    expect(rareEggChance(0, false)).toBeCloseTo(RULES.egg.rareChance);
+    expect(rareEggChance(2, false)).toBeCloseTo(RULES.egg.rareChance + 2 * RULES.egg.streakBonus);
+    expect(rareEggChance(99, true)).toBeCloseTo(RULES.egg.rareMax + RULES.egg.agedBonus);
+    const between = (): number => RULES.egg.rareChance + 1.5 * RULES.egg.streakBonus;
+    expect(eggsOf(daysOf([full, full, null, full, short, full]), date(1), between).map((egg) => egg?.rarity ?? null)).toEqual(['common', 'common', null, 'rare', 'rare', 'common']);
+  });
+
+  it('finishing an old task makes the next day\'s egg rarer: a bonus at egg.agedRare, an exotic at egg.agedExotic, one hatched exotic a biome', () => {
+    const justOver = (): number => RULES.egg.rareChance + RULES.egg.agedBonus / 2;
+    expect(eggsOf(daysOf([short, short], [{ finishedAge: RULES.egg.agedRare }]), date(1), justOver).map((egg) => egg?.rarity)).toEqual(['common', 'rare']);
+    const old = { finishedAge: RULES.egg.agedExotic };
+    const lostFirst = eggsOf(daysOf([short, short, full, full], [old, old, old]), date(1), never);
+    expect(lostFirst.map((egg) => egg?.rarity)).toEqual(['common', 'exotic', 'exotic', 'common']);
+    const nextBiome = eggsOf(daysOf([short, full, full, full], [old, old, old, { biome: 1 }]), date(1), never);
+    expect(nextBiome.map((egg) => egg?.rarity)).toEqual(['common', 'exotic', 'common', 'exotic']);
+  });
+
+  it('hatches a species of the egg\'s rarity no resident is yet, then any of that rarity, then any in the pool', () => {
+    const pool = [{ id: 'crab' }, { id: 'eel', rarity: 'rare' }, { id: 'ray', rarity: 'rare' }, { id: 'cod', rarity: 'common' }];
+    expect(hatchSpecies(pool, 'rare', ['eel'], 0)).toBe('ray');
+    expect(hatchSpecies(pool, 'rare', ['eel', 'ray'], 0.99)).toBe('ray');
+    expect(hatchSpecies(pool, 'common', [], 0.99)).toBe('cod');
+    expect(hatchSpecies(pool, 'exotic', [], 0)).toBe('crab');
+    expect(hatchSpecies([], 'common', [], 0.5)).toBeNull();
+  });
+
+  it('deriveGame hatches an egg on a full ring only from the day eggs began, and names the week\'s arrival after its best egg', () => {
+    const tasks = [1, 2, 3].map((day) => ({ eff: date(day), done: true, doneDate: date(day), days: [date(day)] }));
+    const off = deriveGame({ today: date(4), start: date(1), tasks });
+    expect(off.eggs.recent.filter(Boolean)).toHaveLength(0);
+    expect(off.residents.list).toHaveLength(0);
+    const on = deriveGame({ today: date(4), start: date(1), tasks, eggsFrom: date(2) });
+    expect(on.residents.list.map((entry) => entry.id)).toEqual(['egg:' + date(2), 'egg:' + date(3)]);
+    expect(on.eggs.yesterday?.outcome).toBe('hatched');
+    expect(on.eggs.today).toBeNull();
+    /* a task finished 30+ days into the game makes the next day's egg exotic: the arrival follows it only if it hatched */
+    const old = { eff: date(2), done: true, doneDate: date(2), days: ['2026-10-01'] };
+    const third = { eff: date(3), done: true, doneDate: date(3), days: [date(3)] };
+    const hatched = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third], eggsFrom: date(1) });
+    expect([hatched.eggs.yesterday?.rarity, hatched.eggs.yesterday?.outcome, hatched.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const lost = deriveGame({ today: date(4), start: '2026-10-01', tasks: [old, third, { ...third, done: false, doneDate: null }], eggsFrom: date(1) });
+    expect([lost.eggs.yesterday?.rarity, lost.eggs.yesterday?.outcome, lost.arrival]).toEqual(['exotic', 'lost', 'common']);
+    /* the week's arrival counts the week's first day (Monday, date(2)) and nothing from the Sunday before it */
+    const finishOld = (day: string) => ({ eff: day, done: true, doneDate: day, days: ['2026-10-01'] });
+    const doneOn = (day: number) => ({ eff: date(day), done: true, doneDate: date(day), days: [date(day)] });
+    const monday = deriveGame({ today: date(3), start: '2026-10-01', tasks: [finishOld(date(1)), doneOn(2)], eggsFrom: '2026-10-31' });
+    expect([monday.eggs.yesterday?.rarity, monday.eggs.yesterday?.outcome, monday.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
+    const sunday = deriveGame({ today: date(2), start: '2026-10-01', tasks: [finishOld('2026-10-31'), doneOn(1)], eggsFrom: '2026-10-31' });
+    expect([sunday.eggs.yesterday?.rarity, sunday.eggs.yesterday?.outcome, sunday.arrival]).toEqual(['exotic', 'hatched', 'common']);
   });
 });

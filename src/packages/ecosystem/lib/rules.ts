@@ -18,6 +18,15 @@ export interface SceneResident {
   /** roster creature id */
   species: string;
   name?: string | null;
+  /** hatched and not grown yet: drawn smaller */
+  juvenile?: boolean;
+}
+
+/** Today's egg as the scene shows it. */
+export interface EggView {
+  rarity: 'common' | 'rare' | 'exotic';
+  /** waiting until the ring fills */
+  outcome: 'waiting' | 'hatched' | 'lost';
 }
 
 /** The current biome's residents and their shared mood (SPEC.md Residents). */
@@ -52,6 +61,12 @@ export interface SceneView {
   /** who lives in the scene and how they feel. Absent = the scene shows the biome's newest roster creatures, with no
       hunger (capture.html, the preview hooks and tests). */
   residents?: ResidentsView;
+  /** today's egg; null or absent = none today */
+  egg?: EggView | null;
+  /** what is left of yesterday's egg, shown for one day */
+  eggYesterday?: 'hatched' | 'lost' | null;
+  /** hatches that found the biome full: small keepsakes in the scene */
+  trinkets?: number;
 }
 
 /** Seeded mulberry32: the world's layout depends on the exact order of calls, so builders must keep it. */
@@ -88,6 +103,55 @@ export const smoothstep = (low: number, high: number, x: number): number => {
 export function groundHeight(x: number, z: number): number {
   const ripple = Math.sin(x * 0.9) * Math.cos(z * 0.7) * 0.3 + Math.sin(x * 2.3 + z * 1.7) * 0.1 + Math.sin(z * 3.1 - x) * 0.04;
   return ripple + 0.6 * Math.exp(-(x * x + (z + 1) * (z + 1)) / 10);
+}
+
+/** A hatchling's size until it has grown, as a share of its full size: RULES.egg.juvenileScale (SPEC.md "Daily egg"), copied
+    so the scene's chunks share no game code with the page's (scene-rules.test.ts keeps the two equal). */
+export const JUVENILE_SCALE = 0.5;
+
+/** Where today's egg sits (x, z): on the ground at the front left, clear of the middle where residents roam and of the front
+    lanes where sulking residents gather (the left-most lane is the last one filled). */
+export const NURSERY_SPOT: [number, number] = [-1.85, 1.75];
+/** What is left of yesterday's egg (x, z): behind and left of today's, so the two never overlap on screen. */
+export const YESTERDAY_SPOT: [number, number] = [-2.5, 1.35];
+/** Ground cover keeps out of this radius round today's egg and yesterday's (and twice as far toward the camera, so no blade
+    stands in front of them), so the nursery reads at card size. */
+export const NURSERY_CLEARING = 0.7;
+/** Trinkets drawn at most; more are kept but not shown. */
+export const TRINKET_CAP = 12;
+
+/** Whether (x, z) is in the nursery's clearing. */
+export function inNurseryClearing(x: number, z: number): boolean {
+  const near = (spot: readonly [number, number], radius: number): boolean => {
+    const ahead = z - spot[1];
+    return Math.hypot(x - spot[0], ahead > 0 ? ahead / 2 : ahead) < radius;
+  };
+  return near(NURSERY_SPOT, NURSERY_CLEARING) || near(YESTERDAY_SPOT, NURSERY_CLEARING * 0.65);
+}
+
+/** Where the first `count` trinkets lie (x, z), at most TRINKET_CAP: on the ground round the nursery, clear of both eggs and of
+    each other. Its own seeded sequence (never the world's), so one more trinket never moves the earlier ones. */
+export function trinketSpots(count: number): [number, number][] {
+  const random = createSeededRandom(31);
+  const wanted = Math.max(0, Math.min(TRINKET_CAP, Math.floor(count)));
+  const spots: [number, number][] = [];
+  const clear = (x: number, z: number, from: readonly [number, number], gap: number): boolean => Math.hypot(x - from[0], z - from[1]) >= gap;
+  for (let tries = 0; spots.length < wanted && tries < 500; tries++) {
+    const angle = random.between(-0.6, Math.PI + 0.4);
+    const radius = random.between(0.32, 0.85);
+    const x = NURSERY_SPOT[0] + Math.cos(angle) * radius;
+    const z = NURSERY_SPOT[1] + Math.sin(angle) * radius * 0.8;
+    if (clear(x, z, NURSERY_SPOT, 0.32) && clear(x, z, YESTERDAY_SPOT, 0.3) && spots.every((spot) => clear(x, z, spot, 0.15))) spots.push([x, z]);
+  }
+  return spots;
+}
+
+/** The info line's words for the daily egg: today's while there is one, else a lost one from yesterday. null = nothing to say. */
+export function eggWords(egg: EggView | null | undefined, yesterday: SceneView['eggYesterday']): string | null {
+  if (egg?.outcome === 'waiting') return `${egg.rarity === 'rare' ? 'a rare' : egg.rarity === 'exotic' ? 'an exotic' : 'an'} egg hatches when today's ring fills`;
+  if (egg?.outcome === 'hatched') return "today's egg hatched";
+  if (egg?.outcome === 'lost') return "today's egg was lost";
+  return yesterday === 'lost' ? "yesterday's egg was lost" : null;
 }
 
 /** The scene's view of the game: ?phase= pins the phase (1-based) on top of the real game. */
@@ -210,6 +274,8 @@ export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { 
   const tide = view.todayTide;
   const bits = [view.pf != null ? `preview: day ${String(Math.round(view.pf * 31.5))} of ~32` : `${String(Math.round(reef.pts))} / ${reef.next != null ? String(reef.next) : '–'} Growth`];
   bits.push(tide ? `today ${String(Math.round(tide.pct * 100))}%${tide.full ? ', full day' : ''}` : 'today neutral');
+  const egg = eggWords(view.egg, view.eggYesterday);
+  if (egg) bits.push(egg);
   if (newToday.length) bits.push(`new today: ${newToday.join(', ')}`);
   const fouling = [view.overdue ? `${String(view.overdue)} overdue` : '', view.pushed ? `${String(view.pushed)} pushed` : ''].filter(Boolean).join(', ');
   if (fouling) bits.push(`${fouling}: ${biome.neglect?.murk_name || 'murk'} clouding the ${biome.medium === 'water' || !biome.medium ? 'water' : 'air'}`);

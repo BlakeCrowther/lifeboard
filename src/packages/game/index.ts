@@ -8,15 +8,13 @@ export {
   growthLoss,
   murkWeight,
   newReef,
-  overdueDrop,
-  overdueReward,
   phaseThresholds,
   reefDay,
-  weekArrival,
   type DayTide,
   type Diorama,
   type Reef,
   type ReefEvent,
 } from './lib/reef.ts';
+export { eggsOf, hatchSpecies, rareEggChance, type Egg, type EggDay, type EggOutcome } from './lib/eggs.ts';
 export { residentFates, residentMood, type ResidentDay, type ResidentFate, type ResidentMood, type ResidentRecord, type ResidentStatus, type Residents } from './lib/residents.ts';
 export { answerLesson, buildDeck, feedingOf, newLesson, rungOf, sourceDone, type Lesson, type LessonAction } from './lib/lessons.ts';

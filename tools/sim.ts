@@ -1,6 +1,6 @@
 /* Balance simulation: runs the game package against made-up personas for WEEKS weeks over SEEDS seeds and prints averages.
    node tools/sim.ts [seeds] [weeks]      No Claude in the loop: Claude's jobs never change numbers.
-   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrival events as JSON
+   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrivals (the species the weekly run adds to the pool) as JSON
    (the weekly-visitor skill's --dry-run picks an event from this list).
    Overrides: node tools/sim.ts garden.bloomWeeks=1 lessons.intervals=[3,7,21] */
 import {
@@ -10,20 +10,20 @@ import {
   buildDeck,
   cloudiness,
   dayTide,
+  eggsOf,
   murkWeight,
   newLesson,
   newPlot,
   newReef,
-  overdueReward,
   plotWeek,
   reefDay,
   residentFates,
   sourceDone,
   weekResult,
-  weekArrival,
   type DayTide,
+  type Egg,
+  type EggDay,
   type ResidentDay,
-  type ResidentRecord,
   type Lesson,
   type LessonAction,
   type Rarity,
@@ -148,7 +148,7 @@ function habitMood(random: Random, weekMood: Mood): Mood {
   return weekMood;
 }
 
-const RANK: Record<Rarity | 'none', number> = { none: 0, common: 1, rare: 2, exotic: 3 };
+const RANK: Record<Rarity, number> = { common: 1, rare: 2, exotic: 3 };
 
 interface ArrivalEvent {
   week: number;
@@ -166,7 +166,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   const moodState = { off: 0 };
   const metrics = {
     deaths: 0, blooms: 0, finished: 0, deadPlotWeeks: 0, plotWeeks: 0, rarity: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
-    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0, phasesLost: 0, growthLost: 0, residentsLeft: 0, residentsEnd: 0, passedThrough: 0, sulkDays: 0,
+    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], eggs: 0, eggsLost: 0, hatched: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>, trinkets: 0, pileEnd: 0, blightDays: 0, pileSum: 0, bleach: 0, bleachDays: 0, cloudyDays: 0, phasesLost: 0, growthLost: 0, residentsLeft: 0, residentsEnd: 0, sulkDays: 0,
     ringSum: 0, ringDays: 0, fullDays: 0, neutral: 0, lessonsShown: 0, backlogEnd: 0, backlogMax: 0, bookDays: [] as number[], booksStarted: 0, booksDone: 0,
   };
   const plots = persona.habits.map(() => newPlot());
@@ -188,18 +188,14 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     if (kind === 'book') metrics.booksStarted++;
   };
 
-  /* residents: the week's arrival settles on the week's first day when the biome has room; days are numbered as dates */
+  /* eggs and residents are worked out from the whole run at the end; days are numbered as dates */
   const dateOf = (day: number): string => String(day).padStart(6, '0');
-  const residentRecords: ResidentRecord[] = [];
-  const residentDays: ResidentDay[] = [];
-  const residentsNow = (day: number) => residentFates(residentRecords, [...residentDays, { date: dateOf(day), tide: null, biome: reef.biome }]);
+  const eggDays: EggDay[] = [];
+  const biomeAtEnd: number[] = [];
+  const bleachedWeeks: boolean[] = [];
+  /* hungry days in a row, as if a resident were always there */
+  let hungry = 0;
   for (let week = 0; week < WEEKS; week++) {
-    if (!reef.bleached) {
-      if (residentsNow(week * 7).room) residentRecords.push({ id: dateOf(week), species: 'resident', biome: reef.biome, arrived: dateOf(week * 7) });
-      else metrics.passedThrough++;
-    }
-    reef.weekDrops = 0;
-    let weekDrop: Rarity | null = null;
     const weekWeights = persona.mode(week, moodState, random);
     const weekMood = pick(random, weekWeights);
     const tides: (DayTide | null)[] = [];
@@ -207,6 +203,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     for (let weekday = 0; weekday < 7; weekday++) {
       const day = week * 7 + weekday;
       const dayMood = random() < 0.7 ? weekMood : pick(random, weekWeights);
+      let finishedAge = 0;
       const finishChance = persona.finishChance[dayMood];
       /* cleanup: each overdue task may get rescheduled (60%, due again in 2-7 days) or deleted (40%); less on gap days */
       pile = pile.filter((task) => {
@@ -232,10 +229,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
         if (random() < finishChance) {
           done++;
           pile.splice(pickIndex, 1);
-          const drop = overdueReward(reef, day - pulled.since);
-          if (drop === 'rare') metrics.rareOverdue++;
-          if (drop === 'exotic') metrics.exotic++;
-          if (drop && RANK[drop] > RANK[weekDrop ?? 'none']) weekDrop = drop;
+          finishedAge = Math.max(finishedAge, day - pulled.since);
         }
       }
       if (persona.tiny) {
@@ -250,14 +244,16 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
         metrics.ringDays++;
         if (tide.full) metrics.fullDays++;
       }
+      eggDays.push({ date: dateOf(day), tide, biome: reef.biome, bleached: reef.bleached, finishedAge });
       const blightToday = blight([...pile, ...moved].map((task) => day - task.since));
       const events = reefDay(reef, day, tide, blightToday);
       if (events.includes('bleach')) metrics.bleach++;
       if (events.includes('phaseLost')) metrics.phasesLost++;
       metrics.growthLost += reef.lost.at(-1) ?? 0;
       if (reef.bleached) metrics.bleachDays++;
-      residentDays.push({ date: dateOf(day), tide, biome: reef.biome });
-      if (residentsNow(day + 1).mood === 'sulking') metrics.sulkDays++;
+      biomeAtEnd.push(reef.biome);
+      if (tide) hungry = tide.pct >= RULES.resident.fedAt ? 0 : hungry + 1;
+      if (hungry >= RULES.resident.sulkAt) metrics.sulkDays++;
       if (cloudiness([...pile.map(() => 1), ...moved.map((task) => murkWeight(false, task.pushes))]) >= 0.5) metrics.cloudyDays++;
       if (blightToday >= 0.5) metrics.blightDays++;
       metrics.pileSum += pile.length;
@@ -286,15 +282,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
       metrics.backlogMax = Math.max(metrics.backlogMax, backlog);
       metrics.backlogEnd = backlog;
     }
-    if (weekArrival(tides) === 'rare') metrics.rare++;
-    /* arrival for this week: best of tide streak (rare) and overdue drop (rare/exotic); common otherwise; none while bleached.
-       ASSUMPTION: a common arrival happens every non-bleached week. The rules only define rare/exotic triggers. */
-    const tideArrival = weekArrival(tides);
-    const best = [tideArrival, weekDrop].filter((rarity): rarity is Rarity => rarity !== null).sort((a, b) => RANK[b] - RANK[a])[0];
-    metrics.arrivals.push({
-      week, biome: reef.biome, rarity: reef.bleached ? null : (best ?? 'common'),
-      reason: reef.bleached ? 'bleached' : best === weekDrop ? 'overdue task finished' : tideArrival ? 'full-tide streak' : 'weekly',
-    });
+    bleachedWeeks.push(reef.bleached);
     persona.habits.forEach((habit, index) => {
       const result = weekResult(habitCount(random, habitMood(random, weekMood), habit), habit.floor, habit.target);
       const plot = plots[index];
@@ -315,7 +303,27 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   }
   metrics.biomeDays = reef.dioramas.map((diorama) => diorama.days);
   metrics.pileEnd = pile.length;
-  const residents = residentsNow(WEEKS * 7);
+  /* a closing day with nothing committed, so the run's last real day counts as finished */
+  eggDays.push({ date: dateOf(WEEKS * 7), tide: null, biome: reef.biome, bleached: reef.bleached, finishedAge: 0 });
+  biomeAtEnd.push(reef.biome);
+  const eggRandom = mulberry32(seed ^ 0x5eed);
+  const eggs = eggsOf(eggDays, dateOf(0), () => eggRandom());
+  const laid = eggs.filter((egg): egg is Egg => egg !== null);
+  metrics.eggs = laid.length;
+  metrics.eggsLost = laid.filter((egg) => egg.outcome === 'lost').length;
+  for (const egg of laid) if (egg.outcome === 'hatched') metrics.hatched[egg.rarity]++;
+  const residentDays = eggDays.map((day, index): ResidentDay => {
+    const egg = eggs[index];
+    return { date: day.date, tide: day.tide, biome: biomeAtEnd[index] ?? reef.biome, hatched: egg?.outcome === 'hatched' ? { rarity: egg.rarity, biome: egg.biome } : null };
+  });
+  const residents = residentFates([], residentDays);
+  metrics.trinkets = residents.trinkets.length;
+  /* the weekly run adds one species to the pool, as rare as the best egg hatched that week; none while bleached */
+  for (let week = 0; week < WEEKS; week++) {
+    const best = laid.filter((egg) => egg.outcome === 'hatched' && Math.floor(Number(egg.date) / 7) === week).reduce<Rarity>((top, egg) => (RANK[egg.rarity] > RANK[top] ? egg.rarity : top), 'common');
+    const bleached = bleachedWeeks[week] ?? false;
+    metrics.arrivals.push({ week, biome: biomeAtEnd[week * 7 + 6] ?? reef.biome, rarity: bleached ? null : best, reason: bleached ? 'bleached' : best === 'common' ? 'weekly' : `hatched a ${best} egg` });
+  }
   metrics.residentsLeft = residents.list.filter((resident) => resident.status === 'movedOn').length;
   metrics.residentsEnd = residents.list.filter((resident) => resident.status === 'living').length;
   return metrics;
@@ -344,10 +352,11 @@ function summarize(name: string, persona: Persona, options?: RunOptions): Record
     'seed c/r/e %': rarity.map((value) => ((100 * value) / Math.max(1e-9, blooms)).toFixed(0)).join('/'),
     'biome1 wks': (mean(firstBiome) / 7).toFixed(1),
     'biome wks': (mean(laterBiomes) / 7).toFixed(1),
-    'rare wk/mo': (average((run) => run.rare) / months).toFixed(2),
-    'rare od/mo': (average((run) => run.rareOverdue) / months).toFixed(2),
+    'eggs/wk': (average((run) => run.eggs) / WEEKS).toFixed(1),
+    'eggs lost/wk': (average((run) => run.eggsLost) / WEEKS).toFixed(1),
+    'hatched c/r/e per mo': (['common', 'rare', 'exotic'] as const).map((kind) => (average((run) => run.hatched[kind]) / months).toFixed(1)).join('/'),
+    trinkets: average((run) => run.trinkets).toFixed(1),
     'pile end': average((run) => run.pileEnd).toFixed(0),
-    'exotic/mo': (average((run) => run.exotic) / months).toFixed(2),
     'arrivals c/r/e per mo': (['common', 'rare', 'exotic'] as const).map((kind) => (average((run) => run.arrivals.filter((arrival) => arrival.rarity === kind).length) / months).toFixed(1)).join('/'),
     bleach: average((run) => run.bleach).toFixed(2),
     'growth lost/wk': (average((run) => run.growthLost) / WEEKS).toFixed(1),
