@@ -7,6 +7,7 @@ import { render } from '../shared/redraw.ts';
 import { model, store, viewState } from '../shared/state.ts';
 import { toast } from '../shared/toast.ts';
 import { runWrite } from '../shared/writes.ts';
+import { playCue } from '../shared/theme.ts';
 
 /** Logs a session; a date in a closed week needs an exception (reason + evidence). */
 export function logHabit(id: string, date: DateString = clock.today, exception: Omit<SessionException, 'at'> | null = null): void {
@@ -14,7 +15,9 @@ export function logHabit(id: string, date: DateString = clock.today, exception: 
   if (!h) return;
   const thisWeek = habitWeekOf(clock.today);
   if (date < thisWeek && !isValidException(exception)) { toast('That week is closed. Add a reason and evidence to log it.'); return; }
-  if (date >= thisWeek) viewState.habitPulse = { id, d: 1, week: statsOf(h).week + 1 };
+  const week = date >= thisWeek ? statsOf(h).week + 1 : 0;
+  if (week) viewState.habitPulse = { id, d: 1, week };
+  playCue(week === h.target ? 'habitTarget' : 'habit');
   void runWrite((rec) => store.create('habit_sessions', exception ? { habit_id: h.key, date, exception: { ...exception, at: Date.now() } } : { habit_id: h.key, date }, rec),
     () => { const st = statsOf(h); return `Logged ${h.name}${date !== clock.today ? ' for ' + relativeDay(date).toLowerCase() : ''} · ${String(st.week)}/${String(h.target)} this week${st.week === h.target ? '. Target hit!' : ''}`; });
 }
@@ -28,6 +31,7 @@ export function unlogHabit(id: string): void {
   const latest = sessions[0];
   if (!latest) return;
   viewState.habitPulse = { id, d: -1, week: statsOf(h).week - 1 };
+  playCue('undo');
   void runWrite((rec) => store.remove('habit_sessions', latest.id, rec), () => `Removed a ${h.name} session · ${String(statsOf(h).week)}/${String(h.target)} this week`);
 }
 

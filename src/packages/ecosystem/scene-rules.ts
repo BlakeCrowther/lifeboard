@@ -5,9 +5,9 @@ export { seasonValue, weatherAmounts, type WeatherAmounts, type WeatherReading }
 export { biomeFor, biomeRoster, hatchPool, readBiomes, readRoster, readSpec, sceneKeyOf, type Biome, type CreatureSpec, type Roster, type RosterEntry } from './lib/manifests.ts';
 export {
   createSeededRandom, eggWords, fieldOfView, groundHeight, infoLine, JUVENILE_SCALE, livingResidentChip, movedOnNotice, nextDayRecord, NURSERY_SPOT, phaseFill,
-  phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec, rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP,
-  trinketSpots, unlockShare, YESTERDAY_SPOT,
-  type DayRecord, type EggView, type ResidentSpawn, type ResidentsView, type RestSpec, type SceneResident, type SceneView,
+  phaseLabel, pinPhase, placementPhase, readDayRecord, residentChip, residentSpawns, restSpec, rosterIdFor, smoothstep, spawnsKey, TRINKET_CAP, trinketSpots,
+  unlockShare, YESTERDAY_SPOT, FEED_VIEW, feedDropPoint, hideAction,
+  type DayRecord, type EggView, type ResidentSpawn, type ResidentsView, type RestSpec, type SceneResident, type SceneView, type Vec3,
 } from './lib/rules.ts';
 export {
   areaBounds, atProgress, clearOfNursery, DEFAULT_SIZES, FIELD_CAP, fieldLook, growOrder, landmarkCost, openRadius, phaseAt, phaseFillAt, pieceShown, piecesShown,
