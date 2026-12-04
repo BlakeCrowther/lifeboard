@@ -1,5 +1,7 @@
 // Every version has release notes: fails when package.json's version is not semver, has no docs/releases/<version>.md,
-// or that file lacks a section a board copy's update needs (format: docs/releases/README.md).
+// or that file breaks the format a board copy's update relies on (docs/releases/README.md).
+// `--ref <rev>` checks the files as committed at <rev> (the release skill runs it on the commit it is about to tag).
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -7,7 +9,7 @@ export const REQUIRED_SECTIONS = ['Summary', 'Game-rule changes', 'Data migratio
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
-/** The `## <name>` sections of a notes file, each with its trimmed body. */
+/** The `## <name>` sections of a notes file (headings inside code fences don't count), each with its trimmed body. */
 const sections = (text: string): Map<string, string> => {
   const found = new Map<string, string>();
   let name: string | null = null;
@@ -31,18 +33,29 @@ export const releaseNotesProblems = (version: string | undefined, notes: string 
   const found = sections(notes);
   const problems = REQUIRED_SECTIONS.filter((name) => !found.get(name)).map((name) => `${file}: section "## ${name}" is missing or empty`);
   const summary = found.get('Summary');
-  if (summary && summary.includes('\n')) problems.push(`${file}: "## Summary" must be one line (run reports quote it)`);
+  if (summary?.includes('\n')) problems.push(`${file}: "## Summary" must be one line (run reports quote it)`);
+  for (const bullet of (found.get('Game-rule changes') ?? '').split('\n').filter((line) => line.startsWith('- '))) {
+    if (!/on by default|opt-in/i.test(bullet)) problems.push(`${file}: game-rule change must say "on by default" or "opt-in": ${bullet.slice(0, 60)}`);
+  }
   return problems;
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version?: string }).version;
-  let notes: string | null = null;
-  try { notes = readFileSync(`docs/releases/${String(version)}.md`, 'utf8'); } catch { /* missing: reported below */ }
-  const problems = releaseNotesProblems(version, notes);
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const refAt = process.argv.indexOf('--ref');
+  const ref = refAt === -1 ? undefined : process.argv[refAt + 1];
+  const read = (path: string): string | null => {
+    try {
+      return ref === undefined
+        ? readFileSync(root + path, 'utf8')
+        : execFileSync('git', ['show', `${ref}:${path}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch { return null; }
+  };
+  const version = (JSON.parse(read('package.json') ?? '{}') as { version?: string }).version;
+  const problems = releaseNotesProblems(version, read(`docs/releases/${String(version)}.md`));
   if (problems.length) {
-    console.error(`check-release-notes:\n  ${problems.join('\n  ')}`);
+    console.error(`check-release-notes${ref ? ` (${ref})` : ''}:\n  ${problems.join('\n  ')}`);
     process.exit(1);
   }
-  console.log(`check-release-notes: ok (${String(version)})`);
+  console.log(`check-release-notes: ok (${String(version)}${ref ? ` at ${ref}` : ''})`);
 }

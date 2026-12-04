@@ -13,16 +13,16 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - An `upstream` remote: add it when missing: `git remote add upstream https://github.com/BlakeCrowther/lifeboard`.
 
 ## 1. Target
-- Default: the newest release tag (`git tag --list 'v*' --sort=-v:refname | head -1` after the fetch); its version is the tag without the `v`. If upstream has no release tags yet, `upstream/main`. The copy's own release is `version` in its `package.json` (absent: from before releases).
+- Default: the newest release tag (`git tag --list 'v*' --sort=-v:refname | head -1` after the fetch); its version is the tag without the `v`. If upstream has no release tags yet, `upstream/main`.
 - `--main` (the maintainer's copy follows upstream `main`; the owner may also ask for it): `upstream/main`.
 - Fetch with enough history to find the merge base: `git fetch --tags upstream main` (in a shallow clone, `git fetch --deepen=200 origin main` first).
 - Nothing new (`git rev-list --count HEAD..<target>` is 0): report "up to date" and stop.
 
 ## 2. What's coming
-`git log --oneline --no-merges HEAD..<target>`, plus the release notes from the target tag: `git show <target>:docs/releases/<version>.md` (format: `docs/releases/README.md`). When the copy skips releases, read every notes file between its version and the target (`git show <target>:docs/releases/` lists them), oldest first. Use them:
+`git log --oneline --no-merges HEAD..<target>`, plus the release notes from the target tag: `git show <target>:docs/releases/<version>.md` (format: `docs/releases/README.md`). The copy may skip releases, so read every notes file it lacks, oldest first: `git diff --name-only --diff-filter=A HEAD <target> -- 'docs/releases/[0-9]*.md' | sort -V`. Use them:
 - **Summary**: the report's headline.
 - **Game-rule changes**: list each in the report with on by default or opt-in, so the owner knows what changes on their board.
-- **Data migrations**: a section that starts with `None` has nothing to run. Anything else is a migration: a stop for an unattended run (step 6), and the report says who runs it.
+- **Data migrations**: a section whose first line is exactly `None.` has nothing to run. Anything else is a migration: a stop for an unattended run (step 6), and the report says who runs it.
 - **Risky items**: carried into the report.
 - **Upgrade notes**: the file-by-file guide for resolving conflicts in step 4.
 
@@ -47,7 +47,7 @@ With `--main` or no tag there are no notes for the commits past the last tag: re
 ## 6. Preview and approval
 Show: the target, the upstream commits taken (step 2), conflicts and how each was resolved, the risky items flagged, the model count before and after, and `pnpm verify`'s result.
 - Interactive: ask the owner to approve.
-- Unattended (a scheduled run, or the owner said to go ahead without asking): proceed only when `pnpm verify` passed, the model count is unchanged, nothing risky was flagged and every notes file's Data migrations section starts with `None`; otherwise stop and report.
+- Unattended (a scheduled run, or the owner said to go ahead without asking): proceed only when `pnpm verify` passed, the model count is unchanged, nothing risky was flagged and every notes file's Data migrations section starts with the line `None.`; otherwise stop and report.
 
 ## 7. Land
 Push the branch to the copy's `origin`, open a PR to `main` there, wait for its `verify` check, and merge it with a **merge commit** (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`). Never squash: a squash drops upstream's history, and the next update would replay everything, deleting upstream's moved files again.
