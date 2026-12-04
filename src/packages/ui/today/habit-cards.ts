@@ -137,7 +137,7 @@ export function gardenHabits(hs: HabitTile[], done: number, total: number, daysL
     : lowN ? `${plural(lowN, 'plant')} need${lowN === 1 ? 's' : ''} water in the next ${plural(daysLeft, 'day')}.` : `Tap + to log a session, or a plant for a closer look. Meet the floor and it grows a stage on ${firstDay}.`;
   const season = g.season.opens ? `Garden opens Mon ${garden.formatShortDate(g.season.opens)}` : g.season.label;
   const viewing = hs.find((x) => x.h.id === viewState.viewingHabit), viewingPlot = viewing && plotByKey.get(viewing.h.key);
-  const modal = viewing && viewingPlot ? habitModal(viewing, garden.plotSVG(viewingPlot, 200), label(garden.plotLook(viewingPlot)), statusOf(viewing, viewingPlot)) : '';
+  const modal = viewing && viewingPlot ? habitModal(viewing, garden.plotSVG(viewingPlot, 132), label(garden.plotLook(viewingPlot)), statusOf(viewing, viewingPlot)) : '';
   return `${modal}<section class="sec z-now habitsec">${sectionHeader('Habits', goLink('History', 'grow/habits'), 2, `${String(done)}/${String(total)}`)}
     <div class="card gcard"><p class="gwh"><span>${escapeHtml(season)}</span>${g.season.opens ? '' : `<span class="muted">ends ${garden.formatShortDate(g.season.ends)}</span>`}</p>${tiles}</div><p class="wmsg">${escapeHtml(lastWeekLine() + msg)}</p>${tipRow(tipGarden())}</section>`;
 }
@@ -148,9 +148,9 @@ function habitModal({ h, st, low }: HabitTile, art: string, look: string, status
   const stats: [string, string][] = [[h.daily ? 'Today' : 'This week', `${String(count)} / ${String(h.target)}`], ['Floor', `${String(h.floor)} a ${h.daily ? 'day' : 'week'}`], ['Streak', st.streak ? plural(st.streak, 'week') : 'none yet']];
   const animate = viewState.animateHabitView;
   return `<div class="kmodal${animate ? ' in' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(h.name)}"><button class="km-bg" data-act="habit-view" data-id="" aria-label="Close" tabindex="-1"></button>
-      <article class="km-card"><button class="km-x" data-act="habit-view" data-id="" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <article class="km-card hv"><button class="km-x" data-act="habit-view" data-id="" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <div class="km-art">${art}</div><div class="dio-info"><p class="dio-k">${escapeHtml(h.daily ? 'Daily habit' : 'Weekly habit')}${look ? ` · ${escapeHtml(look)}` : ''}</p><p class="dio-h">${escapeHtml(h.name)} ${flameBadge(st, low)}</p><p class="gal-s">${escapeHtml(status)}</p>
-      <p class="ptp" aria-hidden="true">${habitPips(h, st)}</p>
+      <div class="hv-pips" aria-hidden="true">${habitPips(h, st)}</div>
       <dl class="dio-st">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${escapeHtml(v)}</dd></div>`).join('')}</dl>
       ${h.notes ? `<p class="dio-l">${escapeHtml(h.notes)}</p>` : ''}
       <div class="row-btns" style="margin-top:12px"><button class="btn primary" data-act="log" data-id="${h.id}">${icon('plus', 18)}Log a session</button><button class="btn" data-act="unlog" data-id="${h.id}" aria-label="Remove a ${escapeHtml(h.name)} session from ${per}"${count ? '' : ' disabled'}>${icon('minus', 18)}Remove one</button><button class="btn ghost" data-act="edit-habit" data-id="${h.id}">${icon('edit', 18)}Edit</button></div></div></article></div>`;

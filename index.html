@@ -83,12 +83,13 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .app{max-width:820px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 2px) max(var(--gut),env(safe-area-inset-right)) calc(var(--tabh) + 84px + env(safe-area-inset-bottom)) max(var(--gut),env(safe-area-inset-left))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px}
 .wordmark{font:var(--wm-style) var(--wm-w) calc(clamp(42px,10vw,58px)*var(--wm-scale))/1 var(--wm);letter-spacing:var(--wm-ls);margin:0;text-transform:var(--wm-tt);color:var(--text)}
-/* shown only on a demo board (checks/profile demo); auto margin keeps it beside the wordmark */
-.demo-badge{margin:0 auto 0 10px;padding:3px 10px;border-radius:var(--r-pill);background:var(--hot);color:var(--ink);font:700 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;flex:none;white-space:nowrap}
+/* shown only on a demo board (checks/profile demo): under the wordmark in .brand, beside it in the scrolled bar */
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.brand .demo-badge{margin-left:2px;padding:2px 8px;font-size:10.5px}
+.demo-badge{margin:0;padding:3px 10px;border-radius:var(--r-pill);background:var(--hot);color:var(--ink);font:700 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;flex:none;white-space:nowrap}
 .demo-badge[hidden]{display:none}
-.bar .demo-badge{margin:0;font-size:11px}
+.bar .demo-badge{font-size:11px}
 .top .wordmark{min-width:0;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:380px){.demo-badge{margin-left:6px;padding:2px 7px;font-size:10px;letter-spacing:.05em}.top:has(.demo-badge:not([hidden])) .wordmark{font-size:36px}}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--soft);flex:none}
 .iconbtn:hover{background:var(--sunk);color:var(--text)}
 /* collapsed header: the wordmark shrinks into this slim bar, which carries the day summary */
@@ -695,7 +696,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .pip{display:block;overflow:visible}
 .pips.dly{justify-content:space-between;gap:0}
 .pd{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px 2px;border-radius:7px;flex:1 1 0;min-width:0}
-.pd .pip{width:100%;max-width:32px;height:auto}
+.pd .pip{width:100%;max-width:var(--pip-max,32px);height:auto}
 .pd small{font-size:9px;line-height:1;color:var(--muted)}
 .pd.td{background:color-mix(in srgb,var(--accent) 15%,transparent)}.pd.td small{color:var(--ink);font-weight:700}
 .pip .de{fill:var(--daily-bg)}.pip .dz{fill:none;stroke:var(--line);stroke-width:1.2}
@@ -703,7 +704,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .pip .do{fill:none;stroke:var(--daily);stroke-width:.9}.pip .dok{fill:none;stroke:var(--daily-ok);stroke-width:1.4}.pip .dm{fill:none;stroke:var(--bad);stroke-width:1.8}
 .pip .dl{stroke:var(--daily-ok);stroke-width:1.3;stroke-dasharray:.1 2.2;stroke-linecap:round}
 .pip .r1{stroke:var(--accent)}.pip .r2{stroke:var(--weekly)}.pip .r3{stroke:var(--good)}
-.pips.wk{--w:min(30px,calc(200% / (var(--n) + 1)));flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:0;padding-bottom:calc(var(--w) * .95)}
+.pips.wk{--w:min(var(--pip-max,30px),calc(200% / (var(--n) + 1)));flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:0;padding-bottom:calc(var(--w) * .95)}
 .pips.wk .pip{flex:none;width:var(--w);height:auto}.pips.wk .pip+.pip{margin-left:calc(var(--w) * -.5 + 1px)}.pips.wk .pip:nth-child(even){transform:translateY(75%)}
 .pip .he{fill:var(--sunk)}.pip .hf{fill:var(--weekly)}.pip .hx{fill:var(--weekly-deep)}
 .pip .hs{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-dasharray:2 2}.pip .hs.on{stroke:var(--weekly-deep)}
@@ -968,6 +969,16 @@ body.km-open{overflow:hidden}
 .les-done{justify-content:center;text-align:center}.les-done .les-acts{justify-content:center;margin-top:0}
 .dio-k{margin:0;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .dio-h{margin:0;font:600 calc(20px*var(--dz))/1.2 var(--display);text-wrap:balance}
+.km-card.hv{width:min(560px,100%);align-items:flex-start}
+.hv .km-art{flex:0 0 auto;padding:14px;align-self:stretch}
+.hv .km-art svg{width:132px}
+.hv .dio-info{flex:1 1 260px;min-width:0}
+.hv .dio-h{display:flex;align-items:center;gap:8px}
+.hv-pips{--pip-max:40px;margin:10px 0 4px;max-width:300px}
+.hv-pips .pips.wk{justify-content:flex-start}
+@media (max-width:520px){.hv .km-art{flex-basis:100%}}
+.hv .dio-st dd{font-size:calc(22px*var(--dz))}
+.hv .dio-st dt{font-size:12.5px}
 .dio-st{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 4px}.dio-st div{display:flex;flex-direction:column}.dio-st dt{font-size:11.5px;color:var(--muted)}.dio-st dd{margin:0;font:600 calc(17px*var(--dz))/1.2 var(--display)}
 .dio-l{margin:2px 0 0;font-size:13.5px;line-height:1.45}.dio-l b{font-weight:600;margin-right:4px}
 .dio-info>.btn{margin-top:8px}
@@ -1066,7 +1077,7 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 [data-line="pen"] svg.i{filter:url(#lb-pen)}
 [data-line="crisp"] svg.i{shape-rendering:crispEdges}
 /* weekly sessions sit in a honeycomb only when the mark is the honey cell */
-:root:not([data-weekly="hex"]) .pips.wk{--w:min(26px,calc(100% / var(--n) - 3px));gap:3px;padding-bottom:0}
+:root:not([data-weekly="hex"]) .pips.wk{--w:min(var(--pip-max,26px),calc(100% / var(--n) - 3px));gap:3px;padding-bottom:0}
 :root:not([data-weekly="hex"]) .pips.wk .pip+.pip{margin-left:0}
 :root:not([data-weekly="hex"]) .pips.wk .pip:nth-child(even){transform:none}
 /* ring-close celebration (ui/shared/theme.ts) */
@@ -1100,8 +1111,7 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 <div class="bar" id="bar" aria-hidden="true"><div class="bar-in"><p class="bar-wm">lifeboard</p><span class="demo-badge" id="barDemo" hidden>Demo</span><p class="bar-t" id="barT"></p><button class="iconbtn" data-act="menu" tabindex="-1" aria-haspopup="dialog" aria-label="Settings" id="barDisplay"></button></div></div>
 <div class="app">
   <header class="top" id="top">
-    <h1 class="wordmark">lifeboard</h1>
-    <span class="demo-badge" id="demoBadge" hidden>Demo</span>
+    <div class="brand"><h1 class="wordmark">lifeboard</h1><span class="demo-badge" id="demoBadge" hidden>Demo</span></div>
     <button class="iconbtn" data-act="menu" aria-haspopup="dialog" aria-label="Settings" id="displayBtn"></button>
   </header>
   <main id="main" tabindex="-1"></main>
