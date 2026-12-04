@@ -316,7 +316,7 @@ const MAX_IMAGE_CHARS = 200_000;
 /** An image the board page can show: a base64 png/jpeg/webp/gif data: URI or an artifact asset path, else ''. */
 function safeImageSrc(src: unknown): string {
   if (typeof src !== 'string') return '';
-  const s = src.trim();
+  const s = src.replace(/\s+/g, '');
   if (s.length <= MAX_IMAGE_CHARS && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/]+=*$/i.test(s)) return s;
   return /^\/_blob\/[\w-]+$/.test(s) ? s : '';
 }

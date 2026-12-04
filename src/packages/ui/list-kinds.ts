@@ -107,7 +107,7 @@ function inlineHtml(text: string): string {
     if (label && href) out += anchor(href, escapeHtml(label));
     else if (bold) out += `<b>${inlineHtml(bold)}</b>`;
     else if (bare) {
-      const url = bare.replace(/[.,;:!?)\]]+$/, '');
+      const url = bare.replace(/[.,;:!?)\]*]+$/, '');
       out += anchor(url, escapeHtml(shortUrl(url))) + escapeHtml(bare.slice(url.length));
     }
   }
