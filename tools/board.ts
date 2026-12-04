@@ -318,11 +318,7 @@ export function publishSet(
   models: string = MODELS_ROOT,
 ): PublishSet {
   const resolve = (rel: string): string | undefined =>
-    opts.starter
-      ? [starterDir(models), models]
-          .map((dir) => path.join(dir, rel))
-          .find((file) => existsSync(file))
-      : resolveModelFile(rel, models);
+    resolveModelFile(rel, models, { starterOnly: opts.starter ?? false });
   const roster = readRoster(
     resolve("roster.json") ??
       path.join(
