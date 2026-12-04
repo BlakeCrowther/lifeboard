@@ -1,7 +1,8 @@
 /* Two kinds of view preference. Device prefs (folds, list sorts) are remembered per device in localStorage `lb-ui`.
-   Board prefs (Ecosystem, Garden, Tips, theme, commit lock) live in checks/ui_prefs so every device matches; the newest
+   Board prefs (Ecosystem, Garden, Tips, mode, theme, density, sound, commit lock) live in checks/ui_prefs so every device matches; the newest
    change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { store } from './state.ts';
+import { applyTheme, currentTheme, density, refreshThemeChrome, setDensity, setSound, soundOn } from './theme.ts';
 
 export const devicePrefs: { fold: Record<string, boolean>; sort: Record<string, string>; eco: boolean; garden: boolean } = { fold: {}, sort: {}, eco: true, garden: true };
 try {
@@ -33,9 +34,11 @@ export const gameOn = (): boolean => ecosystemOn() || gardenOn();
 let tipsEnabled = true;
 export const tipsOn = (): boolean => tipsEnabled;
 
-export function setTheme(theme: string): void {
-  if (theme === 'auto') delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = theme;
-  try { localStorage.setItem('lb-theme', theme); } catch { /* ignore */ }
+/** Mode = light, dark or auto (follow the device). Stored under the old name `theme` (checks/ui_prefs.theme, localStorage `lb-theme`, `data-theme`). */
+export function setMode(mode: string): void {
+  if (mode === 'auto') delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = mode;
+  try { localStorage.setItem('lb-theme', mode); } catch { /* ignore */ }
+  refreshThemeChrome();
 }
 
 interface BoardPrefs {
@@ -43,8 +46,15 @@ interface BoardPrefs {
   garden?: unknown;
   /** old name for eco and garden together */
   labs?: unknown;
+  /** the mode (light, dark, auto), under its old name */
   theme?: unknown;
   tips?: unknown;
+  /** an installed theme's id (themes/<id>) */
+  themeId?: unknown;
+  /** 'roomy' or 'compact' */
+  density?: unknown;
+  /** ring-close chime */
+  sound?: unknown;
   /** commit lock minutes, or 'end' */
   commitLock?: unknown;
   /** reword new task titles in the board's voice; on unless false */
@@ -71,7 +81,10 @@ export function applyBoardPrefs(): boolean {
     saveDevicePrefs();
     switched = true;
   }
-  if (typeof v.theme === 'string' && v.theme) setTheme(v.theme);
+  if (typeof v.theme === 'string' && v.theme) setMode(v.theme);
+  if (typeof v.themeId === 'string' && v.themeId !== currentTheme().id) applyTheme(v.themeId);
+  if ((v.density === 'compact' || v.density === 'roomy') && v.density !== density()) setDensity(v.density);
+  if (typeof v.sound === 'boolean' && v.sound !== soundOn()) setSound(v.sound);
   const tips = v.tips !== false;
   tipsEnabled = tips;
   return switched;

@@ -3,15 +3,11 @@
    Serves the repo, opens index.html with dist/fake-db.js and a synthetic board whose one habit grows the plant golden,
    logs four sessions, and checks every animation frame. Run after `pnpm build`. Exit 0 pass, 1 fail. */
 import fs from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import { resolveModelFile } from '../../models/shared/tools/model-files.ts';
-import { createStaticServer } from '../../models/shared/tools/static-server.ts';
+import { ROOT, failAfter, launchChromium, startServer } from './browser.ts';
 import { board } from './fixture.ts';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* The template repo ships no board's plants, so the page gets a roster with the plant golden as the habit's gen-0 plant
    (its model is a golden asset in models/assets/). No golden asset = a broken checkout: fail, never skip. */
 const GOLDEN = 'mermaids_cup';
@@ -26,12 +22,10 @@ roster.models = roster.models.filter((model) => model['kind'] !== 'plant').conca
   biome: 0, rarity: 'common', golden: true, plot: PLOT, gen: 0, habit: 'Practice',
 });
 
-const server = createStaticServer(ROOT);
-setTimeout(() => { console.error('garden-flicker: FAIL, timed out after 90s'); process.exit(1); }, 90000).unref();
+failAfter('garden-flicker', 90);
 
-await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-const browser = await chromium.launch(process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {});
+const { base, close } = await startServer();
+const browser = await launchChromium();
 let failure = '';
 try {
   const page = await browser.newPage();
@@ -87,7 +81,7 @@ try {
   failure = error instanceof Error ? error.message : String(error);
 } finally {
   await browser.close();
-  server.close();
+  close();
 }
 if (failure) {
   console.error(`garden-flicker: FAIL, ${failure}`);

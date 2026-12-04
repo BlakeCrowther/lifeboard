@@ -9,6 +9,7 @@ Moved here from the "Lifeboard Game Spec" doc on Nov 18, 2026; that doc is froze
 - **Mechanics live in two places only: this file and the game package (`src/packages/game/`).** Every tunable number is in `RULES` in `src/packages/game/lib/rules.ts`. This file names each one in code formatting as the RULES path, an equals sign and the value (for example `garden.bloomWeeks = 1`), and `pnpm spec-check` fails if a number here differs from `RULES`, or if a `RULES` entry is never mentioned here.
 - **Same change, same commit.** A change to how the game works (a rule, a reward, a number, a new mechanic) updates this file in the commit that changes the code. A mechanic that exists only in the UI, or only here without a **Status** saying it isn't built, is a bug.
 - **UI is free to differ; mechanics are not.** Layout, colours, wording and animation can vary between copies of lifeboard. What earns what, and when, cannot.
+- **Themes are UI.** A board's theme (`themes/<id>/theme.md`, picked in Settings) chooses how the ring, the habit marks and the ring-close celebration are drawn, their colours, and the board's labels and voice. It never changes what they measure. Names here (the ring, a habit's marks) name the mechanic, not a picture.
 - Each section carries a **Status**: *Built*, *Partly built* (what's missing is listed) or *Planned*.
 
 ## Core rules
@@ -28,7 +29,7 @@ Each input drives exactly one thing, so no system can game another.
 - **Derived, not stored.** All game state (plants, seeds, ecosystem phase, biomes, dioramas, visitors due) is recomputed from db history on every load by `deriveGame` in `src/packages/game/lib/derive-game.ts`. Only things that can't be recomputed are stored: the start date, titles and notes you write (`keepsakes`), and visitors met (`visitors_met`). Task commitments are recorded as they happen (`tasks.committed_days`, see Ring %), so rescheduling never rewrites a past day's ring. *Planned:* freezing closed weeks (`week_results`) so a changed floor or target never re-scores past weeks.
 - **Surprises are decoration only.** They show up at reward moments and never change numbers.
 - **Claude suggests, never changes.** Weekly-run suggestions need a tap to apply.
-- **Display:** (Ecosystem and Garden each have an on/off toggle in the display menu, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources).
+- **Display:** (Ecosystem and Garden each have an on/off toggle in Settings, both on by default, synced board-wide via `checks/ui_prefs`) Today's first column is the ring card, which holds the task lists (tap a day's ring for that day: today's lists, or a past day's Done and Missed); the second column has the Lessons card, the ecosystem scene right under it, then the habit plants. On phones the task lists start folded so the scene stays near the top. Grow → Collection holds dioramas and pressed plants (and, when built, finished lesson sources).
 
 ## Garden (habits)
 
@@ -68,12 +69,12 @@ The random rolls are seeded from the habit key, so every reload agrees. There ar
 
 ### Habit pips
 
-Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/today/habit-cards.ts`). Daily and weekly habits look different on purpose. In the garden, daily plots come first under a small Daily heading, then weekly plots under Weekly (headings only when both kinds exist).
+Each habit tile shows its week at a glance (`habitPips` in `src/packages/ui/today/habit-cards.ts`). The theme picks the shapes (`slots.daily` and `slots.weekly`, drawn by `sessionMarkPath` in `src/packages/themes/`) and their colours; what they show is the same in every theme. Daily and weekly habits always use different shapes, so the two kinds read apart at a glance: a theme that sets them alike fails `pnpm themes`. In the garden, daily plots come first under a small Daily heading, then weekly plots under Weekly (headings only when both kinds exist).
 
-**At risk** (`habitRisk` in `src/packages/ui/habit-risk.ts`): a tile whose floor is still open gets an amber ring and its status as an amber chip once it enters the warning window (weekly: needs N more with N+2 or fewer days left; daily: today's floor open). On the last chance (weekly: the week's last day; daily: from 6pm) the ring turns red, the tile gets a faint red wash and a pulsing dot, and the chip says how many are left today. Plants on show (bloom, withered) and seeds waiting for the garden to open are never flagged.
+**At risk** (`habitRisk` in `src/packages/ui/habit-risk.ts`): a tile whose floor is still open gets a warning ring and its status as a warning chip once it enters the warning window (weekly: needs N more with N+2 or fewer days left; daily: today's floor open). On the last chance (weekly: the week's last day; daily: from 6pm) the ring turns to the alarm colour, the tile gets a faint wash of it and a pulsing dot, and the chip says how many are left today. Plants on show (bloom, withered) and seeds waiting for the garden to open are never flagged.
 
-- **Daily: water drops**, one per day of the week, day letters under them. A drop fills 0 to floor = bottom half, floor to target = top half (floor 1, target 3: 50%, 75%, 100%). A dotted line marks the floor (halfway) until the drop is full. Floor hit: bolder blue outline. A past day under floor: red outline. Above target: a rainbow behind the drop. Today sits on a soft accent card. Future days are faint outlines.
-- **Weekly: honeycomb**, one cell per session up to the target. Filled cells are honey; floor slots keep a dashed outline (darker once filled), so a met floor stays visible. Each session over target adds a deep-honey cell with a drip and a bee. Cells sit in a staggered zigzag (a strip of comb) and shrink to fit the tile as the target grows. Garden tiles are at least 140px wide so seven drops stay readable.
+- **Daily: one mark per day** of the week, day letters under them. A mark fills from the bottom: 0 to floor fills the bottom half, floor to target the top half (floor 1, target 3: 50%, 75%, 100%). A dotted line marks the floor (halfway) until the mark is full. Floor hit: a bolder outline. A past day under floor: an alarm-colour outline. Above target: a rainbow arc behind the mark. Today sits on a soft accent highlight. Future days are faint outlines. (Ember draws water drops.)
+- **Weekly: one mark per session** up to the target. Filled marks are sessions done; floor slots keep a dashed outline (darker once filled), so a met floor stays visible. Each session over target adds a deeper mark with a bonus of its shape's own (`sessionMarkBonus`: a drip and a bee on a hexagon, a ladybug on a leaf, a snowcap on a peak). Marks sit in a staggered zigzag and shrink to fit the tile as the target grows. (Ember draws honeycomb cells.) Garden tiles are at least 140px wide so seven daily marks stay readable.
 
 ## Ecosystem (rings and tasks)
 
@@ -223,7 +224,7 @@ One Claude routine runs once a week, the night before the week starts (default S
 
 1. Makes this week's visitor (`weekly-visitor`).
 2. Makes 3D plants for the plots that need one (`season-seeds`, from `checks/game_status.garden.needs`); plants still growing are left alone.
-3. Writes 1–2 notes from Claude for the scenes.
+3. Writes 1–2 notes from Claude for the scenes, in the board's voice (GLOSSARY "Voice").
 4. Suggests habit tweaks only after 4+ weeks of a pattern: above target → raise floor or target; floor barely met → lower it. It weighs how hard the habit is to scale (drumming yes, long runs maybe not). Tap to apply. (The Grow → Habits page already shows a raise/lower verdict per habit from the same pattern.)
 5. Rewrites Recall lessons missed twice, and any flagged lesson, into a new format. Tap lessons are left alone.
 6. Picks next week's event and its day (see Surprises).

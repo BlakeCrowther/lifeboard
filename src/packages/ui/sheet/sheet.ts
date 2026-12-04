@@ -22,6 +22,7 @@ import { chatLogHtml, sendChat } from './chat.ts';
 import { settingsFields } from './settings.ts';
 import { quickSync, readRule, repeatFields } from './repeat-fields.ts';
 import { REPEAT_PRESETS, presetOf } from '../repeat-presets.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { parseQuickAdd } from '../quick-add.ts';
 
 const TASK_ICONS = ['spark', 'heart', 'med', 'pill', 'coin', 'receipt', 'house', 'wrench', 'leaf', 'dog', 'cat', 'rings', 'gift', 'chat', 'phone', 'car', 'book', 'mountain', 'wave', 'lotus', 'laptop', 'target'];
@@ -34,7 +35,7 @@ export function fabConfig(): { label: string; sheet: Sheet } {
   if (tab === 'grow') return viewState.growView !== 'goals' ? (model.habits.length ? { label: 'Log a habit', sheet: { kind: 'log' } } : { label: 'New habit', sheet: { kind: 'habit' } }) : { label: 'New goal', sheet: { kind: 'goal' } };
   if (tab === 'life') { const g = LIFE_AREA_GROUPS[viewState.lifeArea] ?? 'Personal'; return { label: 'New ' + g.toLowerCase() + ' task', sheet: { kind: 'task', defaults: { group: g } } }; }
   if (tab === 'plan') return { label: 'New task on ' + shortDate(viewState.calendarDay), sheet: { kind: 'task', defaults: { due: viewState.calendarDay } } };
-  return { label: 'New task', sheet: { kind: 'task' } };
+  return { label: boardVoice().strings.addTask, sheet: { kind: 'task' } };
 }
 
 const sheetEl = (): HTMLElement | null => document.getElementById('sheet');

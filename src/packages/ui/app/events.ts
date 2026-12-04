@@ -8,12 +8,15 @@ import { adjustSuggestion, carryAll, copyText, moveTask, sendToDuet, snooze, tog
 import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { groceryListText, guessAisle } from '../list-kinds.ts';
-import { isBuyListTag, isValidException, VOICE_MAX, VOICE_PRESETS } from '../board-model.ts';
+import { isBuyListTag, isValidException } from '../board-model.ts';
+import { VOICE_MAX, VOICE_PRESETS, parseVoiceStrings, resolveVoice, voiceStringsPrompt } from '../../themes/index.ts';
+import { useSample } from '../shared/artifact-runtime.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
 import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
-import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setTheme, setTips } from '../shared/prefs.ts';
+import { applyTheme, currentTheme, density, setDensity, setSound, soundOn } from '../shared/theme.ts';
+import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
 import { taskPrompt } from '../shared/task-row.ts';
@@ -54,11 +57,14 @@ function onClick(e: MouseEvent): void {
     }
     case 'claudecopy': { const t = task(); if (t) void copyText(taskPrompt(t, false)).then((ok) => { toast(ok ? 'Task prompt copied. Paste it into a new chat (⌘N).' : 'Couldn’t copy the prompt here.'); }); break; }
     case 'menu': openSheet({ kind: 'settings' }); break;
-    case 'set-theme': setTheme(val); saveBoardPrefs({ theme: val }); render(); break;
+    case 'set-mode': setMode(val); saveBoardPrefs({ theme: val }); render(); break;
     case 'set-eco': devicePrefs.eco = val === 'on'; ecosystemLink.forced = false; saveDevicePrefs(); saveBoardPrefs({ eco: devicePrefs.eco }); if (gameOn()) void loadGameModulesOnce(); render(); break;
     case 'set-garden': devicePrefs.garden = val === 'on'; saveDevicePrefs(); saveBoardPrefs({ garden: devicePrefs.garden }); if (gameOn()) void loadGameModulesOnce(); render(); break;
+    case 'set-theme': applyTheme(val); saveBoardPrefs({ themeId: currentTheme().id }); render(); break;
+    case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
+    case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
-    case 'set-voice': { const p = VOICE_PRESETS.find(([k]) => k === val); if (p) saveProfile('voice', p[2]); break; }
+    case 'set-voice': { if (val === 'theme') { saveVoice(null); break; } const p = VOICE_PRESETS.find((x) => x.key === val); if (p) saveVoice(p.tone); break; }
     case 'set-task-voice': saveBoardPrefs({ taskVoice: val === 'on' }); render(); break;
     case 'set-speed-quick': saveBoardPrefs({ assistantQuick: val }); render(); break;
     case 'set-speed-chat': saveBoardPrefs({ assistantChat: val }); render(); break;
@@ -235,21 +241,44 @@ function onInput(e: Event): void {
   }
 }
 
-const PROFILE_TEXT_KEYS = ['name', 'place', 'tz', 'voice'] as const;
+/** Writes the board's voice into checks/profile, keeping the profile's other fields: null follows the theme. A sentence
+    of the owner's own then has Claude write the board's labels in it. */
+function saveVoice(choice: string | null): void {
+  const v = choice == null ? null : choice.trim().slice(0, VOICE_MAX);
+  const own = v != null && resolveVoice(v, null, currentTheme().voice).key === 'custom';
+  if (v === profile.voice && !(own && !profile.voiceStrings)) return;
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...storedProfile(), voice: v, voice_strings: null }, updated_at: Date.now() }, rec),
+    v == null ? 'Voice follows the theme.' : v ? 'Voice saved.' : 'Voice set to plain.');
+  if (own && v) void writeVoiceStrings(v);
+}
+async function writeVoiceStrings(tone: string): Promise<void> {
+  let sample;
+  try { sample = await useSample(); } catch { sample = null; }
+  if (!sample) { toast('Voice saved for Claude. The labels stay the theme’s: Claude isn’t available in this view.'); return; }
+  try {
+    const reply = await sample.json(voiceStringsPrompt(tone), { modelTier: 'quick' });
+    const strings = parseVoiceStrings(reply);
+    if (!strings) throw new Error('bad labels');
+    if (profile.voice !== tone) return;
+    void runWrite((rec) => store.put('checks', 'profile', { value: { ...storedProfile(), voice_strings: strings }, updated_at: Date.now() }, rec), 'Labels rewritten in your voice.');
+  } catch { toast('Voice saved for Claude. Couldn’t write the labels in it, so the theme’s stay.'); }
+}
+/* voice has its own save (saveVoice): it can follow the theme and has Claude rewrite the labels */
+const PROFILE_TEXT_KEYS = ['name', 'place', 'tz'] as const;
 type ProfileTextKey = (typeof PROFILE_TEXT_KEYS)[number];
 const isProfileTextKey = (k: string): k is ProfileTextKey => (PROFILE_TEXT_KEYS as readonly string[]).includes(k);
 const validTimeZone = (tz: string): boolean => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 /** Writes one text field of checks/profile from Settings, keeping the profile's other fields. */
 function saveProfile(key: ProfileTextKey, raw: string): void {
-  const v = raw.trim().slice(0, key === 'voice' ? VOICE_MAX : 80), base = storedProfile();
+  const v = raw.trim().slice(0, 80), base = storedProfile();
   if ((typeof base[key] === 'string' ? base[key] : '') === v) return;
   if (key === 'tz' && v && !validTimeZone(v)) { toast('That time zone isn’t recognized. Try one like America/Los_Angeles.'); return; }
-  const said = key === 'voice' ? (v ? 'Voice saved. The assistant uses it from the next ask.' : 'Voice set to plain.') : key === 'tz' ? 'Time zone saved.' : 'Saved.';
+  const said = key === 'tz' ? 'Time zone saved.' : 'Saved.';
   void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, [key]: v }, updated_at: Date.now() }, rec), said);
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
-  if (target.matches('#sheet [data-profile]')) { const k = target.dataset['profile'] ?? ''; if (isProfileTextKey(k)) saveProfile(k, target.value); target.blur(); render(); return; }
+  if (target.matches('#sheet [data-profile]')) { const k = target.dataset['profile'] ?? ''; if (k === 'voice') saveVoice(target.value); else if (isProfileTextKey(k)) saveProfile(k, target.value); target.blur(); render(); return; }
   if (target.id === 'logDate') { const x = document.getElementById('logEx'); if (x) x.hidden = !(isDateString(target.value) && target.value < habitWeekOf(clock.today)); }
   if (target.matches('select[data-sort]')) {
     const k = target.dataset['sort'] ?? '';

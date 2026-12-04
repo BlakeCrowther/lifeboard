@@ -1,5 +1,5 @@
 /* Today's Habits card: rings (one per habit, toward the weekly target) or, with the Garden on, one plot per habit.
-   Habit pips (SPEC.md "Habit pips"): daily = a water drop per day, weekly = a honey cell per session.
+   Habit pips (SPEC.md "Habit pips"): daily = one mark per day, weekly = one per session; the theme picks the shapes.
    Fill: 0..floor fills the bottom half, floor..target the top half. */
 import type { HabitStats } from '../../habits/index.ts';
 import { currentGame } from '../game/game.ts';
@@ -13,6 +13,8 @@ import { gardenOn } from '../shared/prefs.ts';
 import { goLink, sectionHeader } from '../shared/sections.ts';
 import { tipGarden, tipRow } from '../shared/tips.ts';
 import { viewState } from '../shared/state.ts';
+import { sessionMarkBonus, sessionMarkPath, sessionMarkSpan } from '../../themes/index.ts';
+import { currentTheme } from '../shared/theme.ts';
 import { daysBetween } from '../../dates/index.ts';
 
 /** A habit on Today: its stats, target met, and floor at risk. */
@@ -25,8 +27,6 @@ export interface HabitTile {
   last: boolean;
 }
 
-export const PIP_DROP = 'M10 2C10 2 3 11 3 15a7 7 0 0 0 14 0C17 11 10 2 10 2Z';
-export const PIP_HEX = '10,2 18,7 18,17 10,22 2,17 2,7';
 let pipCount = 0;
 function pipFill(n: number, floor: number, target: number): number {
   const f = Math.max(1, floor), t = Math.max(f, target);
@@ -35,27 +35,29 @@ function pipFill(n: number, floor: number, target: number): number {
   return t <= f ? 1 : Math.min(1, 0.5 + 0.5 * (n - f) / (t - f));
 }
 const pipSvg = (inner: string, cls = '', viewBox = '1 1 18 23'): string => `<svg class="pip${cls}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
-function dropPip(n: number, floor: number, target: number, { future = false, today = false }: { future?: boolean; today?: boolean } = {}): string {
-  const fr = future ? 0 : pipFill(n, floor, target), id = 'pd' + String(++pipCount), y = (22 - 20 * fr).toFixed(2);
+function dailyPip(n: number, floor: number, target: number, { future = false, today = false }: { future?: boolean; today?: boolean } = {}): string {
+  const daily = currentTheme().slots.daily, mark = sessionMarkPath(daily), [top, bottom] = sessionMarkSpan(daily), mid = (top + bottom) / 2;
+  const fr = future ? 0 : pipFill(n, floor, target), id = 'pd' + String(++pipCount), y = (bottom - (bottom - top) * fr).toFixed(2);
   const miss = !future && !today && n < floor, above = !future && n > target;
   let s = above ? '<g class="rb" fill="none" stroke-width="2"><path d="M-4 16a14 14 0 0 1 28 0" class="r1"/><path d="M-2 16a12 12 0 0 1 24 0" class="r2"/><path d="M0 16a10 10 0 0 1 20 0" class="r3"/></g>' : '';
-  s += `<path d="${PIP_DROP}" class="${future ? 'dz' : 'de'}"/>`;
-  if (fr > 0) s += `<clipPath id="${id}"><rect x="0" y="${y}" width="20" height="24"/></clipPath><path d="${PIP_DROP}" class="df" clip-path="url(#${id})"/>`;
-  if (!future && fr < 1) s += `<clipPath id="${id}f"><path d="M10 3.6C10 3.6 4.1 11.4 4.1 15a5.9 5.9 0 0 0 11.8 0C15.9 11.4 10 3.6 10 3.6Z"/></clipPath><line x1="0" y1="12" x2="20" y2="12" class="dl" clip-path="url(#${id}f)"/>`;
-  if (!future) s += `<path d="${PIP_DROP}" class="${miss ? 'dm' : fr >= 0.5 ? 'dok' : 'do'}"/>`;
+  s += `<path d="${mark}" class="${future ? 'dz' : 'de'}"/>`;
+  if (fr > 0) s += `<clipPath id="${id}"><rect x="0" y="${y}" width="20" height="24"/></clipPath><path d="${mark}" class="df" clip-path="url(#${id})"/>`;
+  if (!future && fr < 1) s += `<clipPath id="${id}f"><path d="${mark}" transform="translate(10 ${String(mid)}) scale(.84) translate(-10 ${String(-mid)})"/></clipPath><line x1="0" y1="${String(mid)}" x2="20" y2="${String(mid)}" class="dl" clip-path="url(#${id}f)"/>`;
+  if (!future) s += `<path d="${mark}" class="${miss ? 'dm' : fr >= 0.5 ? 'dok' : 'do'}"/>`;
   return pipSvg(s, today ? ' today' : '');
 }
-function honeyPip(on: boolean, { floorSlot = false, extra = false, hot = false } = {}): string {
-  let s = `<polygon points="${PIP_HEX}" class="${extra ? 'hx' : on ? 'hf' : 'he'}"/>`;
-  if (floorSlot) s += `<polygon points="${PIP_HEX}" class="hs${on ? ' on' : ''}"/>`;
-  if (extra) s += '<path d="M13 19v3a1.5 1.5 0 0 0 3 0v-5z" class="hx"/><ellipse cx="14.5" cy="6" rx="3.2" ry="2.2" class="bee"/><path d="M13.5 4v4M15.5 4v4" class="bs"/><ellipse cx="13.5" cy="3.4" rx="1.8" ry="1.2" class="bw"/>';
+function weeklyPip(on: boolean, { floorSlot = false, extra = false, hot = false } = {}): string {
+  const weekly = currentTheme().slots.weekly, mark = sessionMarkPath(weekly);
+  let s = `<path d="${mark}" class="${extra ? 'hx' : on ? 'hf' : 'he'}"/>`;
+  if (floorSlot) s += `<path d="${mark}" class="hs${on ? ' on' : ''}"/>`;
+  if (extra) s += sessionMarkBonus(weekly);
   return pipSvg(s, hot ? ' hot' : '', '2 2 16 20');
 }
 export function habitPips(h: BoardHabit, st: HabitStats, hot = -1): string {
-  if (h.daily) return '<span class="pips dly">' + st.days.map((x) => `<span class="pd${x.today ? ' td' : ''}">${dropPip(x.n, h.floor, h.target, x)}<small>${'SMTWTFS'[new Date(x.d + 'T12:00').getDay()] ?? ''}</small></span>`).join('') + '</span>';
+  if (h.daily) return '<span class="pips dly">' + st.days.map((x) => `<span class="pd${x.today ? ' td' : ''}">${dailyPip(x.n, h.floor, h.target, x)}<small>${'SMTWTFS'[new Date(x.d + 'T12:00').getDay()] ?? ''}</small></span>`).join('') + '</span>';
   const n = Math.max(h.target, st.week);
   let p = '';
-  for (let i = 0; i < n; i++) p += honeyPip(i < st.week, { floorSlot: i < h.floor, extra: i >= h.target, hot: i === hot });
+  for (let i = 0; i < n; i++) p += weeklyPip(i < st.week, { floorSlot: i < h.floor, extra: i >= h.target, hot: i === hot });
   return `<span class="pips wk" style="--n:${String(n)}">${p}</span>`;
 }
 /** Streak badge: solid = safe this week, outlined = still needs the floor, red = at risk. */
@@ -129,7 +131,7 @@ export function gardenHabits(hs: HabitTile[], done: number, total: number, daysL
   };
   const daily = hs.filter((x) => x.h.daily), weekly = hs.filter((x) => !x.h.daily);
   const group = (xs: HabitTile[], title: string, groupIcon: string): string => xs.length ? `${daily.length && weekly.length ? `<p class="gtg">${groupIcon}<span>${title}</span></p>` : ''}<ul class="gtiles">${xs.map(tile).join('')}</ul>` : '';
-  const tiles = group(daily, 'Daily', '<svg viewBox="1 1 18 23" aria-hidden="true"><path d="' + PIP_DROP + '" fill="#4f8fb3"/></svg>') + group(weekly, 'Weekly', '<svg viewBox="2 2 16 20" aria-hidden="true"><polygon points="' + PIP_HEX + '" fill="#e9a93a"/></svg>');
+  const tiles = group(daily, 'Daily', '<svg viewBox="1 1 18 23" aria-hidden="true"><path d="' + sessionMarkPath(currentTheme().slots.daily) + '" fill="var(--daily)"/></svg>') + group(weekly, 'Weekly', '<svg viewBox="2 2 16 20" aria-hidden="true"><path d="' + sessionMarkPath(currentTheme().slots.weekly) + '" fill="var(--weekly)"/></svg>');
   const lowN = hs.filter((x) => x.low).length;
   const msg = g.season.opens ? 'Sessions this week still count for streaks.' : hs.every((x) => x.met) ? 'Perfect week. Every plant is drinking its fill.' : hs.every((x) => x.st.week >= x.h.floor) ? `Every plant grows on ${firstDay}. The rest is bonus.`
     : lowN ? `${plural(lowN, 'plant')} need${lowN === 1 ? 's' : ''} water in the next ${plural(daysLeft, 'day')}.` : `Tap + to log a session, or a plant for a closer look. Meet the floor and it grows a stage on ${firstDay}.`;

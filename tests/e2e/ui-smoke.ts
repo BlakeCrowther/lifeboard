@@ -3,28 +3,20 @@
    console error or failed local request. Then checks owner data stays in the board: the greeting
    uses checks/profile.name, an existing board gets no starter tasks, and an empty board gets them.
    Run after `pnpm build`: node tests/e2e/ui-smoke.ts. Exit 0 pass, 1 fail. */
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { createStaticServer } from '../../models/shared/tools/static-server.ts';
+import { ROOT, failAfter, launchChromium, startServer } from './browser.ts';
 import { board } from './fixture.ts';
 
 type Doc = Record<string, unknown>;
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-const server = createStaticServer(ROOT);
-
 /* fail loudly instead of hanging verify: a normal run takes ~10s */
-setTimeout(() => { console.error('ui-smoke: FAIL, timed out after 120s'); process.exit(1); }, 120000).unref();
+failAfter('ui-smoke', 120);
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 async function main(): Promise<void> {
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-  const browser = await chromium.launch(process.env['CHROMIUM_PATH'] ? { executablePath: process.env['CHROMIUM_PATH'] } : {});
+  const { base, close } = await startServer();
+  const browser = await launchChromium();
   const errors: string[] = [];
   try {
     const page = await browser.newPage();
@@ -73,7 +65,7 @@ async function main(): Promise<void> {
         async () => (await docs('checks')).length > 1],
       ['grow: finish a goal', async () => { await click('[data-act="tab"][data-val="grow"]'); await click('[data-act="grow"][data-val="goals"]'); await click('[data-act="goal-done"]'); },
         async () => (await docs('goals')).some((g) => g['status'] === 'completed')],
-      ['settings: set the commit lock', async () => { await click('#themeBtn'); await click('#sheet [data-act="set-commit-lock"][data-val="180"]'); await click('#sheet [data-act="sheet-close"]'); },
+      ['settings: set the commit lock', async () => { await click('#displayBtn'); await click('#sheet [data-act="set-commit-lock"][data-val="180"]'); await click('#sheet [data-act="sheet-close"]'); },
         async () => (await docs('checks')).some((c) => (c['value'] as { commitLock?: unknown } | undefined)?.commitLock === 180)],
     ];
     for (const [name, act, landed] of tabActions) {
@@ -163,7 +155,7 @@ async function main(): Promise<void> {
     console.log('ui-smoke: demo badge checked');
   } finally {
     await browser.close();
-    server.close();
+    close();
   }
   if (errors.length) { console.error('ui-smoke: FAIL\n- ' + errors.join('\n- ')); process.exit(1); }
   console.log('ui-smoke: ok');
