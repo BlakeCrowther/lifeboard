@@ -46,7 +46,11 @@ export interface SampleMessage {
 export interface SampleCapability {
   (
     messages: SampleMessage[],
-    options: { cache?: boolean; onText?: (partial: { text: string }) => void },
+    options: {
+      cache?: boolean;
+      modelTier?: string;
+      onText?: (partial: { text: string }) => void;
+    },
   ): Promise<{ text: string }>;
   json(prompt: string, options: { modelTier?: string }): Promise<unknown>;
 }

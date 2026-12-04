@@ -2,7 +2,7 @@
 
 Applies to creatures and plants. Eyes, mouth and feed items are creature rules; plants follow the form, material, palette, pattern, eased-motion and QA-lighting rules (see `plant/CONTRACT.md`).
 
-Goal: any week's surprise visitor looks like it belongs in the same world as the golden references. Lock the _rendering language and motion feel_; let _species, shape and pattern_ ride.
+Goal: any week's surprise resident looks like it belongs in the same world as the golden references. Lock the _rendering language and motion feel_; let _species, shape and pattern_ ride.
 
 ## Locked (judge fails on violations)
 

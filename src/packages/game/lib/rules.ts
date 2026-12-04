@@ -18,6 +18,12 @@ export const RULES = {
     wilt: false,
     hemisphere: "north" as "north" | "south",
   },
+  /* murkPerPush: murk weight of each push of a task that isn't overdue (an overdue one weighs 1).
+     lossBelow/lossPts: a committed day under this ring % takes Growth back; blightDrainAt/blightDrain: so does a day with
+     blight at or above this share (blight x blightDrain); lossCap: the most one day can take.
+     minDaily/minBestShare: the pace that sizes a biome's phases never falls under the lower of minDaily and this share of
+     your best trailing pace, so slack doesn't make the next biome cheaper.
+     warnAt/lastChanceAt: the board's local hour from which a ring that isn't full shows the dusk warning, amber then red. */
   tide: {
     perPct: 10,
     fullBonus: 5,
@@ -26,16 +32,35 @@ export const RULES = {
     defaultDaily: 9,
     trailingDays: 28,
     cloudyAt: 10,
+    murkPerPush: 0.34,
     blightAfter: 4,
     blightAt: 10,
+    lossBelow: 0.25,
+    lossPts: 5,
+    blightDrainAt: 0.5,
+    blightDrain: 5,
+    lossCap: 10,
+    minDaily: 9,
+    minBestShare: 0.75,
+    warnAt: 18,
+    lastChanceAt: 21,
   },
-  visitor: {
-    fullDaysForRare: 6,
-    rareOverdue: 7,
-    exoticOverdue: 30,
-    overdueDropsPerWeek: 1 as number | null,
+  /* the daily egg. rareChance + streakBonus per full-ring day in a row, up to rareMax; agedBonus when a task agedRare+ days old
+     was finished the day before; one agedExotic+ days old makes the egg exotic (exoticPerBiome hatched per biome).
+     A hatchling is drawn at juvenileScale until it has been fed growDays days. */
+  egg: {
+    rareChance: 0.1,
+    streakBonus: 0.05,
+    rareMax: 0.3,
+    agedBonus: 0.1,
+    agedRare: 7,
+    agedExotic: 30,
     exoticPerBiome: 1,
+    juvenileScale: 0.5,
+    growDays: 7,
   },
+  /* fedAt: ring share that feeds every resident; sulkAt, leaveAt: hungry days in a row; cap: residents living in one biome */
+  resident: { fedAt: 0.5, sulkAt: 2, leaveAt: 4, cap: 8 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },
   /* feedings: decks a day, perFeeding cards each; the waking day dayStart..dayEnd (hours) splits evenly between them.
      hideAfter: days without a lesson before creatures hide */
@@ -49,6 +74,9 @@ export const RULES = {
   },
   /* break overlay: each skipped break costs this much growth (never below the current phase) */
   breaks: { skipCost: 5 },
+  /* the board's queue: species of each rarity the current biome's pool keeps that no resident there has yet, so an egg always
+     hatches something new; the daily routine builds the shortfall */
+  pool: { common: 2, rare: 1 },
 };
 
 export type GameRules = typeof RULES;

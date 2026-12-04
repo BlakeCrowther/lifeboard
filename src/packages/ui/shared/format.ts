@@ -23,17 +23,38 @@ export const plural = (n: number, word: string): string =>
 export const capitalize = (s: string): string =>
   s ? (s[0] ?? "").toUpperCase() + s.slice(1) : s;
 
+/** `v` when it is a plain object (not an array), else null. */
+export const objectOf = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null;
 export const isDateString = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 /** An http(s) URL, trimmed, or ''. */
 export const safeUrl = (url: unknown): string =>
   typeof url === "string" && /^https?:\/\//i.test(url.trim()) ? url.trim() : "";
 /** labelHtml wrapped in a new-tab link when url is a safe URL, else labelHtml alone. */
-export function externalLink(url: unknown, labelHtml: string): string {
+export function externalLink(
+  url: unknown,
+  labelHtml: string,
+  cls = "xl",
+): string {
   const href = safeUrl(url);
   return href
-    ? `<a class="xl" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${labelHtml}</a>`
+    ? `<a${cls ? ` class="${cls}"` : ""} href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${labelHtml}</a>`
     : labelHtml;
+}
+const MAX_IMAGE_CHARS = 60_000;
+/** An image the published page can show (its CSP blocks remote images): a base64 png/jpeg/webp/gif data: URI or an artifact asset path, else ''. */
+export function safeImageSrc(src: unknown): string {
+  if (typeof src !== "string" || src.length > MAX_IMAGE_CHARS * 1.1) return "";
+  const s = src.replace(/\s+/g, "");
+  if (
+    s.length <= MAX_IMAGE_CHARS &&
+    /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/]+=*$/i.test(s)
+  )
+    return s;
+  return /^\/_blob\/[\w-]+$/.test(s) ? s : "";
 }
 /** A CSS color from outside data (hex, name, rgb/hsl), or '' when it isn't one. */
 export const safeColor = (color: unknown): string =>

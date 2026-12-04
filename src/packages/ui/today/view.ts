@@ -3,6 +3,7 @@
 import { textOf } from "../shared/format.ts";
 import { addDays, daysBetween, longDate } from "../../dates/index.ts";
 import { dateOfInstant } from "../../dates/clock.ts";
+import { boardLogFeed } from "../game/board-log.ts";
 import { lessonCard } from "../game/lessons.ts";
 import type { BoardTask } from "../board-model.ts";
 import { eventsOn } from "../shared/calendar-feed.ts";
@@ -31,6 +32,7 @@ import { taskRow, type TaskRowOptions } from "../shared/task-row.ts";
 import { bucketsOf, effectiveDateOf, stateOf } from "../shared/tasks.ts";
 import { ruleShortLabel } from "../shared/writes.ts";
 import { gardenHabits, habitRings, type HabitTile } from "./habit-cards.ts";
+import { boardVoice } from "../shared/voice.ts";
 import { weekRings } from "./week-rings.ts";
 
 const text = textOf;
@@ -129,7 +131,7 @@ export function viewToday(): string {
       id: "tasks",
       count: dueToday.length,
       summary: firstOf(dueToday),
-      body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : "Nothing overdue or due today. Nice."}</p>`}</div>`,
+      body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
     });
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
@@ -354,5 +356,5 @@ export function viewToday(): string {
     },
   ];
   return `<div class="daystrip"><h2 class="sr" id="ltitle">${greeting()}${hiName}. ${longDate(today)}</h2><span class="greet" aria-hidden="true">${greeting()}${hiName}.</span><span class="d">${dayLabel(today)}</span><span class="sep">·</span>${daySummaryHtml()}</div>
-    <div class="today"><div class="col a">${upNext}${weekRings(due + suggestions + tomorrow + week + more, tiles)}</div><div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}</div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
+    <div class="today"><div class="col a">${upNext}${weekRings(due + suggestions + tomorrow + week + more, tiles)}</div><div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}${boardLogFeed()}</div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
 }

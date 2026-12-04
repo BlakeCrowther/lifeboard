@@ -1,8 +1,10 @@
 /* A task as a list row (tick, title, meta chips, and its tray of actions when expanded), and a group's task list. */
 import { daysBetween } from "../../dates/index.ts";
 import { RULES } from "../../game/index.ts";
+import { pushCount } from "../../tasks/index.ts";
 import { gameRun } from "../game/game.ts";
-import { voiceLine, type BoardTask } from "../board-model.ts";
+import type { BoardTask } from "../board-model.ts";
+import { voiceSuffix } from "./voice.ts";
 import { clock, relativeDay } from "./clock.ts";
 import { lockLabel, lockMinutesLeft } from "./commitments.ts";
 import { escapeHtml } from "./format.ts";
@@ -68,7 +70,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
   if (!t.done) {
     const first = t.days[0] || (e && e < clock.today ? e : null),
       age = first ? daysBetween(first, clock.today) : 0,
-      pushes = t.days.length - 1;
+      pushes = pushCount({ eff: e || null, days: t.days });
     /* red = this task grows blight; blight counts age from the game start at the earliest (the game package's ageAt) */
     const blightAge =
       first && gameRun.start && first < gameRun.start
@@ -122,9 +124,7 @@ export function taskPrompt(t: BoardTask, duet: boolean): string {
     lines.push(
       "Start by asking me anything you need, then do as much of it as you can.",
     );
-  const voice = voiceLine(profile.voice);
-  if (voice) lines.push(voice);
-  return lines.join("\n");
+  return lines.join("\n") + voiceSuffix("\n");
 }
 /* The desktop app's viewer drops new tabs and claude:// links blank the frame, so there the button copies the prompt. */
 const IN_DESKTOP_APP = /Electron|Claude\//i.test(navigator.userAgent);

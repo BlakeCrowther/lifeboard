@@ -39,9 +39,12 @@ import {
 } from "../shared/writes.ts";
 import { boardListKinds } from "../lists/view.ts";
 import { guessAisle } from "../list-kinds.ts";
+import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
+import { settingsFields } from "./settings.ts";
 import { quickSync, readRule, repeatFields } from "./repeat-fields.ts";
 import { REPEAT_PRESETS, presetOf } from "../repeat-presets.ts";
+import { boardVoice } from "../shared/voice.ts";
 import { parseQuickAdd } from "../quick-add.ts";
 
 const TASK_ICONS = [
@@ -103,7 +106,7 @@ export function fabConfig(): { label: string; sheet: Sheet } {
       label: "New task on " + shortDate(viewState.calendarDay),
       sheet: { kind: "task", defaults: { due: viewState.calendarDay } },
     };
-  return { label: "New task", sheet: { kind: "task" } };
+  return { label: boardVoice().strings.addTask, sheet: { kind: "task" } };
 }
 
 const sheetEl = (): HTMLElement | null => document.getElementById("sheet");
@@ -111,6 +114,7 @@ let lastFocus: Element | null = null;
 export function openSheet(config: Sheet): void {
   lastFocus = document.activeElement;
   viewState.sheet = { ...config };
+  delete sheetEl()?.dataset["sheetKey"];
   renderSheet();
   const sh = sheetEl();
   if (!sh) return;
@@ -292,7 +296,11 @@ export function renderSheet(): void {
     [model.habits.length ? "log" : "habit", "Habit"],
   ];
   const kinds =
-    !editing && !editingHabit && !editingWish && c.kind !== "chat"
+    !editing &&
+    !editingHabit &&
+    !editingWish &&
+    c.kind !== "chat" &&
+    c.kind !== "settings"
       ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === "Habit" && (c.kind === "log" || c.kind === "habit")))}">${l}</button>`).join("")}</div>`
       : "";
   let title: string, fields: string, submit: string;
@@ -335,6 +343,10 @@ export function renderSheet(): void {
       <div class="two"><label class="fld"><span>Target</span><input type="number" name="target" min="1" max="14" value="${String(eh ? eh.target : 3)}" inputmode="numeric" ${eh ? "autofocus" : ""}></label><label class="fld"><span>Floor</span><input type="number" name="floor" min="1" max="14" value="${String(eh ? eh.floor : 1)}" inputmode="numeric"></label></div>
       <p class="qhint">Per week: hit the floor by the week's end to keep the streak. Per day: hit it every day; one missed day ends the week's streak and withers the plant.${eh ? " Changes re-score past weeks too (streaks, plants)." : ""}</p>
       <label class="fld"><span>Notes</span><textarea name="notes" placeholder="What counts as a session">${eh ? escapeHtml(eh.notes) : ""}</textarea></label>`;
+  } else if (c.kind === "settings") {
+    title = "Settings";
+    submit = "";
+    fields = settingsFields();
   } else if (c.kind === "chat") {
     const t = model.tasks.find((x) => x.id === c.taskId),
       started = !!c.messages?.length;
@@ -355,11 +367,22 @@ export function renderSheet(): void {
       <button type="button" class="link" data-act="sheet-kind" data-val="habit" style="margin-top:6px">${icon("plus", 16)} New habit</button>`;
   }
   const eh = editingHabit;
+  // A redraw of the same open sheet keeps its scroll, so a tap low in Settings doesn't jump to the top (renderPage restores focus).
+  const key = `${c.kind}:${c.id ?? ""}`,
+    scroll =
+      sh.dataset["sheetKey"] === key
+        ? (sh.querySelector(".sh-b")?.scrollTop ?? 0)
+        : 0;
+  sh.dataset["sheetKey"] = key;
   sh.innerHTML = `<div class="grab" aria-hidden="true"></div><form data-form="sheet" novalidate style="display:contents">
     <div class="sh-h"><h2 id="sheetT">${title}</h2><button type="button" class="iconbtn" data-act="sheet-close" aria-label="Close">${icon("x")}</button></div>
     <div class="sh-b">${kinds}${fields}</div>
     ${submit ? `<div class="sh-f">${editing ? `<button type="button" class="btn" data-act="sheet-del" data-id="${editing.id}" aria-label="Delete task">${icon("trash", 18)}</button>` : ""}${eh ? `<button type="button" class="btn" data-act="habit-del" data-id="${eh.id}" aria-label="Remove habit ${escapeHtml(eh.name)}">${icon("trash", 18)}Remove</button><button type="button" class="btn" data-act="habit-hide" data-id="${eh.id}" aria-label="Hide habit ${escapeHtml(eh.name)}">Hide</button>` : ""}<button type="submit" class="btn primary" id="sheetSubmit">${submit}</button></div>` : ""}
   </form>`;
+  if (scroll) {
+    const body = sh.querySelector(".sh-b");
+    if (body) body.scrollTop = scroll;
+  }
   quickSync(true);
 }
 
@@ -427,13 +450,14 @@ function submitTask(
             }) ?? "",
           )
         : "no date yet";
+    const category = patch.category ?? "Personal";
     void runWrite(
       (rec) =>
         store.create(
           "tasks",
           newTaskBody({
             title,
-            category: patch.category,
+            category,
             notes,
             due_date: patch.due_date,
             deadline_date: patch.deadline_date,
@@ -444,6 +468,12 @@ function submitTask(
           rec,
         ),
       `Added “${title}” · ${when}${rule ? " · " + ruleShortLabel(rule).toLowerCase() : ""}`,
+    )?.then(
+      (newId) => {
+        if (typeof newId === "string")
+          void voiceNewTask(newId, title, category);
+      },
+      () => undefined,
     );
   }
   return true;
@@ -664,6 +694,12 @@ export function submitSheet(form: HTMLFormElement): void {
   if (!c) return;
   if (c.kind === "chat") {
     void sendChat(fieldText(f, "msg").trim(), renderSheet);
+    return;
+  }
+  /* Enter in a Settings field saves it (its change event) and keeps Settings open */
+  if (c.kind === "settings") {
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
     return;
   }
   const done =

@@ -1,5 +1,6 @@
 /* Grow → Collection: dioramas (the Ecosystem in progress first, tap one to inspect) and pressed plants, each with a title
-   and note the owner writes. The stat tiles count from the same keepsakes. */
+   and note the owner writes. A diorama's closer look lists what its biome held: residents, scenery by phase, eggs lost,
+   and (hard mode) who died, whose memorials its dome shows. The stat tiles count from the same keepsakes. */
 import type { GameState, PressedPlant } from "../../game/derive.ts";
 import { dioramaSVG } from "./diorama.ts";
 import {
@@ -12,7 +13,8 @@ import {
 } from "./labels.ts";
 import { plantArt } from "./plant-3d.ts";
 import type { PlantLook } from "./plant-svg.ts";
-import { biomeById, visitorsOf } from "./roster.ts";
+import { residentListHTML } from "./residents.ts";
+import { biomeById, modelName, type SceneryPhase } from "./roster.ts";
 
 /** The owner's title and note for one keepsake (db `keepsakes`, keyed by keepsake id). */
 export interface KeepsakeNote {
@@ -141,13 +143,14 @@ const dateSpan = (keepsake: { from?: string; to?: string }): string =>
 function dioramaTile(
   diorama: DioramaKeepsake,
   notes: Readonly<Record<string, KeepsakeNote>>,
+  died: number,
 ): string {
   const biome = biomeById(diorama.biome);
   const note = notes[diorama.id] ?? {};
   const status = diorama.inProgress
     ? `Growing · phase ${String(diorama.phase + 1)} of ${String(diorama.phases)}`
     : escapeHtml(dateSpan(diorama));
-  return `<li><button class="dio-t${diorama.inProgress ? " now" : ""}" data-act="inspect" data-id="${escapeHtml(diorama.id)}"><span class="dio-a">${dioramaSVG(biome, 104)}</span><span class="dio-n">${escapeHtml(note.title || biome.name)}</span><span class="dio-s">${status}</span></button></li>`;
+  return `<li><button class="dio-t${diorama.inProgress ? " now" : ""}" data-act="inspect" data-id="${escapeHtml(diorama.id)}"><span class="dio-a">${dioramaSVG(biome, 104, died)}</span><span class="dio-n">${escapeHtml(note.title || biome.name)}</span><span class="dio-s">${status}</span></button></li>`;
 }
 
 function plantTile(
@@ -159,7 +162,26 @@ function plantTile(
   return `<li><button class="dio-t pl${plant.died ? " gone" : ""}" data-act="inspect" data-id="${escapeHtml(plant.id)}"><span class="dio-a">${plantArt({ key: plant.id, look: plant.died ? "dead" : plant.stageName, plant: plantLookOf(plant), size: 76, label: title })}</span><span class="dio-n">${escapeHtml(title)}</span><span class="dio-s">${capitalize(plant.season)} · ${plant.bloomed ? "bloomed" : plant.died ? "withered" : lookLabel(plant.stageName).toLowerCase()}</span>${note.note ? `<span class="dio-note">${escapeHtml(note.note)}</span>` : ""}</button></li>`;
 }
 
+/* the props each phase added, up to `reached` (the live biome shows no phase it hasn't reached) */
+function sceneryHTML(phases: readonly SceneryPhase[], reached: number): string {
+  const rows = phases.slice(0, reached + 1).flatMap((phase, index) => {
+    const names = [
+      ...phase.props.map(modelName),
+      ...phase.landmarks.map((id) => `${modelName(id)} (landmark)`),
+    ];
+    return names.length
+      ? [
+          `<li><b>Phase ${String(index + 1)}</b> ${escapeHtml(names.join(", "))}</li>`,
+        ]
+      : [];
+  });
+  return rows.length
+    ? `<ul class="rc-phases">${rows.join("")}</ul>`
+    : '<p class="dio-l">None listed for this biome.</p>';
+}
+
 function inspectModal(
+  game: GameState,
   keepsake: Keepsake,
   notes: Readonly<Record<string, KeepsakeNote>>,
   editing: string | null,
@@ -174,7 +196,7 @@ function inspectModal(
   let body: string;
   if (isDiorama(keepsake)) {
     const biome = biomeById(keepsake.biome);
-    const visitors = visitorsOf(keepsake.biome);
+    const held = game.biomes[keepsake.biome];
     const stats: [string, string | number][] = keepsake.inProgress
       ? [
           [
@@ -182,29 +204,27 @@ function inspectModal(
             `${String(keepsake.phase + 1)} / ${String(keepsake.phases)}`,
           ],
           ["Started", keepsake.from ? formatShortDate(keepsake.from) : "—"],
-          ["Life points", Math.round(keepsake.pts)],
+          ["Growth", Math.round(keepsake.pts)],
         ]
       : [
           ["Days", keepsake.days],
           ["Full days", keepsake.full],
-          ["Life points", keepsake.pts],
+          ["Growth", keepsake.pts],
         ];
-    art = dioramaSVG(biome, 240);
+    stats.push(["Eggs lost", held?.eggsLost ?? 0]);
+    if (held?.died) stats.push(["Died", held.died]);
+    art = dioramaSVG(biome, 240, held?.died ?? 0);
     kicker = `${keepsake.inProgress ? "In progress" : "Diorama"} · ${biome.medium || "water"}`;
     head = keepsake.inProgress
       ? `<p class="dio-h">${escapeHtml(biome.name)}</p>`
       : nameRow(keepsake, note, "reef", biome.name, editing, "dio-h");
     subtitle = `${note.title ? `${escapeHtml(biome.name)} · ` : ""}${escapeHtml(dateSpan(keepsake))}`;
     const owns = biome.look?.owns;
-    const visitorList = visitors.length
-      ? visitors
-          .map(
-            (visitor) =>
-              `${escapeHtml(visitor.name)}${visitor.rarity !== "common" ? ` <span class="chip r-${visitor.rarity === "exotic" ? "exotic" : "rare"}">${visitor.rarity}</span>` : ""}`,
-          )
-          .join(", ")
-      : "none yet";
-    body = `<dl class="dio-st">${stats.map(([term, value]) => `<div><dt>${term}</dt><dd class="num">${escapeHtml(String(value))}</dd></div>`).join("")}</dl>${owns ? `<p class="dio-l"><b>Signature</b> ${escapeHtml(owns.join(", "))}</p>` : ""}<p class="dio-l"><b>Visitors</b> ${visitorList}</p>`;
+    const residents = held?.residents ?? [];
+    body =
+      `<dl class="dio-st">${stats.map(([term, value]) => `<div><dt>${term}</dt><dd class="num">${escapeHtml(String(value))}</dd></div>`).join("")}</dl>${owns ? `<p class="dio-l"><b>Signature</b> ${escapeHtml(owns.join(", "))}</p>` : ""}` +
+      `<h3 class="rc-h">Residents <span class="num">${String(residents.length)}</span></h3>${residentListHTML(residents)}` +
+      `<h3 class="rc-h">Scenery</h3>${sceneryHTML(biome.scenery ?? [], keepsake.inProgress ? keepsake.phase : Infinity)}`;
   } else {
     const summary = plantSummary(keepsake);
     art = plantArt({
@@ -282,8 +302,8 @@ export function collectionHTML(
   const list =
     view === "plants"
       ? plantList
-      : `<ul class="dio">${dioramas.map((diorama) => dioramaTile(diorama, notes)).join("")}</ul>`;
-  return `<section class="sec game-shelf"><div class="seg-row">${tabs}<span class="gseason">${subtitle}</span></div>${list}</section>${open ? inspectModal(open, notes, editing, animate) : ""}`;
+      : `<ul class="dio">${dioramas.map((diorama) => dioramaTile(diorama, notes, game.biomes[diorama.biome]?.died ?? 0)).join("")}</ul>`;
+  return `<section class="sec game-shelf"><div class="seg-row">${tabs}<span class="gseason">${subtitle}</span></div>${list}</section>${open ? inspectModal(game, open, notes, editing, animate) : ""}`;
 }
 
 /** Stat tiles for the band, counted from the same keepsakes the Collection shows. */

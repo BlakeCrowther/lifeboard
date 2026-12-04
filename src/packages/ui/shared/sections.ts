@@ -19,7 +19,7 @@ export function sectionHeader(
   count: number | string = "",
   late = 0,
 ): string {
-  return `<div class="sec-h"><h3 class="sec-t">${tier ? '<i class="tm"></i>' : ""}${title}${count !== "" ? ` <span class="ct num">${String(count)}</span>` : ""}${late ? ` <span class="lt num">${String(late)} late</span>` : ""}</h3>${link}</div>`;
+  return `<div class="sec-h"><h3 class="sec-t">${tier ? '<i class="tm"></i>' : ""}<span class="lb">${title}</span>${count !== "" ? ` <span class="ct num">${String(count)}</span>` : ""}${late ? ` <span class="lt num">${String(late)} late</span>` : ""}</h3>${link}</div>`;
 }
 /** A button that goes to a tab or sub-view ('life/home'). */
 export function goLink(label: string, to: string): string {
@@ -47,7 +47,7 @@ export function fold(key: string, title: string, o: FoldOptions): string {
         ? ` <span class="ct num">${String(o.count)}</span>`
         : "";
   return `<section class="sec t${String(o.tier || 2)} fold${open ? "" : " shut"} ${o.zone || ""}"${o.id ? ` id="${o.id}"` : ""}>
-    <div class="sec-h"><h3 class="sec-t"><button class="fold-b" data-act="fold" data-key="${key}" aria-expanded="${String(open)}" aria-controls="f-${key}"><i class="tm"></i><span class="fold-t">${title}</span>${count}${!open && o.summary ? `<span class="fold-s">${o.summary}</span>` : ""}${icon("chevD", 18)}</button></h3>${o.link || ""}</div>
+    <div class="sec-h"><h3 class="sec-t"><button class="fold-b" data-act="fold" data-key="${key}" aria-expanded="${String(open)}" aria-controls="f-${key}"><i class="tm"></i><span class="fold-t lb">${title}</span>${count}${!open && o.summary ? `<span class="fold-s">${o.summary}</span>` : ""}${icon("chevD", 18)}</button></h3>${o.link || ""}</div>
     <div class="fold-body" id="f-${key}"${open ? "" : " hidden"}>${open ? o.body : ""}</div></section>`;
 }
 

@@ -12,16 +12,28 @@ import {
   type Manifests,
 } from "./engine.ts";
 import { loadThreeKit } from "./kit.ts";
-import { biomeFor, readBiomes, readRoster, type Biome } from "./manifests.ts";
+import {
+  biomeFor,
+  hatchPool,
+  readBiomes,
+  readRoster,
+  type Biome,
+} from "./manifests.ts";
 import {
   infoLine,
+  leavingNotice,
+  livingResidentChip,
   phaseFill,
   phaseLabel,
   pinPhase,
-  visitorChip,
+  residentChip,
+  speciesWords,
+  type SceneResident,
   type SceneView,
 } from "./rules.ts";
 import { readSceneHooks } from "./url-hooks.ts";
+import { createRiddleMarker, type RiddleView } from "./riddle-marker.ts";
+import { modelStock, type ModelStock } from "./stock.ts";
 import { conditionText, type WeatherReading } from "./weather.ts";
 
 /** the one place the model path lives */
@@ -30,17 +42,33 @@ const MODEL_BASES = ["models/"];
 export interface Ecosystem {
   readonly element: HTMLElement;
   readonly stats: EcosystemStats;
-  /** the visitor creature on screen now (null for a forced test visitor) */
-  readonly visitor: string | null;
+  /** the game biome's roster creatures, the species an egg there can hatch; null until the roster has loaded (it starts
+      loading with the first setState, before the scene itself) */
+  speciesPool(
+    gameBiome: number,
+  ): { id: string; rarity?: string | null }[] | null;
+  /** called once per departing resident (SceneView.residents.departing), after its leaving has been shown on screen; a
+      leaving the viewer didn't see plays again on a later open */
+  onResidentLeft(handler: (id: string) => void): void;
+  /** a resident in the scene was tapped, or its name label activated (SPEC.md Residents: the resident card) */
+  onResidentTap(handler: (id: string) => void): void;
+  /** name labels over the residents: `always` keeps them all on (checks/ui_prefs.names) */
+  showNames(always: boolean): void;
+  /** show one resident's name for a few seconds (just named) */
+  flashName(id: string): void;
   /** move the persistent card into a placeholder after each app render */
   mount(slot: Element): void;
   setState(game: SceneView): void;
   /** the board's conditions snapshot, or null */
   setWeather(weather: WeatherReading | null): void;
-  /** drop food particles; nearby creatures steer in and eat */
+  /** a task finished or a lesson answered: drop food particles (nearby creatures steer in and eat) and pulse the newest growth */
   feed(particles?: number): void;
   readonly inspect: EcosystemInspect | null;
   debug(): EcosystemDebug | null;
+  /** the riddle the daily routine left for what comes next, shown behind a marker in the scene; null hides the marker */
+  setRiddle(riddle: RiddleView | null): void;
+  /** what the models hold for the board's queue at this biome and phase; null until the roster has loaded */
+  stock(biome: number, phase: number): ModelStock | null;
 }
 
 async function loadManifests(
@@ -71,10 +99,13 @@ async function loadManifests(
   }
 }
 
-export function createEcosystem(pageUrl: string): Ecosystem {
+/** `onManifests`: runs once the roster and biomes have loaded (speciesPool is ready), so the board can act on it. */
+export function createEcosystem(
+  pageUrl: string,
+  onManifests?: () => void,
+): Ecosystem {
   const href = pageUrl || location.href;
   const hooks = readSceneHooks(href);
-  const isPhone = matchMedia("(max-width:699px), (pointer:coarse)").matches;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let engine: Engine | null = null;
   let starting = false;
@@ -83,6 +114,9 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   let weather: WeatherReading | null = null;
   let lastBiome: number | null = null;
   let pendingFood = 0;
+  /* name settings that arrive before the scene is built */
+  let namesAlways = false;
+  let onTap: ((id: string) => void) | null = null;
   const stats: EcosystemStats = {
     fps: null,
     bloom: true,
@@ -97,8 +131,45 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     biomesLoaded: false,
     base: null,
   };
+  let manifestsLoad: Promise<void> | null = null;
+  let manifestsLoaded = false;
+  const loadManifestsOnce = (): Promise<void> =>
+    (manifestsLoad ??= loadManifests(manifests, stats).then(() => {
+      manifestsLoaded = true;
+      onManifests?.();
+    }));
   const card = createCard(() => engine?.kick());
-  const forcedVisitor = hooks.forcedVisitor;
+  const riddle = createRiddleMarker(card.canvas.parentElement ?? card.element);
+  const forcedResident = hooks.forcedResident;
+  /* most of the scene in the viewport (inView's margin also counts the scene just off screen, to start loading early) */
+  let mostlyInView = false;
+  const onScreen = (): boolean =>
+    document.visibilityState === "visible" && (card.isOpen() || mostlyInView);
+  const speciesName = (species: string): string =>
+    engine ? engine.describeSpecies(species).name : speciesWords(species);
+
+  /* leaving notices (moved on, or died), one at a time while the scene is on screen; the board hears of a leaving once its notice is up */
+  const NOTICE_MS = 6000;
+  const notices: SceneResident[] = [];
+  const reportLater: string[] = [];
+  let noticeUp = false;
+  let onLeft: ((id: string) => void) | null = null;
+  function showNextNotice(): void {
+    const next = notices[0];
+    if (noticeUp || !next || !onScreen()) return;
+    notices.shift();
+    const note = card.field("note");
+    note.textContent = leavingNotice(next, speciesName);
+    noticeUp = true;
+    if (onLeft) onLeft(next.id);
+    else reportLater.push(next.id);
+    setTimeout(() => {
+      note.textContent = "";
+      noticeUp = false;
+      showNextNotice();
+    }, NOTICE_MS);
+  }
+  document.addEventListener("visibilitychange", showNextNotice);
 
   /* the state the scene draws: the real game, with preview pins on top */
   const view = (): SceneView | null =>
@@ -107,8 +178,8 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     biomeFor(manifests.biomes, manifests.biomesLoaded, id);
   function sceneBiomeId(): number {
     if (hooks.forcedBiome != null) return +hooks.forcedBiome;
-    const forcedEntry = forcedVisitor
-      ? manifests.roster.creatures.find((entry) => entry.id === forcedVisitor)
+    const forcedEntry = forcedResident
+      ? manifests.roster.creatures.find((entry) => entry.id === forcedResident)
       : undefined;
     if (forcedEntry?.biome != null) return forcedEntry.biome;
     const count = manifests.biomes.length || 1;
@@ -127,12 +198,17 @@ export function createEcosystem(pageUrl: string): Ecosystem {
       current,
       shownBiome,
       engine ? engine.newToday : [],
+      speciesName,
     );
-    const chip = card.field("visitor");
-    const info = engine ? engine.visitorInfo : null;
-    const text = visitorChip(
-      forcedVisitor,
-      engine ? engine.visitorName : null,
+    const chip = card.field("resident");
+    const living =
+      current.residents && !forcedResident && engine
+        ? livingResidentChip(current.residents, engine.describeSpecies)
+        : null;
+    const info = living ? living.info : engine ? engine.residentInfo : null;
+    const text = residentChip(
+      forcedResident,
+      living ? living.name : engine ? engine.residentName : null,
       info,
     );
     chip.hidden = !text;
@@ -147,17 +223,13 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     const message = card.field("msg");
     message.textContent = "Loading ecosystem…";
     try {
-      const [kit] = await Promise.all([
-        loadThreeKit(),
-        loadManifests(manifests, stats),
-      ]);
+      const [kit] = await Promise.all([loadThreeKit(), loadManifestsOnce()]);
       const built = buildEngine(kit, {
         canvas: card.canvas,
         stats,
         hooks,
         look: card.look,
         manifests,
-        isPhone,
         reducedMotion,
         isOpen: card.isOpen,
         inView: () => inView,
@@ -165,8 +237,15 @@ export function createEcosystem(pageUrl: string): Ecosystem {
         sceneBiomeId,
         biome,
         weather: () => weather,
+        onScreen,
+        departed: (resident) => {
+          notices.push(resident);
+          showNextNotice();
+        },
       });
       engine = built;
+      built.names.setAlways(namesAlways);
+      if (onTap) built.names.onTap(onTap);
       await built.loadCreatures();
       stats.loadMs = Math.round(performance.now() - startedAt);
       message.hidden = true;
@@ -197,6 +276,18 @@ export function createEcosystem(pageUrl: string): Ecosystem {
     { rootMargin: "200px 0px" },
   );
   observer.observe(card.element);
+  const onScreenObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        mostlyInView = entry.isIntersecting && entry.intersectionRatio >= 0.49;
+      if (mostlyInView) {
+        engine?.kick();
+        showNextNotice();
+      }
+    },
+    { threshold: [0, 0.5, 1] },
+  );
+  onScreenObserver.observe(card.canvas);
 
   const weatherKey = (reading: WeatherReading | null): string =>
     reading?.condition
@@ -205,14 +296,36 @@ export function createEcosystem(pageUrl: string): Ecosystem {
   return {
     element: card.element,
     stats,
-    get visitor() {
-      return forcedVisitor ? null : engine ? engine.visitorName : null;
+    speciesPool(gameBiome) {
+      if (!manifestsLoaded) return null;
+      return hatchPool(
+        manifests.roster,
+        manifests.biomes,
+        manifests.biomesLoaded,
+        gameBiome,
+      ).map((entry) => ({ id: entry.id, rarity: entry.rarity ?? null }));
+    },
+    onResidentLeft(handler) {
+      onLeft = handler;
+      for (const id of reportLater.splice(0)) handler(id);
+    },
+    onResidentTap(handler) {
+      onTap = handler;
+      engine?.names.onTap(handler);
+    },
+    showNames(always) {
+      namesAlways = always;
+      engine?.names.setAlways(always);
+    },
+    flashName(id) {
+      engine?.names.flash(id);
     },
     mount(slot) {
       if (card.element.parentNode !== slot) slot.appendChild(card.element);
     },
     setState(next) {
       game = next;
+      void loadManifestsOnce();
       paintInfo();
       const running = engine;
       if (!running) return;
@@ -238,9 +351,23 @@ export function createEcosystem(pageUrl: string): Ecosystem {
       return engine ? engine.inspect : null;
     },
     feed(particles = 6) {
-      if (engine) engine.dropFood(particles);
-      else pendingFood += particles;
+      if (engine) {
+        engine.dropFood(particles);
+        engine.pulse();
+      } else pendingFood += particles;
     },
     debug: () => (engine ? engine.debug() : null),
+    setRiddle: (next) => {
+      riddle.set(next);
+    },
+    stock: (biomeId, phase) =>
+      manifestsLoaded
+        ? modelStock(
+            manifests.roster,
+            manifests.biomesLoaded ? manifests.biomes : null,
+            biomeId,
+            phase,
+          )
+        : null,
   };
 }

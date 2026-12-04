@@ -1,5 +1,5 @@
 {
-  "note": "Biomes a visitor can be briefed for. `id` matches the game package's reef.biome (biomes advance in order; after the last, cycle). Add freely; the pipeline reads this, nothing is hardcoded. `pass_through`: scenery kinds creatures may swim/fly through in this biome (default none: everything registered is solid). Kinds: rock, coral, anemone, shrub, plus any new scenery's kind (a scenery prop's kind is its roster id). `scenery` (new biomes): [{id (roster model of kind scenery), count, spread cluster|scatter|edge|back, scale [min,max], phase 0-4 or phases [first,last] (copies spread across them), landmark (the last copy lands as its phase completes), pass_through}]. the Ecosystem package (src/packages/ecosystem) places these props instead of the scene builder's own corals/tiers, keeping the phase progression: phase 0 = sparse ground cover, later phases bigger/rarer pieces. `frame`: {ground hex, water [shallow hex, deep hex], dens (fog multiplier), light (sun/caustics multiplier)} overrides the base frame. `scene`: base frame (ground, rocks, ground cover, light shafts, motes) and, for biomes without `scenery`, the scenery set the Ecosystem package (src/packages/ecosystem) builds (reef, kelp, tidepool, mangrove, deep, meadow, canopy, jungle; default by medium). Optional when `scenery` + `frame` are given. `look`: the biome's identity (see `identity_rules`); briefs, the Ecosystem package (src/packages/ecosystem) and the shelf diorama all read it. `neglect` (every biome with `scenery`): how this biome shows neglected tasks. {blight: roster id of kind scenery (the prop that spreads as tasks age; its own model, not one of the biome's `scenery` pieces), form (a word or two: overgrowth, mold, sand drift, ash fall, cobwebs, silt mat, rust, anything that fits the place), grows_on rocks|ground (where copies land: on the frame's rocks, or scattered over the ground), count 1-60 (copies at full blight, default 30), scale [min,max], murk (hex: what overdue tasks foul the water/air with), murk_name (a word for it: silt, dust haze, spore fog)}. the Ecosystem package (src/packages/ecosystem) shows round(blight × count) copies, growing as blight rises, and tints toward `murk` as overdue tasks pile up.",
+  "note": "Biomes a resident can be briefed for. `id` matches the game package's reef.biome (biomes advance in order; after the last, cycle). Add freely; the pipeline reads this, nothing is hardcoded. `pass_through`: scenery kinds creatures may swim/fly through in this biome (default none: everything registered is solid). Kinds: rock, coral, anemone, shrub, plus any new scenery's kind (a scenery prop's kind is its roster id). `space` (0-0.8): share of the floor kept clear in the middle as swimming room (a reef keeps room, a meadow can fill). `phases` (the format biome-brief writes; exactly 5, in order): [{size (floor and camera scale 0.5-2, never below the phase before: the scene steps out to it as the phase is reached), landmark (optional roster id of kind scenery: one piece at its true size that rises in as the phase is reached and sinks if Growth loss takes the phase), scenery: [1-4 entries, 2-3 kinds: {id (roster model of kind scenery), mode, the mode's data, pass_through}]}]. Fill modes follow Growth inside the phase (0 at its start, 1 at the next threshold): `field` = an instanced carpet that starts tiny and grows to full (count [start, end] up to 240, scale [start, end]; a start count below the end also thickens it); `scatter` = pieces appear one by one (count 1-40, scale [min,max], area floor|edge|back, default floor); `cluster` = grows outward from a centre (count 1-40, scale [min,max]); `landmark` = the phase's landmark with its own scale [min,max] (at most one landmark a phase: this or the phase's `landmark`). Phase 0 needs a scatter, a cluster or a field starting at count 1 or more (its base layer, never a bare floor); earlier phases stay full; Growth loss runs it in reverse. A prop not built yet leaves its slot empty until scenery-make ships it. Older boards' flat `scenery` list [{id, count, spread cluster|scatter|edge|back, scale [min,max], phase 0-4 or phases [first,last] (copies spread across them), landmark (its last copy is that phase's landmark), pass_through}] is still read: cluster stays cluster, scatter/edge/back scatter over that area, the camera steps out by 1, 1.08, 1.16, 1.24, 1.32 while its pieces keep the places they had. The Ecosystem package (src/packages/ecosystem, lib/phases.ts) places these props instead of the scene builder's own corals/tiers. `frame`: {ground hex, water [shallow hex, deep hex], dens (fog multiplier), light (sun/caustics multiplier)} overrides the base frame. `scene`: base frame (ground, rocks, ground cover, light shafts, motes) and, for biomes without `phases` or `scenery`, the scenery set the Ecosystem package (src/packages/ecosystem) builds (reef, kelp, tidepool, mangrove, deep, meadow, canopy, jungle; default by medium). Optional when `phases` (or `scenery`) + `frame` are given. `look`: the biome's identity (see `identity_rules`); briefs, the Ecosystem package (src/packages/ecosystem) and the shelf diorama all read it. `neglect` (every biome with `phases` or `scenery`): how this biome shows neglected tasks. {blight: roster id of kind scenery (the prop that spreads as tasks age; its own model, not one of the biome's scenery pieces), form (a word or two: overgrowth, mold, sand drift, ash fall, cobwebs, silt mat, rust, anything that fits the place), grows_on rocks|ground (where copies land: on the frame's rocks, or scattered over the ground), count 1-60 (copies at full blight, default 30), scale [min,max], murk (hex: what overdue tasks foul the water/air with), murk_name (a word for it: silt, dust haze, spore fog)}. The Ecosystem package (src/packages/ecosystem) shows round(blight × count) copies, growing as blight rises, and tints toward `murk` as overdue tasks pile up.",
   "biomes": [
     {
       "id": 0,
@@ -14,46 +14,122 @@
         "green sea turtle",
         "dugong"
       ],
-      "scenery": [
+      "space": 0.15,
+      "phases": [
         {
-          "id": "sand_dollar",
-          "count": 6,
-          "spread": "scatter",
-          "scale": [1.5, 2.0],
-          "phase": 0
+          "size": 1.0,
+          "scenery": [
+            {
+              "id": "turtle_grass_blades",
+              "mode": "field",
+              "count": [14, 18],
+              "scale": [0.3, 0.9],
+              "pass_through": true
+            },
+            {
+              "id": "sand_dollar",
+              "mode": "scatter",
+              "count": 5,
+              "scale": [1.5, 2.0]
+            },
+            {
+              "id": "eelgrass_tuft",
+              "mode": "cluster",
+              "count": 5,
+              "scale": [0.8, 1.05],
+              "pass_through": true
+            }
+          ]
         },
         {
-          "id": "eelgrass_tuft",
-          "count": 5,
-          "spread": "cluster",
-          "scale": [0.8, 1.05],
-          "phase": 0,
-          "pass_through": true
+          "size": 1.08,
+          "scenery": [
+            {
+              "id": "turtle_grass_blades",
+              "mode": "scatter",
+              "count": 8,
+              "scale": [0.9, 1.25],
+              "pass_through": true
+            },
+            {
+              "id": "eelgrass_tuft",
+              "mode": "cluster",
+              "count": 6,
+              "scale": [0.85, 1.1],
+              "pass_through": true
+            }
+          ]
         },
         {
-          "id": "turtle_grass_blades",
-          "count": 12,
-          "spread": "scatter",
-          "scale": [0.9, 1.25],
-          "phases": [1, 3],
-          "pass_through": true
+          "size": 1.16,
+          "scenery": [
+            {
+              "id": "eelgrass_tuft",
+              "mode": "landmark",
+              "scale": [2.0, 2.0],
+              "pass_through": true
+            },
+            {
+              "id": "eelgrass_tuft",
+              "mode": "scatter",
+              "area": "edge",
+              "count": 8,
+              "scale": [1.0, 1.35],
+              "pass_through": true
+            },
+            {
+              "id": "sand_dollar",
+              "mode": "scatter",
+              "count": 3,
+              "scale": [1.7, 2.1]
+            }
+          ]
         },
         {
-          "id": "eelgrass_tuft",
-          "count": 14,
-          "spread": "edge",
-          "scale": [1.0, 1.35],
-          "phases": [2, 4],
-          "pass_through": true
+          "size": 1.24,
+          "scenery": [
+            {
+              "id": "turtle_grass_blades",
+              "mode": "field",
+              "count": [28, 36],
+              "scale": [0.35, 1.1],
+              "pass_through": true
+            },
+            {
+              "id": "eelgrass_tuft",
+              "mode": "scatter",
+              "area": "back",
+              "count": 6,
+              "scale": [1.5, 1.9],
+              "pass_through": true
+            }
+          ]
         },
         {
-          "id": "eelgrass_tuft",
-          "count": 8,
-          "spread": "back",
-          "scale": [1.5, 1.9],
-          "phases": [3, 4],
-          "landmark": true,
-          "pass_through": true
+          "size": 1.32,
+          "scenery": [
+            {
+              "id": "eelgrass_tuft",
+              "mode": "landmark",
+              "scale": [2.5, 2.5],
+              "pass_through": true
+            },
+            {
+              "id": "turtle_grass_blades",
+              "mode": "cluster",
+              "count": 8,
+              "scale": [1.0, 1.3],
+              "pass_through": true
+            },
+            {
+              "id": "eelgrass_tuft",
+              "mode": "scatter",
+              "area": "edge",
+              "count": 6,
+              "scale": [1.2, 1.6],
+              "pass_through": true
+            }
+          ]
         }
       ],
       "frame": {

@@ -23,7 +23,7 @@
     "floor": 2,
     "bar": 2.7,
     "judges": 3,
-    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar = mean of golden_medians - 0.3. When the golden or judge_model changes, re-judge the golden with a full panel, rewrite golden_medians and recompute bar. Sonnet recalibration 2026-11-19: floor lowered to 2 because sonnet scores the golden 2 on artifacts and feed. 2026-11-24 (owner): bar recomputed from the rebuilt golden (mean 3.00); the held 2026-11-19 value sat above the golden's own score, so the golden failed its own bar and every all-3s visitor failed."
+    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar = mean of golden_medians - 0.3. When the golden or judge_model changes, re-judge the golden with a full panel, rewrite golden_medians and recompute bar. Sonnet recalibration 2026-11-19: floor lowered to 2 because sonnet scores the golden 2 on artifacts and feed. 2026-11-24 (owner): bar recomputed from the rebuilt golden (mean 3.00); the held 2026-11-19 value sat above the golden's own score, so the golden failed its own bar and every all-3s resident failed."
   },
   "status": "Golden rebuilt 2026-11-20; two fresh sonnet panels both gave these medians (mean 3.00). Bar recomputed from them 2026-11-24 (it had been held above the golden's own score).",
   "known_judge_errors": [

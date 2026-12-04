@@ -4,12 +4,13 @@ An **eval** runs one skill against a fixed input (a **case**) in a throwaway san
 
 Only skills whose output a script can grade have evals:
 
-| Skill            | Output graded              | Script grader reused                     |
-| ---------------- | -------------------------- | ---------------------------------------- |
-| `creature-brief` | creature spec JSON         | `models/shared/tools/check_spec.py`      |
-| `plant-brief`    | plant spec JSON            | `models/shared/tools/check_spec.py`      |
-| `biome-brief`    | a new `biomes.json` entry  | `models/shared/tools/check_biome.py`     |
-| `lesson-make`    | `sources` + `lessons` rows | `src/packages/db/schema.ts` (`validate`) |
+| Skill            | Output graded              | Script grader reused                               |
+| ---------------- | -------------------------- | -------------------------------------------------- |
+| `creature-brief` | creature spec JSON         | `models/shared/tools/check_spec.py`                |
+| `plant-brief`    | plant spec JSON            | `models/shared/tools/check_spec.py`                |
+| `biome-brief`    | a new `biomes.json` entry  | `models/shared/tools/check_biome.py`               |
+| `lesson-make`    | `sources` + `lessons` rows | `src/packages/db/schema.ts` (`validate`)           |
+| `riddle-write`   | the `checks/riddles` doc   | `src/packages/db/schema.ts` (`validateCheckValue`) |
 
 Not here: the model skills whose output is a 3D model. Their judge-panel goldens (`models/<kind>/qa_calibration.json` plus `calibration/*/contact.png`) already act as that eval set; see `models/README.md`.
 
@@ -35,7 +36,7 @@ evals/
   run.ts  lib.ts         runner and shared helpers
   fixtures/world/        frozen sandbox: models/board/{biomes,roster,biomes.archive}.json, two specs (check_biome.py reads LOOKS from the real src/packages/ecosystem/lib/frames.ts, copied in)
   <skill>/
-    grade.ts             task(), place(), collect(), checks() (script), rubric() (LLM)
+    grade.ts             task(), prepare() (optional: change the sandbox for a case), place(), collect(), checks() (script), rubric() (LLM)
     cases/*.json         fixed inputs
     fixtures/good-*.json outputs that must pass every script check
     fixtures/bad-*.json  broken outputs; `expect_fail` lists the checks that must catch them
@@ -45,7 +46,7 @@ Grading order: script checks first (cheap, exact), then a short LLM rubric only 
 
 ## Add a case
 
-1. Add `evals/<skill>/cases/<name>.json`. Common keys: `name`, `skill`, `worldBiomes` (cut the frozen world to its first N biomes). Skill keys: creature `biome`, `rarity`; plant also `habit`, `season`, `plot`, `gen`; lesson `type`, `title`, `source`, `ladder`, `countRange`, `today`, `created_at`.
+1. Add `evals/<skill>/cases/<name>.json`. Common keys: `name`, `skill`, `worldBiomes` (cut the frozen world to its first N biomes). Skill keys: creature `biome`, `rarity`; plant also `habit`, `season`, `plot`, `gen`; lesson `type`, `title`, `source`, `ladder`, `countRange`, `today`, `created_at`; riddle `target`, `written_at`, `phases` (written into the world's biomes), `stored` (entries already there), `avoid`.
 2. Use only synthetic or committed data. Never copy anything from a real board.
 3. Run it live once. If it fails for a good reason, fix the skill; if the grader was wrong, fix the grader and add a fixture that shows why.
 
@@ -55,6 +56,6 @@ Put it in the skill's `grade.ts`. Every new check needs a bad fixture that trips
 
 ## Cost
 
-A creature or plant case is one skill run (about a dozen turns of reading and writing) plus one small rubric call; a biome case reads more. Expect cents to a dollar per case on sonnet; `all` is 10 cases. The self-test is free. These figures are estimates: the live path was not run end to end when this landed (see `LESSONS.md`), so measure the first real run and update this section.
+A creature or plant case is one skill run (about a dozen turns of reading and writing) plus one small rubric call; a biome case reads more. Expect cents to a dollar per case on sonnet; `all` is 12 cases. The self-test is free. These figures are estimates: the live path was not run end to end when this landed (see `LESSONS.md`), so measure the first real run and update this section.
 
 A later change adds a `pnpm eval` script; until then call `node` directly.

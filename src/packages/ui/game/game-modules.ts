@@ -10,7 +10,7 @@ let ecosystem: Ecosystem | undefined;
 export const loadedGarden = (): GardenModule | undefined => garden;
 export const loadedEcosystem = (): Ecosystem | undefined => ecosystem;
 
-/** Loads both packages. `rerender` runs when the garden's plant pool or manifests finish loading. */
+/** Loads both packages. `rerender` runs when the garden's plant pool or either package's manifests finish loading. */
 export async function loadGameModules(
   pageUrl: string,
   rerender: () => void,
@@ -21,5 +21,5 @@ export async function loadGameModules(
   ]);
   gardenModule.setGardenRerender(rerender);
   garden = gardenModule;
-  ecosystem = ecosystemModule.createEcosystem(pageUrl);
+  ecosystem = ecosystemModule.createEcosystem(pageUrl, rerender);
 }

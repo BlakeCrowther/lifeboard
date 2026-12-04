@@ -1,11 +1,15 @@
 /* The world: everything rebuilt when the biome's scene changes. A frame (ground, rocks, cover, light shafts, motes), then either
-   the biome's own scenery (roster props placed by biomes.json `scenery`) or the scene builder's procedural pieces in phase tiers,
-   then blight, the QA inspect copy and particles. Every random call goes through the seeded random in a fixed order, so a biome
-   lays out the same every time. */
+   the biome's own scenery (roster props placed by its biomes.json plan, lib/phases.ts) or the scene builder's procedural pieces
+   in phase tiers, then blight, the QA inspect copy and particles. Every random call goes through the seeded random in a fixed
+   order, so a biome lays out the same every time. */
 import {
   DISPLAY_SCALE,
+  SAND_CELLS,
+  SAND_SPAN,
   type EngineContext,
+  type Field,
   type Frame,
+  type LoadedProp,
   type LoadedProps,
 } from "./context.ts";
 import { FRAMES } from "./frames.ts";
@@ -19,9 +23,23 @@ import {
   piece,
   type Three,
 } from "./kit.ts";
-import type { Biome, ColorValue } from "./manifests.ts";
+import type { Biome, ColorValue, Range } from "./manifests.ts";
+import {
+  areaBounds,
+  clearOfNursery,
+  FIELD_CAP,
+  growOrder,
+  landmarkCost,
+  openRadius,
+  PHASES,
+  sceneryPlan,
+  sizeAt,
+  type SceneryEntry,
+  type SceneryPlan,
+} from "./phases.ts";
 import {
   groundHeight,
+  inNurseryClearing,
   placementPhase,
   smoothstep,
   unlockShare,
@@ -80,7 +98,11 @@ export function buildWorld(
   const growth: Three.Object3D[] = [];
   const ambient: Three.Object3D[] = [];
   const grips = state.grips;
+  const plan = props ? sceneryPlan(biome) : null;
   state.growth = growth;
+  state.fields = [];
+  state.sizes = plan ? plan.sizes : Array.from({ length: PHASES }, () => 1);
+  state.shownAt = null;
   state.ambient = ambient;
   state.coralMaterials = [];
   state.rays = [];
@@ -157,7 +179,12 @@ export function buildWorld(
       9,
     );
 
-  const sandGeometry = new THREE.PlaneGeometry(80, 80, 120, 120);
+  const sandGeometry = new THREE.PlaneGeometry(
+    SAND_SPAN,
+    SAND_SPAN,
+    SAND_CELLS,
+    SAND_CELLS,
+  );
   sandGeometry.rotateX(-Math.PI / 2);
   {
     const position = positionsOf(sandGeometry);
@@ -462,7 +489,7 @@ export function buildWorld(
     return instances;
   };
   /* growth order = what appears first as phases rise */
-  if (props) {
+  if (plan) {
     /* biome scenery replaces the builder's own corals and bushes and tiers (they belong to another biome's look) */
   } else if (key === "reef") {
     branchy(-1.4, 0.5, 1.1, 0xc2384f, 0xffb3bf);
@@ -1695,52 +1722,209 @@ export function buildWorld(
     holder.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), normal);
     if (sit === "drape" && !surfaceNormal) conform(holder, root, at, normal);
   };
-  /* biome scenery: each roster prop placed `count` times by `spread` (seeded), on the phase(s) the biome gives it */
-  const placeProps = (loaded: LoadedProps): void => {
-    (biome.scenery ?? []).forEach((item) => {
-      const prop = loaded[item.id];
+  const pick = (range: Range): number => between(range[0], range[1]);
+  /* a field: one instanced mesh per mesh of the prop over its phase's floor. Spots are drawn in random order, so the first n of
+     them cover the floor evenly at any count; no colliders (thin dressing creatures pass through). */
+  const placeField = (
+    prop: LoadedProp,
+    entry: SceneryEntry,
+    layout: SceneryPlan,
+    keepClear: [number, number, number][],
+  ): void => {
+    const phase = entry.phases[0];
+    const size = sizeAt(layout.placeSizes, phase);
+    const max = Math.min(FIELD_CAP, Math.max(entry.count[0], entry.count[1]));
+    if (max <= 0) return;
+    const root = ctx.kit.skeletonUtils.clone(prop.gltf.scene);
+    const sit = dress(root);
+    root.updateMatrixWorld(true);
+    const meshes: Three.Mesh[] = [];
+    root.traverse((object) => {
+      if (isMesh(object)) meshes.push(object);
+    });
+    const floor = areaBounds("floor", size);
+    const open = openRadius(layout.space, size);
+    const up = new Vector3(0, 1, 0);
+    const spots: {
+      position: Three.Vector3;
+      turn: Three.Quaternion;
+      jitter: number;
+    }[] = [];
+    for (let i = 0; i < max; i++) {
+      let x: number;
+      let z: number;
+      let tries = 0;
+      do {
+        x = pick(floor.x);
+        z = pick(floor.z);
+      } while (Math.hypot(x, z + 1) < open && ++tries < 12);
+      [x, z] = clearOfNursery(x, z, keepClear);
+      const spin = new THREE.Quaternion().setFromAxisAngle(
+        up,
+        between(0, 6.283),
+      );
+      const turn =
+        sit === "upright"
+          ? spin
+          : new THREE.Quaternion()
+              .setFromUnitVectors(up, groundNormal(x, z))
+              .multiply(spin);
+      spots.push({
+        position: new Vector3(x, groundHeight(x, z) - 0.01, z),
+        turn,
+        jitter: between(0.8, 1.2),
+      });
+    }
+    const instanced = meshes.map((mesh) => {
+      const field = new THREE.InstancedMesh(
+        mesh.geometry,
+        firstMaterial(mesh),
+        max,
+      );
+      field.castShadow = field.receiveShadow = true;
+      field.frustumCulled = false;
+      field.count = 0;
+      world.add(field);
+      return field;
+    });
+    const locals = meshes.map((mesh) => mesh.matrixWorld.clone());
+    const matrix = new THREE.Matrix4();
+    const scale = new Vector3();
+    const field: Field = {
+      id: entry.id,
+      name: prop.entry.name || entry.id.replace(/_/g, " "),
+      phase,
+      count: entry.count,
+      scale: entry.scale,
+      max,
+      meshes: instanced,
+      draw: (look) => {
+        const count = Math.max(0, Math.min(max, Math.round(look.count)));
+        instanced.forEach((mesh, m) => {
+          const local = locals[m];
+          for (let i = 0; i < count; i++) {
+            const spot = spots[i];
+            if (!spot || !local) continue;
+            matrix
+              .compose(
+                spot.position,
+                spot.turn,
+                scale.setScalar(
+                  Math.max(0.001, DISPLAY_SCALE * spot.jitter * look.scale),
+                ),
+              )
+              .multiply(local);
+            mesh.setMatrixAt(i, matrix);
+          }
+          mesh.count = count;
+          mesh.instanceMatrix.needsUpdate = true;
+        });
+      },
+      shown: { count: 0, scale: 0 },
+      from: { count: 0, scale: 0 },
+      to: { count: 0, scale: 0 },
+      start: 0,
+    };
+    if (entry.pass_through ?? prop.entry.pass_through)
+      state.passKinds.push(entry.id);
+    state.fields.push(field);
+  };
+  /* biome scenery: each roster prop of the plan placed by its fill mode (seeded, in plan order) on its phase's floor, which grows
+     with the phase's size. A prop not built yet leaves its slot empty. */
+  const placeProps = (loaded: LoadedProps, layout: SceneryPlan): void => {
+    const keepClear: [number, number, number][] = inspectId
+      ? [[INSPECT_AT[0], INSPECT_AT[1], 1.2]]
+      : [];
+    const landmarkSpots: [number, number][] = [];
+    const rockCircles = rocks.map(
+      (mesh) => [mesh.position.x, mesh.position.z, mesh.scale.x] as const,
+    );
+    layout.entries.forEach((entry, entryIndex) => {
+      const prop = loaded[entry.id];
       if (!prop) return;
-      const count = item.count || 1;
-      const [smallest, largest] = item.scale || [0.85, 1.15];
-      const phases: [number, number] = item.phases || [
-        item.phase ?? 0,
-        item.phase ?? 0,
-      ];
-      const clusterCenter = [between(-4.5, 4.5), between(-3.5, 1.5)] as const;
+      if (entry.mode === "field") {
+        placeField(prop, entry, layout, keepClear);
+        return;
+      }
+      const count = entry.count[1];
+      const [smallest, largest] = entry.scale;
+      const clusterSpot = areaBounds(
+        "cluster",
+        sizeAt(layout.placeSizes, entry.phases[0]),
+      );
+      const clusterCenter = [pick(clusterSpot.x), pick(clusterSpot.z)] as const;
       const clip = prop.gltf.animations.find(
         (animation) => animation.name === "sway",
       );
-      const passThrough = item.pass_through ?? prop.entry.pass_through;
-      if (passThrough) state.passKinds.push(item.id);
+      const passThrough = entry.pass_through ?? prop.entry.pass_through;
+      if (passThrough) state.passKinds.push(entry.id);
+      /* pieces of this entry by phase, with where they stand, to number them in the order they appear */
+      const groups = new Map<
+        number,
+        { holders: Three.Group[]; points: [number, number][] }
+      >();
       for (let k = 0; k < count; k++) {
+        const phase = placementPhase(entry.phases, k, count);
+        const size = sizeAt(layout.placeSizes, phase);
+        const landmark =
+          entry.mode === "landmark" ||
+          (entry.lastIsLandmark && k === count - 1);
         let x: number;
         let z: number;
         let tries = 0;
-        do {
-          if (item.spread === "cluster") {
-            const angle = between(0, 6.283);
-            const radius = Math.sqrt(nextRandom()) * 1.1;
-            x = clusterCenter[0] + Math.cos(angle) * radius;
-            z = clusterCenter[1] + Math.sin(angle) * radius;
-          } else if (item.spread === "edge") {
-            x = (k % 2 ? -1 : 1) * between(4.2, 6.8);
-            z = between(-5, 2);
-          } else if (item.spread === "back") {
-            x = between(-6, 6);
-            z = between(-6.5, -3.8);
-          } else {
-            x = between(-6, 6);
-            z = between(-4.5, 3);
+        if (entry.mode === "landmark") {
+          /* the best of a few seeded spots: in full view, clear of rocks, the swimming room and the other landmarks */
+          const spot = areaBounds("landmark", size);
+          const open = openRadius(layout.space, size);
+          let best = Infinity;
+          x = 0;
+          z = 0;
+          while (best > 0 && tries++ < 24) {
+            const tryX = pick(spot.x);
+            const tryZ = pick(spot.z);
+            const crowded = landmarkSpots.some(
+              ([otherX, otherZ]) =>
+                Math.hypot(tryX - otherX, tryZ - otherZ) < 2.6,
+            )
+              ? 1
+              : 0;
+            const cost =
+              landmarkCost(tryX, tryZ, rockCircles, open, size) + crowded;
+            if (cost < best) [best, x, z] = [cost, tryX, tryZ];
           }
-        } while (
-          item.spread !== "back" &&
-          Math.hypot(x, z + 1) < 1.8 &&
-          ++tries < 12
-        );
+          landmarkSpots.push([x, z]);
+        } else {
+          const open = openRadius(layout.space, size);
+          const area = areaBounds(entry.area, size);
+          do {
+            if (entry.mode === "cluster") {
+              const angle = between(0, 6.283);
+              const radius = Math.sqrt(nextRandom()) * 1.1;
+              x = clusterCenter[0] + Math.cos(angle) * radius;
+              z = clusterCenter[1] + Math.sin(angle) * radius;
+            } else if (entry.area === "edge") {
+              x = (k % 2 ? -1 : 1) * pick(area.x);
+              z = pick(area.z);
+            } else {
+              x = pick(area.x);
+              z = pick(area.z);
+            }
+          } while (
+            entry.area !== "back" &&
+            Math.hypot(x, z + 1) < open &&
+            ++tries < 12
+          );
+        }
+        [x, z] = clearOfNursery(x, z, keepClear);
         const root = ctx.kit.skeletonUtils.clone(prop.gltf.scene);
         const holder = new THREE.Group();
         holder.add(root);
-        root.scale.setScalar(DISPLAY_SCALE * between(smallest, largest));
+        /* an older flat entry's landmark copy stands a size up from its siblings */
+        root.scale.setScalar(
+          DISPLAY_SCALE *
+            between(smallest, largest) *
+            (landmark && entry.lastIsLandmark ? 1.35 : 1),
+        );
         root.rotation.y = between(0, 6.283);
         const sit = dress(root);
         if (clip) {
@@ -1754,11 +1938,11 @@ export function buildWorld(
         seat(holder, root, sit, new Vector3(x, groundHeight(x, z) - 0.01, z));
         const info = piece(holder);
         info.prop = true;
-        info.name = prop.entry.name || item.id.replace(/_/g, " ");
-        if (item.landmark && k === count - 1) info.landmark = true;
+        info.name = prop.entry.name || entry.id.replace(/_/g, " ");
+        info.landmark = landmark;
         world.add(holder);
-        solid(item.id, holder, 0.8);
-        tier(holder, placementPhase(phases, k, count));
+        solid(entry.id, holder, 0.8);
+        tier(holder, phase);
         root.traverse((object) => {
           if (/^perch/i.test(object.name))
             grips.push({
@@ -1766,14 +1950,53 @@ export function buildWorld(
               object: holder,
             }); /* scenery grip nodes */
         });
+        if (landmark) {
+          info.fill = { entry: entryIndex, mode: "landmark", index: 0, of: 1 };
+          continue;
+        }
+        const group = groups.get(phase) ?? { holders: [], points: [] };
+        groups.set(phase, group);
+        group.holders.push(holder);
+        group.points.push([x, z]);
       }
+      if (entry.mode === "landmark") return;
+      const mode = entry.mode;
+      groups.forEach(({ holders, points }) => {
+        growOrder(mode, points, clusterCenter).forEach((k, index) => {
+          const holder = holders[k];
+          if (holder)
+            piece(holder).fill = {
+              entry: entryIndex,
+              mode,
+              index,
+              of: holders.length,
+            };
+        });
+      });
     });
   };
-  if (props) placeProps(props);
+  if (props && plan) placeProps(props, plan);
   else (tiers[key] ?? (water ? tiers["reef"] : tiers["meadow"]))?.();
-  /* daily growth: each piece unlocks at its own share of the biome's points (0..1). Pieces of phase k spread across that phase;
-     the last one of each phase is the landmark, a bigger piece that lands as the phase completes. */
-  {
+  if (plan) {
+    /* biome scenery shows by its phase's fill (lib/phases.ts); unlockAt only orders it (newest first in a pulse, next up) */
+    growth.forEach((grown) => {
+      const info = piece(grown);
+      const fill = info.fill;
+      info.unlockAt =
+        ((info.phase ?? 0) +
+          (fill && fill.mode !== "landmark" ? fill.index / fill.of : 0)) /
+        PHASES;
+      info.base = grown.scale.clone();
+      info.rest = grown.position.clone();
+      if (info.landmark)
+        info.height = new THREE.Box3()
+          .setFromObject(grown)
+          .getSize(new Vector3()).y;
+      grown.visible = false;
+    });
+  } else {
+    /* the scene builder's pieces: each unlocks at its own share of the biome's points (0..1). Pieces of phase k spread across
+       that phase; the last one of each phase is the landmark, a bigger piece that lands as the phase completes. */
     const byPhase = new Map<number, Three.Object3D[]>();
     growth.forEach((grown) => {
       const phase = piece(grown).phase ?? 0;
@@ -1810,6 +2033,7 @@ export function buildWorld(
             if (!isInstancedMesh(grown)) grown.scale.multiplyScalar(1.35);
           }
           info.base = grown.scale.clone();
+          info.rest = grown.position.clone();
           grown.visible = false;
         });
       });
@@ -1851,6 +2075,8 @@ export function buildWorld(
           between(-0.3, 0.3),
         );
         dummy.scale.set(1, between(0.6, 1.5), 1);
+        /* the nursery's clearing: the blade is drawn at nothing, so every random draw still happens in its order */
+        if (inNurseryClearing(x, z)) dummy.scale.setScalar(0);
         dummy.updateMatrix();
         instances.setMatrixAt(placed, dummy.matrix);
         instances.setColorAt(

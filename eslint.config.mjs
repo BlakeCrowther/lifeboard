@@ -9,6 +9,7 @@ export default tseslint.config(
       "models/**",
       "!models/shared/tools/*.ts",
       "evals/out/**",
+      ".artifacts/**",
       "**/*.js",
       "**/*.cjs",
       "**/*.mjs",

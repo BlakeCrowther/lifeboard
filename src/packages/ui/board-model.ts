@@ -12,7 +12,18 @@ import type { StoredDoc } from "../db/index.ts";
 import type { RecurrenceRule, StoreCollection } from "../db/schema.ts";
 import { BUY_LIST_TAGS, iconForTitle, type Pet } from "../tasks/icons.ts";
 import { hasLineIcon } from "./shared/icons.ts";
-import { isDateString, safeColor } from "./shared/format.ts";
+import {
+  VOICE_MAX,
+  parseVoiceStrings,
+  voicePromptLine,
+  type VoiceStrings,
+} from "../themes/index.ts";
+import {
+  isDateString,
+  safeColor,
+  safeImageSrc,
+  safeUrl,
+} from "./shared/format.ts";
 
 /* ---------- profile (checks/profile): the owner's own labels live in their board, never in the repo ---------- */
 export interface ProfilePet extends Pet {
@@ -30,8 +41,10 @@ export interface Profile {
   duetTrigger: string;
   /** a demo board on synthetic data: the page shows a Demo badge and titles itself "Lifeboard Demo" */
   demo: boolean;
-  /** how Claude words what it writes for this board (GLOSSARY "Voice"); '' = plain */
-  voice: string;
+  /** the owner's voice choice (GLOSSARY "Voice"): null follows the theme, '' is plain, else a preset's tone or their own sentence */
+  voice: string | null;
+  /** the board's labels Claude wrote for the owner's own sentence (`voice_strings`); null when none */
+  voiceStrings: VoiceStrings | null;
 }
 export const DEFAULT_PROFILE: Profile = {
   name: "",
@@ -40,34 +53,34 @@ export const DEFAULT_PROFILE: Profile = {
   pets: [],
   duetTrigger: "",
   demo: false,
-  voice: "",
+  voice: null,
+  voiceStrings: null,
 };
 
-/** The voice presets the settings offer; any other text is the owner's own. Plain is no voice at all. */
-export const VOICE_PRESETS: readonly (readonly [
-  key: string,
-  label: string,
-  voice: string,
-])[] = [
-  ["plain", "Plain", ""],
-  [
-    "deadpan",
-    "Deadpan",
-    "Deadpan and a little silly: dry understatement, never corny, no exclamation marks, no emoji.",
-  ],
-  ["warm", "Warm", "Warm and encouraging, but brief. No pep-talk clichés."],
-  ["blunt", "Blunt", "Blunt and short. Say the thing; skip the cushioning."],
-];
-export const VOICE_MAX = 300;
-/** The preset a voice is, else 'custom'. */
-export const voicePresetKey = (voice: string): string =>
-  VOICE_PRESETS.find(([, , v]) => v === voice.trim())?.[0] ?? "custom";
-/** The prompt line that asks Claude to write in the board's voice; '' when the voice is plain. Wording only: facts and safety stay as they are. */
-export function voiceLine(voice: string): string {
-  const v = voice.trim().slice(0, VOICE_MAX);
-  return v
-    ? `Voice for anything you write for this board: ${v} The voice is wording only: keep facts, dates, amounts and steps exact, and stay plain about anything serious (health, money, grief, safety).`
-    : "";
+/** Task groups whose titles keep the owner's own words: serious enough that a voice would get in the way. */
+export const TASK_VOICE_SKIP: readonly string[] = ["Health", "Money"];
+export const TASK_TITLE_MAX = 80;
+/** The ask that rewords a typed task title in the board's voice (reply: JSON {"title": string}). */
+export function taskVoicePrompt(typed: string, tone: string): string {
+  return `Reword one to-do title from a personal dashboard in the voice below, so it still reads at a glance as the same task.
+Keep exactly as written: every name, number, date, time, amount and place, and the key words a person would search for. Change only the phrasing around them.
+One line, at most 60 characters, no quotes, no emoji, no trailing period. If rewording would blur what the task is, return it unchanged.
+${voicePromptLine(tone)}
+Title: ${JSON.stringify(typed)}
+Reply with JSON only: {"title": string}`;
+}
+const numbersIn = (s: string): string[] => s.match(/\d+(?:[.:,]\d+)*/g) ?? [];
+/** The reworded title if it is usable: non-empty, one line, not too long, and keeps every number of the typed title; else null. */
+export function voicedTitle(typed: string, reply: unknown): string | null {
+  const t =
+    typeof reply === "string"
+      ? reply
+          .trim()
+          .replace(/^["“']+|["”']+$/g, "")
+          .replace(/\s+/g, " ")
+      : "";
+  if (!t || t === typed.trim() || t.length > TASK_TITLE_MAX) return null;
+  return numbersIn(typed).every((n) => t.includes(n)) ? t : null;
 }
 
 const trimmed = (x: unknown): string => (typeof x === "string" ? x.trim() : "");
@@ -76,8 +89,8 @@ const fieldOf = (value: unknown, key: string): unknown =>
     ? (value as Record<string, unknown>)[key]
     : undefined;
 
-/** checks/profile.value as a Profile; `timeZone` is the profile's tz ('' when unset). */
-export function readProfile(value: unknown): Profile & { timeZone: string } {
+/** checks/profile.value as a Profile. Its zones and tz are board time (dates zoneHistoryOf). */
+export function readProfile(value: unknown): Profile {
   const v = value && typeof value === "object" ? value : {};
   const pets = fieldOf(v, "pets");
   return {
@@ -85,9 +98,12 @@ export function readProfile(value: unknown): Profile & { timeZone: string } {
     place: trimmed(fieldOf(v, "place")) || "Local conditions",
     placeName: trimmed(fieldOf(v, "place")),
     duetTrigger: trimmed(fieldOf(v, "duet_trigger")),
-    timeZone: trimmed(fieldOf(v, "tz")),
     demo: fieldOf(v, "demo") === true,
-    voice: trimmed(fieldOf(v, "voice")).slice(0, VOICE_MAX),
+    voice:
+      typeof fieldOf(v, "voice") === "string"
+        ? trimmed(fieldOf(v, "voice")).slice(0, VOICE_MAX)
+        : null,
+    voiceStrings: parseVoiceStrings(fieldOf(v, "voice_strings")),
     pets: (Array.isArray(pets) ? (pets as unknown[]) : [])
       .filter(
         (x) =>
@@ -273,6 +289,17 @@ export interface Grocery {
   done: boolean;
   created: number;
 }
+/** A link found while researching an item: where to buy it, what it's called there, its price and a picture. */
+export interface ShopLink {
+  url: string;
+  label: string;
+  price: string;
+  /** why the card is there, a few words ("Top pick", "Budget", "Used", "Review"); '' for none */
+  note: string;
+  /** a data: image or one of the artifact's own /_blob/ assets, else '' (the page's CSP blocks remote images) */
+  image: string;
+}
+
 export interface BuyListItem {
   id: string;
   name: string;
@@ -282,6 +309,8 @@ export interface BuyListItem {
   price: string;
   url: string | null | undefined;
   notes: string;
+  /** shop links found by research, shown as cards */
+  links: ShopLink[];
   status: NonNullable<Doc<"buy_list_items">["status"]>;
 }
 export interface Recipe {
@@ -300,6 +329,7 @@ export interface GiftIdea {
   person: string;
   idea: string;
   url: string | null | undefined;
+  links: ShopLink[];
   done: boolean;
 }
 export interface ListItem {
@@ -390,6 +420,30 @@ export const emptyBoardModel = (): BoardModel => ({
   checks: {},
   logs: [],
 });
+
+const MAX_LINKS = 8,
+  MAX_NOTE_CHARS = 24;
+/** The usable shop links in a db `links` array: entries with an http(s) url, first per url, at most a handful. */
+export function shopLinksOf(raw: unknown): ShopLink[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>(),
+    links: ShopLink[] = [];
+  for (const entry of raw as unknown[]) {
+    if (!entry || typeof entry !== "object") continue;
+    const url = safeUrl(fieldOf(entry, "url"));
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    links.push({
+      url,
+      label: trimmed(fieldOf(entry, "label")),
+      price: textOf(fieldOf(entry, "price")).trim(),
+      note: trimmed(fieldOf(entry, "note")).slice(0, MAX_NOTE_CHARS),
+      image: safeImageSrc(fieldOf(entry, "image")),
+    });
+    if (links.length === MAX_LINKS) break;
+  }
+  return links;
+}
 
 /* ---------- building it ---------- */
 const bySortOrder = (
@@ -617,6 +671,7 @@ export function buildBoardModel(
       price: textOf(d.price),
       url: d.url,
       notes: d.notes || "",
+      links: shopLinksOf(d.links),
       status: d.status || "waiting",
     }));
   m.recipes = read("recipes")
@@ -641,6 +696,7 @@ export function buildBoardModel(
       person: d.person.trim() || "Someone",
       idea: d.idea || "",
       url: d.url,
+      links: shopLinksOf(d.links),
       done: d.status === "given",
     }));
   for (const d of read("list_items").sort(bySortOrder)) {

@@ -25,7 +25,7 @@ You need a Claude account with Artifacts and Claude Code (the desktop app, claud
 **Not technical? Three steps, no terminal.**
 
 1. Open this repo in Claude Code: start a session on `github.com/BlakeCrowther/lifeboard`.
-2. Say _"run lifeboard-setup"_ and choose **do it all**. It makes your own private copy of the repo, picks sensible settings, publishes your board as your own private artifact, and sets up the weekly run. (Choose **a few choices** or **everything** instead to set your name, timezone, week start and the rest yourself.)
+2. Say _"run lifeboard-setup"_ and choose **do it all**. It makes your own private copy of the repo, picks sensible settings, publishes your board as your own private artifact, and sets up the daily routine. (Choose **a few choices** or **everything** instead to set your name, week start and the rest yourself.)
 3. Open the link it gives you and pin it in claude.ai. From then on, start Claude Code sessions in your copy, not here.
 
 **Technical? Clone and run it locally first.** You need git, Node 22.18 or newer, pnpm (`corepack enable`) and python3; `pnpm verify` also runs the Python lint and doc checks when [uv](https://docs.astral.sh/uv/) is installed (it skips them otherwise).
@@ -41,10 +41,28 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 
 **Optional extras:**
 
-- **3D models**: a new creature each week and a plant for each habit, made by the weekly run. Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the weekly run. See [models/README.md](models/README.md).
+- **3D models**: new creatures for the Ecosystem and a plant for each habit, made by the daily routine (a nightly Claude task that builds only what the board has queued). Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the daily routine. See [models/README.md](models/README.md).
 - **Lifeboard Break** (Linux, Windows, macOS): a tray app that covers your screens with the board during timed breaks. Say _"run break-setup"_.
 - **Lessons**: say _"make lessons from &lt;book, video, article&gt;"_ (the `lesson-make` skill).
 - **Not sure how to fit an idea in?** Say _"I want something that…"_ and the `suggest` skill offers two or three ways to build it into your board.
+
+## Themes
+
+Pick the board's look at setup, or later from the display menu: colors, type, shapes, the day's progress mark, habit marks and the board's voice. Each is shown below on a small board with made-up data, in your GitHub light or dark mode ([themes/gallery.html](themes/gallery.html) has them all with a light/dark switch, once cloned). [themes/README.md](themes/README.md) says how to make your own.
+
+<details>
+<summary><b>See every theme</b></summary>
+
+<!-- themes:gallery:start -->
+<table>
+<tr><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/ember-dark.jpg"><img src="themes/previews/ember-light.jpg" width="250" alt="Ember theme: The current board, turned up. Same billboard wordmark, warm paper and cut-paper icons, now with rings that glow like embers, a spark on every header, a dusk backdrop and a sunburst in the corner."></picture><br><b>Ember</b> · Default</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/blueprint-dark.jpg"><img src="themes/previews/blueprint-light.jpg" width="250" alt="Blueprint theme: A drawing sheet on the drafting table. One technical pen, hand-ruled lines that overshoot their corners, architect lettering, dimension lines for headers and a compass arc for each day. Dark mode is a cyanotype blueprint."></picture><br><b>Blueprint</b> · Drafting pen</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/canopy-dark.jpg"><img src="themes/previews/canopy-light.jpg" width="250" alt="Canopy theme: Lichen paper, moss and fern greens, bark brown. Icons are one-ink linocut stamps, days fill like tree rings, and a fern grows in from the corner."></picture><br><b>Canopy</b> · Forest</td></tr>
+<tr><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/cartridge-dark.jpg"><img src="themes/previews/cartridge-light.jpg" width="250" alt="Cartridge theme: The board as a handheld game. A 16-color pixel palette, icons redrawn on a 12-pixel grid, hearts for each day, coins for sessions, and wording that hands out quests and XP."></picture><br><b>Cartridge</b> · Arcade</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/ledger-dark.jpg"><img src="themes/previews/ledger-light.jpg" width="250" alt="Ledger theme: Swiss and plain. White cards, black hairlines, one signal red. Square-cut line icons, tally marks, a meter in place of a ring, and a mono face that logs everything like a receipt."></picture><br><b>Ledger</b> · Minimal</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/observatory-dark.jpg"><img src="themes/previews/observatory-light.jpg" width="250" alt="Observatory theme: Dark-first. Deep navy over a starfield, starlight gold, thin glowing line icons. Each day is a moon that waxes as you finish things, and sessions are stars. Light mode turns to dawn."></picture><br><b>Observatory</b> · Night sky</td></tr>
+<tr><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/riso-dark.jpg"><img src="themes/previews/riso-light.jpg" width="250" alt="Riso theme: A two-ink risograph print: fluoro pink and blue on newsprint, slightly out of register. Icons overprint where the inks cross, headers are stuck-on labels, everything has a hard offset shadow."></picture><br><b>Riso</b> · Zine</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/sorbet-dark.jpg"><img src="themes/previews/sorbet-light.jpg" width="250" alt="Sorbet theme: Lilac haze with peach and violet. Pill shapes, no outlines, candy-colored icons on soft tiles, a flower that gains a petal for each thing done, and friendly lowercase wording."></picture><br><b>Sorbet</b> · Playful</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/sumi-dark.jpg"><img src="themes/previews/sumi-light.jpg" width="250" alt="Sumi theme: Black ink on rice paper, with red used only for the seal. Each day is a brushed circle that closes as you finish, icons are single brush strokes, and the backdrop is mountains fading into mist."></picture><br><b>Sumi</b> · Ink brush</td></tr>
+<tr><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/tidepool-dark.jpg"><img src="themes/previews/tidepool-light.jpg" width="250" alt="Tidepool theme: Sea-glass teal, wet sand and coral. Big soft corners, two-tone icons in round pools, days that fill like the tide and bubbles for sessions."></picture><br><b>Tidepool</b> · Coast</td><td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="themes/previews/trailhead-dark.jpg"><img src="themes/previews/trailhead-light.jpg" width="250" alt="Trailhead theme: A park poster you can check things off. Kraft paper, pine and sunset ochre, tall condensed type, sewn-patch icons, trail-sign headers and a summit that fills as the day goes."></picture><br><b>Trailhead</b> · Outdoors</td></tr>
+</table>
+<!-- themes:gallery:end -->
+
+</details>
 
 ## How your board works
 
@@ -71,20 +89,20 @@ Lifeboard is built for Claude. Other agents are planned ([feature lifeboard#10: 
 | GitHub Copilot                   | not yet       | no                 | no      | no                        | no             | yes            | yes                  |
 | Grok                             | not yet       | unverified         | no      | no                        | unverified     | unverified     | unverified           |
 
-The blocker everywhere else is the agent reading and writing the board's data: the weekly run and the skills depend on it.
+The blocker everywhere else is the agent reading and writing the board's data: the daily routine and the skills depend on it.
 
 ## Working on the code
 
 `index.html` loads one bundle, `dist/app.js` (built from `src/main.ts` by `pnpm build` or `pnpm dev`); the `garden` and `ecosystem` packages load on demand from `dist/chunks/`. The code lives in `src/packages/`: domain logic (dates, recurrence, tasks, habits, game), the data layer (db) and the views (ui, one folder per tab).
 
-| Read this                            | For                                                       |
-| ------------------------------------ | --------------------------------------------------------- |
-| [AGENTS.md](AGENTS.md)               | How the code is laid out and the rules for changing it    |
-| [CONTRIBUTING.md](CONTRIBUTING.md)   | Sending a change to this repo, opening an issue           |
-| [SPEC.md](SPEC.md)                   | Game rules: what earns what. The source of truth          |
-| [GLOSSARY.md](GLOSSARY.md)           | Project terms (ring, plot, biome, visitor, board copy, …) |
-| [models/README.md](models/README.md) | The 3D model pipelines                                    |
-| [LESSONS.md](LESSONS.md)             | Mistakes made so far and what changed because of them     |
+| Read this                            | For                                                        |
+| ------------------------------------ | ---------------------------------------------------------- |
+| [AGENTS.md](AGENTS.md)               | How the code is laid out and the rules for changing it     |
+| [CONTRIBUTING.md](CONTRIBUTING.md)   | Sending a change to this repo, opening an issue            |
+| [SPEC.md](SPEC.md)                   | Game rules: what earns what. The source of truth           |
+| [GLOSSARY.md](GLOSSARY.md)           | Project terms (ring, plot, biome, resident, board copy, …) |
+| [models/README.md](models/README.md) | The 3D model pipelines                                     |
+| [LESSONS.md](LESSONS.md)             | Mistakes made so far and what changed because of them      |
 
 ## License
 

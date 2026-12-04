@@ -44,7 +44,7 @@ const page = await openHeadlessPage({
   height: 720,
 });
 await page.cdp("Page.navigate", {
-  url: `http://127.0.0.1:${String(page.port)}/capture.html?visitor=${encodeURIComponent(id)}${query ? "&" + query : ""}`,
+  url: `http://127.0.0.1:${String(page.port)}/capture.html?resident=${encodeURIComponent(id)}${query ? "&" + query : ""}`,
 });
 const ready = async () =>
   !!(await page

@@ -23,6 +23,7 @@ import { render, scheduleRender } from "../shared/redraw.ts";
 import { store } from "../shared/state.ts";
 import { toast } from "../shared/toast.ts";
 import { lessonAnswered } from "./game.ts";
+import { playCue } from "../shared/theme.ts";
 
 type StoredLesson = CollectionDoc<"lessons"> & { id: string };
 type StoredSource = CollectionDoc<"sources"> & { id: string };
@@ -309,6 +310,7 @@ export async function answerCurrentLesson(
     lessonRun.answered++;
     lessonAnswered();
   }
+  if (action === "advance") playCue("lesson");
   if (action === "advance" && body.state === "graduated")
     toast("Lesson graduated");
   if (r?.format === "recall" && (action === "advance" || action === "wrong"))

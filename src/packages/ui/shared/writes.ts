@@ -16,6 +16,7 @@ import { iconForTitle } from "../../tasks/icons.ts";
 import { errorCode } from "./artifact-runtime.ts";
 import { profile, store } from "./state.ts";
 import { toast } from "./toast.ts";
+import { playCue } from "./theme.ts";
 
 /* Stored rules carry nullable extras (basis: null) the recurrence package reads as absent; numbers go through Number() there. */
 const asRule = (rule: StoredRule): RecurrenceRule =>
@@ -77,6 +78,7 @@ export function runWrite(
       text,
       undoable
         ? () => {
+            playCue("undo");
             store.undo(rec).then(() => {
               toast("Undone");
             }, showSaveError);

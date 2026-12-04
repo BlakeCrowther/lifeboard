@@ -8,11 +8,18 @@ import {
   weekStartOf,
 } from "../index.ts";
 import {
+  cityOfZone,
   dateOfInstant,
+  followDeviceZone,
   minutesOfDay,
   setTimeZone,
+  setZoneHistory,
+  settledToday,
+  switchZoneBack,
   timeZone,
   todayDate,
+  zoneAt,
+  zoneHistoryOf,
 } from "../clock.ts";
 
 const originalProcessZone = process.env["TZ"];
@@ -90,5 +97,136 @@ describe("the board day boundary", () => {
     expect(dateOfInstant(instant)).toBe("2026-11-22");
     expect(setTimeZone("Not/AZone")).toBe(false);
     expect(timeZone()).toBe("Asia/Tokyo");
+  });
+});
+
+describe("board time: the zone history (checks/profile.zones)", () => {
+  const flight = Date.parse("2026-11-20T18:00:00Z");
+  const travelled = [
+    { tz: "America/Los_Angeles", from: 0 },
+    { tz: "America/New_York", from: flight },
+  ];
+
+  it("reads zones, else a lone tz as the starting zone", () => {
+    expect(zoneHistoryOf({ tz: "Europe/Paris" })).toEqual([
+      { tz: "Europe/Paris", from: 0 },
+    ]);
+    expect(
+      zoneHistoryOf({
+        tz: "Europe/Paris",
+        zones: [
+          { tz: "Asia/Tokyo", from: 5 },
+          { tz: "UTC", from: 0 },
+          { tz: 7 },
+        ],
+      }),
+    ).toEqual([
+      { tz: "UTC", from: 0 },
+      { tz: "Asia/Tokyo", from: 5 },
+    ]);
+    expect(zoneHistoryOf(null)).toEqual([]);
+  });
+
+  it("finds the zone in effect at an instant", () => {
+    expect(zoneAt(travelled, flight - 1)).toBe("America/Los_Angeles");
+    expect(zoneAt(travelled, flight)).toBe("America/New_York");
+    expect(zoneAt([], flight)).toBeNull();
+  });
+
+  it("keeps each past instant in the zone it was lived in", () => {
+    setZoneHistory(travelled);
+    // 11:30 PM in Los Angeles the night before the flight is 2:30 AM the next day in New York
+    const lateNight = Date.parse("2026-11-20T07:30:00Z");
+    expect(dateOfInstant(lateNight)).toBe("2026-11-19");
+    expect(minutesOfDay(new Date(lateNight).toISOString())).toBe(23 * 60 + 30);
+    // after the switch, 1:30 AM in New York is the next day (10:30 PM the day before in Los Angeles)
+    const afterLanding = Date.parse("2026-11-21T06:30:00Z");
+    expect(dateOfInstant(afterLanding)).toBe("2026-11-21");
+    expect(timeZone()).toBe("America/New_York");
+  });
+
+  it("follows the device zone from now, unless the board is on it or this device was already in that zone", () => {
+    expect(followDeviceZone([], "Asia/Tokyo", flight)).toEqual({
+      zones: [{ tz: "Asia/Tokyo", from: 0 }],
+      seen: "Asia/Tokyo",
+    });
+    expect(followDeviceZone(travelled, "America/New_York", flight + 1)).toEqual(
+      { zones: null, seen: "America/New_York" },
+    );
+    expect(followDeviceZone(travelled, "Europe/Paris", flight + 1)).toEqual({
+      zones: [...travelled, { tz: "Europe/Paris", from: flight + 1 }],
+      seen: "Europe/Paris",
+    });
+    expect(
+      followDeviceZone(travelled, "Europe/Paris", flight + 1, "Europe/Paris")
+        .zones,
+    ).toBeNull();
+    expect(
+      followDeviceZone(
+        travelled,
+        "Europe/Paris",
+        flight + 1,
+        "America/Los_Angeles",
+      ).zones,
+    ).not.toBeNull();
+  });
+
+  it("two devices open in different zones move the board once each, not back and forth", () => {
+    let zones = [{ tz: "America/Los_Angeles", from: 0 }];
+    const seen: Record<string, string | null> = {
+      "America/Los_Angeles": null,
+      UTC: null,
+    };
+    for (let visit = 0; visit < 10; visit++) {
+      const device = visit % 2 ? "UTC" : "America/Los_Angeles";
+      const step = followDeviceZone(
+        zones,
+        device,
+        flight + visit,
+        seen[device] ?? null,
+      );
+      seen[device] = step.seen;
+      if (step.zones) zones = step.zones;
+    }
+    expect(zones.map((entry) => entry.tz)).toEqual([
+      "America/Los_Angeles",
+      "UTC",
+    ]);
+  });
+
+  it("switching back drops the newest zone, so its days go back to the zone before it; the starting zone stays", () => {
+    const back = switchZoneBack(travelled);
+    expect(back).toEqual([{ tz: "America/Los_Angeles", from: 0 }]);
+    setZoneHistory(back);
+    expect(dateOfInstant(Date.parse("2026-11-21T06:30:00Z"))).toBe(
+      "2026-11-20",
+    );
+    expect(switchZoneBack(back)).toEqual(back);
+  });
+
+  it("a day stays open for freezing while a zone switch under a day old could be switched back to a zone where it is still today", () => {
+    /* 10 AM in Pago Pago (UTC-11) on Nov 20 is 11 AM in Kiritimati (UTC+14) on Nov 21 */
+    const switched = Date.parse("2026-11-20T21:00:00Z");
+    setZoneHistory([
+      { tz: "Pacific/Pago_Pago", from: 0 },
+      { tz: "Pacific/Kiritimati", from: switched },
+    ]);
+    expect(todayDate(switched + 36e5)).toBe("2026-11-21");
+    expect(settledToday(switched + 36e5)).toBe("2026-11-20");
+    expect(settledToday(switched + 864e5)).toBe(todayDate(switched + 864e5));
+    /* flying west: the new zone's today is the earlier one */
+    setZoneHistory([
+      { tz: "Pacific/Kiritimati", from: 0 },
+      { tz: "Pacific/Pago_Pago", from: switched },
+    ]);
+    expect(settledToday(switched + 36e5)).toBe("2026-11-20");
+    setZoneHistory([{ tz: "Pacific/Kiritimati", from: 0 }]);
+    expect(settledToday(switched + 36e5)).toBe("2026-11-21");
+  });
+
+  it("names a zone by its city", () => {
+    expect(cityOfZone("America/New_York")).toBe("New York");
+    expect(cityOfZone("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(cityOfZone("UTC")).toBe("UTC");
   });
 });

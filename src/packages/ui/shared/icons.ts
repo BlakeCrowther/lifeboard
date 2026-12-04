@@ -480,11 +480,19 @@ function artIconSvg(
   return `<svg class="i art" style="--s:${String(size)}px" viewBox="0 0 24 24" ${ariaOf(label)}><g class="art-sh" transform="translate(.8 1.1)">${layers.map(([element, attributes]) => `<${element} ${attributes}/>`).join("")}</g>${layers.map(([element, attributes, color]) => `<${element} ${attributes} class="ac-${color}"/>`).join("")}</svg>`;
 }
 
+/* Themes with a line icon style draw the line icon wherever one exists; the stylesheet outlines the rest. */
+let lineClass = "";
+/** Sets the icon style the board draws with (a theme's `icons.style`). */
+export function setIconStyle(style: string): void {
+  lineClass = style === "line" ? " ln" : style === "duotone" ? " ln duo" : "";
+}
+
 /** An icon as SVG markup: the art icon when there is one, else the line icon (unknown names draw `spark`). */
 export function icon(name: string, size = 22, label?: string): string {
-  const layers = ART_ICON_LAYERS[name];
-  if (layers) return artIconSvg(layers, size, label);
-  return `<svg class="i" style="--s:${String(size)}px" viewBox="0 0 24 24" ${ariaOf(label)}>${LINE_ICON_PATHS[name] ?? LINE_ICON_PATHS["spark"] ?? ""}</svg>`;
+  const layers = ART_ICON_LAYERS[name],
+    line = LINE_ICON_PATHS[name];
+  if (layers && !(lineClass && line)) return artIconSvg(layers, size, label);
+  return `<svg class="i${layers ? lineClass : ""}" style="--s:${String(size)}px" viewBox="0 0 24 24" ${ariaOf(label)}>${line ?? LINE_ICON_PATHS["spark"] ?? ""}</svg>`;
 }
 
 export const hasLineIcon = (name: string): boolean =>

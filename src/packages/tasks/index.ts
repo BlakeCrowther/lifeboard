@@ -16,6 +16,7 @@ export {
   firstCommittedDay,
   isCommittedOn,
   missedTaskStatus,
+  pushCount,
   ringPercent,
   ringTally,
   taskAge,

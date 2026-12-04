@@ -1,7 +1,7 @@
 /* Balance simulation: runs the game package against made-up personas for WEEKS weeks over SEEDS seeds and prints averages.
    node tools/sim.ts [seeds] [weeks]      No Claude in the loop: Claude's jobs never change numbers.
-   node tools/sim.ts --visitors[=persona[:seed]]   also print one run's week-by-week visitor events as JSON
-   (the weekly-visitor skill's --dry-run picks an event from this list).
+   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrivals (the species the daily routine adds to the pool on each week-start night) as JSON
+   (the creature-make skill's --dry-run picks an event from this list).
    Overrides: node tools/sim.ts garden.bloomWeeks=1 lessons.intervals=[3,7,21] */
 import {
   RULES,
@@ -10,23 +10,26 @@ import {
   buildDeck,
   cloudiness,
   dayTide,
+  eggsOf,
+  murkWeight,
   newLesson,
   newPlot,
   newReef,
-  overdueReward,
   plotWeek,
   reefDay,
+  residentFates,
   sourceDone,
   weekResult,
-  weekVisitor,
-  type DayTide,
+  type Egg,
+  type EggDay,
+  type ResidentDay,
   type Lesson,
   type LessonAction,
   type Rarity,
 } from "../src/packages/game/index.ts";
 
 const cliArgs = process.argv.slice(2);
-const visitorsArg = cliArgs.find((arg) => arg.startsWith("--visitors"));
+const arrivalsArg = cliArgs.find((arg) => arg.startsWith("--arrivals"));
 const positional = cliArgs.filter((arg) => !arg.startsWith("--"));
 const overrides = positional.filter((arg) => arg.includes("="));
 const numbers = positional.filter((arg) => !arg.includes("="));
@@ -207,14 +210,9 @@ function habitMood(random: Random, weekMood: Mood): Mood {
   return weekMood;
 }
 
-const RANK: Record<Rarity | "none", number> = {
-  none: 0,
-  common: 1,
-  rare: 2,
-  exotic: 3,
-};
+const RANK: Record<Rarity, number> = { common: 1, rare: 2, exotic: 3 };
 
-interface VisitorEvent {
+interface ArrivalEvent {
   week: number;
   biome: number;
   rarity: Rarity | null;
@@ -235,17 +233,23 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     deadPlotWeeks: 0,
     plotWeeks: 0,
     rarity: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
-    visitors: [] as VisitorEvent[],
+    arrivals: [] as ArrivalEvent[],
     biomeDays: [] as number[],
-    rare: 0,
-    rareOverdue: 0,
+    eggs: 0,
+    eggsLost: 0,
+    hatched: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
+    trinkets: 0,
     pileEnd: 0,
     blightDays: 0,
     pileSum: 0,
-    exotic: 0,
     bleach: 0,
     bleachDays: 0,
     cloudyDays: 0,
+    phasesLost: 0,
+    growthLost: 0,
+    residentsLeft: 0,
+    residentsEnd: 0,
+    sulkDays: 0,
     ringSum: 0,
     ringDays: 0,
     fullDays: 0,
@@ -259,8 +263,13 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   };
   const plots = persona.habits.map(() => newPlot());
   const reef = newReef();
-  let pile: { since: number }[] = [];
-  const rescheduled: Record<number, number> = {};
+  /* open tasks: `pile` is overdue; `moved` were pushed to a later day (they still foul the water and age) */
+  interface OpenTask {
+    since: number;
+    pushes: number;
+  }
+  let pile: OpenTask[] = [];
+  let moved: (OpenTask & { due: number })[] = [];
   const lessons: Lesson[] = [];
   const sources: { kind: "book" | "post"; day: number; done: number | null }[] =
     [];
@@ -284,12 +293,16 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     if (kind === "book") metrics.booksStarted++;
   };
 
+  /* eggs and residents are worked out from the whole run at the end; days are numbered as dates */
+  const dateOf = (day: number): string => String(day).padStart(6, "0");
+  const eggDays: EggDay[] = [];
+  const biomeAtEnd: number[] = [];
+  const bleachedWeeks: boolean[] = [];
+  /* hungry days in a row, as if a resident were always there */
+  let hungry = 0;
   for (let week = 0; week < WEEKS; week++) {
-    reef.weekDrops = 0;
-    let weekDrop: Rarity | null = null;
     const weekWeights = persona.mode(week, moodState, random);
     const weekMood = pick(random, weekWeights);
-    const tides: (DayTide | null)[] = [];
     if (week % 4 === 0)
       for (let book = 0; book < booksPerMonth; book++)
         ingest(
@@ -300,34 +313,40 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     for (let weekday = 0; weekday < 7; weekday++) {
       const day = week * 7 + weekday;
       const dayMood = random() < 0.7 ? weekMood : pick(random, weekWeights);
+      let finishedAge = 0;
       const finishChance = persona.finishChance[dayMood];
       /* cleanup: each overdue task may get rescheduled (60%, due again in 2-7 days) or deleted (40%); less on gap days */
-      pile = pile.filter(() => {
+      pile = pile.filter((task) => {
         if (random() >= persona.tidy * (dayMood === "gap" ? 0.3 : 1))
           return true;
-        if (random() < 0.6) {
-          const dueAgain = day + randomInt(random, 2, 7);
-          rescheduled[dueAgain] = (rescheduled[dueAgain] ?? 0) + 1;
-        }
+        if (random() < 0.6)
+          moved.push({
+            since: task.since,
+            pushes: task.pushes + 1,
+            due: day + randomInt(random, 2, 7),
+          });
         return false;
       });
-      const due =
-        poisson(random, persona.tasksPerDay) + (rescheduled[day] ?? 0);
+      const back = moved.filter((task) => task.due === day);
+      moved = moved.filter((task) => task.due !== day);
+      const fresh = poisson(random, persona.tasksPerDay);
+      const due = fresh + back.length;
       let committed = due;
-      let done = binomial(random, due, finishChance);
-      for (let index = 0; index < due - done; index++)
-        pile.push({ since: day });
+      let done = binomial(random, fresh, finishChance);
+      for (let index = 0; index < fresh - done; index++)
+        pile.push({ since: day, pushes: 0 });
+      for (const task of back) {
+        if (random() < finishChance) done++;
+        else pile.push({ since: task.since, pushes: task.pushes });
+      }
       if (pile.length && random() < persona.pull) {
         const pickIndex = randomInt(random, 0, pile.length - 1);
-        const pulled = pile[pickIndex] as { since: number };
+        const pulled = pile[pickIndex] as OpenTask;
         committed++;
         if (random() < finishChance) {
           done++;
           pile.splice(pickIndex, 1);
-          const drop = overdueReward(reef, day - pulled.since);
-          if (drop === "rare") metrics.rareOverdue++;
-          if (drop === "exotic") metrics.exotic++;
-          if (drop && RANK[drop] > RANK[weekDrop ?? "none"]) weekDrop = drop;
+          finishedAge = Math.max(finishedAge, day - pulled.since);
         }
       }
       if (persona.tiny) {
@@ -335,19 +354,38 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
         done += persona.tiny;
       }
       const tide = dayTide(committed, done);
-      tides.push(tide);
       if (!tide) metrics.neutral++;
       else {
         metrics.ringSum += tide.pct;
         metrics.ringDays++;
         if (tide.full) metrics.fullDays++;
       }
-      const events = reefDay(reef, day, tide);
+      eggDays.push({
+        date: dateOf(day),
+        tide,
+        biome: reef.biome,
+        bleached: reef.bleached,
+        finishedAge,
+      });
+      const blightToday = blight(
+        [...pile, ...moved].map((task) => day - task.since),
+      );
+      const events = reefDay(reef, day, tide, blightToday);
       if (events.includes("bleach")) metrics.bleach++;
+      if (events.includes("phaseLost")) metrics.phasesLost++;
+      metrics.growthLost += reef.lost.at(-1) ?? 0;
       if (reef.bleached) metrics.bleachDays++;
-      if (cloudiness(pile.length) >= 0.5) metrics.cloudyDays++;
-      if (blight(pile.map((task) => day - task.since)) >= 0.5)
-        metrics.blightDays++;
+      biomeAtEnd.push(reef.biome);
+      if (tide) hungry = tide.pct >= RULES.resident.fedAt ? 0 : hungry + 1;
+      if (hungry >= RULES.resident.sulkAt) metrics.sulkDays++;
+      if (
+        cloudiness([
+          ...pile.map(() => 1),
+          ...moved.map((task) => murkWeight(false, task.pushes)),
+        ]) >= 0.5
+      )
+        metrics.cloudyDays++;
+      if (blightToday >= 0.5) metrics.blightDays++;
       metrics.pileSum += pile.length;
       for (let feeding = 0; feeding < RULES.lessons.feedings; feeding++) {
         if (random() >= persona.deck * (dayMood === "gap" ? 0.4 : 1)) continue;
@@ -384,25 +422,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
       metrics.backlogMax = Math.max(metrics.backlogMax, backlog);
       metrics.backlogEnd = backlog;
     }
-    if (weekVisitor(tides) === "rare") metrics.rare++;
-    /* visitor event for this week: best of tide streak (rare) and overdue drop (rare/exotic); common otherwise; none while bleached.
-       ASSUMPTION: a common visitor arrives every non-bleached week. The rules only define rare/exotic triggers. */
-    const tideVisitor = weekVisitor(tides);
-    const best = [tideVisitor, weekDrop]
-      .filter((rarity): rarity is Rarity => rarity !== null)
-      .sort((a, b) => RANK[b] - RANK[a])[0];
-    metrics.visitors.push({
-      week,
-      biome: reef.biome,
-      rarity: reef.bleached ? null : (best ?? "common"),
-      reason: reef.bleached
-        ? "bleached"
-        : best === weekDrop
-          ? "overdue task finished"
-          : tideVisitor
-            ? "full-tide streak"
-            : "weekly",
-    });
+    bleachedWeeks.push(reef.bleached);
     persona.habits.forEach((habit, index) => {
       const result = weekResult(
         habitCount(random, habitMood(random, weekMood), habit),
@@ -427,6 +447,66 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   }
   metrics.biomeDays = reef.dioramas.map((diorama) => diorama.days);
   metrics.pileEnd = pile.length;
+  /* a closing day with nothing committed, so the run's last real day counts as finished */
+  eggDays.push({
+    date: dateOf(WEEKS * 7),
+    tide: null,
+    biome: reef.biome,
+    bleached: reef.bleached,
+    finishedAge: 0,
+  });
+  biomeAtEnd.push(reef.biome);
+  const eggRandom = mulberry32(seed ^ 0x5eed);
+  const eggs = eggsOf(eggDays, dateOf(0), () => eggRandom());
+  const laid = eggs.filter((egg): egg is Egg => egg !== null);
+  metrics.eggs = laid.length;
+  metrics.eggsLost = laid.filter((egg) => egg.outcome === "lost").length;
+  for (const egg of laid)
+    if (egg.outcome === "hatched") metrics.hatched[egg.rarity]++;
+  const residentDays = eggDays.map((day, index): ResidentDay => {
+    const egg = eggs[index];
+    return {
+      date: day.date,
+      tide: day.tide,
+      biome: biomeAtEnd[index] ?? reef.biome,
+      hatched:
+        egg?.outcome === "hatched"
+          ? { rarity: egg.rarity, biome: egg.biome }
+          : null,
+    };
+  });
+  const residents = residentFates([], residentDays);
+  metrics.trinkets = residents.trinkets.length;
+  /* the daily routine adds one arrival to the pool each week, as rare as the best egg hatched that week; none while bleached */
+  for (let week = 0; week < WEEKS; week++) {
+    const best = laid
+      .filter(
+        (egg) =>
+          egg.outcome === "hatched" &&
+          Math.floor(Number(egg.date) / 7) === week,
+      )
+      .reduce<Rarity>(
+        (top, egg) => (RANK[egg.rarity] > RANK[top] ? egg.rarity : top),
+        "common",
+      );
+    const bleached = bleachedWeeks[week] ?? false;
+    metrics.arrivals.push({
+      week,
+      biome: biomeAtEnd[week * 7 + 6] ?? reef.biome,
+      rarity: bleached ? null : best,
+      reason: bleached
+        ? "bleached"
+        : best === "common"
+          ? "weekly"
+          : `hatched a ${best} egg`,
+    });
+  }
+  metrics.residentsLeft = residents.list.filter(
+    (resident) => resident.status === "movedOn",
+  ).length;
+  metrics.residentsEnd = residents.list.filter(
+    (resident) => resident.status === "living",
+  ).length;
   return metrics;
 }
 
@@ -477,21 +557,29 @@ function summarize(
       .join("/"),
     "biome1 wks": (mean(firstBiome) / 7).toFixed(1),
     "biome wks": (mean(laterBiomes) / 7).toFixed(1),
-    "rare wk/mo": (average((run) => run.rare) / months).toFixed(2),
-    "rare od/mo": (average((run) => run.rareOverdue) / months).toFixed(2),
+    "eggs/wk": (average((run) => run.eggs) / WEEKS).toFixed(1),
+    "eggs lost/wk": (average((run) => run.eggsLost) / WEEKS).toFixed(1),
+    "hatched c/r/e per mo": (["common", "rare", "exotic"] as const)
+      .map((kind) => (average((run) => run.hatched[kind]) / months).toFixed(1))
+      .join("/"),
+    trinkets: average((run) => run.trinkets).toFixed(1),
     "pile end": average((run) => run.pileEnd).toFixed(0),
-    "exotic/mo": (average((run) => run.exotic) / months).toFixed(2),
-    "visitors c/r/e per mo": (["common", "rare", "exotic"] as const)
+    "arrivals c/r/e per mo": (["common", "rare", "exotic"] as const)
       .map((kind) =>
         (
           average(
             (run) =>
-              run.visitors.filter((visitor) => visitor.rarity === kind).length,
+              run.arrivals.filter((arrival) => arrival.rarity === kind).length,
           ) / months
         ).toFixed(1),
       )
       .join("/"),
     bleach: average((run) => run.bleach).toFixed(2),
+    "growth lost/wk": (average((run) => run.growthLost) / WEEKS).toFixed(1),
+    "phases lost": average((run) => run.phasesLost).toFixed(1),
+    "residents left": average((run) => run.residentsLeft).toFixed(1),
+    "residents end": average((run) => run.residentsEnd).toFixed(1),
+    "sulk %": ((100 * average((run) => run.sulkDays)) / (WEEKS * 7)).toFixed(0),
     "murk50 %": (
       (100 * average((run) => run.cloudyDays)) /
       (WEEKS * 7)
@@ -533,9 +621,9 @@ console.table(
   }),
 );
 
-if (visitorsArg) {
+if (arrivalsArg) {
   const [personaName = "steady", seedText] = (
-    visitorsArg.split("=")[1] ?? "steady"
+    arrivalsArg.split("=")[1] ?? "steady"
   ).split(":");
   const persona = PERSONAS[personaName];
   if (!persona)
@@ -544,6 +632,6 @@ if (visitorsArg) {
     );
   const seed = Number(seedText) || 1000;
   const run = runOne(persona, seed);
-  console.log(`\nVisitor events (${personaName}, seed ${String(seed)}):`);
-  console.log(JSON.stringify(run.visitors));
+  console.log(`\nArrival events (${personaName}, seed ${String(seed)}):`);
+  console.log(JSON.stringify(run.arrivals));
 }

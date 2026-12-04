@@ -1,6 +1,6 @@
 ---
 name: model-build
-description: Shared step, any kind (creature, plant). Build a model in headless Blender from its spec: blockout, model, topology cleanup, UVs, material, texture bake, via models/shared/blender/build.py --run (archetype from models/<kind>/archetypes/). Produces models/out/<id>/<id>_model.blend + build_meta.json. Called by creature (weekly-visitor) and plant (season-seeds) pipelines.
+description: Shared step, any kind (creature, plant). Build a model in headless Blender from its spec: blockout, model, topology cleanup, UVs, material, texture bake, via models/shared/blender/build.py --run (archetype from models/<kind>/archetypes/). Produces models/out/<id>/<id>_model.blend + build_meta.json. Called by creature (creature-make), plant (season-seeds) and scenery (scenery-make) pipelines.
 ---
 
 # Model build (model + look-dev, any kind)

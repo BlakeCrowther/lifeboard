@@ -1,20 +1,47 @@
 /* Game: Ecosystem & Garden (each on by default, own switch, synced via checks/ui_prefs). Off: nothing here loads or
    runs (no three.js, no game derivation). The game state is derived from db history (game package deriveGame). */
 import { dateOfInstant } from "../../dates/clock.ts";
-import { validate, type CollectionDoc } from "../../db/schema.ts";
+import { newUlid, validate, type CollectionDoc } from "../../db/schema.ts";
 import { useDb } from "../shared/artifact-runtime.ts";
-import { clock } from "../shared/clock.ts";
-import { effectiveDateOf } from "../shared/tasks.ts";
-import { ecosystemOn, gameOn } from "../shared/prefs.ts";
+import { clock, minutesNow } from "../shared/clock.ts";
+import {
+  ecosystemOn,
+  gameOn,
+  hardModeHistory,
+  namesAlwaysOn,
+} from "../shared/prefs.ts";
 import { render, scheduleRender } from "../shared/redraw.ts";
+import { boardRingTally, frozenDays, gameTasks } from "../shared/rings.ts";
 import { model, modelRevision, store, viewState } from "../shared/state.ts";
 import { toast } from "../shared/toast.ts";
 import { deriveGame, type GameState } from "../../game/derive.ts";
+import {
+  RULES,
+  duskWarning,
+  hatchSpecies,
+  recentLog,
+  type DuskWarning,
+} from "../../game/index.ts";
 import {
   loadGameModules,
   loadedEcosystem,
   loadedGarden,
 } from "./game-modules.ts";
+import { openResidentCard } from "./resident-card.ts";
+import {
+  currentRiddle,
+  riddleLogInput,
+  statusKey,
+  statusNudge,
+  statusQueue,
+} from "./routine-status.ts";
+import {
+  latestName,
+  residentRecord,
+  residentRecords,
+} from "./resident-records.ts";
+import type { Ecosystem, SceneView } from "../../ecosystem/index.ts";
+import { playCue } from "../shared/theme.ts";
 
 export const gameRun = {
   loading: null as Promise<void> | null,
@@ -25,15 +52,19 @@ export const gameRun = {
   derivedFrom: null as { revision: number; poolVersion: number } | null,
   /** game_state/game.started; undefined until read */
   start: undefined as string | undefined,
-  /** the visitor week already recorded as met */
-  metSeenWeek: null as string | null,
+  /** residents from before they were stored have been looked for */
+  backfilled: false,
+  /** hatches whose resident record is being written */
+  settling: new Set<string>(),
+  /** the Ecosystem has been told where to report a leaving it showed and a tap on a resident */
+  leavingHooked: false,
   /** checks/game_status as last written */
   statusKey: null as string | null,
   /** keepsakes/<id>: shelf titles and notes */
   keepsakes: {} as Record<string, CollectionDoc<"keepsakes">>,
 };
 
-/** True when a URL is a visitor test link or #eco (the ecosystem reads the same hooks). */
+/** True when a URL is a resident test link or #eco (the ecosystem reads the same hooks). */
 export function isGameLink(href: string): boolean {
   try {
     const u = new URL(href),
@@ -41,9 +72,9 @@ export function isGameLink(href: string): boolean {
     return (
       h === "eco" ||
       h === "labs" ||
-      /^(?:labs-)?visitor-[\w-]+$/.test(h) ||
-      /(^|[&/])visitor=/.test(h) ||
-      u.searchParams.has("visitor")
+      /^(?:labs-)?resident-[\w-]+$/.test(h) ||
+      /(^|[&/])resident=/.test(h) ||
+      u.searchParams.has("resident")
     );
   } catch {
     return false;
@@ -85,12 +116,7 @@ export function currentGame(): GameState | null {
     gameRun.game.today === clock.today
   )
     return gameRun.game;
-  const tasks = model.tasks.map((t) => ({
-    eff: effectiveDateOf(t),
-    done: t.done,
-    doneDate: t.done && t.doneAt ? dateOfInstant(t.doneAt) : null,
-    days: t.days,
-  }));
+  const tasks = gameTasks();
   const habits = model.habits.map((h) => ({
     key: h.key,
     name: h.name,
@@ -118,6 +144,14 @@ export function currentGame(): GameState | null {
       ? Number(breakRules.skipCost)
       : undefined;
   try {
+    /* names carry the board day each was given, so the log names a resident as it was called that day */
+    const residents = residentRecords().map((doc) => ({
+      ...doc,
+      names: (doc.names ?? []).map((entry) => ({
+        name: entry.name,
+        date: dateOfInstant(entry.at),
+      })),
+    }));
     gameRun.game = deriveGame({
       today: clock.today,
       tasks,
@@ -129,6 +163,11 @@ export function currentGame(): GameState | null {
       lessonDates,
       plantPool: pool,
       weekStart: clock.weekStart,
+      residents,
+      eggsFrom: eggStart(),
+      dayResults: frozenDays(),
+      hardMode: hardModeHistory(),
+      riddles: riddleLogInput(),
     });
   } catch (e) {
     console.warn("[game] derive", e);
@@ -212,13 +251,13 @@ export async function saveKeepsake(
   }
 }
 
-/** After each render: mount the Ecosystem card, hand it the state, record visitors and the status for Claude's weekly run. */
+/** After each render: mount the Ecosystem card, hand it the state and the riddle, settle hatches and write the status for the daily routine. */
 export function afterRenderGame(): void {
   if (!gameOn() || !gameRun.ready) return;
   const ecosystem = loadedEcosystem();
   if (!ecosystemOn() || !ecosystem) {
     const g0 = currentGame();
-    if (g0) writeGameStatus(g0);
+    if (g0) writeGameStatus(g0, null);
     return;
   }
   const slot = document.querySelector(".eco-slot");
@@ -232,17 +271,40 @@ export function afterRenderGame(): void {
         }
       : null,
   );
+  if (!gameRun.leavingHooked) {
+    gameRun.leavingHooked = true;
+    ecosystem.onResidentLeft(residentLeavingShown);
+    ecosystem.onResidentTap(openResidentCard);
+  }
+  ecosystem.showNames(namesAlwaysOn());
   if (g) {
-    ecosystem.setState(g);
-    void recordVisitor(g);
-    writeGameStatus(g);
+    const yesterday = g.eggs.yesterday?.outcome;
+    ecosystem.setState({
+      ...g,
+      residents: sceneResidents(g),
+      egg: g.eggs.today,
+      eggYesterday:
+        yesterday === "hatched" || yesterday === "lost" ? yesterday : null,
+      trinkets: g.residents.trinkets.filter(
+        (trinket) => trinket.biome === g.reef.biome,
+      ).length,
+    });
+    ecosystem.setRiddle(currentRiddle(g));
+    void backfillResidents(g);
+    settleHatches(g);
+    writeGameStatus(g, ecosystem);
   }
 }
 
-/* checks/game_status: the ecosystem's biome/phase for Claude's weekly run (weekly-visitor reads it to know when a
-   biome is finished and the next one needs designing), and the garden for season-seeds: `needs` = plots whose current plant
-   (habit key + gen) has no 3D model yet, i.e. a new habit or a plant pressed this week. Written only when it changes. */
-function writeGameStatus(g: GameState): void {
+/* checks/game_status, for the daily routine and any Claude session that reads the board: the ecosystem's biome/phase, the
+   garden for season-seeds (`needs` = plots whose current plant (habit key + gen) has no 3D model yet, i.e. a new habit or
+   a plant pressed this week), `log` (the board log's last BOARD_LOG_DAYS days), `queue` (what the routine has to build) and
+   `nudge` (what can still be done today). Written only when it changes; with the Ecosystem on, once its models have loaded.
+   Only from data the db confirmed: the nightly routine acts on `queue` unattended, so a saved copy shown on opening (a riddle
+   or a resident it hasn't seen) must not ask it for work already done. The page owns the whole doc; the routine never
+   writes it. */
+function writeGameStatus(g: GameState, ecosystem: Ecosystem | null): void {
+  if (store.confirmedSince() == null) return;
   const r = g.reef,
     season = g.season,
     last = g.history.slice(-12);
@@ -293,23 +355,24 @@ function writeGameStatus(g: GameState): void {
       to: h.to,
     })),
   };
+  const queue = statusQueue(g, ecosystem, needs.length);
+  if (!queue) return;
   const v = {
     biome: r.biome,
     phase: r.phase,
     phases: r.phases,
     bleached: r.bleached,
     dioramas: r.dioramas.length,
-    visitor: g.visitor || null,
-    visitorWeek: g.visitorWeek || null,
+    arrival: g.arrival || null,
+    arrivalWeek: g.arrivalWeek || null,
     garden,
+    log: recentLog(g.log, g.today),
+    queue,
+    nudge: statusNudge(g, !!ecosystem, residentNameOf),
   };
   const cur = store.get("checks", "game_status"),
-    key = JSON.stringify(v);
-  if (
-    !store.ready ||
-    (cur && JSON.stringify(cur.value) === key) ||
-    gameRun.statusKey === key
-  )
+    key = statusKey(v);
+  if ((cur && statusKey(cur.value) === key) || gameRun.statusKey === key)
     return;
   gameRun.statusKey = key;
   store
@@ -340,41 +403,202 @@ export function lessonAnswered(): void {
   feedEcosystem();
 }
 
-/* "A visitor arrived": one visitors_met doc per creature per week, written only with the Ecosystem on.
-   Talks to the db directly so the collection stays out of the store's always-on listeners. */
-async function recordVisitor(g: GameState): Promise<void> {
-  if (!g.visitor || gameRun.metSeenWeek === g.visitorWeek) return;
-  const who = loadedEcosystem()?.visitor;
-  if (!who) return;
-  gameRun.metSeenWeek = g.visitorWeek;
+/** A resident's name now, or null while it has none. */
+export const residentNameOf = (id: string): string | null =>
+  latestName(residentRecord(id)?.names);
+
+/**
+ * The dusk warning now (SPEC.md Dusk warning): today's ring at the board's local hour, and with the Ecosystem on, what
+ * ending today as it stands would do to the residents. Null before tide.warnAt or once the ring is full.
+ */
+export function currentDusk(): DuskWarning | null {
+  const game = ecosystemOn() ? currentGame() : null;
+  return duskWarning(
+    Math.floor(minutesNow() / 60),
+    boardRingTally()[clock.today],
+    game?.residents.atRisk ?? { hunger: 0, leaves: null },
+  );
+}
+
+/** What the scene shows of the residents: who lives here, their shared mood, leavings not shown yet, and the memorials of
+    those that died here (hard mode), in the order they died. */
+function sceneResidents(g: GameState): NonNullable<SceneView["residents"]> {
+  const docs = new Map(residentRecords().map((doc) => [doc.id, doc]));
+  const here = g.residents.list.filter(
+    (resident) => resident.biome === g.reef.biome && !resident.pending,
+  );
+  const shown = (resident: (typeof here)[number]) => ({
+    id: resident.id,
+    species: resident.species,
+    name: latestName(docs.get(resident.id)?.names),
+    juvenile: resident.juvenile,
+  });
+  return {
+    living: here.filter((resident) => resident.status === "living").map(shown),
+    departing: here
+      .filter(
+        (resident) =>
+          (resident.status === "movedOn" || resident.status === "died") &&
+          docs.get(resident.id)?.left_seen !== resident.left,
+      )
+      .map((resident) =>
+        resident.status === "died"
+          ? { ...shown(resident), died: true }
+          : shown(resident),
+      ),
+    hunger: g.residents.hunger,
+    mood: g.residents.mood,
+    leavesTonight: g.residents.atRisk.leaves,
+    diesTonight: g.residents.atRisk.dies,
+    memorials: here
+      .filter((resident) => resident.status === "died")
+      .sort((a, b) => (a.left ?? "").localeCompare(b.left ?? ""))
+      .map((resident) => resident.id),
+  };
+}
+/* The scene played a resident's leaving: remember it, so it is not replayed on the next open. */
+function residentLeavingShown(id: string): void {
+  const left = gameRun.game?.residents.list.find(
+    (resident) => resident.id === id,
+  )?.left;
+  if (left && store.get("residents", id))
+    store.patch("residents", id, { left_seen: left }).catch((e: unknown) => {
+      console.warn("[game] resident seen", e);
+    });
+}
+
+/* The first day with a daily egg: game_state/eggs.started, written once. A new board gets it with the game start; a board
+   from before eggs gets it on its first load with them, so its past full rings hatch nothing. */
+let eggStartWrite: Promise<unknown> | null = null;
+function eggStart(): string | null {
+  const started = store.get("game_state", "eggs")?.started;
+  if (started) return started;
+  if (!eggStartWrite && store.state.status === "ready") {
+    eggStartWrite = store
+      .put("game_state", "eggs", {
+        started: clock.today,
+        created_at: Date.now(),
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        gameRun.derivedFrom = null;
+        scheduleRender();
+      });
+  }
+  return null;
+}
+
+/* A hatch becomes a stored resident: the species is drawn from the biome's pool by the egg's rarity, seeded by the egg's
+   day so two devices pick the same one. Its id is a new ULID (the resident's identity); a second page writing the same
+   hatch is dropped by residentRecords. Hatches of a biome that has ended are left as they are (its pool is not loaded). */
+function settleHatches(g: GameState): void {
+  const pool = loadedEcosystem()?.speciesPool(g.reef.biome);
+  if (!pool?.length) return;
+  const hatchedSpecies = g.residents.list
+    .filter((resident) => resident.biome === g.reef.biome && resident.species)
+    .map((resident) => resident.species);
+  for (const hatch of g.residents.list) {
+    const source = hatch.source;
+    if (
+      !hatch.pending ||
+      hatch.biome !== g.reef.biome ||
+      !source ||
+      gameRun.settling.has(source)
+    )
+      continue;
+    const species = hatchSpecies(
+      pool,
+      hatch.pending.rarity,
+      hatchedSpecies,
+      hashShare(source),
+    );
+    if (!species) continue;
+    gameRun.settling.add(source);
+    hatchedSpecies.push(species);
+    if (hatch.arrived === clock.today)
+      playCue(
+        "resident",
+      ); /* today's hatch, not one caught up on from an earlier day */
+    store
+      .create(
+        "residents",
+        {
+          species,
+          biome: hatch.biome,
+          arrived: hatch.arrived,
+          source,
+          rarity: hatch.pending.rarity,
+          created_at: Date.now(),
+        },
+        undefined,
+        newUlid(),
+      )
+      .catch((e: unknown) => {
+        console.warn("[game] hatch", e);
+        gameRun.settling.delete(source);
+      });
+  }
+}
+/** 0..1 from a string, the same on every device */
+function hashShare(text: string): number {
+  let hash = 7;
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  /* mixed so days next to each other land far apart */
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+}
+
+/* A board from before residents were stored gets its current biome's newest arrivals (visitors_met, one doc per creature
+   per week) as residents, settled today so past hungry days don't count. Runs once, only while no resident is stored.
+   visitors_met is read from the db directly so the collection stays out of the store's always-on listeners. */
+async function backfillResidents(g: GameState): Promise<void> {
+  if (gameRun.backfilled || store.state.status !== "ready") return;
+  gameRun.backfilled = true;
+  if (store.all("residents").length) return;
   try {
     const db = await useDb();
     if (!db) return;
-    const id = (who + "-" + g.visitorWeek).replace(/[^\w-]/g, "_"),
-      body = {
-        creature: who,
-        met_at: Date.now(),
-        biome: g.reef.biome,
-        week: g.visitorWeek,
-        rarity: g.visitor,
-      };
-    if (validate("visitors_met", body)) return;
     const col = db.collection("visitors_met");
-    const seen = await new Promise<boolean>((resolve) => {
-      let off: unknown = null;
-      off = col.onSnapshot(
-        (snap) => {
-          resolve(snap.docs.some((d) => d.id === id));
-          if (typeof off === "function") (off as () => void)();
+    const met = await new Promise<CollectionDoc<"visitors_met">[]>(
+      (resolve) => {
+        let off: unknown = null;
+        off = col.onSnapshot(
+          (snap) => {
+            resolve(
+              snap.docs.map((d) => d.data() as CollectionDoc<"visitors_met">),
+            );
+            if (typeof off === "function") (off as () => void)();
+          },
+          () => {
+            resolve([]);
+          },
+        );
+      },
+    );
+    const earlier = met
+      .filter(
+        (doc) =>
+          doc.biome === g.reef.biome &&
+          doc.week &&
+          !validate("visitors_met", doc),
+      )
+      .sort((a, b) => ((a.week ?? "") < (b.week ?? "") ? -1 : 1))
+      .slice(-RULES.resident.cap);
+    for (const doc of earlier) {
+      await store.create(
+        "residents",
+        {
+          species: doc.creature,
+          biome: g.reef.biome,
+          arrived: clock.today,
+          source: "arrival:" + (doc.week ?? ""),
+          rarity: doc.rarity === "legendary" ? "exotic" : doc.rarity,
+          created_at: Date.now(),
         },
-        () => {
-          resolve(true);
-        },
+        undefined,
+        newUlid(),
       );
-    });
-    if (!seen) {
-      await col.doc(id).set(body);
-      toast(`A visitor arrived in your ecosystem: ${who}`);
     }
   } catch {
     /* preview only: never block the board */

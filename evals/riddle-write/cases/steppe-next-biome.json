@@ -1,0 +1,159 @@
+{
+  "name": "steppe-next-biome",
+  "skill": "riddle-write",
+  "worldBiomes": 2,
+  "target": {
+    "biome": 1,
+    "phase": 0
+  },
+  "written_at": 1764720000000,
+  "phases": {
+    "0": [
+      {
+        "size": 1.0,
+        "scenery": [
+          {
+            "id": "turtle_grass_blades",
+            "mode": "field",
+            "count": [14, 18],
+            "scale": [0.3, 0.9]
+          },
+          {
+            "id": "sand_dollar",
+            "mode": "scatter",
+            "count": 5,
+            "scale": [1.5, 2.0]
+          }
+        ]
+      },
+      {
+        "size": 1.08,
+        "scenery": [
+          {
+            "id": "eelgrass_tuft",
+            "mode": "cluster",
+            "count": 6,
+            "scale": [0.85, 1.1]
+          }
+        ]
+      },
+      {
+        "size": 1.16,
+        "landmark": "sunken_skiff",
+        "scenery": [
+          {
+            "id": "sea_fan",
+            "mode": "scatter",
+            "area": "edge",
+            "count": 4,
+            "scale": [0.9, 1.2]
+          },
+          {
+            "id": "sand_dollar",
+            "mode": "scatter",
+            "count": 3,
+            "scale": [1.7, 2.1]
+          }
+        ]
+      },
+      {
+        "size": 1.24,
+        "scenery": [
+          {
+            "id": "turtle_grass_blades",
+            "mode": "field",
+            "count": [28, 36],
+            "scale": [0.35, 1.1]
+          }
+        ]
+      },
+      {
+        "size": 1.32,
+        "landmark": "coral_arch",
+        "scenery": [
+          {
+            "id": "eelgrass_tuft",
+            "mode": "scatter",
+            "area": "edge",
+            "count": 6,
+            "scale": [1.2, 1.6]
+          }
+        ]
+      }
+    ],
+    "1": [
+      {
+        "size": 1.0,
+        "scenery": [
+          {
+            "id": "bunchgrass_tuft",
+            "mode": "field",
+            "count": [16, 22],
+            "scale": [0.4, 1.0]
+          },
+          {
+            "id": "sagebrush_shrub",
+            "mode": "scatter",
+            "count": 5,
+            "scale": [0.9, 1.3]
+          }
+        ]
+      },
+      {
+        "size": 1.08,
+        "scenery": [
+          {
+            "id": "basalt_boulder",
+            "mode": "scatter",
+            "count": 3,
+            "scale": [0.8, 1.2]
+          }
+        ]
+      },
+      {
+        "size": 1.16,
+        "landmark": "lone_juniper",
+        "scenery": [
+          {
+            "id": "bunchgrass_tuft",
+            "mode": "cluster",
+            "count": 6,
+            "scale": [0.9, 1.2]
+          }
+        ]
+      },
+      {
+        "size": 1.24,
+        "scenery": [
+          {
+            "id": "sagebrush_shrub",
+            "mode": "field",
+            "count": [20, 26],
+            "scale": [0.5, 1.1]
+          }
+        ]
+      },
+      {
+        "size": 1.32,
+        "landmark": "rimrock_ledge",
+        "scenery": [
+          {
+            "id": "basalt_boulder",
+            "mode": "cluster",
+            "count": 5,
+            "scale": [1.0, 1.4]
+          }
+        ]
+      }
+    ]
+  },
+  "stored": [
+    {
+      "biome": 0,
+      "phase": 4,
+      "text": "Something old and patient leans over the sand, and fish swim right through its middle.",
+      "written_at": 1764460800000
+    }
+  ],
+  "avoid": ["sage", "grass", "prairie", "desert"]
+}

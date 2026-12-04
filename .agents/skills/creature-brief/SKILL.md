@@ -1,6 +1,6 @@
 ---
 name: creature-brief
-description: Kind: creature. Design the next visitor as a creature spec (models/board/creature/specs/<id>.json, kind "creature") from the current biome, rarity and roster. Step 1 of the creature pipeline (weekly-visitor); validated by shared check_spec.py (spec-check). Also use to brief a specific creature by hand.
+description: Kind: creature. Design the next resident as a creature spec (models/board/creature/specs/<id>.json, kind "creature") from the current biome, rarity and roster. Step 1 of the creature pipeline (creature-make); validated by shared check_spec.py (spec-check). Also use to brief a specific creature by hand.
 ---
 
 # Creature brief
@@ -11,7 +11,7 @@ Terms (creature, body plan, archetype, safe/novel path, golden): see `models/REA
 
 ## Inputs
 
-- Biome and rarity: from the caller (weekly-visitor passes them from the game state). Default `biome` = current, `rarity` = common.
+- Biome and rarity: from the caller (creature-make passes them from the board's queue: `queue.pool`, or the week's `arrival`). Default `biome` = current, `rarity` = common.
 - `models/board/roster.json`: never repeat a species; avoid the same archetype twice in a row when the library has ≥ 2.
 - `models/creature/archetypes/`: proven generators (safe path).
 
@@ -26,7 +26,7 @@ Terms (creature, body plan, archetype, safe/novel path, golden): see `models/REA
 2. **Pick a path: novel by default.** The world should keep surprising; reusing a body plan is the exception.
    - Before choosing, list 5 candidate species for this biome and mark each one's body plan. Strike any that an existing archetype in `models/creature/archetypes/` already covers _unless_ that archetype has never been used in this biome **and** the species has a trait it can actually express (judges failed a parrotfish for its beak, which `streamlined_swimmer` cannot make). Prefer the strangest, most delightful survivor: odd silhouettes, unusual locomotion (hop, burrow, climb, glide, crawl, rooted) or resting (clings to rock, hangs from branches, lies buried in sand: `rest` below), body plans the library lacks.
    - **Novel** (write a new archetype; model-build's "new archetype" rules) when: the library has < 6 archetypes, or this is the biome's first creature, or the medium/locomotion has no archetype yet (e.g. the first walker, flier or burrower), or rarity is rare/exotic.
-   - **Safe** (existing archetype + new params) only when none of those hold, or as the weekly-visitor fallback after a novel attempt failed. Never pick safe just because it's easier.
+   - **Safe** (existing archetype + new params) only when none of those hold, or as the creature-make fallback after a novel attempt failed. Never pick safe just because it's easier.
    - Record the choice and the struck candidates in the spec's `notes.path` (one line), so the report can show it.
    - Either way the species gets its **own generator** (model-build: copy the closest archetype to `archetypes/<id>.py`, set `archetype: "<id>"`, `based_on: "<source>"`). So "can the archetype express it?" is now "how far is it from the closest generator?": list in `notes.traits` the 2–4 species traits the copy must add (e.g. "parrot beak", "tall spiny dorsal", "5 wide bars"). Never drop a defining trait to fit existing code.
 3. **Write the reference line**: binomial name + 2–4 identifying traits, at least one of them the biome-specific one (the shape or color that ties it to `look`). The judge checks the renders against this sentence.
@@ -42,4 +42,4 @@ Terms (creature, body plan, archetype, safe/novel path, golden): see `models/REA
 7. Add `name` (common name) and `lore` (≤ 60 chars, playful, shown when it arrives).
 8. Run `check_spec.py`; fix until it passes.
 
-Do not spoil the surprise in any user-facing message; the weekly report reveals it.
+Do not spoil the surprise in any user-facing message; the board reveals it (creature-make "No spoilers").

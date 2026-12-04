@@ -136,6 +136,8 @@ export const COLLECTION_SCHEMAS = {
       z.array(dateString),
     ) /* dates the task was committed to (SPEC.md Ring %) */,
     committed_at: num /* when today's commitment landed (commit lock clock) */,
+    typed_title:
+      str /* the words typed, when the title was reworded in the board's voice */,
   }),
   habits: z.looseObject({
     name: z.string(),
@@ -190,6 +192,7 @@ export const COLLECTION_SCHEMAS = {
     price: z.nullish(stringOrNumber),
     url: str,
     notes: str,
+    links: z.optional(z.unknown()),
     status: z.nullish(z.enum(["waiting", "bought", "dropped"])),
     added_date: date,
     sort_order: num,
@@ -199,6 +202,7 @@ export const COLLECTION_SCHEMAS = {
     person: z.string(),
     idea: str,
     url: str,
+    links: z.optional(z.unknown()),
     status: z.nullish(z.enum(["idea", "given"])),
     sort_order: num,
     created_at: num,
@@ -303,6 +307,23 @@ export const COLLECTION_SCHEMAS = {
     created_at: num,
   }),
   /* 'legendary' is the old name for exotic */
+  /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source
+     (the id is a ULID; when two pages store the same source the smallest id counts, with the other copies' names and note: oneResidentPerSource in game).
+     names: every name it was given, newest last. left_seen: the day it moved on, once its leaving has been shown.
+     note: the owner's note on its card. */
+  residents: z.looseObject({
+    species: z.string(),
+    biome: z.number(),
+    arrived: dateString,
+    source: z.string(),
+    rarity: z.nullish(z.enum(["common", "rare", "exotic"])),
+    names: z.nullish(
+      z.array(z.looseObject({ name: z.string(), at: z.number() })),
+    ),
+    left_seen: date,
+    note: str,
+    created_at: num,
+  }),
   visitors_met: z.looseObject({
     creature: z.string(),
     met_at: z.number(),
@@ -310,7 +331,34 @@ export const COLLECTION_SCHEMAS = {
     week: date,
     rarity: z.nullish(z.enum(["common", "rare", "exotic", "legendary"])),
   }),
+  /* a frozen day (SPEC.md Frozen days), doc id = the board day 'YYYY-MM-DD': its ring as it stood when the day was over,
+     the blight it ended with (0..1) and the age in days of the oldest task finished on it. Written once, never changed. */
+  day_results: z.looseObject({
+    committed: z.number(),
+    done: z.number(),
+    blight: num,
+    finished_age: num,
+    created_at: num,
+  }),
 };
+
+/** Longest riddle text, in characters: one or two short lines over the Ecosystem. */
+export const RIDDLE_MAX_CHARS = 160;
+/* a riddle the daily routine wrote (SPEC.md Riddles): a hint at a biome's phase (0-based; phase 0 is a new biome's first) */
+const riddleSchema = z.object({
+  biome: z.int().check(z.minimum(0)),
+  phase: z.int().check(z.minimum(0)),
+  text: z
+    .string()
+    .check(z.trim(), z.minLength(1), z.maxLength(RIDDLE_MAX_CHARS)),
+  written_at: z.number(),
+});
+export type Riddle = z.infer<typeof riddleSchema>;
+/* the `value` of a checks doc, by doc id, for the docs whose value has a fixed shape */
+export const CHECK_VALUE_SCHEMAS = {
+  riddles: z.array(riddleSchema),
+};
+export type CheckValueId = keyof typeof CHECK_VALUE_SCHEMAS;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
 /** A stored document body, without its id. */
@@ -346,4 +394,6 @@ export const STORE_COLLECTIONS: readonly StoreCollection[] = [
   "snapshots",
   "countdowns",
   "game_state",
+  "residents",
+  "day_results",
 ];

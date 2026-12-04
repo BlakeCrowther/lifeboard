@@ -1,0 +1,20 @@
+{
+  "case": "steppe-next-biome",
+  "output": {
+    "value": [
+      {
+        "biome": 0,
+        "phase": 4,
+        "text": "Something old and patient leans over the sand, and fish swim right through its middle.",
+        "written_at": 1764460800000
+      },
+      {
+        "biome": 1,
+        "phase": 0,
+        "text": "Past the last ripple the floor turns dry and wide, the wind smells silver-green, and the sky gets much bigger.",
+        "written_at": 1764720000000
+      }
+    ],
+    "updated_at": 1764720000000
+  }
+}

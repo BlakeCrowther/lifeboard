@@ -5,6 +5,7 @@ import {
   useSample,
   type SampleCapability,
 } from "../shared/artifact-runtime.ts";
+import { assistantSpeed } from "../shared/prefs.ts";
 import { clock, weekdayName } from "../shared/clock.ts";
 import { escapeHtml } from "../shared/format.ts";
 import {
@@ -87,6 +88,7 @@ export async function sendChat(
   try {
     const r = await sample(ask, {
       cache: false,
+      modelTier: assistantSpeed("chat"),
       onText: ({ text: partial }) => {
         reply.content = partial;
         drawLog();

@@ -15,3 +15,5 @@ export {
 } from "./lib/collection.ts";
 export { logbookHTML, logbookItems, type LogbookItem } from "./lib/logbook.ts";
 export { setGardenRerender } from "./lib/rerender.ts";
+export { residentCardHTML, residentListHTML } from "./lib/residents.ts";
+export { sceneryByPhase, type SceneryPhase } from "./lib/roster.ts";

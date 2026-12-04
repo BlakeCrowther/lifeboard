@@ -20,6 +20,7 @@ import {
 } from "../shared/sections.ts";
 import { model, viewState } from "../shared/state.ts";
 import {
+  linkCardsHtml,
   listKindsFor,
   notesHtml,
   researchLinks,
@@ -167,11 +168,12 @@ function wishBody(): string {
   };
   const row = (w: BuyListItem): string => {
     const c = wishTimer(w, today),
-      open = viewState.expandedId === w.id;
+      open = viewState.expandedId === w.id,
+      href = safeUrl(w.url);
     return `<li class="item" style="grid-template-columns:1fr auto">
-        <button class="tmain" data-act="expand" data-id="${w.id}" aria-expanded="${String(open)}" style="padding-left:4px"><span class="ttl">${escapeHtml(w.name)}</span><span class="tmeta"><span class="chip${c.isReady ? " hot" : ""}">${BUY_LIST_TAGS[w.tag].label}</span>${w.price ? `<span class="m num">${escapeHtml(w.price)}</span>` : ""}${w.notes ? `<span class="m" aria-label="Has notes">${icon("list", 14)}</span>` : ""}<span class="m${c.isReady ? " hot" : ""}">${c.days == null ? "No timer" : c.isReady ? "Ready" : `${plural(c.left ?? 0, "day")} to settle`}</span></span>${c.days ? `<span class="timer-bar" aria-hidden="true"><i style="width:${String(Math.round(c.pct * 100))}%"></i></span>` : ""}</button>
+        <button class="tmain" data-act="expand" data-id="${w.id}" aria-expanded="${String(open)}" style="padding-left:4px"><span class="ttl">${escapeHtml(w.name)}</span><span class="tmeta"><span class="chip${c.isReady ? " hot" : ""}">${BUY_LIST_TAGS[w.tag].label}</span>${w.price ? `<span class="m num">${escapeHtml(w.price)}</span>` : ""}${w.notes || w.links.length ? `<span class="m" aria-label="Has notes or links">${icon("list", 14)}</span>` : ""}<span class="m${c.isReady ? " hot" : ""}">${c.days == null ? "No timer" : c.isReady ? "Ready" : `${plural(c.left ?? 0, "day")} to settle`}</span></span>${c.days ? `<span class="timer-bar" aria-hidden="true"><i style="width:${String(Math.round(c.pct * 100))}%"></i></span>` : ""}</button>
         <button class="btn sm" data-act="wish-bought" data-id="${w.id}">Bought</button>
-        ${open ? `<div class="tray" style="grid-column:1/-1">${w.notes ? `<p class="small wish-notes" style="width:100%;margin:0">${notesHtml(w.notes)}</p>` : ""}${safeUrl(w.url) ? `<p class="small" style="width:100%;margin:0">${externalLink(w.url, "Open link")}</p>` : ""}<button class="btn sm" data-act="wish-edit" data-id="${w.id}">${icon("edit", 18)}${w.notes ? "Edit" : "Add notes or links"}</button>${researchHtml(w)}<span class="small muted" style="width:100%">Change tag (restarts the timer):</span>${TAG_ENTRIES.map(([k, t]) => `<button class="seg" data-act="wish-tag" data-id="${w.id}" data-val="${k}" aria-pressed="${String(w.tag === k)}">${t.label}</button>`).join("")}<button class="btn sm" data-act="wish-drop" data-id="${w.id}">Drop it</button><button class="btn sm ghost" data-act="wish-del" data-id="${w.id}">${icon("trash", 18)}Delete</button></div>` : ""}
+        ${open ? `<div class="tray" style="grid-column:1/-1">${w.notes ? `<div class="small wish-notes">${notesHtml(w.notes)}</div>` : ""}${linkCardsHtml(w.links)}${href && !w.links.some((l) => l.url === href) ? `<p class="small" style="width:100%;margin:0">${externalLink(href, "Open link")}</p>` : ""}<button class="btn sm" data-act="wish-edit" data-id="${w.id}">${icon("edit", 18)}${w.notes ? "Edit" : "Add notes or links"}</button>${researchHtml(w)}<span class="small muted" style="width:100%">Change tag (restarts the timer):</span>${TAG_ENTRIES.map(([k, t]) => `<button class="seg" data-act="wish-tag" data-id="${w.id}" data-val="${k}" aria-pressed="${String(w.tag === k)}">${t.label}</button>`).join("")}<button class="btn sm" data-act="wish-drop" data-id="${w.id}">Drop it</button><button class="btn sm ghost" data-act="wish-del" data-id="${w.id}">${icon("trash", 18)}Delete</button></div>` : ""}
       </li>`;
   };
   const filters: [string, string][] = [
@@ -233,7 +235,7 @@ function giftsBody(): string {
   const people = [...new Set(model.giftIdeas.map((g) => g.person))].sort(),
     mode = sortOf("gifts");
   const row = (g: GiftIdea, who: boolean): string =>
-    `<li class="item${g.done ? " done" : ""}"><button class="tick" data-act="gift-toggle" data-id="${g.id}" aria-pressed="${String(g.done)}" aria-label="${g.done ? "Given" : "Mark given"}: ${escapeHtml(g.idea || g.person)}"><span class="ring">${icon("check", 16)}</span></button><span class="tmain"><span class="ttl">${externalLink(g.url, escapeHtml(g.idea || "(no idea yet)"))}</span>${who ? `<span class="tmeta"><span class="m">${escapeHtml(g.person)}</span></span>` : ""}</span><button class="act" data-act="gift-del" data-id="${g.id}" aria-label="Remove ${escapeHtml(g.idea || g.person)}">${icon("x", 18)}</button></li>`;
+    `<li class="item${g.done ? " done" : ""}"><button class="tick" data-act="gift-toggle" data-id="${g.id}" aria-pressed="${String(g.done)}" aria-label="${g.done ? "Given" : "Mark given"}: ${escapeHtml(g.idea || g.person)}"><span class="ring">${icon("check", 16)}</span></button><span class="tmain"><span class="ttl">${externalLink(g.url, escapeHtml(g.idea || "(no idea yet)"))}</span>${who ? `<span class="tmeta"><span class="m">${escapeHtml(g.person)}</span></span>` : ""}${linkCardsHtml(g.links)}</span><button class="act" data-act="gift-del" data-id="${g.id}" aria-label="Remove ${escapeHtml(g.idea || g.person)}">${icon("x", 18)}</button></li>`;
   if (!model.giftIdeas.length)
     return '<div class="card"><p class="empty">No gift ideas yet. The + button adds one for someone.</p></div>';
   return (

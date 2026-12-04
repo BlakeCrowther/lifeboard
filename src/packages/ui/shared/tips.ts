@@ -44,8 +44,10 @@ export function tipRow(...tips: { button: string; note: string }[]): string {
 }
 
 const pct = (f: number): string => String(Math.round(f * 100)) + "%";
+const hourLabel = (h: number): string =>
+  String(h % 12 || 12) + (h < 12 ? " am" : " pm");
 
-/* Points tips talk about life points and the Ecosystem, so they show only while it is on. */
+/* Points tips talk about Growth and the Ecosystem, so they show only while it is on. */
 const none = { button: "", note: "" };
 
 export const tipEarnPoints = (): { button: string; note: string } =>
@@ -54,7 +56,7 @@ export const tipEarnPoints = (): { button: string; note: string } =>
     : tip(
         "points",
         "What earns points",
-        `Each day’s ring is the tasks you finished ÷ the tasks you committed to that day. A closed ring earns ${String(RULES.tide.perPct + RULES.tide.fullBonus)} life points (${String(RULES.tide.perPct)} for the ring, ${String(RULES.tide.fullBonus)} bonus for closing it); a part ring earns its share of ${String(RULES.tide.perPct)}. Life points move the Ecosystem along.`,
+        `Each day’s ring is the tasks you finished ÷ the tasks you committed to that day. A closed ring earns ${String(RULES.tide.perPct + RULES.tide.fullBonus)} Growth (${String(RULES.tide.perPct)} for the ring, ${String(RULES.tide.fullBonus)} bonus for closing it); a part ring earns its share of ${String(RULES.tide.perPct)}. Growth moves the Ecosystem along.`,
       );
 
 export const tipLosePoints = (): { button: string; note: string } =>
@@ -63,7 +65,7 @@ export const tipLosePoints = (): { button: string; note: string } =>
     : tip(
         "losses",
         "What loses points",
-        `Skipping a break costs ${String(RULES.breaks.skipCost)} Ecosystem growth (never below the current phase). A task you commit to a day and don’t finish leaves that day’s ring short, so it earns less. Overdue tasks also cloud the water or air (${String(RULES.tide.cloudyAt)} is fully murky) and, after ${String(RULES.tide.blightAfter)} days, bring blight. Rings averaging under ${pct(RULES.bleach.below)} for ${String(RULES.bleach.days)} days bleach the scene. Murk, blight and bleaching change how it looks and cost no points; they fade as you clear tasks.`,
+        `Skipping a break costs ${String(RULES.breaks.skipCost)} Ecosystem growth (never below the current phase). A task you commit to a day and don’t finish leaves that day’s ring short, so it earns less, and a day that ends under ${pct(RULES.tide.lossBelow)} takes ${String(RULES.tide.lossPts)} Growth back. Overdue tasks cloud the water or air (${String(RULES.tide.cloudyAt)} is fully murky), and pushing one to a later day doesn’t clear it: each push still counts about a third. Open tasks ${String(RULES.tide.blightAfter)}+ days old bring blight, and blight of ${pct(RULES.tide.blightDrainAt)} or more drains Growth every day. One day can take at most ${String(RULES.tide.lossCap)}, never below the biome’s start, but it can cost a phase. Rings averaging under ${pct(RULES.bleach.below)} for ${String(RULES.bleach.days)} days bleach the scene. Murk, blight and bleaching fade as you clear tasks.`,
       );
 
 export const tipGarden = (): { button: string; note: string } =>
@@ -77,5 +79,5 @@ export const tipEcosystem = (): { button: string; note: string } =>
   tip(
     "ecosystem",
     "What changes the Ecosystem",
-    `Rings earn life points, part rings too, and those carry the scene through ${String(RULES.tide.phases)} phases per biome; the last phase starts the next biome. One visitor arrives each week (none while the scene is bleached), and a rare one comes after ${String(RULES.visitor.fullDaysForRare)} full rings in a week or finishing a task that waited ${String(RULES.visitor.rareOverdue)}+ days. Overdue tasks cloud the water or air; old ones bring blight. Lessons feed the creatures.`,
+    `Rings earn Growth, part rings too, and those carry the scene through ${String(RULES.tide.phases)} phases per biome; the last phase starts the next biome. Each day with tasks committed lays an egg (none while the scene is bleached): fill the ring and it hatches into a resident, end the day short and it is lost. Full rings in a row make the next egg more likely rare (up to ${pct(RULES.egg.rareMax)}), and so does finishing a task that waited ${String(RULES.egg.agedRare)}+ days; one that waited ${String(RULES.egg.agedExotic)}+ days makes it exotic. A hatchling is small until it has been fed ${String(RULES.egg.growDays)} days. Residents eat from your ring: half a ring or more feeds them all, a day that ends under half leaves them hungry, after ${String(RULES.resident.sulkAt)} hungry days in a row they sulk, and from the ${String(RULES.resident.leaveAt)}th the newest one moves on for good, one a day (with Hard mode on in the display menu, it dies and leaves a memorial). A biome holds ${String(RULES.resident.cap)}; a hatch past that leaves a trinket. From ${hourLabel(RULES.tide.warnAt)} the ring card counts the tasks left today and what an unfinished ring costs; from ${hourLabel(RULES.tide.lastChanceAt)} a red dot marks the last chance. Overdue and pushed tasks cloud the water or air; old ones bring blight and drain Growth. Lessons feed the creatures. Tap a resident to open its card: name it, see how it is doing, add a note.`,
   );

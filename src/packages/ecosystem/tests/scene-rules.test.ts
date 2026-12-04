@@ -1,45 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { visitorFromUrl } from "../index.ts";
+import { RULES } from "../../game/index.ts";
+import { residentFromUrl } from "../index.ts";
 import {
+  atProgress,
   biomeFor,
+  biomeRoster,
+  clearOfNursery,
   createSeededRandom,
-  FEED_VIEW,
-  feedDropPoint,
+  createWatchTimer,
+  DEFAULT_SIZES,
+  FIELD_CAP,
+  fieldLook,
   fieldOfView,
+  growOrder,
+  hatchPool,
   hookFromUrl,
-  hideAction,
   infoLine,
+  JUVENILE_SCALE,
+  landmarkCost,
+  leavingNotice,
+  livingResidentChip,
+  MEMORIAL_CAP,
+  memorialKind,
+  memorialSpots,
   nextDayRecord,
+  NURSERY_SPOT,
+  openRadius,
+  phaseAt,
   phaseFill,
   phaseLabel,
+  pieceShown,
+  piecesShown,
   pinPhase,
   placementPhase,
-  progressOf,
+  progressAt,
   readBiomes,
   readRoster,
   readSceneHooks,
   readSpec,
+  residentSpawns,
   restSpec,
+  rosterIdFor,
   sceneKeyOf,
+  sceneryChange,
+  sceneryPlan,
   seasonValue,
+  sizeAt,
+  spawnsKey,
+  TRINKET_CAP,
+  trinketSpots,
   unlockShare,
-  visitorChip,
+  residentChip,
   weatherAmounts,
+  YESTERDAY_SPOT,
+  FEED_VIEW,
+  feedDropPoint,
+  hideAction,
+  type PhaseAt,
+  type ResidentsView,
   type SceneView,
   type Vec3,
 } from "../scene-rules.ts";
 
 const PAGE = "https://board.example/";
+/** distance between two floor spots */
+const apart = (
+  a: readonly [number, number],
+  b: readonly [number, number],
+): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 describe("url hooks", () => {
-  it("reads the visitor from the query, the hash pair or the plain hash name", () => {
-    expect(visitorFromUrl(PAGE + "?visitor=clownfish")).toBe("clownfish");
-    expect(visitorFromUrl(PAGE + "#eco&visitor=sea-hare")).toBe("sea-hare");
-    expect(visitorFromUrl(PAGE + "#visitor-moon_jelly")).toBe("moon_jelly");
-    expect(visitorFromUrl(PAGE + "#labs-visitor-moon_jelly")).toBe(
+  it("reads the resident from the query, the hash pair or the plain hash name", () => {
+    expect(residentFromUrl(PAGE + "?resident=clownfish")).toBe("clownfish");
+    expect(residentFromUrl(PAGE + "#eco&resident=sea-hare")).toBe("sea-hare");
+    expect(residentFromUrl(PAGE + "#resident-moon_jelly")).toBe("moon_jelly");
+    expect(residentFromUrl(PAGE + "#labs-resident-moon_jelly")).toBe(
       "moon_jelly",
     );
-    expect(visitorFromUrl(PAGE + "#eco")).toBeNull();
+    expect(residentFromUrl(PAGE + "#eco")).toBeNull();
   });
   it("reads a hook as name=value or name-value in the hash", () => {
     expect(hookFromUrl("phase", PAGE + "#phase-3")).toBe("3");
@@ -55,7 +93,7 @@ describe("url hooks", () => {
       inspectId: "sea_fan",
       inspectSrc: "out/sea_fan-glb.js",
       forcedScene: null,
-      forcedVisitor: null,
+      forcedResident: null,
     });
   });
 });
@@ -93,6 +131,14 @@ describe("weather and season", () => {
 });
 
 describe("manifests", () => {
+  /* a creature of biome 0, one listed for no biome, and one of biome 1 */
+  const creatures = readRoster({
+    models: [
+      { id: "crab", js: "c.js", biome: 0 },
+      { id: "drifter", js: "d.js" },
+      { id: "fox", js: "f.js", biome: 1 },
+    ],
+  });
   it("splits a v2 roster by kind and drops entries without an id", () => {
     const roster = readRoster({
       models: [
@@ -123,6 +169,31 @@ describe("manifests", () => {
       "kelp",
     );
   });
+  it("lists a biome's own creatures, and in water the ones listed for no biome", () => {
+    expect(biomeRoster(creatures, 0, "water").map((entry) => entry.id)).toEqual(
+      ["crab", "drifter"],
+    );
+    expect(biomeRoster(creatures, 1, "land").map((entry) => entry.id)).toEqual([
+      "fox",
+    ]);
+  });
+  it("hatches from the game biome's creatures, wrapped round the biomes like the scene", () => {
+    const biomes = readBiomes({
+      biomes: [
+        { id: 0, name: "Coral shallows", medium: "water" },
+        { id: 1, name: "Meadow", medium: "land" },
+      ],
+    });
+    expect(
+      hatchPool(creatures, biomes, true, 3).map((entry) => entry.id),
+    ).toEqual(["fox"]);
+    expect(
+      hatchPool(creatures, biomes, true, 0).map((entry) => entry.id),
+    ).toEqual(["crab", "drifter"]);
+    expect(hatchPool(creatures, [], false, 2).map((entry) => entry.id)).toEqual(
+      ["crab", "drifter"],
+    );
+  });
   it("reads the shelter from the spec", () => {
     expect(readSpec({ name: "Crab", ecosystem: { anchor: "kelp" } })).toEqual({
       name: "Crab",
@@ -141,10 +212,20 @@ describe("growth", () => {
     prev: 20,
     bleached: false,
   };
-  it("measures progress against evenly spaced thresholds", () => {
-    expect(progressOf({ reef })).toBeCloseTo(0.3, 9);
-    expect(progressOf({ reef, pf: 0.5 })).toBe(0.5);
-    expect(progressOf({ reef, pinnedPhase: true })).toBeCloseTo(0.39999, 9);
+  it("reads the phase and how full it is, from Growth between its thresholds or a preview pin", () => {
+    expect(phaseAt({ reef })).toEqual({ phase: 1, fill: 0.5 });
+    expect(phaseAt({ reef: { ...reef, pts: 47 } })).toEqual({
+      phase: 1,
+      fill: 1,
+    }); /* one phase a day: Growth past it waits */
+    expect(phaseAt({ reef, pf: 0.5 })).toEqual({ phase: 2, fill: 0.5 });
+    expect(phaseAt({ reef, pinnedPhase: true })).toEqual({ phase: 1, fill: 1 });
+  });
+  it("keeps a full phase short of the next in the day record, so reading it back never reaches the next phase's landmark", () => {
+    expect(progressAt({ phase: 1, fill: 0.5 })).toBeCloseTo(0.3, 9);
+    expect(atProgress(progressAt({ phase: 1, fill: 1 })).phase).toBe(1);
+    expect(atProgress(0.4)).toEqual({ phase: 2, fill: 0 });
+    expect(atProgress(1)).toEqual({ phase: 4, fill: 1 });
   });
   it("pins the phase from ?phase=", () => {
     const view: SceneView = {
@@ -207,6 +288,222 @@ describe("growth", () => {
     random.reset();
     expect([random.next(), random.next()]).toEqual(first);
     expect(first).toEqual([0.011704753153026104, 0.06195825757458806]);
+  });
+});
+
+describe("phases fill the scene", () => {
+  const phasesFormat = readBiomes({
+    biomes: [
+      {
+        id: 0,
+        name: "Lagoon",
+        space: 0.2,
+        phases: [
+          {
+            size: 1,
+            scenery: [
+              { id: "grass", mode: "field", count: [10, 40], scale: [0.3, 1] },
+              { id: "shell", mode: "scatter", count: 5, area: "edge" },
+            ],
+          },
+          {
+            size: 1.1,
+            landmark: "arch",
+            scenery: [
+              { id: "tuft", mode: "cluster", count: 6, pass_through: true },
+            ],
+          },
+          {
+            size: 1.2,
+            scenery: [
+              { id: "tuft", mode: "landmark", scale: [2, 2.2] },
+              { id: "shell", mode: "bogus", count: 3 },
+            ],
+          },
+        ],
+      },
+    ],
+  })[0];
+  const flatFormat = readBiomes({
+    biomes: [
+      {
+        id: 0,
+        name: "Lagoon",
+        scenery: [
+          { id: "shell", count: 6, spread: "scatter", phase: 0 },
+          {
+            id: "tuft",
+            count: 5,
+            spread: "cluster",
+            phase: 0,
+            pass_through: true,
+          },
+          { id: "blades", count: 12, spread: "edge", phases: [1, 3] },
+          {
+            id: "tuft",
+            count: 8,
+            spread: "back",
+            phases: [3, 4],
+            landmark: true,
+          },
+        ],
+      },
+    ],
+  })[0];
+  it("reads the phases format: sizes, swimming room, fill modes, a phase landmark placed first", () => {
+    const plan = phasesFormat ? sceneryPlan(phasesFormat) : null;
+    expect(plan?.space).toBe(0.2);
+    expect(plan?.sizes).toEqual([
+      1,
+      1.1,
+      1.2,
+      DEFAULT_SIZES[3],
+      DEFAULT_SIZES[4],
+    ]);
+    expect(plan?.placeSizes).toEqual(plan?.sizes);
+    expect(
+      plan?.entries.map((entry) => [
+        entry.id,
+        entry.mode,
+        entry.phases[0],
+        entry.count,
+      ]),
+    ).toEqual([
+      ["grass", "field", 0, [10, 40]],
+      ["shell", "scatter", 0, [5, 5]],
+      ["arch", "landmark", 1, [1, 1]],
+      ["tuft", "cluster", 1, [6, 6]],
+      ["tuft", "landmark", 2, [1, 1]],
+      ["shell", "scatter", 2, [3, 3]],
+    ]);
+    expect(plan?.entries[1]?.area).toBe("edge");
+    expect(plan?.entries[3]?.pass_through).toBe(true);
+  });
+  it("maps an older flat scenery list onto fill modes on the default sizes", () => {
+    const plan = flatFormat ? sceneryPlan(flatFormat) : null;
+    expect(plan?.space).toBeNull();
+    expect(plan?.sizes).toEqual(DEFAULT_SIZES);
+    expect(plan?.placeSizes).toEqual([
+      1, 1, 1, 1, 1,
+    ]); /* its pieces keep the places they had; only the camera steps out */
+    expect(
+      plan?.entries.map((entry) => [
+        entry.mode,
+        entry.area,
+        entry.phases,
+        entry.count[1],
+        entry.lastIsLandmark,
+      ]),
+    ).toEqual([
+      ["scatter", "floor", [0, 0], 6, false],
+      ["cluster", "floor", [0, 0], 5, false],
+      ["scatter", "edge", [1, 3], 12, false],
+      ["scatter", "back", [3, 4], 8, true],
+    ]);
+    expect(sceneryPlan({})).toBeNull();
+    expect(openRadius(null, 1)).toBe(
+      1.8,
+    ); /* the older fixed swimming room, so those layouts keep their place */
+  });
+  it("shows scatter and cluster pieces one by one through the phase, never a bare phase, and every piece once it has passed", () => {
+    const at = (phase: number, fill: number): PhaseAt => ({ phase, fill });
+    expect(
+      [0, 0.3, 0.5, 0.99, 1].map((fill) => piecesShown("scatter", 4, fill)),
+    ).toEqual([1, 2, 3, 4, 4]);
+    expect(piecesShown("cluster", 4, null)).toBe(0);
+    const third = { entry: 0, mode: "scatter" as const, index: 2, of: 4 };
+    expect(
+      [at(1, 0.9), at(2, 0.4), at(2, 0.5), at(3, 0)].map((now) =>
+        pieceShown(third, 2, now),
+      ),
+    ).toEqual([false, false, true, true]);
+  });
+  it("runs in reverse when Growth is lost: pieces leave, a lost phase takes its landmark", () => {
+    const landmark = { entry: 1, mode: "landmark" as const, index: 0, of: 1 };
+    expect(pieceShown(landmark, 2, { phase: 2, fill: 0 })).toBe(true);
+    expect(pieceShown(landmark, 2, { phase: 1, fill: 1 })).toBe(false);
+    expect(piecesShown("scatter", 8, 0.8)).toBeGreaterThan(
+      piecesShown("scatter", 8, 0.3),
+    );
+    expect(fieldLook([10, 40], [0.3, 1], 0.2).count).toBeLessThan(
+      fieldLook([10, 40], [0.3, 1], 0.9).count,
+    );
+  });
+  it("grows a field from many tiny pieces to its full count and height, capped", () => {
+    expect(fieldLook([10, 40], [0.3, 1], 0)).toEqual({ count: 10, scale: 0.3 });
+    expect(fieldLook([10, 40], [0.3, 1], 1)).toEqual({ count: 40, scale: 1 });
+    expect(fieldLook([10, 40], [0.3, 1], null)).toEqual({ count: 0, scale: 0 });
+    expect(fieldLook([10, 900], [0.3, 1], 1).count).toBe(FIELD_CAP);
+  });
+  it("plays a phase change once it can be seen, and shows a new biome as it stands instead of running the last one backward", () => {
+    const full = { phase: 4, fill: 1 };
+    expect(sceneryChange(null, null, full, 0, false)).toBe("fresh");
+    expect(sceneryChange(full, 0, { phase: 0, fill: 0 }, 1, true)).toBe(
+      "fresh",
+    );
+    expect(
+      sceneryChange({ phase: 1, fill: 1 }, 0, { phase: 2, fill: 0 }, 0, false),
+    ).toBe("wait");
+    expect(
+      sceneryChange({ phase: 1, fill: 1 }, 0, { phase: 2, fill: 0 }, 0, true),
+    ).toBe("play");
+    expect(
+      sceneryChange(
+        { phase: 1, fill: 0.2 },
+        0,
+        { phase: 1, fill: 0.6 },
+        0,
+        false,
+      ),
+    ).toBe("play");
+  });
+  it("grows a cluster outward from its centre", () => {
+    expect(
+      growOrder(
+        "cluster",
+        [
+          [3, 0],
+          [0.5, 0],
+          [1.5, 0],
+        ],
+        [0, 0],
+      ),
+    ).toEqual([1, 2, 0]);
+    expect(
+      growOrder(
+        "scatter",
+        [
+          [3, 0],
+          [0.5, 0],
+        ],
+        [0, 0],
+      ),
+    ).toEqual([0, 1]);
+  });
+  it("steps the floor out with the phase and keeps a lost phase's size with it", () => {
+    expect(sizeAt([1, 1.1, 1.2, 1.3, 1.4], 3)).toBe(1.3);
+    expect(sizeAt([1, 1.1], 7)).toBe(1.1);
+    expect(openRadius(0.3, 1.2)).toBeGreaterThan(openRadius(0.3, 1));
+  });
+  it("moves a piece out of the nursery's clearing without a random draw, and leaves one outside alone", () => {
+    const [x, z] = clearOfNursery(
+      NURSERY_SPOT[0] + 0.1,
+      NURSERY_SPOT[1] - 0.05,
+    );
+    expect(
+      Math.hypot(x - NURSERY_SPOT[0], z - NURSERY_SPOT[1]),
+    ).toBeGreaterThanOrEqual(0.69);
+    expect(clearOfNursery(3, -2)).toEqual([3, -2]);
+    const [cx, cz] = clearOfNursery(0.2, 2.2, [[0, 2.2, 1.2]]);
+    expect(Math.hypot(cx, cz - 2.2)).toBeGreaterThanOrEqual(1.2);
+  });
+  it("stands a landmark in view: not behind a rock, on one, or in the swimming room", () => {
+    const backRock = [[0, -3, 1.5]] as const;
+    expect(landmarkCost(4, -5, backRock, 1.8, 1)).toBe(0);
+    expect(landmarkCost(0, -5.5, backRock, 1.8, 1)).toBeGreaterThan(0);
+    expect(landmarkCost(0.5, -3.2, backRock, 1.8, 1)).toBeGreaterThan(0);
+    expect(landmarkCost(0, -5.5, [], 1.8, 1)).toBe(0);
+    expect(landmarkCost(0.5, -1.5, [], 1.8, 1)).toBeGreaterThan(0);
   });
 });
 
@@ -273,8 +570,20 @@ describe("card text", () => {
     blight: 0,
     todayTide: { pct: 0.8, full: false },
     overdue: 2,
+    pushed: 1,
+    growth: { lostYesterday: 5, atRisk: 0 },
     breaks: { sad: true, skipsToday: 2, lost: 3 },
     lessons: { hide: true, daysSince: 4 },
+  };
+  /* the same scene with nothing wrong: no bleaching, murk, Growth lost, skipped breaks or hiding */
+  const calm: SceneView = {
+    ...view,
+    reef: { ...view.reef, bleached: false },
+    overdue: 0,
+    pushed: 0,
+    growth: { lostYesterday: 0, atRisk: 0 },
+    breaks: { sad: false, skipsToday: 0, lost: 0 },
+    lessons: { hide: false, daysSince: 1 },
   };
   it("labels the phase and fills the bar", () => {
     expect(phaseLabel(view.reef)).toBe("Phase 2 of 5 · bleached");
@@ -286,23 +595,365 @@ describe("card text", () => {
         "kelp",
       ]),
     ).toBe(
-      "30 / 40 life points · today 80% · new today: kelp · 2 overdue: mold clouding the air · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding",
+      "30 / 40 Growth · today 80% · new today: kelp · 2 overdue, 1 pushed: mold clouding the air · lost 5 Growth yesterday · skipped 2 breaks · the fish noticed (−3 growth) · no lessons in 4 days · the fish are hiding",
     );
   });
-  it("names the visitor", () => {
-    expect(visitorChip("crab", "Crab", null)).toBe("Visitor: crab (test)");
+  it("names the resident", () => {
+    expect(residentChip("crab", "Crab", null)).toBe("Resident: crab (test)");
     expect(
-      visitorChip(null, "Moon jelly", { count: 2, rarity: "exotic" }),
-    ).toBe("2 visitors · newest Moon jelly · exotic");
-    expect(visitorChip(null, "Crab", { count: 1, rarity: "common" })).toBe(
-      "Visitor: Crab",
+      residentChip(null, "Moon jelly", { count: 2, rarity: "exotic" }),
+    ).toBe("2 residents · newest Moon jelly · exotic");
+    expect(residentChip(null, "Crab", { count: 1, rarity: "common" })).toBe(
+      "Resident: Crab",
     );
-    expect(visitorChip(null, null, null)).toBeNull();
+    expect(residentChip(null, null, null)).toBeNull();
+  });
+  it("names the residents' mood, its cause, and who moves on tonight", () => {
+    const residents: ResidentsView = {
+      living: [
+        { id: "r1", species: "gulf_pipefish", name: "Pip" },
+        { id: "r2", species: "ragged_sea_hare" },
+      ],
+      departing: [],
+      hunger: 0,
+      mood: "fed",
+    };
+    expect(infoLine({ ...calm, residents }, {}, [])).toBe(
+      "30 / 40 Growth · today 80%",
+    );
+    expect(
+      infoLine(
+        { ...calm, residents: { ...residents, hunger: 1, mood: "hungry" } },
+        {},
+        [],
+      ),
+    ).toBe(
+      "30 / 40 Growth · today 80% · residents are hungry: 1 day without a fed ring",
+    );
+    const speciesName = (species: string): string =>
+      species === "ragged_sea_hare" ? "Ragged Sea Hare" : species;
+    expect(
+      infoLine(
+        {
+          ...calm,
+          residents: {
+            ...residents,
+            hunger: 3,
+            mood: "sulking",
+            leavesTonight: "r2",
+          },
+        },
+        {},
+        [],
+        speciesName,
+      ),
+    ).toBe(
+      "30 / 40 Growth · today 80% · residents are sulking: 3 days without a fed ring · finish half of today or the Ragged Sea Hare moves on tonight",
+    );
+    expect(
+      infoLine(
+        {
+          ...calm,
+          residents: {
+            ...residents,
+            hunger: 3,
+            mood: "sulking",
+            leavesTonight: "r1",
+          },
+        },
+        {},
+        [],
+      ),
+    ).toMatch(/or Pip moves on tonight$/);
+    expect(
+      infoLine(
+        {
+          ...calm,
+          residents: {
+            ...residents,
+            hunger: 3,
+            mood: "sulking",
+            leavesTonight: "r1",
+            diesTonight: true,
+          },
+        },
+        {},
+        [],
+      ),
+    ).toMatch(/or Pip dies tonight$/);
+  });
+  it("names today's egg by rarity before the murk and hunger, and a lost one from yesterday only when there is no egg today", () => {
+    expect(
+      infoLine(
+        { ...calm, egg: { rarity: "common", outcome: "waiting" } },
+        {},
+        [],
+      ),
+    ).toBe(
+      "30 / 40 Growth · today 80% · an egg hatches when today's ring fills",
+    );
+    expect(
+      infoLine(
+        { ...calm, egg: { rarity: "rare", outcome: "waiting" } },
+        {},
+        [],
+      ),
+    ).toMatch(/· a rare egg hatches when today's ring fills$/);
+    expect(
+      infoLine(
+        { ...calm, egg: { rarity: "exotic", outcome: "waiting" } },
+        {},
+        [],
+      ),
+    ).toMatch(/· an exotic egg hatches when today's ring fills$/);
+    expect(
+      infoLine(
+        {
+          ...calm,
+          egg: { rarity: "rare", outcome: "hatched" },
+          eggYesterday: "lost",
+        },
+        {},
+        [],
+      ),
+    ).toBe("30 / 40 Growth · today 80% · today's egg hatched");
+    expect(infoLine({ ...calm, egg: null, eggYesterday: "lost" }, {}, [])).toBe(
+      "30 / 40 Growth · today 80% · yesterday's egg was lost",
+    );
+    expect(
+      infoLine({ ...calm, egg: null, eggYesterday: "hatched" }, {}, []),
+    ).toBe("30 / 40 Growth · today 80%");
+    const residents: ResidentsView = {
+      living: [{ id: "r1", species: "crab" }],
+      departing: [],
+      hunger: 2,
+      mood: "sulking",
+    };
+    expect(
+      infoLine(
+        {
+          ...calm,
+          overdue: 1,
+          egg: { rarity: "common", outcome: "waiting" },
+          residents,
+        },
+        {},
+        [],
+      ),
+    ).toBe(
+      "30 / 40 Growth · today 80% · an egg hatches when today's ring fills · 1 overdue: murk clouding the water · residents are sulking: 2 days without a fed ring",
+    );
+  });
+  it("says who moved on, and who died", () => {
+    expect(
+      leavingNotice({ id: "r1", species: "gulf_pipefish", name: "Pip" }),
+    ).toBe("Pip went hungry too long and moved on");
+    expect(leavingNotice({ id: "r2", species: "moon_jelly", name: " " })).toBe(
+      "The moon jelly went hungry too long and moved on",
+    );
+    expect(
+      leavingNotice({
+        id: "r1",
+        species: "gulf_pipefish",
+        name: "Pip",
+        died: true,
+      }),
+    ).toBe("Pip went hungry too long and died");
+  });
+  it("times a leaving from when the viewer started watching it, not from an earlier look at the scene", () => {
+    const watch = createWatchTimer();
+    expect(watch.step(1000, true)).toBe(0);
+    expect(watch.step(1016, true)).toBe(16);
+    expect(watch.step(3000, false)).toBe(0);
+    /* nothing was waiting for a long while: the next leaving starts its own stretch */
+    expect(watch.step(60_000, true)).toBe(0);
+    expect(watch.step(60_400, true)).toBe(400);
+    /* the tab was hidden, so no frames came: the stretch restarts on return */
+    expect(watch.step(900_000, true)).toBe(0);
+  });
+  it("counts the living residents and names the newest", () => {
+    const describe = (species: string) =>
+      species === "moon_jelly"
+        ? { name: "Moon Jelly", rarity: "rare" }
+        : { name: "Crab", rarity: "common" };
+    const residents: ResidentsView = {
+      living: [
+        { id: "a", species: "crab" },
+        { id: "b", species: "moon_jelly" },
+      ],
+      departing: [{ id: "c", species: "crab" }],
+      hunger: 0,
+      mood: "fed",
+    };
+    const chip = livingResidentChip(residents, describe);
+    expect(residentChip(null, chip.name, chip.info)).toBe(
+      "2 residents · newest Moon Jelly · rare",
+    );
+    const named = livingResidentChip(
+      {
+        ...residents,
+        living: [{ id: "b", species: "moon_jelly", name: "Glow" }],
+      },
+      describe,
+    );
+    expect(residentChip(null, named.name, named.info)).toBe(
+      "Resident: Glow · rare",
+    );
+    const nobody = livingResidentChip({ ...residents, living: [] }, describe);
+    expect(residentChip(null, nobody.name, nobody.info)).toBeNull();
   });
   it("widens the field of view on portrait screens", () => {
     expect(fieldOfView(16 / 9)).toBe(45);
     expect(fieldOfView(0.5)).toBe(90);
     expect(fieldOfView(1)).toBeCloseTo(57.82, 1);
+  });
+});
+
+describe("residents on screen", () => {
+  const residents: ResidentsView = {
+    living: [{ id: "a", species: "crab", name: "Sid" }],
+    departing: [{ id: "b", species: "moon_jelly" }],
+    hunger: 4,
+    mood: "sulking",
+  };
+  it("shows the living and each leaving not yet played on this page; none with no residents view or a forced test resident", () => {
+    expect(
+      residentSpawns(residents, null, new Set())?.map((spawn) => [
+        spawn.id,
+        spawn.leaving,
+      ]),
+    ).toEqual([
+      ["a", false],
+      ["b", true],
+    ]);
+    expect(
+      residentSpawns(residents, null, new Set(["b"]))?.map((spawn) => spawn.id),
+    ).toEqual(["a"]);
+    expect(residentSpawns(residents, "crab", new Set())).toBeNull();
+    expect(residentSpawns(undefined, null, new Set())).toBeNull();
+  });
+  it("reloads creatures only when who is shown changes, not on a rename or a new mood", () => {
+    const shown = spawnsKey(residentSpawns(residents, null, new Set()));
+    expect(
+      spawnsKey(
+        residentSpawns(
+          {
+            ...residents,
+            living: [{ id: "a", species: "crab", name: "Sidney" }],
+            hunger: 1,
+            mood: "hungry",
+          },
+          null,
+          new Set(),
+        ),
+      ),
+    ).toBe(shown);
+    expect(
+      spawnsKey(
+        residentSpawns({ ...residents, departing: [] }, null, new Set()),
+      ),
+    ).not.toBe(shown);
+    expect(
+      spawnsKey(
+        residentSpawns(
+          {
+            ...residents,
+            living: [...residents.living, { id: "b", species: "moon_jelly" }],
+            departing: [],
+          },
+          null,
+          new Set(),
+        ),
+      ),
+    ).not.toBe(shown);
+    expect(spawnsKey(null)).not.toBe(spawnsKey([]));
+  });
+  it("keeps a juvenile on screen as it grows up (no reload)", () => {
+    const young = spawnsKey(
+      residentSpawns(
+        {
+          ...residents,
+          living: [{ id: "a", species: "crab", juvenile: true }],
+        },
+        null,
+        new Set(),
+      ),
+    );
+    expect(
+      spawnsKey(
+        residentSpawns(
+          {
+            ...residents,
+            living: [{ id: "a", species: "crab", juvenile: false }],
+          },
+          null,
+          new Set(),
+        ),
+      ),
+    ).toBe(young);
+  });
+  it("finds a resident's creature by roster id, or by a name stored in its place", () => {
+    const roster = [
+      { id: "gulf_pipefish", names: [] },
+      { id: "moon_jelly_b", names: ["Moon Jelly"] },
+    ];
+    expect(rosterIdFor("gulf_pipefish", roster)).toBe("gulf_pipefish");
+    expect(rosterIdFor("Gulf Pipefish", roster)).toBe("gulf_pipefish");
+    expect(rosterIdFor("Moon Jelly", roster)).toBe("moon_jelly_b");
+    expect(rosterIdFor("kraken", roster)).toBeNull();
+  });
+});
+
+describe("nursery", () => {
+  it("lays trinkets round the nest, clear of both eggs and each other, and draws at most the cap", () => {
+    const spots = trinketSpots(40);
+    expect(spots).toHaveLength(TRINKET_CAP);
+    for (const [i, spot] of spots.entries()) {
+      expect(apart(spot, NURSERY_SPOT)).toBeGreaterThanOrEqual(0.32);
+      expect(apart(spot, YESTERDAY_SPOT)).toBeGreaterThanOrEqual(0.3);
+      expect(apart(spot, NURSERY_SPOT)).toBeLessThan(0.9);
+      for (const other of spots.slice(i + 1))
+        expect(apart(spot, other)).toBeGreaterThanOrEqual(0.15);
+    }
+    expect(trinketSpots(0)).toEqual([]);
+  });
+  it("never moves a trinket when another arrives", () => {
+    expect(trinketSpots(5)).toEqual(trinketSpots(TRINKET_CAP).slice(0, 5));
+  });
+  it("draws a juvenile at the game's egg.juvenileScale", () => {
+    expect(JUVENILE_SCALE).toBe(RULES.egg.juvenileScale);
+  });
+});
+
+describe("memorials", () => {
+  it("lays memorials at the front, clear of the nursery, its trinkets, the scenery and each other, and draws at most the cap", () => {
+    const rock = [0.9, 1.1, 0.5] as const;
+    const spots = memorialSpots(40, [rock]);
+    expect(spots).toHaveLength(MEMORIAL_CAP);
+    for (const [i, spot] of spots.entries()) {
+      expect(apart(spot, NURSERY_SPOT)).toBeGreaterThanOrEqual(1.1);
+      expect(apart(spot, YESTERDAY_SPOT)).toBeGreaterThanOrEqual(1.1);
+      for (const trinket of trinketSpots(TRINKET_CAP))
+        expect(apart(spot, trinket)).toBeGreaterThanOrEqual(0.3);
+      expect(apart(spot, [rock[0], rock[1]])).toBeGreaterThanOrEqual(rock[2]);
+      expect(spot[1]).toBeGreaterThanOrEqual(1);
+      for (const other of spots.slice(i + 1))
+        expect(apart(spot, other)).toBeGreaterThanOrEqual(0.42);
+    }
+    expect(memorialSpots(0)).toEqual([]);
+  });
+  it("never moves a memorial when another resident dies", () => {
+    expect(memorialSpots(3, [[1, 1, 0.4]])).toEqual(
+      memorialSpots(MEMORIAL_CAP, [[1, 1, 0.4]]).slice(0, 3),
+    );
+  });
+  it("leaves a shell under water, a feather in the air and bones on land", () => {
+    expect([
+      memorialKind("water"),
+      memorialKind("air"),
+      memorialKind("land"),
+      memorialKind(null),
+    ]).toEqual(["shell", "feather", "bones", "shell"]);
   });
 });
 
@@ -396,7 +1047,7 @@ describe("feeding view", () => {
 
 describe("hiding", () => {
   const base = { state: "roam", hiding: true, hasFood: false, rooted: false };
-  it("tucks in a roaming creature, and a new visitor still swimming in, when the lessons lapsed", () => {
+  it("tucks in a roaming creature, and a new resident still swimming in, when the lessons lapsed", () => {
     expect(hideAction(base)).toBe("hide");
     expect(hideAction({ ...base, state: "enter" })).toBe("hide");
   });

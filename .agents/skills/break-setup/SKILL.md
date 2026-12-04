@@ -38,7 +38,7 @@ Finding the url: never hardcode one in this repo. Run Artifact `list` and pick t
 
 ### Skip penalty (lives in the lifeboard db, not on this computer)
 
-The page logs every break end to `logs` (`kind: 'break'`, `label: skip|done|postpone`). Each skip costs life points in the Ecosystem (never below the current phase) and the fish sulk for the rest of that day. Ask what a skip should cost; suggest these:
+The page logs every break end to `logs` (`kind: 'break'`, `label: skip|done|postpone`). Each skip costs Growth in the Ecosystem (never below the current phase) and the fish sulk for the rest of that day. Ask what a skip should cost; suggest these:
 
 - 0: free, the fish still sulk
 - 5 (default): about half a good day's growth

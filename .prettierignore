@@ -2,3 +2,7 @@
 pnpm-lock.yaml
 models/**/*-glb.js
 openwiki/
+# tools/themes.ts writes these and `themes --check` compares bytes; check:theme-colors reads index.html's CSS line by line.
+index.html
+src/packages/themes/lib/installed.ts
+themes/gallery.html

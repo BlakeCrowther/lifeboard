@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_LAST_CALL_HOUR, habitRisk } from "../habit-risk.ts";
 import {
-  VOICE_MAX,
+  TASK_TITLE_MAX,
   buildBoardModel,
   readProfile,
-  voiceLine,
+  shopLinksOf,
+  taskVoicePrompt,
+  voicedTitle,
   type BoardReader,
 } from "../board-model.ts";
+import { VOICE_MAX } from "../../themes/index.ts";
 import { dropDates } from "../drop-target.ts";
 import {
   amazonAsin,
   groceryListText,
   guessAisle,
+  linkCardsHtml,
   notesHtml,
   researchLinks,
 } from "../list-kinds.ts";
@@ -162,21 +166,50 @@ describe("readProfile demo flag", () => {
   });
 });
 
-describe("board voice", () => {
-  it("reads a trimmed, capped voice and adds no prompt line when plain", () => {
+describe("task voice", () => {
+  it("keeps a usable rewording and refuses one that drops a number, runs long or says nothing new", () => {
+    expect(
+      voicedTitle("pay rent 1200", "“Surrender 1200 to the landlord”"),
+    ).toBe("Surrender 1200 to the landlord");
+    expect(voicedTitle("pay rent 1200", "Pay the landlord")).toBeNull();
+    expect(voicedTitle("dentist 3:30", "Teeth, 3:30. Unavoidable")).toBe(
+      "Teeth, 3:30. Unavoidable",
+    );
+    expect(voicedTitle("dentist", "dentist")).toBeNull();
+    expect(voicedTitle("dentist", "x".repeat(TASK_TITLE_MAX + 1))).toBeNull();
+    expect(voicedTitle("dentist", null)).toBeNull();
+  });
+  it("asks to keep the typed title recognizable and carries the voice", () => {
+    const p = taskVoicePrompt("call mom", "Deadpan.");
+    expect(p).toContain('"call mom"');
+    expect(p).toContain("Deadpan.");
+    expect(p).toContain("key words a person would search for");
+  });
+});
+
+describe("board voice in the profile", () => {
+  it("reads unset as follow the theme, keeps plain, trims and caps", () => {
+    expect(readProfile({}).voice).toBeNull();
+    expect(readProfile({ voice: 3 }).voice).toBeNull();
+    expect(readProfile({ voice: "" }).voice).toBe("");
     expect(readProfile({ voice: "  Deadpan.  " }).voice).toBe("Deadpan.");
-    expect(readProfile({ voice: 3 }).voice).toBe("");
     expect(
       readProfile({ voice: "x".repeat(VOICE_MAX + 50) }).voice,
     ).toHaveLength(VOICE_MAX);
-    expect(voiceLine("")).toBe("");
-    expect(voiceLine("   ")).toBe("");
   });
-  it("keeps facts and serious topics out of the voice", () => {
-    const line = voiceLine("Deadpan.");
-    expect(line).toContain("Deadpan.");
-    expect(line).toMatch(/facts, dates, amounts/);
-    expect(line).toMatch(/serious/);
+  it("drops labels Claude wrote when one is unusable", () => {
+    const good = {
+      empty: "Nil.",
+      ringOpen: "{done}/{of}, {left} left",
+      ringClosed: "{done}/{of}",
+      addTask: "Task",
+      stamp: "Done",
+    };
+    expect(readProfile({ voice_strings: good }).voiceStrings).toEqual(good);
+    expect(
+      readProfile({ voice_strings: { ...good, ringOpen: "{done}/{of}" } })
+        .voiceStrings,
+    ).toBeNull();
   });
 });
 
@@ -350,10 +383,77 @@ describe("wish list research and notes", () => {
     const html = notesHtml(
       "Fits 2 bikes <b>\nsee https://www.rei.com/product/123, cheaper",
     );
-    expect(html).toContain(
-      '&lt;b&gt;<br>see <a href="https://www.rei.com/product/123" target="_blank" rel="noopener noreferrer">rei.com/…</a>, cheaper',
+    expect(html).toBe(
+      '<p>Fits 2 bikes &lt;b&gt;<br>see <a href="https://www.rei.com/product/123" target="_blank" rel="noopener noreferrer">rei.com/…</a>, cheaper</p>',
     );
     expect(notesHtml("javascript:alert(1)")).not.toContain("<a");
+  });
+  it("renders research notes as mini-markdown without letting markup or other schemes through", () => {
+    const html = notesHtml(
+      "Mine.\n\nResearch: **Steel <i>rack</i>**\n- [REI](https://rei.com/x) $45\n- [bad](javascript:alert(1))",
+    );
+    expect(html).toBe(
+      '<p>Mine.</p><p>Research: <b>Steel &lt;i&gt;rack&lt;/i&gt;</b></p><ul><li><a href="https://rei.com/x" target="_blank" rel="noopener noreferrer">REI</a> $45</li><li>[bad](javascript:alert(1))</li></ul>',
+    );
+  });
+  it("keeps only shop links with an http(s) url and an image the page can load", () => {
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    const links = shopLinksOf([
+      {
+        url: "https://a.example/x",
+        label: "A",
+        price: "$5",
+        note: "Top pick",
+        image: png,
+      },
+      { url: "https://a.example/x", label: "dupe" },
+      { url: "javascript:alert(1)", label: "bad" },
+      { url: "https://b.example/y", image: "https://cdn.example/remote.jpg" },
+      {
+        url: "https://c.example/z",
+        image: "data:text/html;base64,PHNjcmlwdD4=",
+      },
+      "not an object",
+    ]);
+    expect(links).toEqual([
+      {
+        url: "https://a.example/x",
+        label: "A",
+        price: "$5",
+        note: "Top pick",
+        image: png,
+      },
+      { url: "https://b.example/y", label: "", price: "", note: "", image: "" },
+      { url: "https://c.example/z", label: "", price: "", note: "", image: "" },
+    ]);
+    expect(shopLinksOf(null)).toEqual([]);
+    expect(
+      shopLinksOf(
+        Array.from({ length: 12 }, (_, i) => ({
+          url: `https://s.example/${String(i)}`,
+        })),
+      ),
+    ).toHaveLength(8);
+    expect(
+      shopLinksOf([
+        {
+          url: "https://s.example/",
+          note: "A very long note that keeps going on",
+        },
+      ])[0]?.note,
+    ).toHaveLength(24);
+    expect(
+      linkCardsHtml(
+        shopLinksOf([{ url: "https://s.example/", note: "<b>Used</b>" }]),
+      ),
+    ).toContain('<b class="lc-note">&lt;b&gt;Used&lt;/b&gt;</b> · s.example');
+    expect(
+      linkCardsHtml(
+        shopLinksOf([
+          { url: 'https://x.example/"><script>', label: "<img onerror=1>" },
+        ]),
+      ),
+    ).not.toMatch(/<script|<img onerror/);
   });
 });
 

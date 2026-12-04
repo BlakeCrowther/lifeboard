@@ -162,7 +162,7 @@ async function open(w: number, h: number, errs: string[]): Promise<Page> {
     },
     [id ?? "", b64] as const,
   );
-  await p.goto(`${base}/capture.html?visitor=${encodeURIComponent(id ?? "")}`);
+  await p.goto(`${base}/capture.html?resident=${encodeURIComponent(id ?? "")}`);
   await p.waitForFunction(
     () => !!window.Ecosystem?.debug()?.creatures.length,
     null,

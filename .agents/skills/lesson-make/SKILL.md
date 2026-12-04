@@ -42,7 +42,7 @@ One idea per lesson. `rungs` has exactly one entry per ladder step, same order:
 - `recall`: `{ "format":"recall", "prompt":"<a sentence with ___ for the blank, or a question>", "answer":"<answer>|<accepted alt>", "choices":["…","…","…"] }`: `choices` optional (3, answer among them, plausible distractors); without it the user types the answer, so keep answers 1–3 words. Matching ignores case, accents and punctuation.
 - `apply`: `{ "format":"apply", "prompt":"<one concrete question: where could you use this today / this week?>" }`
 
-Write in plain words, no jargon the source didn't teach. If the board's `checks/profile.voice` is set, word the prompts and notes in that voice (wording only: the idea, quotes and recall answers stay exact). Show the user the list (titles + recall answers) before writing unless they said "do it for me".
+Write in plain words, no jargon the source didn't teach. Word the prompts and notes in the board's voice (GLOSSARY "Voice": `checks/profile.voice`, else the theme's `voice.tone`; empty is plain); wording only: the idea, quotes and recall answers stay exact. Show the user the list (titles + recall answers) before writing unless they said "do it for me".
 
 ## 6. Write rows
 

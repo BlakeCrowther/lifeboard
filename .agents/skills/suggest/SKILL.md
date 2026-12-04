@@ -1,6 +1,6 @@
 ---
 name: suggest
-description: Turn a plain-language wish ("I want something that tracks my water", "help me read more") into two or three concrete ways to build it inside lifeboard, each grounded in what the board already has (tasks, habits and their garden plots, lists, the Ecosystem, lessons, the weekly run), with at least one playful, gamified option when it fits. The user picks one and it hands off to building it. Plain words, no jargon. Use when someone says "I want something that…", "could lifeboard do…", "how would I add…", or "suggest a way to…".
+description: Turn a plain-language wish ("I want something that tracks my water", "help me read more") into two or three concrete ways to build it inside lifeboard, each grounded in what the board already has (tasks, habits and their garden plots, lists, the Ecosystem, lessons, the daily routine), with at least one playful, gamified option when it fits. The user picks one and it hands off to building it. Plain words, no jargon. Use when someone says "I want something that…", "could lifeboard do…", "how would I add…", or "suggest a way to…".
 ---
 
 # Suggest a way to fit an idea into lifeboard
@@ -15,27 +15,27 @@ Restate it in one sentence. If one thing is genuinely unclear and changes the op
 
 Ground every option in what exists. Skim, don't recite:
 
-- `SPEC.md`: the game rules. **Garden** (one plot per habit; a plant grows a stage each week the habit hits its floor, dies the first week it doesn't; 3D plants made weekly), **Ecosystem** (the day's ring from tasks; phases, visitors, what overdue tasks do), **Lessons**, **Surprises**, **Weekly run**.
+- `SPEC.md`: the game rules. **Garden** (one plot per habit; a plant grows a stage each week the habit hits its floor, dies the first week it doesn't; 3D plants made by the daily routine as plots need them), **Ecosystem** (the day's ring from tasks; phases, residents, what overdue tasks do), **Lessons**, **Surprises**, **Daily routine** (the nightly run: models, riddles, the week's arrival).
 - `src/packages/README.md`: the packages. Habits and sessions (`habits`), tasks and repeats (`tasks`, `recurrence`), the game (`game`, rules in `src/packages/game/lib/rules.ts`), the Garden and Ecosystem renderers (`garden`, `ecosystem`), the board UI (`ui`: tabs Today, Plan, Lists, Life, Grow).
 - `src/packages/db/lib/schemas.ts`: what the board can store (tasks, habits, habit_sessions, list items, buy list, gift ideas, goals, logs, countdowns, settings documents). A new kind of data usually fits an existing collection before it needs a new one.
-- `.agents/skills/`: what Claude already does for the board (lessons from a book or video, weekly visitors and plants, setup).
+- `.agents/skills/`: what Claude already does for the board (lessons from a book or video, the nightly routine's creatures, plants and riddles, nudges, setup).
 - `GLOSSARY.md` for the words, so you can explain them simply.
 
 ## 3. Offer two or three options
 
-If the board's `checks/profile.voice` is set, word the options in that voice; the facts and steps stay plain and exact.
+Word the options in the board's voice (GLOSSARY "Voice": `checks/profile.voice`, else the theme's `voice.tone`; empty is plain); the facts and steps stay plain and exact.
 
 Each option is a different shape, not the same idea three sizes. Draw from these shapes, most to least effort:
 
-| Shape                          | Good for                                                  | Lives in                                                 |
-| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
-| A habit (with its garden plot) | Things done regularly: water, reading, calling family     | `habits`, Garden                                         |
-| A repeating task               | Things on a schedule or with a deadline                   | `tasks` + `recurrence`, the day's ring                   |
-| A list                         | Things to collect or tick off: books to read, gift ideas  | list items, Lists tab                                    |
-| A countdown or goal            | Something ahead or a year's aim                           | `countdowns`, `goals`, Life tab                          |
-| Lessons                        | Learning from a source, a little each day                 | `lesson-make`, Ecosystem feedings                        |
-| A new game rule                | Making something count: points, a visitor, a plant reward | `SPEC.md` + `rules.ts` (changes the game for that board) |
-| A new card or view             | Seeing something a new way                                | `src/packages/ui`                                        |
+| Shape                          | Good for                                                   | Lives in                                                 |
+| ------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------- |
+| A habit (with its garden plot) | Things done regularly: water, reading, calling family      | `habits`, Garden                                         |
+| A repeating task               | Things on a schedule or with a deadline                    | `tasks` + `recurrence`, the day's ring                   |
+| A list                         | Things to collect or tick off: books to read, gift ideas   | list items, Lists tab                                    |
+| A countdown or goal            | Something ahead or a year's aim                            | `countdowns`, `goals`, Life tab                          |
+| Lessons                        | Learning from a source, a little each day                  | `lesson-make`, Ecosystem feedings                        |
+| A new game rule                | Making something count: points, a resident, a plant reward | `SPEC.md` + `rules.ts` (changes the game for that board) |
+| A new card or view             | Seeing something a new way                                 | `src/packages/ui`                                        |
 
 For each option give:
 
@@ -47,7 +47,7 @@ Rules:
 
 - At least one option should work **today with no code change** when that's possible (a habit, a repeating task, a list).
 - Offer a **gamified** option when it fits: points on the day's ring, a garden plant, an Ecosystem effect, a surprise. Skip it when the wish is somber or private and a game would feel wrong.
-- Respect real constraints: game numbers come from `SPEC.md`, a new mechanic changes `SPEC.md` and `rules.ts` together, models only come from the weekly run, the board only stores what the db schemas allow.
+- Respect real constraints: game numbers come from `SPEC.md`, a new mechanic changes `SPEC.md` and `rules.ts` together, models only come from the daily routine, the board only stores what the db schemas allow.
 - No jargon: say "your board's code", not "the ui package".
 
 ## 4. Let them pick, then hand off

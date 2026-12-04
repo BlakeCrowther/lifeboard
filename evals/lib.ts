@@ -20,6 +20,7 @@ export const SKILLS = [
   "plant-brief",
   "biome-brief",
   "lesson-make",
+  "riddle-write",
 ];
 
 export type Check = {
@@ -48,6 +49,7 @@ export interface Biome {
   examples?: string[];
   look?: { owns?: string[]; shape?: unknown; palette?: unknown };
   scenery?: { id: string }[];
+  phases?: { landmark?: string; scenery?: { id: string }[] }[];
   neglect?: { blight?: string };
 }
 export interface BiomesFile {
@@ -67,8 +69,10 @@ export interface RosterFile {
 
 /* What each skill's grade.ts exports. C is the skill's case, O the output it writes. */
 export interface SkillEval<C extends Case = Case, O = unknown> {
-  /* The inputs line(s) the skill's caller would pass (weekly-visitor, season-seeds, the user). */
+  /* The inputs line(s) the skill's caller would pass (daily-routine, season-seeds, the user). */
   task(c: C): string;
+  /* Optional: change the sandbox for this case after prepareWorkdir (e.g. give a world biome its phases), before the skill runs. */
+  prepare?(wd: string, c: C): void;
   /* Write `output` where the skill would have (self-test and fixtures). */
   place(wd: string, c: C, output: O): void;
   /* Read what the skill wrote in `wd`; throws if it wrote nothing usable. */
@@ -145,6 +149,7 @@ export function prepareWorkdir(wd: string, c: Case) {
     "SPEC.md",
     "src/packages/db",
     "src/packages/ecosystem/lib/frames.ts",
+    "src/packages/ecosystem/lib/phases.ts",
   ]) {
     const from = join(REPO, rel);
     if (existsSync(from)) cpSync(from, join(wd, rel), { recursive: true });
@@ -247,7 +252,7 @@ function claude(
   }
 }
 
-/* Run the skill headlessly in the sandbox. Unattended, as the weekly run is. */
+/* Run the skill headlessly in the sandbox. Unattended, as the daily routine is. */
 export function runSkill(
   skill: string,
   c: Case,

@@ -541,21 +541,24 @@
         at each gate. Pick a kind; click any stage to jump to its details.
       </p>
       <p class="meta">
-        Last reviewed: 2026-12-02 (the weekly report follows the board's Voice,
-        wording only; <code>judge_verdict.py --report</code> writes the
+        Last reviewed: 2026-12-02 (a nightly daily routine starts every run, and
+        only for what the board queued in <code>checks/game_status.queue</code>;
+        the routine's report follows the board's Voice, the owner's or else the
+        theme's, wording only; <code>judge_verdict.py --report</code> writes the
         <code>report.json</code> model-ship requires, failing it when a code
-        gate failed; a board's models live in <code>models/board/</code>, apart
-        from the starter set, and ship to the store as a model-only publish
-        after a hydrate step; each plant gets its own generator from six growth
-        forms, enforced by spec-check; the weekly run opens a PR and
-        squash-merges it once verify passes, so main holds the board's models;
-        plants run in parallel, one agent each, sharing capped build slots;
-        queued time doesn't count against a run; never empty-handed: a spent
-        budget ships the best attempt below the bar; creature bar recomputed
-        from its golden, plant bar lowered; reports never name the new model;
-        preflight runs the code gates without judge renders) · Rule numbers on
-        this page are read from each kind's <code>qa_calibration.json</code>,
-        never typed by hand. Open findings:
+        gate failed; creatures are made by <code>creature-make</code>, one per
+        species the pool needs; a board's models live in
+        <code>models/board/</code>, apart from the starter set, and ship to the
+        store as a model-only publish after a hydrate step; each plant gets its
+        own generator from six growth forms, enforced by spec-check; the routine
+        opens a PR and squash-merges it once verify passes, so main holds the
+        board's models; plants run in parallel, one agent each, sharing capped
+        build slots; queued time doesn't count against a run; never
+        empty-handed: a spent budget ships the best attempt below the bar;
+        creature bar recomputed from its golden, plant bar lowered; reports
+        never name the new model; preflight runs the code gates without judge
+        renders) · Rule numbers on this page are read from each kind's
+        <code>qa_calibration.json</code>, never typed by hand. Open findings:
         <a href="../docs/design/model-pipeline.md">design doc</a>.
       </p>
 
@@ -658,8 +661,9 @@
         >, which refuses while budget remains), marked below bar. The automated
         gates still have to pass: they keep out a model that won't load or
         behave. Only a run where no build passed them ends in quarantine.
-        Reports call the model "this week's visitor" or "the &lt;habit&gt;
-        plot's plant" and never name or describe it: the board is the reveal.
+        Reports call the model "a new &lt;rarity&gt; species" or "the
+        &lt;habit&gt; plot's plant" and never name or describe it: the board is
+        the reveal.
       </div>
 
       <div class="callout">
@@ -678,6 +682,27 @@
         >
         in <code>ledger.py status</code>), so a plant's minutes measure its own
         work.
+      </div>
+
+      <div class="callout">
+        <h4>What starts a run</h4>
+        The <code>daily-routine</code> skill, every night. The board works out
+        what it needs on every load and writes it to
+        <code>checks/game_status</code>: <code>queue</code> (species the current
+        biome's pool lacks per rarity, a missing biome, scenery the current and
+        next phase list with no model, the riddle) and
+        <code>garden.needs</code> (plants). The routine reads that first and
+        stops when nothing is queued; otherwise it runs biome-brief,
+        scenery-make, creature-make (rarest first, one ledger each),
+        season-seeds and riddle-write for what is queued, and ships the night's
+        models in one PR and one model-only publish. On the night before the
+        week starts it also makes the week's arrival. The queue is as of the
+        board's last load, so a second run (the same night, or a night before
+        the board is opened again) first takes off what already shipped (roster,
+        <code>biomes.json</code>, <code>checks/riddles</code>), takes a fresh
+        ledger run_id, and writes its note to <code>checks/routine</code> right
+        after the ship, so a run that dies waiting on the PR never makes a
+        second arrival.
       </div>
 
       <div class="callout">
@@ -953,7 +978,7 @@
           g: "make",
           t: "Hydrate",
           s: "the board's models from the store",
-          owner: "weekly-visitor 0c",
+          owner: "daily-routine 3",
           what: "Pulls the live <code>models/roster.json</code>, <code>biomes.json</code> and the files the roster lists from the store into <code>models/board/</code> (<code>pnpm board hydrate</code>), so briefs and duplicate checks see every model the board has. Never deletes; board files the store lacks are reported. Starts from the starter set on a fresh checkout (<code>pnpm board seed</code>).",
           fail: "",
         },
@@ -966,7 +991,14 @@
             plant: "plant-brief",
             scenery: "scenery-make",
           },
-          what: "Picks what to make: species, reference, palette, size, motion intent. Writes <code>models/board/&lt;kind&gt;/specs/&lt;id&gt;.json</code>. Each creature and each plant gets its own generator, copied from the closest body plan or growth form (plants: <code>stem_bloom</code>, <code>blade_clump</code>, <code>blade_fan</code>, <code>rosette</code>, <code>spray</code>, <code>brush</code>); spec-check refuses a plant built straight on a shared form unless the spec says why.",
+          what: {
+            creature:
+              "Picks what to make: species, reference, palette, size, motion intent. Writes <code>models/board/creature/specs/&lt;id&gt;.json</code>. Each creature gets its own generator, copied from the closest body plan.",
+            plant:
+              "Picks what to make: species, reference, palette, size, motion intent. Writes <code>models/board/plant/specs/&lt;id&gt;.json</code>. Each plant gets its own generator, copied from the closest growth form (<code>stem_bloom</code>, <code>blade_clump</code>, <code>blade_fan</code>, <code>rosette</code>, <code>spray</code>, <code>brush</code>); spec-check refuses a plant built straight on a shared form unless the spec says why.",
+            scenery:
+              "Builds what the biome lists: biome-brief writes <code>biomes.json</code> <code>phases</code> (per phase: a size, a landmark, 2–3 pieces with a fill mode: field, scatter or cluster) and the blight prop, and <code>check_biome.py</code> validates it (5 phases, sizes never shrink, known modes and counts, one landmark a phase, phase 0 never bare). scenery-make writes a spec per missing piece, landmarks first at true size: <code>models/board/scenery/specs/&lt;id&gt;.json</code>.",
+          },
           fail: "spec-check failures come back here.",
         },
         build: {
@@ -1062,7 +1094,7 @@
             plant:
               "Candidate in its garden plot: stages and sway play, tend reacts, no console errors.",
             scenery:
-              "Capture in the Ecosystem (capture.html): placed among neighbours; sway-check measures the shader motion.",
+              "Capture in the Ecosystem (capture.html): placed among neighbours; sway-check measures the shader motion. Placement by phase and fill is the Ecosystem package's (<code>lib/phases.ts</code>, unit-tested); <code>Ecosystem.debug().scenery</code> lists each phase's pieces shown and each landmark's state.",
           },
           fail: "→ animate, or runtime (src/packages/ecosystem) for steering and placement",
         },
@@ -1182,12 +1214,17 @@
         {
           id: "central 3s",
           t: "Sonnet judges cluster on 3",
-          b: "Every creature panel so far, the golden included, lands near all-3 medians. A bar held above the golden's own mean failed every visitor (2026-w48); the bar is now the golden mean minus the margin, and a spent budget ships below the bar instead of nothing.",
+          b: "Every creature panel so far, the golden included, lands near all-3 medians. A bar held above the golden's own mean failed every resident (2026-w48); the bar is now the golden mean minus the margin, and a spent budget ships below the bar instead of nothing.",
         },
         {
           id: "plant forms",
-          t: "Plant forms are new to weekly use",
+          t: "Plant forms are new to routine use",
           b: "The five new growth forms pass the judges on their examples (means 3.29 to 3.86, above the plant bar in qa_calibration.json; 2026-11-25), where species built on stem_bloom scored 2.86 and below. Tend scores 3 on every form, as on the golden, and brush only just clears the bar (its tuft splays too wide). Weekly species still have to prove it.",
+        },
+        {
+          id: "landmarks",
+          t: "Landmarks and fields aren't judged as placed",
+          b: "Judges see one piece in the Ecosystem at its usual size: nothing judges a landmark at its phase's moment or a field as a dense carpet. The starter biome has no landmark models of its own (large eelgrass stands in).",
         },
         {
           id: "Q3",
@@ -1415,7 +1452,11 @@
           ],
           [
             "Judge images",
-            "models/shared/blender/qa_render.py (contact sheet), capture_ecosystem.ts (scenery in Ecosystem)",
+            "models/shared/blender/qa_render.py (contact sheet), card_view.py (its card-size scale), capture_ecosystem.ts (scenery in Ecosystem)",
+          ],
+          [
+            "A biome's phases (format, validation)",
+            "models/board/biomes.json (its note), models/shared/tools/check_biome.py, src/packages/ecosystem/lib/phases.ts",
           ],
           [
             "Golden sheets (judge anchors)",
@@ -1427,7 +1468,7 @@
           ],
           [
             "Step-by-step instructions",
-            ".agents/skills/model-verify, model-build, model-ship, weekly-visitor, season-seeds, scenery-make",
+            ".agents/skills/model-verify, model-build, model-ship, daily-routine, creature-make, season-seeds, scenery-make",
           ],
           ["Per-kind contract", "models/&lt;kind&gt;/CONTRACT.md"],
           [

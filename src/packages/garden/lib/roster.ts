@@ -22,12 +22,20 @@ export interface BiomeLook {
   owns?: string[];
 }
 
+/** What one phase of a biome adds to the scene: its props (roster scenery ids) and its landmarks. */
+export interface SceneryPhase {
+  props: string[];
+  landmarks: string[];
+}
+
 export interface Biome {
   id: number;
   name: string;
   medium?: string;
   scene?: string;
   look?: BiomeLook;
+  /** by phase (0 = the first): what each phase adds; empty when biomes.json lists none */
+  scenery?: SceneryPhase[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -87,8 +95,81 @@ export function readBiomes(json: unknown): Biome[] {
       setDefined(look, "owns", stringList(raw.look.owns));
       biome.look = look;
     }
+    biome.scenery = sceneryByPhase(raw);
     return [biome];
   });
+}
+
+const idOf = (value: unknown): string | null =>
+  typeof value === "string"
+    ? value
+    : isRecord(value) && typeof value.id === "string"
+      ? value.id
+      : null;
+const addOnce = (list: string[], id: string): void => {
+  if (!list.includes(id)) list.push(id);
+};
+
+/**
+ * What each phase of one biomes.json biome adds, as the Ecosystem places it (ecosystem `sceneryPlan` and `placementPhase`;
+ * garden/tests/scenery.test.ts checks the two agree): a non-empty `phases` list (`{ landmark?, scenery: [{ id, mode }] }` per
+ * phase; an entry with mode `landmark` is a landmark), else an older flat `scenery` list, where an entry's `count` copies
+ * spread evenly over its `phases` range (else its `phase`) and, marked `landmark`, its last copy is that phase's landmark.
+ */
+export function sceneryByPhase(raw: Record<string, unknown>): SceneryPhase[] {
+  const phases: SceneryPhase[] = [];
+  const at = (phase: number): SceneryPhase => {
+    for (let index = phases.length; index <= phase; index++)
+      phases.push({ props: [], landmarks: [] });
+    return phases[phase] ?? { props: [], landmarks: [] };
+  };
+  const phaseOf = (value: unknown): number | null =>
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value < 100
+      ? value
+      : null;
+  if (Array.isArray(raw.phases) && raw.phases.length) {
+    raw.phases.forEach((entry: unknown, phase) => {
+      const added = at(phase);
+      if (!isRecord(entry)) return;
+      const landmark = idOf(entry.landmark);
+      if (landmark) addOnce(added.landmarks, landmark);
+      for (const piece of Array.isArray(entry.scenery) ? entry.scenery : []) {
+        const id = idOf(piece);
+        if (id)
+          addOnce(
+            isRecord(piece) && piece.mode === "landmark"
+              ? added.landmarks
+              : added.props,
+            id,
+          );
+      }
+    });
+  } else if (Array.isArray(raw.scenery)) {
+    for (const piece of raw.scenery) {
+      const id = idOf(piece);
+      if (!id || !isRecord(piece)) continue;
+      const span = Array.isArray(piece.phases) ? piece.phases.map(phaseOf) : [];
+      const from = span[0] ?? phaseOf(piece.phase) ?? 0;
+      const to = Math.max(from, span[1] ?? from);
+      const count =
+        typeof piece.count === "number" && piece.count > 0
+          ? Math.round(piece.count)
+          : 1;
+      for (let copy = 0; copy < count; copy++) {
+        const added = at(from + Math.floor((copy * (to - from + 1)) / count));
+        addOnce(
+          piece.landmark === true && copy === count - 1
+            ? added.landmarks
+            : added.props,
+          id,
+        );
+      }
+    }
+  }
+  return phases;
 }
 
 /** Roster plants by id, filled when the plant pool loads. */
@@ -168,32 +249,23 @@ export function biomeById(id: number): Biome {
   );
 }
 
-let creatures: RosterModel[] | null = null;
+let rosterModels: RosterModel[] | null = null;
 
-/** The creatures from models/roster.json that live in a biome (empty until the roster loads, then a redraw). */
-export function visitorsOf(
-  biomeId: number,
-): { name: string; rarity: string }[] {
-  if (!creatures) {
-    creatures = [];
+/** A roster model's display name (creature, plant or scenery): its roster name, else its id as words. Ids show as words
+    until roster.json has loaded, then the board redraws. */
+export function modelName(id: string): string {
+  if (!rosterModels) {
+    rosterModels = [];
     fetch("models/roster.json")
       .then((response) => response.json() as Promise<unknown>)
       .then((json) => {
-        creatures = readRosterModels(json).filter(
-          (model) => (model.kind || "creature") === "creature",
-        );
+        rosterModels = readRosterModels(json);
         requestRerender();
       })
       .catch(() => undefined);
   }
-  return creatures
-    .filter((model) => model.biome === biomeId)
-    .map((model) => ({
-      name:
-        model.name ||
-        model.id
-          .replace(/[-_]/g, " ")
-          .replace(/^./, (char) => char.toUpperCase()),
-      rarity: model.rarity || "common",
-    }));
+  return (
+    rosterModels.find((model) => model.id === id)?.name ||
+    id.replace(/[-_]/g, " ").replace(/^./, (char) => char.toUpperCase())
+  );
 }

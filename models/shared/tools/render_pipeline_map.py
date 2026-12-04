@@ -28,6 +28,7 @@ BLOCK = re.compile(
 # Files whose change can change what the map shows. Touching one means the page's diagram and callouts need a look.
 PIPELINE_FILES = [
     "models/shared/tools/verify.sh",
+    "models/shared/tools/card_view.py",
     "models/shared/tools/ledger.py",
     "models/shared/tools/judge_verdict.py",
     "models/shared/tools/check_spec.py",
@@ -54,7 +55,8 @@ PIPELINE_FILES = [
             "creature-animate",
             "plant-brief",
             "plant-grow",
-            "weekly-visitor",
+            "daily-routine",
+            "creature-make",
             "season-seeds",
             "scenery-make",
         )

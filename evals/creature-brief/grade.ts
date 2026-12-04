@@ -44,7 +44,7 @@ const biomesOf = (wd: string) =>
 
 const grade: SkillEval<CreatureCase, CreatureSpec> = {
   task: (c) =>
-    `Brief the next visitor. Biome id ${String(c.biome)}, rarity ${c.rarity}. Write models/board/creature/specs/<id>.json and make check_spec.py pass.`,
+    `Brief the next resident. Biome id ${String(c.biome)}, rarity ${c.rarity}. Write models/board/creature/specs/<id>.json and make check_spec.py pass.`,
 
   place(wd, _c, output) {
     writeJson(join(specsDir(wd), `${output.id}.json`), output);
@@ -222,7 +222,7 @@ const grade: SkillEval<CreatureCase, CreatureSpec> = {
       .map((m) => readJson(join(wd, "models/board", m.spec)) as CreatureSpec);
     return {
       context: [
-        `Brief: next Ecosystem visitor, biome ${String(c.biome)}, rarity ${c.rarity}.`,
+        `Brief: next Ecosystem resident, biome ${String(c.biome)}, rarity ${c.rarity}.`,
         `Biome: ${JSON.stringify({ name: biome?.name, medium: biome?.medium, examples: biome?.examples, look: biome?.look })}`,
         `Existing roster creatures: ${JSON.stringify(others.map((o) => ({ id: o.id, biome: o.biome, archetype: o.archetype, reference: o.reference, palette: o.palette?.main })))}`,
       ].join("\n"),

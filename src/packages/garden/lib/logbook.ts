@@ -1,4 +1,5 @@
 import type { GameState } from "../../game/derive.ts";
+import type { ReefEvent } from "../../game/index.ts";
 import {
   REEF_EVENT_LABELS,
   RARITY_LABELS,
@@ -13,6 +14,14 @@ export interface LogbookItem {
   t: string;
   c: string;
 }
+
+/** events listed as losses */
+const BAD_EVENTS: ReadonlySet<ReefEvent> = new Set([
+  "bleach",
+  "phaseLost",
+  "residentLeft",
+  "residentDied",
+]);
 
 /** Finished plants, ecosystem events, garden opening and game start, newest first. */
 export function logbookItems(game: GameState): LogbookItem[] {
@@ -34,12 +43,11 @@ export function logbookItems(game: GameState): LogbookItem[] {
       log.push({
         d: day.date,
         t: REEF_EVENT_LABELS[event],
-        c:
-          event === "bleach"
-            ? "bad"
-            : event === "phase" || event === "biome"
-              ? "good"
-              : "",
+        c: BAD_EVENTS.has(event)
+          ? "bad"
+          : event === "phase" || event === "biome"
+            ? "good"
+            : "",
       });
   }
   if (game.season.opens)

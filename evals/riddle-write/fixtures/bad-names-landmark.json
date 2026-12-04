@@ -1,0 +1,15 @@
+{
+  "case": "lagoon-landmark",
+  "expect_fail": ["names-nothing", "at-most-two-lines"],
+  "output": {
+    "value": [
+      {
+        "biome": 0,
+        "phase": 2,
+        "text": "Riddle: a sunken skiff\nrests in the lagoon\nnear the sea fans",
+        "written_at": 1764720000000
+      }
+    ],
+    "updated_at": 1764720000000
+  }
+}

@@ -4,6 +4,7 @@
 // Run directly: node tools/build.ts (Node 22.18+ strips types).
 import { statSync } from "node:fs";
 import { build, context, type BuildOptions } from "esbuild";
+import { installThemes } from "./themes.ts";
 
 const shared: BuildOptions = {
   outdir: "dist",
@@ -30,13 +31,18 @@ const fakeDb: BuildOptions = {
   format: "iife",
 };
 
+// The page's theme tokens and the installed list come from themes/<id>/theme.md; the bundle imports the list.
+installThemes();
+
 if (process.argv.includes("--watch")) {
   for (const options of [pages, fakeDb]) await (await context(options)).watch();
 } else {
   await Promise.all([build(pages), build(fakeDb)]);
   // The board's first load: a library that drags in its locales or a second copy of itself shows up here first.
   // The game chunks load later, only with the game on, and are not counted. Raise the budget on purpose, never to get past it.
-  const BUDGET_BYTES = 300_000;
+  // Themes and the game's first-load pieces (board time, frozen days, eggs, resident cards) are spread over many
+  // modules, with no one library to drop.
+  const BUDGET_BYTES = 330_000;
   const size = statSync("dist/app.js").size;
   if (size > BUDGET_BYTES) {
     console.error(

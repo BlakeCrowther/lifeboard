@@ -1,6 +1,6 @@
 # Model pipeline (creatures + plants)
 
-Autonomous pipelines that design, build, animate, verify and ship 3D models for lifeboard, with no human in the loop. Two **kinds** share one toolchain: **creatures** (weekly reef/Ecosystem visitors) and **plants** (one species per garden plant, made weekly for the plots that need one; rare ones get a habit accessory; first archetype `stem_bloom`). A model ships only after every gate passes; otherwise the run falls back to a safe variant or ships nothing.
+Autonomous pipelines that design, build, animate, verify and ship 3D models for lifeboard, with no human in the loop. Two **kinds** share one toolchain: **creatures** (Ecosystem residents, made by the daily routine when a biome's pool needs a species) and **plants** (one species per garden plant, made just in time for the plots that need one; rare ones get a habit accessory; first archetype `stem_bloom`). A model ships only after every gate passes; otherwise the run falls back to a safe variant or ships nothing.
 
 ## Terms
 
@@ -36,7 +36,8 @@ Skills (`.agents/skills/`), shared steps reused by every kind, kind steps isolat
 
 ```
 shared:   lifeboard-setup · model-build · model-verify · model-ship
-creature: weekly-visitor (orchestrator) → creature-brief → model-build → creature-animate → model-verify → model-ship
+nightly:  daily-routine (orchestrator) → biome-brief · scenery-make · creature-make · season-seeds · riddle-write, only what the board queued
+creature: creature-make → creature-brief → model-build → creature-animate → model-verify → model-ship
 plant:    season-seeds (orchestrator) → plant-brief → model-build → plant-grow → model-verify → model-ship
 ```
 
@@ -66,7 +67,7 @@ Judge-panel criteria, floor, bar and panel size per kind live only in `<kind>/qa
 - `creature/CONTRACT.md`, `plant/CONTRACT.md`: what each kind's file must contain so the runtime can use it (axes, scale, node names, animation names, loop rules, budgets). Shared rules live in the creature contract + `STYLE.md`; the plant contract refers to them.
 - `STYLE.md`: the art-direction lock: what is fixed vs. what is free to vary (all kinds).
 - `roster.json`: shipped models, `{"models": [{id, kind, spec, glb, js, ...}]}` (the runtime reads this; paths relative to `models/` as published, to `models/board/` on disk).
-- `biomes.json`: the biomes a run can target (medium, ecology, examples). `biomes.archive.json` and `roster.archive.json`: biomes and models retired by `game-reset` "fresh"; `biome-brief` and `check_biome.py` read the biome archive so a new biome does not repeat an old one.
+- `biomes.json`: the biomes a run can target (medium, ecology, examples) and each biome's scenery by phase (`space`, `phases`: size, landmark, pieces with fill modes; format in its `note`, rules in SPEC.md "How a phase looks"; `check_biome.py` validates it). `biomes.archive.json` and `roster.archive.json`: biomes and models retired by `game-reset` "fresh"; `biome-brief` and `check_biome.py` read the biome archive so a new biome does not repeat an old one.
 - `<kind>/specs/`: one design spec per model, in the board dir (`models/board/<kind>/specs/`); `models/<kind>/specs/examples/` = reference specs; `models/<kind>/specs/quarantined/` = specs of models that failed every retry, not live (input to build/animate, also the judge's reference).
 
 Creature pipeline detail follows.
@@ -123,13 +124,13 @@ Doing a lesson drops food into the Ecosystem. Every creature within range plays 
 
 - Each gate failure returns machine-readable reasons; the failing step retries with them (max 2 retries, 3 for novel archetypes).
 - Still failing → fall back to a safe-path variant (proven archetype, new params/palette) and re-verify.
-- Budget spent and still no judge-panel PASS → ship the best judged attempt anyway, marked below bar (`ledger.py best <run> <id> --below-bar`); every automated gate must still pass. A week is never left empty-handed over looks.
-- No build passed the automated gates → no visitor this week; work is moved to `out/quarantine/<id>/` (dry runs: `out/dryrun/quarantine/<id>/`) with the report, and the spec to `<kind>/specs/quarantined/`. Never ship a model that fails an automated gate.
+- Budget spent and still no judge-panel PASS → ship the best judged attempt anyway, marked below bar (`ledger.py best <run> <id> --below-bar`); every automated gate must still pass. A night is never left empty-handed over looks.
+- No build passed the automated gates → nothing ships for that model tonight (it stays queued); work is moved to `out/quarantine/<id>/` (dry runs: `out/dryrun/quarantine/<id>/`) with the report, and the spec to `<kind>/specs/quarantined/`. Never ship a model that fails an automated gate.
 - Every run writes `out/<id>/report.json` and a contact sheet, so a human can audit later without being needed now.
 
 ## Where it runs
 
-Locally on the Mac via the desktop app's scheduled task (Blender is a local app). Headless CLI only (`blender -b`); the Blender MCP is for interactive development, not the weekly run. The Mac must be awake at run time.
+Locally on the Mac via the desktop app's scheduled task (Blender is a local app). Headless CLI only (`blender -b`); the Blender MCP is for interactive development, not the daily routine. The Mac must be awake at run time.
 
 ## Solid scenery (runtime)
 

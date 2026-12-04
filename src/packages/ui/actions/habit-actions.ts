@@ -7,6 +7,7 @@ import { render } from "../shared/redraw.ts";
 import { model, store, viewState } from "../shared/state.ts";
 import { toast } from "../shared/toast.ts";
 import { runWrite } from "../shared/writes.ts";
+import { playCue } from "../shared/theme.ts";
 
 /** Logs a session; a date in a closed week needs an exception (reason + evidence). */
 export function logHabit(
@@ -21,8 +22,9 @@ export function logHabit(
     toast("That week is closed. Add a reason and evidence to log it.");
     return;
   }
-  if (date >= thisWeek)
-    viewState.habitPulse = { id, d: 1, week: statsOf(h).week + 1 };
+  const week = date >= thisWeek ? statsOf(h).week + 1 : 0;
+  if (week) viewState.habitPulse = { id, d: 1, week };
+  playCue(week === h.target ? "habitTarget" : "habit");
   void runWrite(
     (rec) =>
       store.create(
@@ -64,6 +66,7 @@ export function unlogHabit(id: string): void {
   const latest = sessions[0];
   if (!latest) return;
   viewState.habitPulse = { id, d: -1, week: statsOf(h).week - 1 };
+  playCue("undo");
   void runWrite(
     (rec) => store.remove("habit_sessions", latest.id, rec),
     () =>

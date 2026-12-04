@@ -103,7 +103,7 @@ const grade: SkillEval<BiomeCase, BiomeOutput> = {
       ok(
         "scene-is-a-known-builder",
         (e.scene !== undefined && LOOKS.includes(e.scene)) ||
-          (!!e.scenery && !!e.frame),
+          ((!!e.phases || !!e.scenery) && !!e.frame),
         `scene ${String(e.scene)}`,
       ),
     );
@@ -131,17 +131,22 @@ const grade: SkillEval<BiomeCase, BiomeOutput> = {
         `owns ${String(owns?.length)}`,
       ),
     );
-    const pieces = new Set((e.scenery ?? []).map((sc) => sc.id));
+    /* the phases format names a landmark per phase and 2-3 kinds a phase, so it has more pieces than an older flat list's 3-5 */
+    const phased = e.phases?.flatMap((phase) => [
+      ...(phase.scenery ?? []).map((sc) => sc.id),
+      ...(phase.landmark ? [phase.landmark] : []),
+    ]);
+    const pieces = new Set(phased ?? (e.scenery ?? []).map((sc) => sc.id));
     const blight = e.neglect?.blight;
+    const enough = phased
+      ? pieces.size >= 3
+      : pieces.size >= 3 && pieces.size <= 5;
     out.push(
       ok(
         "scenery-3-5-with-neglect",
-        e.scenery === undefined
+        !phased && e.scenery === undefined
           ? true
-          : pieces.size >= 3 &&
-              pieces.size <= 5 &&
-              !!blight &&
-              !pieces.has(blight),
+          : enough && !!blight && !pieces.has(blight),
         `scenery ${String(pieces.size)} distinct pieces, blight ${String(blight)}`,
       ),
     );

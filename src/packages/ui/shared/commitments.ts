@@ -89,13 +89,13 @@ const STARTER_TASKS: readonly {
     title: "Add the task you've been putting off",
     inDays: 0,
     notes:
-      "Everyone has one. Old tasks matter here: once an open task is 7+ days past the day it was first due (pushing it doesn't reset that), it grows blight in your Ecosystem, and overdue tasks cloud the scene. Finishing one that old brings a rare visitor (30+ days: an exotic one, once per biome; old-task visitors are capped at one a week). So clearing old stuff is worth more than it looks.",
+      "Everyone has one. Old tasks matter here: once an open task is 7+ days past the day it was first due (pushing it doesn't reset that), it grows blight in your Ecosystem, and overdue tasks cloud the scene. Finishing one that old makes the next day's egg more likely rare (30+ days: an exotic egg, once per biome). So clearing old stuff is worth more than it looks.",
   },
   {
     title: "Finish this task to fill today's ring",
     inDays: 0,
     notes:
-      "Tap the circle to finish a task. Today's ring is done ÷ committed: every task due today counts, and finishing it fills the ring. Each day's ring earns Life points (up to 10, plus 5 for a full ring), which grow your Ecosystem through its phases and biomes. A day with nothing due is neutral.",
+      "Tap the circle to finish a task. Today's ring is done ÷ committed: every task due today counts, and finishing it fills the ring. Each day's ring earns Growth (up to 10, plus 5 for a full ring), which grows your Ecosystem through its phases and biomes. A day with nothing due is neutral.",
   },
   {
     title: "Add your first habit",
@@ -107,7 +107,7 @@ const STARTER_TASKS: readonly {
     title: "Log a habit session",
     inDays: 1,
     notes:
-      "Tap a habit's plant to log a session, on the day you do it. Sessions count for the week they happen in; logging one late needs a reason and evidence. Habits only grow the garden: they never change your ring or Life points.",
+      "Tap a habit's plant to log a session, on the day you do it. Sessions count for the week they happen in; logging one late needs a reason and evidence. Habits only grow the garden: they never change your ring or Growth.",
   },
   {
     title: "Add a task for tomorrow",

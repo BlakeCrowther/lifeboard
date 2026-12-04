@@ -18,7 +18,8 @@ export const profile: Profile = { ...DEFAULT_PROFILE };
 /** Counts model rebuilds, so derived values (the game state) know when to recompute. */
 export const modelRevision = { count: 0 };
 
-export type SheetKind = "task" | "item" | "goal" | "habit" | "log" | "chat";
+export type SheetKind =
+  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings";
 export interface ChatMessage {
   role: "user" | "assistant";
   /** what is sent to Claude (the first one carries the task context) */
@@ -66,6 +67,8 @@ export const viewState = {
   adjustBusyId: null as string | null,
   /** "show more" toggles by key */
   expanded: {} as Record<string, boolean>,
+  /** the description typed into Settings' "Make your own theme" */
+  themeBrief: "",
   showTomorrow: false,
   wishFilter: "all",
   petFilter: "all",
@@ -81,6 +84,9 @@ export const viewState = {
   animateHabitView: false,
   /** the inspect modal animates in only on the render that opens it */
   animateInspect: false,
+  /** the resident whose card is open (residents id), and whether it animates in on this render */
+  residentCard: null as string | null,
+  animateResidentCard: false,
   collectionView: "dioramas",
   recordsView: "habits",
   breakTimer: { minutes: 2, endsAt: null as number | null, message: "" },

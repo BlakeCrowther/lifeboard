@@ -1,15 +1,21 @@
 /* Game state derived from db history on every load (SPEC.md "Derived, not stored"). Pure: the page and node share it.
    Choices where the rules leave the mapping open:
-   - Tide day = the Today ring: dayTide(committed, done) from ringTally. A day with nothing committed is neutral (null).
-     Days run from the first task/session date (max 365 back) to today.
-   - Overdue = open tasks whose effective date < today; cloudiness counts them. Blight uses each open task's age since it
-     was first committed (rescheduling doesn't reset it); tasks without committed days use their current date.
-   - Visitor this week = the better of weekVisitor(week start..today tides) and an aged-task drop this week, else 'common';
-     none while bleached.
+   - Tide day = the Today ring: dayTide(committed, done) from ringTally, or from the day's frozen result (day_results) for a
+     day before today. A day with nothing committed is neutral (null). Days run from the first task/session/frozen date
+     (max 365 back) to today.
+   - Overdue = open tasks whose effective date < today. Murk adds each open task's weight: 1 when overdue, else a share
+     per push (pushCount, counted from the game start). Blight uses each open task's age since it was first committed
+     (rescheduling doesn't reset it); tasks without committed days use their current date. A past day's blight counts the
+     tasks still on the board that were open at the end of that day.
+   - Growth loss applies when a day closes, so today never loses anything while it is still in progress.
+   - Arrival this week (the species the daily routine adds to the pool on the night before the week starts) = as rare as
+     the week's best egg, else 'common'; none while bleached.
    - Garden: weeks run from the garden start; each habit's plot runs plotWeek on finished weeks only (the current week is
      still open). "Thirsty" = this week below floor with <= need+2 days left (the habit rings' rule).
-   - plotWeek's random rolls are seeded from the habit key, so reloads agree. */
-import { firstCommittedDay, ringTally } from "../../tasks/index.ts";
+   - plotWeek's random rolls are seeded from the habit key, so reloads agree.
+   - Board log: one line per notable thing a day did (board-log.ts); a growth line sums the day's losses (low ring,
+     blight drain, skipped breaks); "blight rising" is a day whose blight went up; a riddle line sits on the day it was written. */
+import { pushCount } from "../../tasks/index.ts";
 import { RULES, type Rarity } from "./rules.ts";
 import {
   newPlot,
@@ -20,28 +26,45 @@ import {
   type Seed,
 } from "./garden-plots.ts";
 import {
-  blight,
+  residentFates,
+  type ResidentDay,
+  type ResidentFate,
+  type ResidentRecord,
+  type Residents,
+} from "./residents.ts";
+import { eggsOf, exoticOwed, type Egg, type EggDay } from "./eggs.ts";
+import {
   cloudiness,
   dayTide,
+  growthLoss,
+  murkWeight,
   newReef,
-  overdueReward,
   reefDay,
-  weekVisitor,
   type DayTide,
   type Diorama,
   type ReefEvent,
 } from "./reef.ts";
+import {
+  MS_PER_DAY,
+  dateOfDayNumber,
+  dayHistory,
+  dayNumber,
+  type DayResult,
+  type GameTask,
+} from "./day-history.ts";
+import {
+  logLine,
+  nameOn,
+  riddleLine,
+  sortLog,
+  type BoardLogLine,
+} from "./board-log.ts";
+import { biomeHistory } from "./biome-history.ts";
+import { hardModeOn, type HardModeEntry } from "./hard-mode.ts";
 
 type DateString = string;
 
-export interface GameTask {
-  /** due-or-deadline date */
-  eff?: DateString | null;
-  done: boolean;
-  doneDate?: DateString | null;
-  /** committed days */
-  days?: DateString[] | undefined;
-}
+export type { GameTask } from "./day-history.ts";
 
 export interface GameHabit {
   key: string;
@@ -78,6 +101,23 @@ export interface GameInput {
   skipCost?: number | string;
   lessonDates?: (DateString | null | undefined)[];
   plantPool?: PlantPool | null;
+  /** stored residents; who is hungry or moved on is derived from them and the ring history */
+  residents?: ResidentRecord[];
+  /** the first day with a daily egg; none are derived without it, so a board from before eggs gets no hatches for its past */
+  eggsFrom?: DateString | null;
+  /** frozen days (day_results) by board day: a day before today with one is scored from it, never from the tasks */
+  dayResults?: Readonly<Record<DateString, DayResult>> | null;
+  /** hard mode's history (checks/ui_prefs.hardMode, hard-mode.ts): a resident leaving on a day it decides dies */
+  hardMode?: readonly HardModeEntry[] | null;
+  /** riddles the daily routine wrote (checks/riddles), each on the board day it was written */
+  riddles?:
+    | readonly {
+        biome: number;
+        phase: number;
+        text: string;
+        date: DateString;
+      }[]
+    | null;
 }
 
 export interface CalendarSeason {
@@ -86,16 +126,6 @@ export interface CalendarSeason {
   from: DateString;
   ends: DateString;
 }
-
-const MS_PER_DAY = 864e5;
-/** day number (days since 1970-01-01) of a date */
-const dayNumber = (date: DateString): number =>
-  Math.round(
-    Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) /
-      MS_PER_DAY,
-  );
-const dateOfDayNumber = (day: number): DateString =>
-  new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
 
 function seededRandom(seed: number): () => number {
   let state = seed;
@@ -193,6 +223,120 @@ export interface PressedPlant {
 }
 
 const RARITY_RANK: Record<Rarity, number> = { common: 0, rare: 1, exotic: 2 };
+const pct = (share: number): string => String(Math.round(share * 100)) + "%";
+
+/** Board log lines about eggs, hunger and residents moving on or dying. `eggs` and `rings` are by day from `first`. */
+function residentLog(
+  eggs: readonly (Egg | null)[],
+  rings: readonly ({ committed: number; done: number } | null)[],
+  residents: Residents,
+  first: number,
+): BoardLogLine[] {
+  const log: BoardLogLine[] = [];
+  /* a resident's id and its name as of the line's day; a hatch not stored yet has no id of its own, so no reference */
+  const residentRef = (
+    resident: ResidentFate | undefined,
+    date: DateString,
+  ): BoardLogLine["resident"] =>
+    resident && !resident.pending
+      ? { id: resident.id, name: nameOn(resident.names, date) }
+      : undefined;
+  eggs.forEach((egg, index) => {
+    if (!egg) return;
+    const ring = rings[index];
+    const eggName =
+      egg.rarity === "common"
+        ? "Egg"
+        : egg.rarity.charAt(0).toUpperCase() + egg.rarity.slice(1) + " egg";
+    if (egg.outcome === "hatched") {
+      const trinket = residents.trinkets.some(
+        (entry) => entry.date === egg.date,
+      );
+      const ref = residentRef(
+        residents.list.find(
+          (resident) => resident.source === "egg:" + egg.date,
+        ),
+        egg.date,
+      );
+      log.push(
+        logLine(
+          egg.date,
+          "eggHatched",
+          trinket
+            ? `${eggName} hatched with no room left: it left a trinket`
+            : `${eggName} hatched${ref?.name ? ": " + ref.name : " into a resident"}`,
+          ref,
+        ),
+      );
+    } else if (egg.outcome === "lost")
+      log.push(
+        logLine(
+          egg.date,
+          "eggLost",
+          `${eggName} lost: the ring ended at ${String(ring?.done ?? 0)} of ${String(ring?.committed ?? 0)}`,
+        ),
+      );
+    else if (ring)
+      log.push(
+        logLine(
+          egg.date,
+          "eggAtRisk",
+          `${eggName} at risk tonight: ${String(ring.committed - ring.done)} left to fill the ring`,
+        ),
+      );
+  });
+  residents.dailyHunger.forEach((hunger, index) => {
+    const date = dateOfDayNumber(first + index);
+    const what = hunger >= RULES.resident.sulkAt ? "sulking" : "hungry";
+    if (index < residents.dailyHunger.length - 1) {
+      if (hunger > (residents.dailyHunger[index - 1] ?? 0))
+        log.push(
+          logLine(
+            date,
+            what,
+            what === "sulking"
+              ? `Residents sulking: ${String(hunger)} hungry days in a row`
+              : `Residents hungry: the ring ended under ${pct(RULES.resident.fedAt)}`,
+          ),
+        );
+    } else if (hunger > 0) {
+      const leaver = residents.list.find(
+        (resident) => resident.id === residents.atRisk.leaves,
+      );
+      const ref = residentRef(leaver, date);
+      const fate = residents.atRisk.dies ? "dies" : "moves on";
+      log.push(
+        logLine(
+          date,
+          what,
+          `Residents ${what} (${String(hunger)} day${hunger > 1 ? "s" : ""}): half a ring today feeds them${leaver ? `; ${ref?.name ?? "the newest"} ${fate} tonight otherwise` : ""}`,
+          ref,
+        ),
+      );
+    }
+  });
+  for (const resident of residents.list) {
+    if (!resident.left) continue;
+    const ref = residentRef(resident, resident.left);
+    const who = ref?.name ?? "A resident";
+    log.push(
+      resident.status === "died"
+        ? logLine(
+            resident.left,
+            "residentDied",
+            `${who} went hungry too long and died`,
+            ref,
+          )
+        : logLine(
+            resident.left,
+            "residentMovedOn",
+            `${who} went hungry too long and moved on`,
+            ref,
+          ),
+    );
+  }
+  return log;
+}
 
 // The returned shape is read by the garden, ecosystem and ui packages as plain data; its field names are that contract.
 export function deriveGame(input: GameInput) {
@@ -204,49 +348,20 @@ export function deriveGame(input: GameInput) {
       : 1;
   const weekStartDay = (day: number): number =>
     day - ((new Date(day * MS_PER_DAY).getUTCDay() - weekStart + 7) % 7);
-  const today = dayNumber(input.today);
-  const tally = ringTally(
-    input.tasks.map((task) => ({
-      eff: task.eff ?? null,
-      doneDate: task.done && task.doneDate ? task.doneDate : null,
-      days: task.days,
-    })),
-  );
-  const start = input.start ? dayNumber(input.start) : null;
-  const notBeforeStart = (day: number): number =>
-    start != null ? Math.max(day, start) : day;
-  const tasks = input.tasks
-    .filter(
-      (task) =>
-        start == null ||
-        !(task.done && task.doneDate && dayNumber(task.doneDate) < start),
-    )
-    .map((task) =>
-      task.eff && start != null && !task.done && dayNumber(task.eff) < start
-        ? { ...task, eff: dateOfDayNumber(start) }
-        : task,
-    );
+  const days = dayHistory(input);
+  const {
+    today,
+    start,
+    first,
+    tasks,
+    sessions,
+    ringOn,
+    blightOn,
+    finishedAgeOn,
+  } = days;
   const habits = input.habits ?? [];
-  const sessions = (input.sessions ?? []).filter(
-    (session) =>
-      session.date &&
-      session.date <= input.today &&
-      (start == null || dayNumber(session.date) >= start),
-  );
 
   /* ---- reef ---- */
-  let first = today;
-  for (const task of tasks) {
-    if (task.done && task.doneDate)
-      first = Math.min(first, dayNumber(task.doneDate));
-    if (task.eff) {
-      const due = dayNumber(task.eff);
-      if (due <= today) first = Math.min(first, due);
-    }
-  }
-  for (const session of sessions)
-    first = Math.min(first, dayNumber(session.date));
-  first = Math.max(notBeforeStart(first), today - 365);
   /* skipped breaks cost growth on their day */
   const skipCost =
     input.skipCost != null ? Number(input.skipCost) : RULES.breaks.skipCost;
@@ -261,70 +376,172 @@ export function deriveGame(input: GameInput) {
   const reef = newReef();
   const events: { date: DateString; ev: ReefEvent[] }[] = [];
   const tides: (DayTide | null)[] = [];
+  const rings: ({ committed: number; done: number } | null)[] = [];
   const biomeAt: Record<number, number> = {};
+  const eggDays: EggDay[] = [];
+  const log: BoardLogLine[] = (input.riddles ?? [])
+    .filter((riddle) => riddle.date <= input.today)
+    .map(riddleLine);
+  let blightBefore = blightOn(first - 1);
   for (let day = first; day <= today; day++) {
-    const ring = tally[dateOfDayNumber(day)];
+    const date = dateOfDayNumber(day);
+    const ring = ringOn(day);
     const tide = ring?.committed ? dayTide(ring.committed, ring.done) : null;
+    const closed = day < today;
+    const dayBlight = blightOn(day);
     tides.push(tide);
-    const dayEvents = reefDay(reef, day - first, tide);
+    rings.push(
+      ring?.committed ? { committed: ring.committed, done: ring.done } : null,
+    );
+    eggDays.push({
+      date,
+      tide,
+      biome: reef.biome,
+      bleached: reef.bleached,
+      finishedAge: finishedAgeOn(day),
+    });
+    const biomeBefore = reef.biome;
+    const dayEvents = reefDay(reef, day - first, tide, dayBlight, closed);
+    const drained = reef.lost[reef.lost.length - 1] ?? 0;
     const skips = skipsOn[day] ?? 0;
+    let skipLoss = 0;
     if (skips && skipCost > 0) {
       const phaseFloor = reef.phase ? (reef.th[reef.phase - 1] ?? 0) : 0;
       const before = reef.pts;
       reef.pts = Math.max(phaseFloor, reef.pts - skips * skipCost);
-      if (day === today) lost += before - reef.pts;
+      skipLoss = before - reef.pts;
+      if (day === today) lost += skipLoss;
     }
-    if (dayEvents.length)
-      events.push({ date: dateOfDayNumber(day), ev: dayEvents });
+    if (dayEvents.length) events.push({ date, ev: dayEvents });
     biomeAt[day] = reef.biome;
+    /* board log: the ring, phases and Growth this day */
+    if (tide?.full && ring)
+      log.push(
+        logLine(
+          date,
+          "fullRing",
+          `Full ring: ${String(ring.done)} of ${String(ring.committed)} done`,
+        ),
+      );
+    if (dayEvents.includes("biome"))
+      log.push(
+        logLine(
+          date,
+          "biomeFinished",
+          `Finished biome ${String(biomeBefore + 1)}: its diorama joined the Collection`,
+        ),
+      );
+    else if (dayEvents.includes("phase"))
+      log.push(
+        logLine(
+          date,
+          "phaseGained",
+          `Reached phase ${String(reef.phase + 1)} of ${String(RULES.tide.phases)}`,
+        ),
+      );
+    const phasesLost = dayEvents.filter(
+      (event) => event === "phaseLost",
+    ).length;
+    if (phasesLost)
+      log.push(
+        logLine(
+          date,
+          "phaseLost",
+          `Lost ${phasesLost > 1 ? String(phasesLost) + " phases" : "a phase"}: back to phase ${String(reef.phase + 1)} of ${String(RULES.tide.phases)}`,
+        ),
+      );
+    const lostPts = Math.round(drained + skipLoss);
+    if (lostPts > 0) {
+      const causes = [
+        ...(closed && tide && tide.pct < RULES.tide.lossBelow
+          ? [`the ring ended under ${pct(RULES.tide.lossBelow)}`]
+          : []),
+        ...(closed && dayBlight >= RULES.tide.blightDrainAt
+          ? ["blight drained it"]
+          : []),
+        ...(skipLoss > 0
+          ? [`skipped ${skips > 1 ? String(skips) + " breaks" : "a break"}`]
+          : []),
+      ];
+      log.push(
+        logLine(
+          date,
+          "growthLost",
+          `Lost ${String(lostPts)} Growth${causes.length ? ": " + causes.join(", ") : ""}`,
+        ),
+      );
+    }
+    if (dayBlight > blightBefore)
+      log.push(
+        logLine(
+          date,
+          "blightRising",
+          `Blight rising to ${pct(dayBlight)}: open tasks ${String(RULES.tide.blightAfter)}+ days old`,
+        ),
+      );
+    blightBefore = dayBlight;
   }
+  const eggSeed = input.start ?? "";
+  const eggs = eggsOf(eggDays, input.eggsFrom ?? null, (date) =>
+    seededRandom(hashOf(eggSeed + date))(),
+  );
+  const residentDays = eggDays.map((day, index): ResidentDay => {
+    const egg = eggs[index];
+    return {
+      date: day.date,
+      tide: day.tide,
+      biome: biomeAt[first + index] ?? reef.biome,
+      hatched:
+        egg?.outcome === "hatched"
+          ? { rarity: egg.rarity, biome: egg.biome }
+          : null,
+      hardMode: hardModeOn(input.hardMode, day.date),
+    };
+  });
+  const residents = residentFates(input.residents ?? [], residentDays);
+  for (const resident of residents.list) {
+    if (!resident.left) continue;
+    const event = resident.status === "died" ? "residentDied" : "residentLeft";
+    const sameDay = events.find((entry) => entry.date === resident.left);
+    if (sameDay) sameDay.ev.push(event);
+    else events.push({ date: resident.left, ev: [event] });
+  }
+  events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  log.push(...residentLog(eggs, rings, residents, first));
+  sortLog(log);
   const thisWeek = weekStartDay(today);
   const weekTides = tides.slice(
     Math.max(0, tides.length - (today - thisWeek + 1)),
   );
-  const overdueAges = tasks
-    .filter((task) => !task.done && task.eff && dayNumber(task.eff) < today)
-    .map((task) => today - dayNumber(task.eff as string));
-  /* age = days since first committed, counted from the game start at the earliest */
-  const ageAt = (task: GameTask, day: number): number => {
-    const firstCommitted = firstCommittedDay({
-      eff: task.eff ?? null,
-      days: task.days,
-    });
-    return firstCommitted && dayNumber(firstCommitted) < day
-      ? day - notBeforeStart(dayNumber(firstCommitted))
-      : 0;
-  };
-  const neglectAges = tasks
-    .filter((task) => !task.done)
-    .map((task) => ageAt(task, today))
-    .filter((age) => age > 0);
-  /* finishing a long-pushed task brings a rare/exotic visitor (capped per week, exotic per biome) */
-  const biomeStart = first + reef.startDay;
-  const drops = { weekDrops: 0, exotics: 0 };
-  let dropWeek: number | null = null;
-  let weekDrop: Rarity | null = null;
-  const finishedInBiome = tasks
-    .filter(
-      (task) =>
-        task.done && task.doneDate && dayNumber(task.doneDate) >= biomeStart,
-    )
-    .sort((a, b) => ((a.doneDate ?? "") < (b.doneDate ?? "") ? -1 : 1));
-  for (const task of finishedInBiome) {
-    const day = dayNumber(task.doneDate as string);
-    const week = weekStartDay(day);
-    if (week !== dropWeek) {
-      dropWeek = week;
-      drops.weekDrops = 0;
-    }
-    const got = overdueReward(drops, ageAt(task, day));
-    if (got && week === thisWeek) weekDrop = got;
-  }
-  const tideVisitor = weekVisitor(weekTides);
-  const visitor: Rarity | null =
-    weekDrop && RARITY_RANK[weekDrop] > RARITY_RANK[tideVisitor ?? "common"]
-      ? weekDrop
-      : tideVisitor;
+  const open = tasks.filter((task) => !task.done);
+  const overdueCount = open.filter(
+    (task) => task.eff && dayNumber(task.eff) < today,
+  ).length;
+  const startDate = start != null ? dateOfDayNumber(start) : "";
+  const murkWeights = open.map((task) =>
+    murkWeight(
+      !!task.eff && dayNumber(task.eff) < today,
+      pushCount({
+        eff: task.eff ?? null,
+        days: task.days?.filter((date) => date >= startDate),
+      }),
+    ),
+  );
+  const pushedCount = open.filter(
+    (task, index) =>
+      !(task.eff && dayNumber(task.eff) < today) &&
+      (murkWeights[index] ?? 0) > 0,
+  ).length;
+  /* the species the daily routine adds to the biome's pool on the night before the week starts: as rare as the best egg hatched this week */
+  const weekEggs = eggs
+    .slice(Math.max(0, eggs.length - (today - thisWeek + 1)))
+    .filter((egg): egg is Egg => egg?.outcome === "hatched");
+  const arrival = weekEggs.reduce<Rarity>(
+    (best, egg) =>
+      RARITY_RANK[egg.rarity] > RARITY_RANK[best] ? egg.rarity : best,
+    "common",
+  );
+  const recentEggs = eggs.slice(-14).filter((egg): egg is Egg => egg !== null);
   const todayTide = tides[tides.length - 1] ?? null;
 
   /* ---- garden ---- */
@@ -559,6 +776,10 @@ export function deriveGame(input: GameInput) {
     todayTide,
     weekTides,
     events,
+    /** today's ring (never frozen); null with nothing committed */
+    todayRing: rings[rings.length - 1] ?? null,
+    /** the board log for the whole history, oldest first (board-log.ts) */
+    log,
     lessons: lessonState(input.lessonDates, today),
     breaks: {
       skipsToday: skipsOn[today] ?? 0,
@@ -566,12 +787,28 @@ export function deriveGame(input: GameInput) {
       lost: Math.round(lost),
       sad: (skipsOn[today] ?? 0) > 0,
     },
-    overdue: overdueAges.length,
-    cloudiness: cloudiness(overdueAges.length),
-    blight: blight(neglectAges),
-    agedDrop: weekDrop,
-    visitor: reef.bleached ? null : (visitor ?? "common"),
-    visitorWeek: dateOfDayNumber(thisWeek),
+    overdue: overdueCount,
+    pushed: pushedCount,
+    cloudiness: cloudiness(murkWeights),
+    blight: blightOn(today),
+    /* Growth taken back when yesterday closed, and what today would take if it ended as it stands */
+    growth: {
+      lostYesterday: Math.round(reef.lost[reef.lost.length - 2] ?? 0),
+      atRisk: growthLoss(todayTide, blightOn(today)),
+    },
+    residents,
+    /** what each biome held (residents, eggs lost), by biome index up to the current one, for the Collection */
+    biomes: biomeHistory(residents.list, eggs, reef.biome),
+    /* today's egg, yesterday's (its shell or its loss shows for a day), the last two weeks for the ring card, and the full-ring run the next egg's odds come from */
+    eggs: {
+      today: eggs[eggs.length - 1] ?? null,
+      yesterday: eggs[eggs.length - 2] ?? null,
+      recent: recentEggs,
+      /* the current biome's pool should hold an exotic species (the board's queue) */
+      exoticOwed: exoticOwed(eggDays, eggs, reef.biome, input.eggsFrom ?? null),
+    },
+    arrival: reef.bleached ? null : arrival,
+    arrivalWeek: dateOfDayNumber(thisWeek),
     season: {
       ...season,
       biome: reef.biome,

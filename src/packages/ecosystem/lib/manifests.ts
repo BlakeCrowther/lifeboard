@@ -31,15 +31,29 @@ export interface Roster {
   scenery: RosterEntry[];
 }
 
+/** One scenery entry: in a phase of `phases` (`mode`, `count`, `scale`, `area`), or in the older flat `scenery` list (`count`,
+    `spread`, `scale`, `phase` or `phases`, `landmark`). lib/phases.ts reads both into one plan. */
 export interface SceneryPlacement {
   id: string;
-  count?: number;
+  /** field: [at the phase's start, at its end]; the others: pieces when full */
+  count?: number | Range;
   scale?: Range;
+  mode?: string;
+  area?: string;
   phases?: Range;
   phase?: number;
   spread?: string;
   pass_through?: boolean;
   landmark?: boolean;
+}
+
+/** One phase of a biome's `phases` list. */
+export interface BiomePhase {
+  /** floor and camera scale */
+  size?: number;
+  /** scenery id of the landmark that arrives as the phase is reached */
+  landmark?: string;
+  scenery: SceneryPlacement[];
 }
 
 export interface Neglect {
@@ -63,6 +77,10 @@ export interface Biome {
   name: string;
   medium?: string;
   scene?: string;
+  /** share of the floor kept clear (swimming room) */
+  space?: number;
+  phases?: BiomePhase[];
+  /** the older flat scenery list, read when `phases` is absent */
   scenery?: SceneryPlacement[];
   neglect?: Neglect;
   frame?: FrameOverride;
@@ -164,8 +182,10 @@ function readPlacement(value: Json): SceneryPlacement | null {
   return {
     id,
     ...defined<Omit<SceneryPlacement, "id">>({
-      count: number(value["count"]),
+      count: number(value["count"]) ?? range(value["count"]),
       scale: range(value["scale"]),
+      mode: text(value["mode"]),
+      area: text(value["area"]),
       phases: range(value["phases"]),
       phase: number(value["phase"]),
       spread: text(value["spread"]),
@@ -179,6 +199,21 @@ function readPlacement(value: Json): SceneryPlacement | null {
   };
 }
 
+const placements = (value: unknown): SceneryPlacement[] =>
+  records(value)
+    .map(readPlacement)
+    .filter((item): item is SceneryPlacement => item !== null);
+
+function readPhase(value: Json): BiomePhase {
+  return {
+    scenery: placements(value["scenery"]),
+    ...defined<Omit<BiomePhase, "scenery">>({
+      size: number(value["size"]),
+      landmark: text(value["landmark"]),
+    }),
+  };
+}
+
 function readBiome(value: Json): Biome | null {
   const id = number(value["id"]);
   if (id === undefined) return null;
@@ -188,6 +223,7 @@ function readBiome(value: Json): Biome | null {
     isRecord(frame) && Array.isArray(frame["water"]) ? frame["water"] : null;
   const waterPair = water ? [color(water[0]), color(water[1])] : null;
   const scenery = value["scenery"];
+  const phases = value["phases"];
   const passThrough = value["pass_through"];
   return {
     id,
@@ -195,11 +231,13 @@ function readBiome(value: Json): Biome | null {
     ...defined<Omit<Biome, "id" | "name">>({
       medium: text(value["medium"]),
       scene: text(value["scene"]),
-      scenery: Array.isArray(scenery)
-        ? records(scenery)
-            .map(readPlacement)
-            .filter((item): item is SceneryPlacement => item !== null)
-        : undefined,
+      space: number(value["space"]),
+      phases: Array.isArray(phases)
+        ? phases.map((phase) =>
+            isRecord(phase) ? readPhase(phase) : { scenery: [] },
+          )
+        : undefined /* by position: phase i is entry i */,
+      scenery: Array.isArray(scenery) ? placements(scenery) : undefined,
       neglect: isRecord(neglect)
         ? defined<Neglect>({
             blight: text(neglect["blight"]),
@@ -278,5 +316,34 @@ export function sceneKeyOf(biome: Biome, forcedScene: string | null): string {
   };
   return (
     forcedScene || biome.scene || byMedium[biome.medium || "water"] || "reef"
+  );
+}
+
+/** A biome's own roster creatures, oldest first: the ones listed for it, plus (in water) the ones listed for no biome. */
+export function biomeRoster(
+  roster: Roster,
+  biomeId: number,
+  medium: string,
+): RosterEntry[] {
+  return roster.creatures.filter(
+    (entry) =>
+      entry.biome === biomeId || (entry.biome == null && medium === "water"),
+  );
+}
+
+/** The species an egg of the game's biome can hatch: that biome's roster creatures, the biome wrapped round biomes.json as
+    the scene wraps it. It takes the game's biome, not the scene's: a test link (?biome=, #resident-) changes what the scene
+    shows, but a hatched resident's species is stored for good. */
+export function hatchPool(
+  roster: Roster,
+  biomes: Biome[],
+  loaded: boolean,
+  gameBiome: number,
+): RosterEntry[] {
+  const biomeId = gameBiome % (biomes.length || 1);
+  return biomeRoster(
+    roster,
+    biomeId,
+    biomeFor(biomes, loaded, biomeId).medium || "water",
   );
 }

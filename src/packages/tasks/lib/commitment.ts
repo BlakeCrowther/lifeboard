@@ -64,6 +64,11 @@ export function taskAge(
   return first && first < today ? daysBetween(first, today) : 0;
 }
 
+/** Times an open task was pushed: days it was committed to before the day it is due now. Moving it to a day that
+    hasn't come yet still counts the day it left behind. */
+export const pushCount = (task: Pick<CommittedTask, "eff" | "days">): number =>
+  (task.days ?? []).filter((date) => !task.eff || date < task.eff).length;
+
 /** Was the task committed to `date`? */
 export const isCommittedOn = (
   task: Pick<CommittedTask, "eff" | "days">,

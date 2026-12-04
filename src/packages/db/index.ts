@@ -14,6 +14,8 @@ export type {
   DbAdapter,
   DbCollectionRef,
   DbDocRef,
+  DbDocSnapshot,
   DbSnapshot,
   DbSnapshotDoc,
+  DbSnapshotMetadata,
 } from "./lib/adapter.ts";

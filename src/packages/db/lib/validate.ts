@@ -1,4 +1,5 @@
 import {
+  CHECK_VALUE_SCHEMAS,
   COLLECTION_SCHEMAS,
   RULE_KINDS,
   RULE_SCHEMAS,
@@ -34,4 +35,15 @@ export function validate(collection: string, doc: unknown): string | null {
   const field = String(issue.path[0]);
   if (doc[field] == null) return `missing ${field}`;
   return field === "recurrence_rule" ? ruleError(doc[field]) : `bad ${field}`;
+}
+
+/** Why `value` can't be the value of checks/`id`, or null when it can (or that check's value has no fixed shape). */
+export function validateCheckValue(id: string, value: unknown): string | null {
+  if (!Object.hasOwn(CHECK_VALUE_SCHEMAS, id)) return null;
+  const issue =
+    CHECK_VALUE_SCHEMAS[id as keyof typeof CHECK_VALUE_SCHEMAS].safeParse(value)
+      .error?.issues[0];
+  return issue
+    ? `bad ${[id, ...issue.path.map(String)].join(".")}: ${issue.message}`
+    : null;
 }

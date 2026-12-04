@@ -11,6 +11,8 @@ skip() { rows+=("SKIP  $1 ($2)"); }
 
 run "no stray JavaScript (check:no-js)" pnpm -s check:no-js
 run "public repo tracks no board models (check:public-board)" pnpm -s check:public-board
+run "themes valid and installed (themes --check)" pnpm -s themes --check
+run "no color outside a theme (check:theme-colors)" pnpm -s check:theme-colors
 run "game rules vs SPEC.md" pnpm -s spec-check
 run "sim runs (balance report)" pnpm -s sim 20 8
 if [ -d node_modules/typescript ]; then
@@ -27,6 +29,7 @@ else skip "break overlay e2e" "Linux with xvfb-run, openbox, xdotool (apt-get in
 run "model pipeline map current" python3 models/shared/tools/render_pipeline_map.py --check
 if [ -d node_modules/playwright ]; then run "UI smoke (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts; else skip "UI smoke" "run pnpm bootstrap"; fi
 if [ -d node_modules/playwright ]; then run "Garden flicker (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts; else skip "Garden flicker" "run pnpm bootstrap"; fi
+if [ -d node_modules/playwright ]; then run "Theme walk (every theme, both modes)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts; else skip "Theme walk" "run pnpm bootstrap"; fi
 if command -v uv >/dev/null; then
   run "doc frontmatter" tools/check-doc-frontmatter
   run "python lint (ruff + pyright)" pnpm -s lint:py

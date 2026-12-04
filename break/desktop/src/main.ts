@@ -35,7 +35,7 @@ const BACKGROUND = "#121110";
 const PARTITION = "persist:lifeboard-break";
 /** keep the break page alive this long after a break ends, so it can save the end event to the db */
 const PAGE_GRACE_MS = 5_000;
-/** how long, and how often, an overlay window is re-asked to cover its display (see holdCover) */
+/** how often an overlay window is checked for cover, and how many fullscreen re-asks it gets (see holdCover) */
 const COVER_RETRY_MS = 250;
 const COVER_RETRIES = 40;
 
@@ -287,34 +287,39 @@ function coverDisplay(
   win.on("close", (e) => {
     if (!quitting && overlay?.windows.includes(win)) e.preventDefault();
   });
-  holdCover(win, bounds);
+  holdCover(win);
   return win;
 }
 
-/** On X11 the window manager may start (or finish mapping) after the window shows: it ignores the fullscreen and
-    always-on-top requests made before it, or undoes a cover the window got without it. Watch the window while it
-    is part of the overlay and ask again whenever it stops covering its display, up to COVER_RETRIES times. */
-function holdCover(win: BrowserWindow, display: Electron.Rectangle): void {
-  let retries = 0;
+/** On X11 the window manager may start late and ignore or undo the window's fullscreen and always-on-top: re-ask while
+    the window is in the overlay. Always-on-top is re-asked whenever lost; a fullscreen re-ask flashes, so each window
+    gets COVER_RETRIES of them, against the display it is on now. Bounds must match exactly (1px short shows the desktop). */
+function holdCover(win: BrowserWindow): void {
+  let fullScreenAsks = 0;
   const timer = setInterval(() => {
     if (win.isDestroyed() || !overlay?.windows.includes(win)) {
       clearInterval(timer);
       return;
     }
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, "screen-saver");
+    if (process.platform === "darwin") return;
     const b = win.getBounds();
-    const covered =
-      b.x === display.x &&
-      b.y === display.y &&
-      b.width === display.width &&
-      b.height === display.height &&
-      win.isAlwaysOnTop();
-    if (covered || retries >= COVER_RETRIES) return;
-    retries += 1;
-    win.setAlwaysOnTop(true, "screen-saver");
-    if (process.platform !== "darwin") {
-      win.setFullScreen(false);
-      win.setFullScreen(true);
+    const display = screen.getDisplayMatching(b).bounds;
+    if (
+      fullScreenAsks > COVER_RETRIES ||
+      (b.x === display.x &&
+        b.y === display.y &&
+        b.width === display.width &&
+        b.height === display.height)
+    )
+      return;
+    fullScreenAsks += 1;
+    if (fullScreenAsks > COVER_RETRIES) {
+      log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`);
+      return;
     }
+    win.setFullScreen(false);
+    win.setFullScreen(true);
   }, COVER_RETRY_MS);
 }
 

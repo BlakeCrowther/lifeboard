@@ -20,6 +20,12 @@ import {
 } from "../actions/task-actions.ts";
 import { loadGameModulesOnce, saveKeepsake } from "../game/game.ts";
 import {
+  closeResidentCard,
+  openResidentCard,
+  residentCardKey,
+  saveResident,
+} from "../game/resident-card.ts";
+import {
   answerCurrentLesson,
   checkLessonAnswer,
   closeLessons,
@@ -29,16 +35,31 @@ import {
   pickLessonChoice,
 } from "../game/lessons.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
+import { isBuyListTag, isValidException } from "../board-model.ts";
 import {
-  isBuyListTag,
-  isValidException,
+  dismissBoardTimeNotice,
+  switchBoardTimeBack,
+} from "../shared/board-time.ts";
+import {
   VOICE_MAX,
   VOICE_PRESETS,
-} from "../board-model.ts";
+  parseVoiceStrings,
+  resolveVoice,
+  voiceStringsPrompt,
+} from "../../themes/index.ts";
+import { useSample } from "../shared/artifact-runtime.ts";
 import { allowCalendar } from "../shared/calendar-watch.ts";
 import { clock, habitWeekOf } from "../shared/clock.ts";
 import { isDateString, plural } from "../shared/format.ts";
 import { phoneLayout, reducedMotion } from "../shared/media.ts";
+import {
+  applyTheme,
+  currentTheme,
+  density,
+  setDensity,
+  setSound,
+  soundOn,
+} from "../shared/theme.ts";
 import {
   devicePrefs,
   ecosystemLink,
@@ -46,10 +67,13 @@ import {
   saveBoardPrefs,
   saveDevicePrefs,
   setFoldOpen,
-  setTheme,
+  setHardMode,
+  setMode,
+  setNamesAlways,
   setTips,
 } from "../shared/prefs.ts";
 import { render, renderPending, userBusy } from "../shared/redraw.ts";
+import { freezeClosedDays } from "../shared/rings.ts";
 import {
   model,
   profile,
@@ -74,16 +98,12 @@ import {
   renderSheet,
   submitSheet,
 } from "../sheet/sheet.ts";
+import { storedProfile, themeMakePrompt } from "../sheet/settings.ts";
 import { toggleTip } from "../shared/tips.ts";
 import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
 import { go, readHash } from "./navigation.ts";
-import {
-  onScroll,
-  popoverOpen,
-  popoverOpenedBy,
-  setPopover,
-} from "./render.ts";
+import { onScroll } from "./render.ts";
 
 const SHEET_KINDS: readonly string[] = [
   "task",
@@ -110,12 +130,6 @@ const focusFirst = (selector: string): void => {
 
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
-  if (
-    popoverOpen() &&
-    !target?.closest("#pop") &&
-    !target?.closest('[data-act="menu"]')
-  )
-    setPopover(false);
   const b = target?.closest<HTMLElement>("[data-act]");
   if (!b) return;
   const act = b.dataset["act"] ?? "",
@@ -172,10 +186,10 @@ function onClick(e: MouseEvent): void {
       break;
     }
     case "menu":
-      setPopover(!popoverOpen() || !popoverOpenedBy(b), b);
+      openSheet({ kind: "settings" });
       break;
-    case "set-theme":
-      setTheme(val);
+    case "set-mode":
+      setMode(val);
       saveBoardPrefs({ theme: val });
       render();
       break;
@@ -194,17 +208,79 @@ function onClick(e: MouseEvent): void {
       if (gameOn()) void loadGameModulesOnce();
       render();
       break;
+    case "set-theme":
+      applyTheme(val);
+      saveBoardPrefs({ themeId: currentTheme().id });
+      render();
+      break;
+    case "set-density":
+      setDensity(val);
+      saveBoardPrefs({ density: density() });
+      render();
+      break;
+    case "set-sound":
+      setSound(val === "on");
+      saveBoardPrefs({ sound: soundOn() });
+      render();
+      break;
     case "set-tips":
       setTips(val === "on");
       render();
       break;
-    case "set-voice": {
-      const p = VOICE_PRESETS.find(([k]) => k === val);
-      if (p) saveVoice(p[2]);
+    case "set-names":
+      setNamesAlways(val === "on");
+      render();
+      break;
+    case "set-hard":
+      setHardMode(val === "on");
+      render();
+      break;
+    case "copy-theme-prompt": {
+      void copyText(
+        themeMakePrompt(viewState.themeBrief, currentTheme().name),
+      ).then((ok) => {
+        toast(
+          ok
+            ? "Copied. Paste it into Claude Code in your board’s copy."
+            : "Couldn’t copy here.",
+        );
+      });
       break;
     }
+    case "set-voice": {
+      if (val === "theme") {
+        saveVoice(null);
+        break;
+      }
+      const p = VOICE_PRESETS.find((x) => x.key === val);
+      if (p) saveVoice(p.tone);
+      break;
+    }
+    case "set-task-voice":
+      saveBoardPrefs({ taskVoice: val === "on" });
+      render();
+      break;
+    case "set-speed-quick":
+      saveBoardPrefs({ assistantQuick: val });
+      render();
+      break;
+    case "set-speed-chat":
+      saveBoardPrefs({ assistantChat: val });
+      render();
+      break;
+    case "set-commit-lock":
+      saveBoardPrefs({ commitLock: val === "end" ? "end" : Number(val) });
+      render();
+      break;
     case "tip":
       toggleTip(id);
+      break;
+    case "zone-back":
+      switchBoardTimeBack();
+      break;
+    case "zone-ok":
+      dismissBoardTimeNotice();
+      freezeClosedDays();
       break;
     case "fold":
       setFoldOpen(
@@ -750,6 +826,12 @@ function onClick(e: MouseEvent): void {
     case "les-next":
       nextLesson();
       break;
+    case "resident":
+      openResidentCard(id);
+      break;
+    case "resident-close":
+      closeResidentCard();
+      break;
     case "inspect":
       viewState.inspectedKeepsake = id || null;
       viewState.editingKeepsake = null;
@@ -827,7 +909,9 @@ function onSubmit(e: SubmitEvent): void {
     const v = text("v");
     if (v) void answerCurrentLesson("advance", v);
     else field("v")?.focus();
-  } else if (kind === "keep")
+  } else if (kind === "resident")
+    saveResident(f.dataset["id"] ?? "", text("name"), text("note"));
+  else if (kind === "keep")
     void saveKeepsake(
       f.dataset["id"] ?? "",
       f.dataset["kind"] ?? "",
@@ -851,6 +935,10 @@ function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
   const sheet = viewState.sheet;
   if (!sheet || !target.closest("#sheet")) return;
+  if (target.id === "thBrief") {
+    viewState.themeBrief = target.value;
+    return;
+  }
   const n = target.name;
   if (n === "quick") quickSync(true);
   else if (n === "title" || n === "due" || n.startsWith("r_")) {
@@ -866,29 +954,98 @@ function onInput(e: Event): void {
   }
 }
 
-/** Writes Claude's voice into checks/profile, keeping the profile's other fields. */
-function saveVoice(voice: string): void {
-  const v = voice.trim().slice(0, VOICE_MAX);
-  if (v === profile.voice) return;
-  const cur = store.get("checks", "profile")?.value,
-    base = cur && typeof cur === "object" && !Array.isArray(cur) ? cur : {};
+/** Writes the board's voice into checks/profile, keeping the profile's other fields: null follows the theme. A sentence
+    of the owner's own then has Claude write the board's labels in it. */
+function saveVoice(choice: string | null): void {
+  const v = choice == null ? null : choice.trim().slice(0, VOICE_MAX);
+  const own =
+    v != null && resolveVoice(v, null, currentTheme().voice).key === "custom";
+  if (v === profile.voice && !(own && !profile.voiceStrings)) return;
   void runWrite(
     (rec) =>
       store.put(
         "checks",
         "profile",
-        { value: { ...base, voice: v }, updated_at: Date.now() },
+        {
+          value: { ...storedProfile(), voice: v, voice_strings: null },
+          updated_at: Date.now(),
+        },
         rec,
       ),
-    v
-      ? "Voice saved. Claude uses it from the next ask."
-      : "Voice set to plain.",
+    v == null
+      ? "Voice follows the theme."
+      : v
+        ? "Voice saved."
+        : "Voice set to plain.",
+  );
+  if (own && v) void writeVoiceStrings(v);
+}
+async function writeVoiceStrings(tone: string): Promise<void> {
+  let sample;
+  try {
+    sample = await useSample();
+  } catch {
+    sample = null;
+  }
+  if (!sample) {
+    toast(
+      "Voice saved for Claude. The labels stay the theme’s: Claude isn’t available in this view.",
+    );
+    return;
+  }
+  try {
+    const reply = await sample.json(voiceStringsPrompt(tone), {
+      modelTier: "quick",
+    });
+    const strings = parseVoiceStrings(reply);
+    if (!strings) throw new Error("bad labels");
+    if (profile.voice !== tone) return;
+    void runWrite(
+      (rec) =>
+        store.put(
+          "checks",
+          "profile",
+          {
+            value: { ...storedProfile(), voice_strings: strings },
+            updated_at: Date.now(),
+          },
+          rec,
+        ),
+      "Labels rewritten in your voice.",
+    );
+  } catch {
+    toast(
+      "Voice saved for Claude. Couldn’t write the labels in it, so the theme’s stay.",
+    );
+  }
+}
+/* voice has its own save (saveVoice): it can follow the theme and has Claude rewrite the labels */
+const PROFILE_TEXT_KEYS = ["name", "place"] as const;
+type ProfileTextKey = (typeof PROFILE_TEXT_KEYS)[number];
+const isProfileTextKey = (k: string): k is ProfileTextKey =>
+  (PROFILE_TEXT_KEYS as readonly string[]).includes(k);
+/** Writes one text field of checks/profile from Settings, keeping the profile's other fields. */
+function saveProfile(key: ProfileTextKey, raw: string): void {
+  const v = raw.trim().slice(0, 80),
+    base = storedProfile();
+  if ((typeof base[key] === "string" ? base[key] : "") === v) return;
+  void runWrite(
+    (rec) =>
+      store.put(
+        "checks",
+        "profile",
+        { value: { ...base, [key]: v }, updated_at: Date.now() },
+        rec,
+      ),
+    "Saved.",
   );
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
-  if (target.matches("#pop [data-voice]")) {
-    saveVoice(target.value);
+  if (target.matches("#sheet [data-profile]")) {
+    const k = target.dataset["profile"] ?? "";
+    if (k === "voice") saveVoice(target.value);
+    else if (isProfileTextKey(k)) saveProfile(k, target.value);
     target.blur();
     render();
     return;
@@ -941,10 +1098,7 @@ function onChange(e: Event): void {
 
 function onKeydown(e: KeyboardEvent): void {
   const target = e.target as Element | null;
-  if (e.key === "Escape" && popoverOpen()) {
-    setPopover(false);
-    return;
-  }
+  if (residentCardKey(e)) return;
   if (e.key === "Escape" && viewState.sheet) {
     closeSheet();
     return;
@@ -1028,6 +1182,16 @@ export function listenForEvents(): void {
   document.addEventListener("click", onClick);
   document.addEventListener("submit", onSubmit);
   document.addEventListener("input", onInput);
+  // <details> toggle doesn't bubble; keep the open state so a redraw doesn't fold it
+  document.addEventListener(
+    "toggle",
+    (e) => {
+      const d = e.target;
+      if (d instanceof HTMLDetailsElement && d.id === "thOwn")
+        viewState.expanded["thOwn"] = d.open;
+    },
+    true,
+  );
   document.addEventListener("change", onChange);
   document.addEventListener("keydown", onKeydown);
   listenForDrags();
@@ -1053,17 +1217,6 @@ export function listenForEvents(): void {
   });
   phoneLayout.addEventListener("change", () => {
     render();
-  });
-  addEventListener(
-    "scroll",
-    () => {
-      const opener = document.getElementById("themeBtn");
-      if (popoverOpen() && opener && popoverOpenedBy(opener)) setPopover(false);
-    },
-    { passive: true },
-  );
-  addEventListener("resize", () => {
-    setPopover(false);
   });
   setInterval(() => {
     const a = document.activeElement;
