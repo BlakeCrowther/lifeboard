@@ -43,6 +43,9 @@ const VERT_DEFORM = `
   /* scenery shader sway (models/shared/blender/lib.py shader_sway): uPSway = (amp m, period s, lift 0..1, per-copy phase);
      _sway_w = how free this point is, _sway_p = how far its wave lags the base. Prop-local space, meters. */
   float pt = 6.2832 * uSwayT / uPSway.y + uPSway.w - _sway_p * 2.2;
+  #ifdef USE_INSTANCING
+    pt += float(gl_InstanceID) * 2.39996; /* a field's pieces share one material: each sways on its own beat */
+  #endif
   transformed.x += sin(pt) * uPSway.x * _sway_w;
   transformed.z += sin(pt + 1.7) * uPSway.x * .45 * _sway_w;
   transformed.y += max(0., sin(pt - .5)) * uPSway.z * uPSway.x * _sway_w;

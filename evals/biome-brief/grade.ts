@@ -44,14 +44,17 @@ const grade: SkillEval<BiomeCase, BiomeOutput> = {
     const sameTwice = last.length === 2 && last[0] === last[1];
     out.push(ok('medium-varies', !(sameTwice && e.medium === last[1]) && !(prior.length === 1 && prior[0]?.medium === 'water' && e.medium === 'water'),
       `medium ${String(e.medium)} after [${media.join(', ')}]: never three in a row, and the second biome of a fresh game leaves water`));
-    out.push(ok('scene-is-a-known-builder', (e.scene !== undefined && LOOKS.includes(e.scene)) || (!!e.scenery && !!e.frame), `scene ${String(e.scene)}`));
+    out.push(ok('scene-is-a-known-builder', (e.scene !== undefined && LOOKS.includes(e.scene)) || ((!!e.phases || !!e.scenery) && !!e.frame), `scene ${String(e.scene)}`));
     out.push(ok('name-1-3-words', typeof e.name === 'string' && e.name.trim().split(/\s+/).length <= 3, `name "${String(e.name)}"`));
     out.push(ok('examples-4-6', Array.isArray(e.examples) && e.examples.length >= 4 && e.examples.length <= 6, `examples ${String(e.examples?.length)}`));
     const owns = e.look?.owns;
     out.push(ok('owns-3-5', Array.isArray(owns) && owns.length >= 3 && owns.length <= 5, `owns ${String(owns?.length)}`));
-    const pieces = new Set((e.scenery ?? []).map((sc) => sc.id));
+    /* the phases format names a landmark per phase and 2-3 kinds a phase, so it has more pieces than an older flat list's 3-5 */
+    const phased = e.phases?.flatMap((phase) => [...(phase.scenery ?? []).map((sc) => sc.id), ...(phase.landmark ? [phase.landmark] : [])]);
+    const pieces = new Set(phased ?? (e.scenery ?? []).map((sc) => sc.id));
     const blight = e.neglect?.blight;
-    out.push(ok('scenery-3-5-with-neglect', e.scenery === undefined ? true : pieces.size >= 3 && pieces.size <= 5 && !!blight && !pieces.has(blight),
+    const enough = phased ? pieces.size >= 3 : pieces.size >= 3 && pieces.size <= 5;
+    out.push(ok('scenery-3-5-with-neglect', !phased && e.scenery === undefined ? true : enough && !!blight && !pieces.has(blight),
       `scenery ${String(pieces.size)} distinct pieces, blight ${String(blight)}`));
     return out;
   },

@@ -8,6 +8,7 @@ import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import type * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import type { PieceFill } from './phases.ts';
 
 export type { Three };
 
@@ -71,12 +72,21 @@ export interface PieceInfo {
   name?: string;
   /** growth phase, 0 = phase 1 */
   phase?: number;
-  /** share of the biome's progress (0..1) at which it appears */
+  /** share of the biome's progress (0..1) at which it appears: when the scene builder's pieces show, and the order every piece
+      is listed and pulsed in */
   unlockAt?: number;
+  /** a biome scenery piece's place in its phase's fill (lib/phases.ts); absent for the scene builder's own pieces */
+  fill?: PieceFill;
   /** full-grown scale */
   base?: Three.Vector3;
+  /** where it stands once grown (a landmark rises to it and sinks from it) */
+  rest?: Three.Vector3;
+  /** its height, how far a landmark rises from below the sand */
+  height?: number;
   /** performance.now() when its grow-in started; 0 = not growing */
   growStart: number;
+  /** performance.now() when it started leaving (Growth lost); 0 = not leaving */
+  leaveStart: number;
   landmark: boolean;
   /** biome scenery (a roster prop) */
   prop: boolean;
@@ -90,7 +100,7 @@ const pieces = new WeakMap<object, PieceInfo>();
 export function piece(object: object): PieceInfo {
   let info = pieces.get(object);
   if (!info) {
-    info = { growStart: 0, landmark: false, prop: false };
+    info = { growStart: 0, leaveStart: 0, landmark: false, prop: false };
     pieces.set(object, info);
   }
   return info;

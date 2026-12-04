@@ -1,7 +1,8 @@
 /* What the engine's parts share: the kit, the scene, the seeded random, the shading, and the world built for the current biome. */
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { Three, ThreeKit } from './kit.ts';
-import type { FrameOverride, RosterEntry } from './manifests.ts';
+import type { FrameOverride, Range, RosterEntry } from './manifests.ts';
+import type { FieldLook, PhaseAt } from './phases.ts';
 import type { SeededRandom } from './rules.ts';
 import type { Shading } from './shading.ts';
 import type { SceneHooks } from './url-hooks.ts';
@@ -81,6 +82,25 @@ export interface RayUniforms {
   uRayCol: { value: Three.Color };
 }
 
+/** A biome scenery field: one instanced mesh per mesh of its prop, drawn at a count and a scale that follow its phase's fill. */
+export interface Field {
+  /** roster scenery id */
+  id: string;
+  name: string;
+  phase: number;
+  count: Range;
+  scale: Range;
+  /** most pieces it can draw */
+  max: number;
+  meshes: Three.InstancedMesh[];
+  draw(look: FieldLook): void;
+  /** as drawn now; `from` -> `to` animates from `start` (performance.now(), 0 = still) */
+  shown: FieldLook;
+  from: FieldLook;
+  to: FieldLook;
+  start: number;
+}
+
 export interface LoadedProp {
   entry: RosterEntry;
   gltf: GLTF;
@@ -97,6 +117,12 @@ export interface WorldState {
   frame: Frame;
   frameOverride: FrameOverride;
   growth: Three.Object3D[];
+  /** biome scenery fields (not in growth: they thicken and grow instead of appearing piece by piece) */
+  fields: Field[];
+  /** floor and camera scale per phase (all 1 for the scene builder's own pieces) */
+  sizes: number[];
+  /** the phase and fill the scenery shows; null until the first show after a (re)build */
+  shownAt: PhaseAt | null;
   ambient: Three.Object3D[];
   coralMaterials: Three.MeshStandardMaterial[];
   blightInstances: Three.InstancedMesh | null;

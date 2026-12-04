@@ -68,23 +68,8 @@ echo "== judge-panel renders"
 CLIPS=$(python3 -c "import json;s=json.load(open('$SPEC'));k=s.get('kind','creature');print({'plant':'sway_4,tend','scenery':'sway' if (s.get('motion') or {}).get('sway') else ''}.get(k,'idle,feed,sulk'))")
 PITCH=$(python3 -c "import json;print(30 if json.load(open('$SPEC')).get('kind')=='scenery' else 8)")   # scenery: see the top face (sand dollar petals)
 # card-size view inputs: "<px per metre> <extra display scale> <note>"; empty for plants (no Ecosystem-card size).
-# Scenery is drawn at biomes.json's per-placement scale on top of px_per_m; show the smallest placement (the worst case).
-CARD=$(python3 - "$ROOT" "$SPEC" <<'EOF'
-import json, sys
-sys.path.insert(0, sys.argv[1] + "/shared/tools")
-import model_files
-root, spec = sys.argv[1:3]
-s = json.load(open(spec)); kind = s.get("kind", "creature")
-if kind == "plant": sys.exit(0)
-ppm, scale, note = json.load(open(root + "/shared/card_view.json"))["px_per_m"], 1.0, ""
-if kind == "scenery":
-    note = "not placed in biomes.json: scale 1"
-    for b in json.load(open(model_files.resolve("biomes.json"))).get("biomes", []):
-        mine = [p["scale"][0] for p in b.get("scenery", []) if b.get("id") == s.get("biome") and p.get("id") == s["id"] and p.get("scale")]
-        if mine: scale, note = min(mine), "smallest biome placement, scale %g" % min(mine)
-print(ppm, scale, note)
-EOF
-)
+# Scenery shows its smallest biomes.json placement (the worst case); card_view.py reads both biome formats.
+CARD=$(python3 "$ROOT/shared/tools/card_view.py" "$ROOT" "$SPEC")
 CARD_ARGS=(); CARD_PPM=; CARD_SCALE=; CARD_NOTE=
 [[ -n $CARD ]] && { read -r CARD_PPM CARD_SCALE CARD_NOTE <<< "$CARD"; CARD_ARGS=(--card-px-per-m "$CARD_PPM" --card-scale "$CARD_SCALE"); }
 rm -f "$OUT"/renders/card_size* "$OUT/row_card.png"   # a crashed render must not leave a stale card row behind

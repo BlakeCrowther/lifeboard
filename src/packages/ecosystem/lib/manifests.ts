@@ -31,15 +31,29 @@ export interface Roster {
   scenery: RosterEntry[];
 }
 
+/** One scenery entry: in a phase of `phases` (`mode`, `count`, `scale`, `area`), or in the older flat `scenery` list (`count`,
+    `spread`, `scale`, `phase` or `phases`, `landmark`). lib/phases.ts reads both into one plan. */
 export interface SceneryPlacement {
   id: string;
-  count?: number;
+  /** field: [at the phase's start, at its end]; the others: pieces when full */
+  count?: number | Range;
   scale?: Range;
+  mode?: string;
+  area?: string;
   phases?: Range;
   phase?: number;
   spread?: string;
   pass_through?: boolean;
   landmark?: boolean;
+}
+
+/** One phase of a biome's `phases` list. */
+export interface BiomePhase {
+  /** floor and camera scale */
+  size?: number;
+  /** scenery id of the landmark that arrives as the phase is reached */
+  landmark?: string;
+  scenery: SceneryPlacement[];
 }
 
 export interface Neglect {
@@ -63,6 +77,10 @@ export interface Biome {
   name: string;
   medium?: string;
   scene?: string;
+  /** share of the floor kept clear (swimming room) */
+  space?: number;
+  phases?: BiomePhase[];
+  /** the older flat scenery list, read when `phases` is absent */
   scenery?: SceneryPlacement[];
   neglect?: Neglect;
   frame?: FrameOverride;
@@ -134,11 +152,17 @@ function readPlacement(value: Json): SceneryPlacement | null {
   return {
     id,
     ...defined<Omit<SceneryPlacement, 'id'>>({
-      count: number(value['count']), scale: range(value['scale']), phases: range(value['phases']), phase: number(value['phase']),
-      spread: text(value['spread']), pass_through: typeof value['pass_through'] === 'boolean' ? value['pass_through'] : undefined,
+      count: number(value['count']) ?? range(value['count']), scale: range(value['scale']), mode: text(value['mode']), area: text(value['area']),
+      phases: range(value['phases']), phase: number(value['phase']), spread: text(value['spread']), pass_through: typeof value['pass_through'] === 'boolean' ? value['pass_through'] : undefined,
       landmark: typeof value['landmark'] === 'boolean' ? value['landmark'] : undefined,
     }),
   };
+}
+
+const placements = (value: unknown): SceneryPlacement[] => records(value).map(readPlacement).filter((item): item is SceneryPlacement => item !== null);
+
+function readPhase(value: Json): BiomePhase {
+  return { scenery: placements(value['scenery']), ...defined<Omit<BiomePhase, 'scenery'>>({ size: number(value['size']), landmark: text(value['landmark']) }) };
 }
 
 function readBiome(value: Json): Biome | null {
@@ -149,6 +173,7 @@ function readBiome(value: Json): Biome | null {
   const water = isRecord(frame) && Array.isArray(frame['water']) ? frame['water'] : null;
   const waterPair = water ? [color(water[0]), color(water[1])] : null;
   const scenery = value['scenery'];
+  const phases = value['phases'];
   const passThrough = value['pass_through'];
   return {
     id,
@@ -156,7 +181,9 @@ function readBiome(value: Json): Biome | null {
     ...defined<Omit<Biome, 'id' | 'name'>>({
       medium: text(value['medium']),
       scene: text(value['scene']),
-      scenery: Array.isArray(scenery) ? records(scenery).map(readPlacement).filter((item): item is SceneryPlacement => item !== null) : undefined,
+      space: number(value['space']),
+      phases: Array.isArray(phases) ? phases.map((phase) => (isRecord(phase) ? readPhase(phase) : { scenery: [] })) : undefined, /* by position: phase i is entry i */
+      scenery: Array.isArray(scenery) ? placements(scenery) : undefined,
       neglect: isRecord(neglect)
         ? defined<Neglect>({
             blight: text(neglect['blight']), murk: color(neglect['murk']), murk_name: text(neglect['murk_name']), count: number(neglect['count']),
