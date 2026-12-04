@@ -1,5 +1,5 @@
 /* Session marks: the shape drawn once per habit session. A theme picks one for daily habits and a different one for
-   weekly habits. Every path sits in the same box (x 2..18, y 2..22) so fills and outlines line up whatever the shape. */
+   weekly habits. Every path fits in the box x 2..18, y 2..22; `SPANS` holds how much of that height each one fills. */
 import type { SessionMark } from './slots.ts';
 
 const PATHS: Readonly<Record<SessionMark, string>> = {
@@ -19,6 +19,14 @@ const PATHS: Readonly<Record<SessionMark, string>> = {
 };
 /** SVG path data for a session mark. */
 export const sessionMarkPath = (mark: SessionMark): string => PATHS[mark];
+
+/* Each path's top and bottom y, so a mark filled to a fraction shows that fraction of its own height. */
+const SPANS: Readonly<Record<SessionMark, readonly [number, number]>> = {
+  drop: [2, 22], hex: [2, 22], leaf: [3, 21], peak: [3.5, 20.5], circle: [4, 20], square: [5, 19], seal: [4.5, 19.5],
+  star: [3, 21], tally: [3, 21], pill: [3, 21], diamond: [3, 21], moon: [4, 20], heart: [5.3, 20.5],
+};
+/** A session mark's top and bottom y in its box. */
+export const sessionMarkSpan = (mark: SessionMark): readonly [number, number] => SPANS[mark];
 
 /* What a session over a weekly target adds on top of its cell, one per shape, in the same box. Classes are styled by
    the page: x-dark / x-light / x-red fills, x-line (light) / x-ink (dark) strokes; the hex keeps its honey drip and bee. */

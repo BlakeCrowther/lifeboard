@@ -13,7 +13,7 @@ import { gardenOn } from '../shared/prefs.ts';
 import { goLink, sectionHeader } from '../shared/sections.ts';
 import { tipGarden, tipRow } from '../shared/tips.ts';
 import { viewState } from '../shared/state.ts';
-import { sessionMarkBonus, sessionMarkPath } from '../../themes/index.ts';
+import { sessionMarkBonus, sessionMarkPath, sessionMarkSpan } from '../../themes/index.ts';
 import { currentTheme } from '../shared/theme.ts';
 import { daysBetween } from '../../dates/index.ts';
 
@@ -36,13 +36,13 @@ function pipFill(n: number, floor: number, target: number): number {
 }
 const pipSvg = (inner: string, cls = '', viewBox = '1 1 18 23'): string => `<svg class="pip${cls}" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`;
 function dailyPip(n: number, floor: number, target: number, { future = false, today = false }: { future?: boolean; today?: boolean } = {}): string {
-  const fr = future ? 0 : pipFill(n, floor, target), id = 'pd' + String(++pipCount), y = (22 - 20 * fr).toFixed(2);
+  const daily = currentTheme().slots.daily, mark = sessionMarkPath(daily), [top, bottom] = sessionMarkSpan(daily), mid = (top + bottom) / 2;
+  const fr = future ? 0 : pipFill(n, floor, target), id = 'pd' + String(++pipCount), y = (bottom - (bottom - top) * fr).toFixed(2);
   const miss = !future && !today && n < floor, above = !future && n > target;
   let s = above ? '<g class="rb" fill="none" stroke-width="2"><path d="M-4 16a14 14 0 0 1 28 0" class="r1"/><path d="M-2 16a12 12 0 0 1 24 0" class="r2"/><path d="M0 16a10 10 0 0 1 20 0" class="r3"/></g>' : '';
-  const mark = sessionMarkPath(currentTheme().slots.daily);
   s += `<path d="${mark}" class="${future ? 'dz' : 'de'}"/>`;
   if (fr > 0) s += `<clipPath id="${id}"><rect x="0" y="${y}" width="20" height="24"/></clipPath><path d="${mark}" class="df" clip-path="url(#${id})"/>`;
-  if (!future && fr < 1) s += `<clipPath id="${id}f"><path d="${mark}"/></clipPath><line x1="0" y1="12" x2="20" y2="12" class="dl" clip-path="url(#${id}f)"/>`;
+  if (!future && fr < 1) s += `<clipPath id="${id}f"><path d="${mark}" transform="translate(10 ${String(mid)}) scale(.84) translate(-10 ${String(-mid)})"/></clipPath><line x1="0" y1="${String(mid)}" x2="20" y2="${String(mid)}" class="dl" clip-path="url(#${id}f)"/>`;
   if (!future) s += `<path d="${mark}" class="${miss ? 'dm' : fr >= 0.5 ? 'dok' : 'do'}"/>`;
   return pipSvg(s, today ? ' today' : '');
 }

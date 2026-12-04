@@ -98,7 +98,7 @@ function renderPage(): void {
   const fab = byId('fab'), fc = fabConfig();
   if (fab) {
     fab.hidden = !ready;
-    fab.innerHTML = `${icon(viewState.tab === 'grow' && viewState.growView === 'habits' ? 'flame' : 'plus', 26)}<span class="lbl">${fc.label}</span>`;
+    fab.innerHTML = `${icon(viewState.tab === 'grow' && viewState.growView === 'habits' ? 'flame' : 'plus', 26)}<span class="lbl">${escapeHtml(fc.label)}</span>`;
     fab.setAttribute('aria-label', fc.label);
   }
   for (const id of ['displayBtn', 'barDisplay']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }

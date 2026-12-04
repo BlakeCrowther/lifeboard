@@ -245,8 +245,8 @@ function onInput(e: Event): void {
     of the owner's own then has Claude write the board's labels in it. */
 function saveVoice(choice: string | null): void {
   const v = choice == null ? null : choice.trim().slice(0, VOICE_MAX);
-  if (v === profile.voice) return;
   const own = v != null && resolveVoice(v, null, currentTheme().voice).key === 'custom';
+  if (v === profile.voice && !(own && !profile.voiceStrings)) return;
   void runWrite((rec) => store.put('checks', 'profile', { value: { ...storedProfile(), voice: v, voice_strings: null }, updated_at: Date.now() }, rec),
     v == null ? 'Voice follows the theme.' : v ? 'Voice saved.' : 'Voice set to plain.');
   if (own && v) void writeVoiceStrings(v);
