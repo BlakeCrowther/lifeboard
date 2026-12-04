@@ -78,7 +78,7 @@ module.exports = {
     // Layering controls WHICH packages may depend on which:
     //   dates <- recurrence <- tasks/habits <- game
     //   db is independent of those.
-    //   ecosystem, garden: render game state; may import domain packages, not ui or db.
+    //   ecosystem, garden: render game state; may import domain packages' types, not ui or db.
 //   ui sits on top: it may import every domain package, ecosystem, garden and db; only src/main.ts imports ui.
     //   No domain package imports ui, db or the DOM (DOM globals: eslint.config.mjs).
     {
@@ -94,6 +94,13 @@ module.exports = {
       severity: "error",
       from: { path: `^${R}/(ecosystem|garden)/` },
       to: { path: `^${R}/(ui|db)/` },
+    },
+    {
+      name: "scene-packages-import-types-only",
+      comment: "ecosystem and garden load later as their own chunks (tools/build.ts). A value import from a package the page bundles moves that code into a second shared chunk: off the first load, and its name (dist/chunks/chunk.js) collides with the first. Import types only; values arrive in the game state. Tests are not bundled.",
+      severity: "error",
+      from: { path: `^${R}/(ecosystem|garden)/`, pathNot: `^${R}/[^/]+/tests/` },
+      to: { path: `^${R}/`, pathNot: `^${R}/(ecosystem|garden)/`, dependencyTypesNot: ["type-only"] },
     },
     {
       name: "ui-is-the-top-layer",

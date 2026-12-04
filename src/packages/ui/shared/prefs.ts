@@ -1,5 +1,5 @@
 /* Two kinds of view preference. Device prefs (folds, list sorts) are remembered per device in localStorage `lb-ui`.
-   Board prefs (Ecosystem, Garden, Tips, mode, theme, density, sound, commit lock) live in checks/ui_prefs so every device matches; the newest
+   Board prefs (Ecosystem, resident names, Garden, Tips, mode, theme, density, sound, commit lock) live in checks/ui_prefs so every device matches; the newest
    change wins. The Ecosystem and Garden switches are mirrored into device prefs. */
 import { store } from './state.ts';
 import { applyTheme, currentTheme, density, refreshThemeChrome, setDensity, setSound, soundOn } from './theme.ts';
@@ -34,6 +34,10 @@ export const gameOn = (): boolean => ecosystemOn() || gardenOn();
 let tipsEnabled = true;
 export const tipsOn = (): boolean => tipsEnabled;
 
+/** Resident names always shown over the Ecosystem (checks/ui_prefs.names); off: a name shows on tap and for a few seconds after naming. */
+let namesAlways = false;
+export const namesAlwaysOn = (): boolean => namesAlways;
+
 /** Mode = light, dark or auto (follow the device). Stored under the old name `theme` (checks/ui_prefs.theme, localStorage `lb-theme`, `data-theme`). */
 export function setMode(mode: string): void {
   if (mode === 'auto') delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = mode;
@@ -49,6 +53,8 @@ interface BoardPrefs {
   /** the mode (light, dark, auto), under its old name */
   theme?: unknown;
   tips?: unknown;
+  /** resident names always shown in the Ecosystem */
+  names?: unknown;
   /** an installed theme's id (themes/<id>) */
   themeId?: unknown;
   /** 'roomy' or 'compact' */
@@ -87,11 +93,16 @@ export function applyBoardPrefs(): boolean {
   if (typeof v.sound === 'boolean' && v.sound !== soundOn()) setSound(v.sound);
   const tips = v.tips !== false;
   tipsEnabled = tips;
+  namesAlways = v.names === true;
   return switched;
 }
 export function setTips(on: boolean): void {
   tipsEnabled = on;
   saveBoardPrefs({ tips: on });
+}
+export function setNamesAlways(on: boolean): void {
+  namesAlways = on;
+  saveBoardPrefs({ names: on });
 }
 export function saveBoardPrefs(patch: BoardPrefs): void {
   const now = Date.now();

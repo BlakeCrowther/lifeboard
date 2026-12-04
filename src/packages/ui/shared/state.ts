@@ -78,6 +78,9 @@ export const viewState = {
   animateHabitView: false,
   /** the inspect modal animates in only on the render that opens it */
   animateInspect: false,
+  /** the resident whose card is open (residents id), and whether it animates in on this render */
+  residentCard: null as string | null,
+  animateResidentCard: false,
   collectionView: 'dioramas',
   recordsView: 'habits',
   breakTimer: { minutes: 2, endsAt: null as number | null, message: '' },

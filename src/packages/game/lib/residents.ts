@@ -2,6 +2,8 @@
    from the ring history on every load. */
 import { RULES, type Rarity } from './rules.ts';
 import type { DayTide } from './reef.ts';
+import { dayNumber } from './day-history.ts';
+import { namesNow } from './board-log.ts';
 
 type DateString = string;
 
@@ -18,6 +20,8 @@ export interface ResidentRecord {
   source?: string;
   /** every name it was given, with the board day it was given (the board log names it as of each line's day) */
   names?: readonly { name: string; date: DateString }[] | null;
+  /** the rarity of the egg it hatched from, or of its species */
+  rarity?: Rarity | null | undefined;
 }
 
 export interface ResidentDay {
@@ -40,6 +44,17 @@ export interface ResidentFate extends ResidentRecord {
   left?: DateString;
   /** hatched from an egg and not yet fed `egg.growDays` days */
   juvenile: boolean;
+  /** fed days left before a juvenile grows up; 0 once grown */
+  growsIn: number;
+  /** its name now and the one before it (namesNow); null while it has none */
+  name: string | null;
+  was: string | null;
+  /** days it was fed (a ring at `resident.fedAt` or more) while it lived in the scene */
+  fedDays: number;
+  /** times it sulked: each run of hungry days that reached `resident.sulkAt` while it lived in the scene */
+  sulks: number;
+  /** board days it was with you, first and last included: up to today while living, the day it moved on, or the day its biome finished */
+  daysWithYou: number;
   /** a hatch with no stored record yet: `id` is its source, `species` is empty until the board picks one */
   pending?: { rarity: Rarity };
 }
@@ -58,6 +73,8 @@ export interface Residents {
   trinkets: { date: DateString; biome: number }[];
   /** hunger at the end of each day (same index as the days); today's is the hunger so far */
   dailyHunger: number[];
+  /** the share of a day's ring that feeds them (resident.fedAt), for what the board shows */
+  fedAt: number;
 }
 
 export const residentMood = (hunger: number): ResidentMood => (hunger >= RULES.resident.sulkAt ? 'sulking' : hunger > 0 ? 'hungry' : 'fed');
@@ -85,6 +102,10 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
   let hunger = 0;
   let atRisk: Residents['atRisk'] = { hunger: 0, leaves: null };
   const dailyHunger: number[] = [];
+  /* a sulk is one run of hungry days at sulkAt or more: each resident living through any of its days counts it once */
+  let sulkRun = 0;
+  const sulkRunOf = new Map<string, number>();
+  const sulks = new Map<string, number>();
   days.forEach((day, index) => {
     const closed = index < days.length - 1;
     const source = 'egg:' + day.date;
@@ -99,6 +120,7 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
       } else trinkets.push({ date: day.date, biome: hatchBiome });
     }
     const living = livingOn(day);
+    const hungerBefore = hunger;
     if (day.tide && day.tide.pct >= rules.fedAt) for (const resident of living) fedDays.set(resident.id, (fedDays.get(resident.id) ?? 0) + 1);
     /* a biome left empty has no hunger, so a resident settling into it starts fed, not mid-streak */
     if (!living.some((resident) => resident.arrived < day.date)) hunger = 0;
@@ -113,15 +135,60 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
       const starving = living.length > 0 && !!day.tide && day.tide.pct < rules.fedAt;
       atRisk = { hunger: starving ? hunger + 1 : hunger, leaves: (starving && hunger + 1 >= rules.leaveAt ? newestToLeave(living, day.date)?.id : null) ?? null };
     }
+    if (hunger >= rules.sulkAt) {
+      if (hungerBefore < rules.sulkAt) sulkRun++;
+      for (const resident of living) {
+        if (sulkRunOf.get(resident.id) === sulkRun) continue;
+        sulkRunOf.set(resident.id, sulkRun);
+        sulks.set(resident.id, (sulks.get(resident.id) ?? 0) + 1);
+      }
+    }
     dailyHunger.push(hunger);
   });
   const biome = days[days.length - 1]?.biome ?? 0;
+  const today = days[days.length - 1]?.date;
+  /* the day a finished biome's residents stopped living in the scene: the day the Ecosystem moved past it */
+  const biomeEnd = (resident: ResidentRecord): DateString | undefined => days.find((day) => day.date >= resident.arrived && day.biome > resident.biome)?.date;
+  const daysFrom = (resident: ResidentRecord, until: DateString | undefined): number => (until ? Math.max(0, dayNumber(until) - dayNumber(resident.arrived) + 1) : 0);
   const list = sorted.map((resident): ResidentFate => {
     const leftOn = left.get(resident.id);
     const rarity = pending.get(resident.id);
-    const grown = { juvenile: !!resident.source?.startsWith('egg:') && (fedDays.get(resident.id) ?? 0) < RULES.egg.growDays, ...(rarity ? { pending: { rarity } } : {}) };
-    return leftOn ? { ...resident, ...grown, status: 'movedOn', left: leftOn } : { ...resident, ...grown, status: resident.biome === biome ? 'living' : 'livedHere' };
+    const status: ResidentStatus = leftOn ? 'movedOn' : resident.biome === biome ? 'living' : 'livedHere';
+    const until = leftOn ?? (status === 'livedHere' ? (biomeEnd(resident) ?? today) : today);
+    const fed = fedDays.get(resident.id) ?? 0;
+    const juvenile = !!resident.source?.startsWith('egg:') && fed < RULES.egg.growDays;
+    const derived = {
+      juvenile, growsIn: juvenile ? RULES.egg.growDays - fed : 0, fedDays: fed, sulks: sulks.get(resident.id) ?? 0, daysWithYou: daysFrom(resident, until), ...namesNow(resident.names),
+      ...(rarity ? { pending: { rarity } } : {}),
+    };
+    return leftOn ? { ...resident, ...derived, status, left: leftOn } : { ...resident, ...derived, status };
   });
   const livingCount = list.filter((resident) => resident.status === 'living').length;
-  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets, dailyHunger };
+  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets, dailyHunger, fedAt: rules.fedAt };
+}
+
+interface StoredResident {
+  id: string;
+  source: string;
+  names?: readonly { name: string; at: number }[] | null | undefined;
+  note?: string | null | undefined;
+}
+
+/**
+ * One record per source (SPEC.md Residents): two open pages can each store the same hatch, and the record with the smallest
+ * id counts. A name or note given to another copy (named on a page that had not yet seen the first) is kept on the one that
+ * counts: names from every copy, oldest first; the counted copy's note (null once cleared), else another copy's.
+ */
+export function oneResidentPerSource<T extends StoredResident>(docs: readonly T[]): T[] {
+  const bySource = new Map<string, T[]>();
+  for (const doc of [...docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) bySource.set(doc.source, [...(bySource.get(doc.source) ?? []), doc]);
+  return [...bySource.values()].flatMap(([counted, ...copies]) => {
+    if (!counted) return [];
+    if (!copies.length) return [counted];
+    const names = [counted, ...copies].flatMap((doc) => doc.names ?? []);
+    const unique = names.filter((entry, index) => names.findIndex((other) => other.name === entry.name && other.at === entry.at) === index).sort((a, b) => a.at - b.at);
+    /* a note cleared on the counted copy is null, not absent: it stays cleared */
+    const note = counted.note !== undefined ? counted.note : copies.find((doc) => doc.note)?.note;
+    return [{ ...counted, ...(unique.length ? { names: unique } : {}), ...(note !== undefined ? { note } : {}) }];
+  });
 }

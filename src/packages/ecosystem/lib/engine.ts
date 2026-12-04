@@ -15,6 +15,7 @@ import {
   type ResidentInfo, type ResidentSpawn, type SceneResident, type SceneView,
 } from './rules.ts';
 import { createNursery, type NurseryDebug } from './nursery.ts';
+import { createResidentNames, type ResidentNames } from './resident-names.ts';
 import { createShading, FUNCS } from './shading.ts';
 import { createSparkles } from './sparkles.ts';
 import type { SceneHooks } from './url-hooks.ts';
@@ -145,6 +146,8 @@ export interface Engine {
   readonly describeSpecies: (species: string) => SpeciesInfo;
   readonly newToday: string[];
   readonly nextUp: string | null;
+  /** resident name labels over the scene, and taps on residents */
+  readonly names: ResidentNames;
   debug(): EcosystemDebug;
 }
 
@@ -279,6 +282,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   });
   const sparkles = createSparkles(ctx);
   const nursery = createNursery(ctx, sparkles, { reduce: () => host.reducedMotion.matches });
+  const names = createResidentNames(ctx, canvas, () => host.view(), (species) => describeSpecies(species).name);
   /* decoded once per page: two residents of one species share it (spawn clones the scene) */
   const gltfs = new Map<string, Promise<GLTF>>();
   function decode(entry: RosterEntry): Promise<GLTF> {
@@ -948,6 +952,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     sparkles.step(reduce ? 1 : dt);
     creatures.step(pose ? 0 : reduce ? 0.016 : dt, seconds, reduce ? (creatures.foodCount ? 1 : 0) : 1);
     composer.render(dt);
+    names.step();
     /* fps over ~2 s after a warm-up; below 40 drops bloom for good */
     if (!fpsChecked && !reduce && !hooks.inspectId && ++warmUpFrames > 45) {
       fpsFrames++;
@@ -996,6 +1001,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     },
     pulse,
     inspect,
+    names,
     get residentName() {
       return residentName;
     },

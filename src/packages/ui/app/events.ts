@@ -6,6 +6,7 @@ import { BUY_LIST_TAGS } from '../../tasks/icons.ts';
 import { logEvent, logHabit, startBreakTimer, unlogHabit } from '../actions/habit-actions.ts';
 import { adjustSuggestion, carryAll, copyText, moveTask, sendToDuet, snooze, toggleTask } from '../actions/task-actions.ts';
 import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
+import { closeResidentCard, openResidentCard, residentCardKey, saveResident } from '../game/resident-card.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { groceryListText, guessAisle } from '../list-kinds.ts';
 import { isBuyListTag, isValidException } from '../board-model.ts';
@@ -17,7 +18,7 @@ import { clock, habitWeekOf } from '../shared/clock.ts';
 import { isDateString, plural } from '../shared/format.ts';
 import { phoneLayout, reducedMotion } from '../shared/media.ts';
 import { applyTheme, currentTheme, density, setDensity, setSound, soundOn } from '../shared/theme.ts';
-import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setTips } from '../shared/prefs.ts';
+import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setNamesAlways, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
 import { freezeClosedDays } from '../shared/rings.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
@@ -66,6 +67,7 @@ function onClick(e: MouseEvent): void {
     case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
+    case 'set-names': setNamesAlways(val === 'on'); render(); break;
     case 'copy-theme-prompt': {
       void copyText(themeMakePrompt(viewState.themeBrief, currentTheme().name)).then((ok) => { toast(ok ? 'Copied. Paste it into Claude Code in your board’s copy.' : 'Couldn’t copy here.'); });
       break;
@@ -199,6 +201,8 @@ function onClick(e: MouseEvent): void {
     case 'les-act': if (LESSON_ACTIONS.includes(val)) void answerCurrentLesson(val as LessonAction | 'flag'); break;
     case 'les-pick': pickLessonChoice(Number(val)); break;
     case 'les-next': nextLesson(); break;
+    case 'resident': openResidentCard(id); break;
+    case 'resident-close': closeResidentCard(); break;
     case 'inspect': viewState.inspectedKeepsake = id || null; viewState.editingKeepsake = null; viewState.animateInspect = !!viewState.inspectedKeepsake; render(); viewState.animateInspect = false; break;
     case 'rec': viewState.recordsView = val; render(); break;
     case 'goal-done': { const g = model.goals.find((x) => x.id === id); if (g) void runWrite((rec) => store.patch('goals', id, { status: g.done ? 'active' : 'completed' }, rec)); break; }
@@ -225,6 +229,7 @@ function onSubmit(e: SubmitEvent): void {
   } else if (kind === 'adj') { const v = text('v'); if (v) void adjustSuggestion(f.dataset['id'] ?? '', v); }
   else if (kind === 'les-recall') checkLessonAnswer(text('v'));
   else if (kind === 'les-apply') { const v = text('v'); if (v) void answerCurrentLesson('advance', v); else field('v')?.focus(); }
+  else if (kind === 'resident') saveResident(f.dataset['id'] ?? '', text('name'), text('note'));
   else if (kind === 'keep') void saveKeepsake(f.dataset['id'] ?? '', f.dataset['kind'] ?? '', text('title'), text('note'));
   else if (kind === 'q') {
     const v = f.querySelector('textarea')?.value.trim() ?? '', id = f.dataset['id'] ?? '', q = Number(f.dataset['q']);
@@ -311,6 +316,7 @@ function onChange(e: Event): void {
 
 function onKeydown(e: KeyboardEvent): void {
   const target = e.target as Element | null;
+  if (residentCardKey(e)) return;
   if (e.key === 'Escape' && viewState.sheet) { closeSheet(); return; }
   if (e.key === 'Escape' && viewState.tab === 'today' && !lessonRun.deck && !viewState.inspectedKeepsake && !viewState.viewingHabit && ringTasksOpen() && !target?.closest('input, textarea, select')) { collapseRingTasks(); return; }
   if (viewState.sheet && e.key === 'Tab') {

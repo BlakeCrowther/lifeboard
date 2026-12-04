@@ -71,6 +71,13 @@ describe('validate: residents', () => {
     expect(validate('residents', { ...resident, names: [{ name: 'Pip', at: 1762000000000 }], left_seen: '2026-11-09' })).toBeNull();
     expect(validate('residents', { ...resident, source: undefined })).toBe('missing source');
   });
+
+  it('accepts a note written on its card, and rejects a note that is not text', () => {
+    const resident = { species: 'reef-goby', biome: 0, arrived: '2026-11-02', source: 'egg:2026-11-02' };
+    expect(validate('residents', { ...resident, note: 'Hides under the conch at dusk' })).toBeNull();
+    expect(validate('residents', { ...resident, note: null })).toBeNull();
+    expect(validate('residents', { ...resident, note: ['Hides'] })).toBe('bad note');
+  });
 });
 
 describe('validate: lessons and the edges', () => {

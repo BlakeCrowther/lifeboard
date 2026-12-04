@@ -2,7 +2,8 @@
    Settings sheet. Registers itself with shared/redraw.ts, which every other module calls. */
 import { textOf } from '../shared/format.ts';
 import { todayDate } from '../../dates/clock.ts';
-import { afterRenderGame } from '../game/game.ts';
+import { afterRenderGame, currentGame } from '../game/game.ts';
+import { residentCardView } from '../game/resident-card.ts';
 import { viewGrow } from '../grow/view.ts';
 import { viewLife } from '../life/view.ts';
 import { boardListKinds, viewLists } from '../lists/view.ts';
@@ -95,7 +96,8 @@ function renderPage(): void {
   const quoteText = savedQuote ? textOf(savedQuote['text']) : fallbackQuote?.[0] ?? '';
   const quoteBy = savedQuote ? textOf(savedQuote['author']) || 'Unknown' : fallbackQuote?.[1] ?? '';
   const skipped = store.skipped();
-  main.innerHTML = (ready ? boardTimeNotice() : '') + html + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
+  const residentCard = ready && viewState.residentCard ? residentCardView(currentGame()) : '';
+  main.innerHTML = (ready ? boardTimeNotice() : '') + html + residentCard + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
     ${skipped.n ? `<p class="skipnote" title="${escapeHtml(Object.entries(skipped.by).map(([c, n]) => `${c}: ${String(n)}`).join(', '))}">${plural(skipped.n, 'item')} skipped because the saved data didn't match the expected shape.</p>` : ''}</footer>`;
   document.body.classList.toggle('km-open', !!main.querySelector('.kmodal'));
   const fab = byId('fab'), fc = fabConfig();

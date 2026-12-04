@@ -4,7 +4,7 @@ import { INSTALLED_THEMES, VOICE_MAX, VOICE_PRESETS } from '../../themes/index.t
 import { cityOfZone, zoneHistoryOf } from '../../dates/clock.ts';
 import { firstDayOfHabitWeek } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
-import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
+import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, namesAlwaysOn, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
 import { profile, store, viewState } from '../shared/state.ts';
 import { currentTheme, darkNow, density, soundOn } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
@@ -47,7 +47,7 @@ export function settingsFields(): string {
   const zone = zoneHistoryOf(storedProfile()).at(-1)?.tz, boardZone = zone ? cityOfZone(zone) : 'this device’s zone';
   return section('Display', themePicker + ownTheme() + choice('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
       + choice('Density', 'set-density', [['roomy', 'Roomy'], ['compact', 'Compact']], density()) + choice('Sound', 'set-sound', ON_OFF, onOff(soundOn())) + choice('Tips', 'set-tips', ON_OFF, onOff(tipsOn())))
-    + section('Game', choice('Ecosystem', 'set-eco', ON_OFF, onOff(devicePrefs.eco)) + choice('Garden', 'set-garden', ON_OFF, onOff(devicePrefs.garden))
+    + section('Game', choice('Ecosystem', 'set-eco', ON_OFF, onOff(devicePrefs.eco)) + (devicePrefs.eco ? choice('Always show names', 'set-names', ON_OFF, onOff(namesAlwaysOn()), 'Off: a resident’s name shows when you tap it.') : '') + choice('Garden', 'set-garden', ON_OFF, onOff(devicePrefs.garden))
       + choice('Commit lock', 'set-commit-lock', COMMIT_LOCKS, commitLockValue(), 'How long after a task lands on today you can still move it off without it counting as missed.'))
     + section('Assistant', choice('Voice', 'set-voice', voices, voice.key, 'How the assistant writes, and the board’s labels. Theme follows the picked theme; a preset or your own sentence replaces it. The look stays the theme’s.')
       + `<label class="fld"><span class="sr">Your own voice</span><input data-profile="voice" maxlength="${String(VOICE_MAX)}" autocomplete="off" enterkeyhint="done" placeholder="Or describe your own voice" value="${escapeHtml(voice.key === 'custom' ? voice.tone : '')}"></label>`

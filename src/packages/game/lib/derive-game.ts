@@ -23,6 +23,7 @@ import { eggsOf, type Egg, type EggDay } from './eggs.ts';
 import { cloudiness, dayTide, growthLoss, murkWeight, newReef, reefDay, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 import { dateOfDayNumber, dayHistory, dayNumber, type DayResult, type GameTask } from './day-history.ts';
 import { logLine, nameOn, sortLog, type BoardLogLine } from './board-log.ts';
+import { biomeHistory } from './biome-history.ts';
 
 type DateString = string;
 
@@ -391,8 +392,10 @@ export function deriveGame(input: GameInput) {
     /* Growth taken back when yesterday closed, and what today would take if it ended as it stands */
     growth: { lostYesterday: Math.round(reef.lost[reef.lost.length - 2] ?? 0), atRisk: growthLoss(todayTide, blightOn(today)) },
     residents,
+    /** what each biome held (residents, eggs lost), by biome index up to the current one, for the Collection */
+    biomes: biomeHistory(residents.list, eggs, reef.biome),
     /* today's egg, yesterday's (its shell or its loss shows for a day), the last two weeks for the ring card, and the full-ring run the next egg's odds come from */
-    eggs: { today: eggs[eggs.length - 1] ?? null, yesterday: eggs[eggs.length - 2] ?? null, recent: recentEggs, lostHere: eggs.filter((egg) => egg?.outcome === 'lost' && egg.biome === reef.biome).length },
+    eggs: { today: eggs[eggs.length - 1] ?? null, yesterday: eggs[eggs.length - 2] ?? null, recent: recentEggs },
     arrival: reef.bleached ? null : arrival, arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,

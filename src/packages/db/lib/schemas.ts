@@ -114,11 +114,12 @@ export const COLLECTION_SCHEMAS = {
   }),
   /* 'legendary' is the old name for exotic */
   /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source
-     (the id is a ULID; when two pages store the same source the smallest id wins: residentRecords in ui/game/game.ts).
-     names: every name it was given, newest last. left_seen: the day it moved on, once its leaving has been shown. */
+     (the id is a ULID; when two pages store the same source the smallest id counts, with the other copies' names and note: oneResidentPerSource in game).
+     names: every name it was given, newest last. left_seen: the day it moved on, once its leaving has been shown.
+     note: the owner's note on its card. */
   residents: z.looseObject({
     species: z.string(), biome: z.number(), arrived: dateString, source: z.string(), rarity: z.nullish(z.enum(['common', 'rare', 'exotic'])),
-    names: z.nullish(z.array(z.looseObject({ name: z.string(), at: z.number() }))), left_seen: date, created_at: num,
+    names: z.nullish(z.array(z.looseObject({ name: z.string(), at: z.number() }))), left_seen: date, note: str, created_at: num,
   }),
   visitors_met: z.looseObject({ creature: z.string(), met_at: z.number(), biome: num, week: date, rarity: z.nullish(z.enum(['common', 'rare', 'exotic', 'legendary'])) }),
   /* a frozen day (SPEC.md Frozen days), doc id = the board day 'YYYY-MM-DD': its ring as it stood when the day was over,
