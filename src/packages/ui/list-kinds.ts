@@ -133,7 +133,6 @@ export function notesHtml(notes: string): string {
   return blocks.join('');
 }
 
-const hueOf = (s: string): number => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
 /** Shop links as bookmark cards (picture, site, label, price), each opening in a new tab; '' when there are none. Inline markup, so it fits in a row's span. */
 export function linkCardsHtml(links: readonly ShopLink[]): string {
   if (!links.length) return '';
@@ -141,7 +140,7 @@ export function linkCardsHtml(links: readonly ShopLink[]): string {
     const site = siteOf(l.url);
     const pic = l.image
       ? `<img class="lc-pic" src="${escapeHtml(l.image)}" alt="" loading="lazy">`
-      : `<span class="lc-pic lc-tile" style="--h:${String(hueOf(site))}" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span>`;
+      : `<span class="lc-pic lc-tile" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span>`;
     return externalLink(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
   }).join('')}</span>`;
 }

@@ -4,11 +4,12 @@
 import { TASK_VOICE_SKIP, taskVoicePrompt, voicedTitle } from '../board-model.ts';
 import { useSample } from '../shared/artifact-runtime.ts';
 import { assistantSpeed, taskVoiceOn } from '../shared/prefs.ts';
-import { profile, store } from '../shared/state.ts';
+import { store } from '../shared/state.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { runWrite } from '../shared/writes.ts';
 
 export async function voiceNewTask(id: string, typed: string, category: string): Promise<void> {
-  const voice = profile.voice;
+  const voice = boardVoice().tone;
   if (!voice || !taskVoiceOn() || TASK_VOICE_SKIP.includes(category)) return;
   let reply: unknown;
   try {

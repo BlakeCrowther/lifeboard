@@ -51,8 +51,8 @@ export function onScroll(): void {
   const show = (top ? top.getBoundingClientRect().bottom : 0) < 6;
   bar.classList.toggle('show', show);
   bar.setAttribute('aria-hidden', String(!show));
-  const barTheme = byId('barTheme');
-  if (barTheme) barTheme.tabIndex = show ? 0 : -1;
+  const barDisplay = byId('barDisplay');
+  if (barDisplay) barDisplay.tabIndex = show ? 0 : -1;
 }
 
 /** With the game on, Grow gets a third view: dioramas and pressed plants. */
@@ -98,10 +98,10 @@ function renderPage(): void {
   const fab = byId('fab'), fc = fabConfig();
   if (fab) {
     fab.hidden = !ready;
-    fab.innerHTML = `${icon(viewState.tab === 'grow' && viewState.growView === 'habits' ? 'flame' : 'plus', 26)}<span class="lbl">${fc.label}</span>`;
+    fab.innerHTML = `${icon(viewState.tab === 'grow' && viewState.growView === 'habits' ? 'flame' : 'plus', 26)}<span class="lbl">${escapeHtml(fc.label)}</span>`;
     fab.setAttribute('aria-label', fc.label);
   }
-  for (const id of ['themeBtn', 'barTheme']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
+  for (const id of ['displayBtn', 'barDisplay']) { const b = byId(id); if (b) b.innerHTML = icon('sliders'); }
   /* an open Settings sheet shows saved values; not while a field in it is being typed in */
   if (viewState.sheet?.kind === 'settings' && !document.activeElement?.closest('#sheet input')) renderSheet();
   const title = byId('ltitle');

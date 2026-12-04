@@ -6,6 +6,10 @@
   "scripts": {
     "bootstrap": "corepack enable && pnpm install && pnpm exec playwright install chromium",
     "dev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/dev.ts",
+    "check:theme-colors": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-theme-colors.ts",
+    "themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/themes.ts",
+    "themes:previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/theme-previews.ts",
+    "test:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts",
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/build.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && pnpm lint:boundaries",
@@ -46,6 +50,7 @@
     "playwright": "^1.65.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "yaml": "^2.9.1"
   }
 }
