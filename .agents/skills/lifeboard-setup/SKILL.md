@@ -1,13 +1,13 @@
 ---
 name: lifeboard-setup
-description: Set up a new lifeboard board, or health-check an existing one. Starts by asking how much to decide (do it all with defaults, a few choices, or everything), then makes the board's own copy of the repo, asks only that level's questions (name, week start, commit lock, Ecosystem and Garden, tips, models), publishes the board as the user's own artifact, and optionally installs the 3D model toolchain (Blender, ImageMagick, Node) and the weekly run. Use when someone first opens this repo, says "set up lifeboard", moves to a new machine, or a model skill fails with a tooling error.
+description: Set up a new lifeboard board, or health-check an existing one. Starts by asking how much to decide (do it all with defaults, a few choices, or everything), then makes the board's own copy of the repo, asks only that level's questions (name, week start, commit lock, Ecosystem and Garden, tips, models), publishes the board as the user's own artifact, and optionally installs the 3D model toolchain (Blender, ImageMagick, Node) and the nightly daily routine. A re-run also finds a board still on the retired weekly run and moves it to the daily routine. Use when someone first opens this repo, says "set up lifeboard", moves to a new machine, or a model skill fails with a tooling error.
 ---
 
 # Lifeboard setup (fresh clone)
 
 ## How much to decide (ask first, always)
 One question, with AskUserQuestion when available:
-- **Do it all (Recommended)**: sensible defaults, no more questions. Includes making your private copy, publishing your board and the weekly 3D run. Choosing it is the user's yes for registering the weekly run and for publishing without asking (both defaults are yes).
+- **Do it all (Recommended)**: sensible defaults, no more questions. Includes making your private copy, publishing your board and the nightly routine that makes its 3D models. Choosing it is the user's yes for registering the daily routine and for publishing without asking (both defaults are yes).
 - **A few choices**: the handful that matter most (marked "few" below).
 - **Let me choose everything**: every setting below.
 
@@ -17,14 +17,12 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 |---|---|---|---|---|
 | Where your copy lives | GitHub, private. Required in a cloud session; in a local session, this computer only when `gh auth status` fails | few, all (local session only) | the copy itself | 0 |
 | Your first name | none (plain "Good morning.") | few, all | `checks/profile.name` | Your labels |
-@@@ END
-
 | Place for the conditions card | none ("Local conditions") | all | `checks/profile.place` | Your labels |
 | Pets | none (pet filter hidden) | all | `checks/profile.pets` | Your labels |
 | Voice | the theme's | few, all | `checks/profile.voice` | Your labels |
 | Voice on new tasks | on | few, all | `checks/ui_prefs.taskVoice` | Your labels |
 | Assistant speed (quick jobs, chat) | Quick, Standard | never (the page's Settings) | `checks/ui_prefs.assistantQuick`, `.assistantChat` | (the page's Settings) |
-| Week start | Monday | few, all | `checks/week_start` | Weekly scheduled task |
+| Week start | Monday | few, all | `checks/week_start` | Scheduled task |
 | Commit lock | right away (`0`) | all | `checks/ui_prefs.commitLock` | Ecosystem and Garden toggles |
 | Ecosystem and Garden | both on | all | `checks/ui_prefs.eco`, `.garden` | Ecosystem and Garden toggles |
 | Theme | Ember | few, all | `checks/ui_prefs.themeId` | Theme |
@@ -33,23 +31,24 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Sound | off | all | `checks/ui_prefs.sound` | (the page's Settings) |
 | Tips | on | all | `checks/ui_prefs.tips` | (the page's Settings) |
 | Lessons a day | the defaults in `RULES.lessons` | all | `checks/lesson_rules` | (lesson-make) |
-| Weekly 3D models | on: install the toolchain (`./setup.sh`) and register the weekly run | few, all | the scheduled task | 1, Weekly scheduled task |
-| Publishing pre-approved | yes: finished work and the weekly run publish without asking once checks pass and the live diff is clean | few, all | this copy's `AGENTS.md` "This board's settings" | This board's settings |
-| When the weekly run happens | the night before the week starts, 22:43 local | all | the scheduled task | Weekly scheduled task |
+| 3D models (the daily routine) | on: install the toolchain (`./setup.sh`) and register the daily routine | few, all | the scheduled task | 1, Scheduled task |
+| Publishing pre-approved | yes: finished work and the daily routine publish without asking once checks pass and the live diff is clean | few, all | this copy's `AGENTS.md` "This board's settings" | This board's settings |
+| When the daily routine runs | every night at 22:43 board time (the week's arrival on the night before the week starts) | all | the scheduled task | Scheduled task |
 | Subagent model | Sonnet | all | this copy's `AGENTS.md` "This board's settings" | This board's settings |
 
 Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points, and the board's time zone: board time follows the device the board is opened on and records itself in `checks/profile.zones` (SPEC.md "Days and the board log"), so setup never writes `tz` or `zones`.
 
 **Re-running setup** is safe and changes only what is missing or what the owner changes now:
-- **Existing values are answers.** Before each step, read what the board and this copy already hold (`checks/profile`, `checks/ui_prefs`, `checks/week_start`, `checks/lesson_rules`, the "This board's settings" lines, the registered weekly task). A setting that is already set keeps its value. A missing setting is filled with its default only when leaving it absent behaves differently from that default: an absent week start already means Monday, an absent commit lock means right away, absent tips mean on, an absent theme means auto and absent lesson rules mean the `RULES` defaults, so a re-run writes none of them. A missing `ui_prefs.eco` or `.garden` means each device keeps its own switch: never fill those on a re-run. "Do it all" on a re-run asks nothing and changes nothing already set. At "a few" or "everything", offer the current value as the first option ("Keep Sunday (current)").
+- **Existing values are answers.** Before each step, read what the board and this copy already hold (`checks/profile`, `checks/ui_prefs`, `checks/week_start`, `checks/lesson_rules`, the "This board's settings" lines, the registered scheduled task). A setting that is already set keeps its value. A missing setting is filled with its default only when leaving it absent behaves differently from that default: an absent week start already means Monday, an absent commit lock means right away, absent tips mean on, an absent theme means auto and absent lesson rules mean the `RULES` defaults, so a re-run writes none of them. A missing `ui_prefs.eco` or `.garden` means each device keeps its own switch: never fill those on a re-run. "Do it all" on a re-run asks nothing and changes nothing already set. At "a few" or "everything", offer the current value as the first option ("Keep Sunday (current)").
 - **Writes touch only the fields asked.** Use ArtifactData `update` with `if_version` from the read (never `set` on a settings document that exists), so other fields (for example `checks/profile.duet_trigger`, or ui_prefs keys this step doesn't own) stay as they are.
 - **Never touched by setup:** tasks, habits, habit sessions, logs, lessons, goals, lists, `game_state` (the game start date and everything derived from it), residents met, and the board's models.
-- **Publishing on a re-run:** when the board's artifact already exists, never do the first publish again. Run `pnpm board seed` (a no-op for a board with a roster), hydrate the board's models from the store first (weekly-visitor step 0c), and publish page files only when the code changed. Model files are only ever published by model-ship.
-- **The weekly task:** update the existing one; never register a second.
+- **Publishing on a re-run:** when the board's artifact already exists, never do the first publish again. Run `pnpm board seed` (a no-op for a board with a roster), hydrate the board's models from the store first (daily-routine step 3), and publish page files only when the code changed. Model files are only ever published by model-ship.
+- **The scheduled task:** update the existing one; never register a second.
+- **Health check: the retired weekly run.** List the scheduled tasks (scheduled-tasks list; in a cloud session, ask the owner to check claude.ai's scheduled tasks). A task whose prompt names `weekly-visitor` (cron `43 22 * * <day>`, template `.claude/scheduled/weekly-visitor.md`) is the retired weekly run: it still works, once a week, through the retired skill, and its report asks to move. Tell the owner plainly: "Your board still runs the old weekly task. The daily routine replaces it: it runs every night, builds only what the board needs, and leaves riddles. I can register it and delete the old one." On their yes ("do it all" is one), register the daily routine (step "Scheduled task") and delete the old task in the same step; never leave both, never delete without the new one in place.
 
-**Changing a setting later.** The owner can re-run setup (see above) or say "change <setting>" ("change my week start", "turn tips off", "move my weekly run to Saturday"): go straight to that row's step, ask just that question, write it where the table says, and stop.
+**Changing a setting later.** The owner can re-run setup (see above) or say "change <setting>" ("change my week start", "turn tips off", "run the routine at 23:30"): go straight to that row's step, ask just that question, write it where the table says, and stop.
 
-Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 Ecosystem/Garden toggles + commit lock → 4 publishing → 5 runtime test hook → 6 this board's settings → 7 weekly scheduled task. Run `./setup.sh` first; it says exactly what is missing:
+Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 Ecosystem/Garden toggles + commit lock → 4 publishing → 5 runtime test hook → 6 this board's settings → 7 scheduled task (the daily routine). Run `./setup.sh` first; it says exactly what is missing:
 
 ```bash
 ./setup.sh                             # install what's missing (macOS brew, Linux apt/dnf, Windows winget), then check
@@ -58,7 +57,7 @@ Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 
 
 ## 0. Your own copy (first, once)
 A board runs from its own copy of this repo, never from the public template (AGENTS.md "Which repo publishes which board"). If `git remote get-url origin` is `github.com/BlakeCrowther/lifeboard`, make the copy before anything else. Never clone inside a clone.
-1. **Where it lives.** In a **cloud session**, GitHub is required: the container is thrown away after the session, so a copy kept only there would be lost. Say so, and don't offer "this computer only". In a **local session**, ask (one question): **GitHub, private (Recommended)**: works for cloud sessions and the weekly cloud run; needs a GitHub account. **This computer only**: no GitHub; local runs only.
+1. **Where it lives.** In a **cloud session**, GitHub is required: the container is thrown away after the session, so a copy kept only there would be lost. Say so, and don't offer "this computer only". In a **local session**, ask (one question): **GitHub, private (Recommended)**: works for cloud sessions and the nightly cloud routine; needs a GitHub account. **This computer only**: no GitHub; local runs only.
 2. **Local session: turn this clone into the copy**, in place:
    ```bash
    git fetch --tags origin main
@@ -89,10 +88,10 @@ The demo board (seed data, "Demo" badge) is the public repo's own; a copy doesn'
 | Blender ≥ 5.3 | Headless modeling, rigging, animation, baking, QA renders, glTF export (`blender -b`) | `./setup.sh` (free, GPL) |
 | ImageMagick | Contact sheets for the visual judge | `./setup.sh` |
 | Node ≥ 22.18 + `npx @gltf-transform/cli@4` | Runs the repo's `.ts` tools directly; validates + optimizes `.glb` | `./setup.sh` (macOS brew, Windows winget, Linux the official Node 24 build from nodejs.org, any distro, x64 or arm64; gltf-transform fetched by npx) |
-| Scheduled tasks (cloud or desktop app) | Runs `weekly-visitor`: cloud = a fresh session per run in the lifeboard environment (setup script runs `./setup.sh`); Mac = desktop app, Mac must be awake | `.claude/scheduled/weekly-visitor.md` |
+| Scheduled tasks (cloud or desktop app) | Runs `daily-routine` nightly: cloud = a fresh session per run in the lifeboard environment (setup script runs `./setup.sh`); Mac = desktop app, Mac must be awake | `.claude/scheduled/daily-routine.md` |
 
 ### Optional (interactive development only)
-**Blender MCP** (official, Blender Lab) lets Claude drive a live Blender window. The weekly run does NOT use it.
+**Blender MCP** (official, Blender Lab) lets Claude drive a live Blender window. The daily routine does NOT use it.
 1. Claude desktop → Extensions → install "Blender" (Blender Lab).
 2. In Blender: Edit → Preferences → Get Extensions → add repository `https://lab.blender.org/` → install + enable "MCP". Its settings live under Preferences → Add-ons → MCP (no N-panel tab); "Auto Start" is on by default (port 9876).
 3. Restart Claude (⌘Q). Test: ask Claude for the Blender scene summary.
@@ -115,7 +114,7 @@ The demo board (seed data, "Demo" badge) is the public repo's own; a copy doesn'
 
 ## Ecosystem and Garden toggles
 The game (Ecosystem Growth, garden, residents) starts at 0 on the day the game is first turned on: that date is written once to db `game_state/game.started` and earlier history is ignored. The Ecosystem counts from that day and never resets weekly; the garden opens that day too, its first partial week scored like a new habit's, with weeks starting on `checks/week_start` (SPEC.md Core rules). To restart, use `game-reset`.
-The page's **Settings** sheet (sliders icon; it holds every setting the page can change: display, game, assistant, your labels) has **Ecosystem** and **Garden** toggles (both on by default; they, the theme, mode, density, sound, tips, the commit lock, voice on new tasks and the assistant speeds are saved board-wide in db `checks/ui_prefs` as `{eco, garden, themeId, theme, density, sound, tips, commitLock, taskVoice, assistantQuick, assistantChat}` (`theme` holds the mode) so every device matches, newest change wins) that shows the experimental Ecosystem (creatures) and garden (plants) cards. Turn it on to see models in the page; the rest of lifeboard works without it. With either on, Grow gets a third view, **Collection**: one diorama per finished biome (plus the one growing now; tap to inspect dates, stats, signature and residents) and the pressed habit plants.
+The page's **Settings** sheet (sliders icon; it holds every setting the page can change: display, game, assistant, your labels) has **Ecosystem** and **Garden** toggles (both on by default; they, the theme, mode, density, sound, tips, the commit lock, voice on new tasks and the assistant speeds are saved board-wide in db `checks/ui_prefs` as `{eco, garden, themeId, theme, density, sound, tips, commitLock, taskVoice, assistantQuick, assistantChat}` (`theme` holds the mode) so every device matches; each change rewrites only its own key on the value the db holds) that shows the experimental Ecosystem (creatures) and garden (plants) cards. Turn it on to see models in the page; the rest of lifeboard works without it. With either on, Grow gets a third view, **Collection**: one diorama per finished biome (plus the one growing now; tap to inspect dates, stats, signature and residents) and the pressed habit plants.
 
 
 **Commit lock** (ask once, with AskUserQuestion when available; SPEC.md "Ring %"). A task is committed to a day when that day arrives with it due (or it's put on today); the lock is how long after that you can still move it off today without it counting as missed. Options: "Right away (Recommended)" = `0`, "5 minutes" = `5`, "3 hours" = `180` (a morning planning window), "End of day" = `"end"` (free re-planning, but a late-night move keeps the ring full); accept any other duration as minutes. Write it into the board prefs without dropping the other keys: `ArtifactData` update `checks/ui_prefs` → `value.commitLock` and `updated_at` = now (read the doc first; skip if it already holds that value). Default when unset: `0`.
@@ -142,7 +141,7 @@ The Ecosystem supports `?resident=<id>`, `#resident=<id>` and `#resident-<id>` (
 
 ## This board's settings (AGENTS.md)
 Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream ships them unset or at their defaults; `lifeboard-update` always keeps this copy's values). Write both, then commit (`chore: record this board's settings`):
-- `Publishing pre-approved: <yes|no>`. Yes means finished work and the weekly run publish without asking, once checks pass and the live diff is clean (AGENTS.md "Publish"). Ask at few/all (AskUserQuestion): "Yes (Recommended; the weekly run needs it to publish on its own)" or "No, ask me each time". Do it all: yes.
+- `Publishing pre-approved: <yes|no>`. Yes means finished work and the daily routine publish without asking, once checks pass and the live diff is clean (AGENTS.md "Publish"). Ask at few/all (AskUserQuestion): "Yes (Recommended; the daily routine needs it to publish on its own)" or "No, ask me each time". Do it all: yes.
 - `Subagent model: <model>`. Ask at all (AskUserQuestion): which model skill subagents default to. Options: "Sonnet (Recommended, cheaper)", "Same as session (judges too)", "Haiku (cheapest, weaker briefs)". Otherwise `sonnet`. judge-panel judges follow the same default; changing it means re-judging each golden (AGENTS.md "Subagent models").
 
 ## Your labels (checks/profile)
@@ -150,15 +149,15 @@ Owner-specific labels and ids live in the board, never the repo. Ask (all option
 
 A brand-new board seeds a few starter tasks on first open that teach how points work (`seedStarterTasks` in `src/packages/ui/shared/commitments.ts`); nothing to do here.
 
-## Weekly scheduled task (the weekly run)
-`.claude/scheduled/weekly-visitor.md` holds the prompt and the cron shape (`43 22 * * <day>`). The weekly run makes the resident and the plants that garden plots need (SPEC.md "Weekly run").
-1. **Ask which day the week starts** (one question, with AskUserQuestion when available): the day habit streaks reset and garden plants grow. The weekly run happens the night before it, at 22:43 local, so the closing week is nearly done and the new models are there when the week starts. Options: "Monday (Recommended)", "Today (<weekday>)", "Sunday", or another day. Write it to the board: `ArtifactData` set `checks/week_start` (update with `if_version` when it exists) = `{value: <0 Sun .. 6 Sat>, updated_at: <ms>}` on the lifeboard artifact (skip if it already holds that day). Ask the time only at "everything" (default 22:43, the night before the week starts).
-2. Check nothing is registered yet (scheduled-tasks list; or ask). Then, on their yes ("do it all" already is one; at few/all the Weekly 3D models answer is), register it with the cron `43 22 * * <day>` in the owner's time zone (`CRON_TZ=<tz>`: the board's current zone, the last `checks/profile.zones` entry, else `checks/profile.tz`, else the zone this machine reports), day = the day before `checks/week_start` (0 Sun … 6 Sat), the prompt from the template and working directory = this board's copy, never the public template (cloud: create the task in claude.ai with the copy's repo and the environment attached; Mac: desktop app → Scheduled). Never register without that yes.
-3. On a Mac (desktop app), the Mac must be awake at run time (the template says how); a cloud run needs nothing awake. Changing the day later: re-run this step and update the existing task; don't add a second one.
+## Scheduled task (the daily routine)
+`.claude/scheduled/daily-routine.md` holds the prompt and the cron (`43 22 * * *`). The daily routine runs every night: it reads the board's queue and builds only what is queued (biomes, scenery, the species the pool needs, garden plants, riddles), and on the night before the week starts it also makes the week's arrival and writes the week's summary (SPEC.md "Daily routine"). Most nights the queue is empty and it stops after one read.
+1. **Ask which day the week starts** (one question, with AskUserQuestion when available): the day habit streaks reset and garden plants grow; the week's arrival comes the night before it, so the closing week is nearly done and the new species is there when the week starts. Options: "Monday (Recommended)", "Today (<weekday>)", "Sunday", or another day. Write it to the board: `ArtifactData` set `checks/week_start` (update with `if_version` when it exists) = `{value: <0 Sun .. 6 Sat>, updated_at: <ms>}` on the lifeboard artifact (skip if it already holds that day). The routine reads it each night, so changing the week start later needs no change to the task. Ask the time only at "everything" (default 22:43).
+2. Check what is registered (scheduled-tasks list; or ask). A daily-routine task already there: update it, don't add a second. An old weekly-run task (prompt names `weekly-visitor`): see "Health check" above. Then, on their yes ("do it all" already is one; at few/all the 3D models answer is), register it with the cron `43 22 * * *` in the owner's time zone (`CRON_TZ=<tz>`: the board's current zone, the last `checks/profile.zones` entry, else `checks/profile.tz`, else the zone this machine reports), the prompt from the template and working directory = this board's copy, never the public template (cloud: create the task in claude.ai with the copy's repo and the environment attached; Mac: desktop app → Scheduled). Never register without that yes.
+3. On a Mac (desktop app), the Mac must be awake at run time every night (the template says how); a cloud run needs nothing awake. Changing the time later: re-run this step and update the existing task; don't add a second one.
 
 ## Repo hygiene
 - A copy of the repo made before models moved to `models/board/` moves its models over with `lifeboard-update` (`tools/board-legacy.ts`, PR lifeboard#30); setup does not.
 - `models/out/` (builds, QA renders, run ledgers, quarantine) is gitignored local work; `models/board/` (roster, assets, specs) is what ships and is untracked in the public template (a board's own copy commits it); `models/starter/` is the starter set seeded into it; `models/assets/` holds the golden assets.
 
 ## Sharing checklist
-Someone cloning this repo needs: the tools above, `./setup.sh` passing, their own `mockdata.js` for local preview, a lifeboard artifact of their own (see AGENTS.md + Publishing), and (optionally) the weekly run registered for the night before their week starts.
+Someone cloning this repo needs: the tools above, `./setup.sh` passing, their own `mockdata.js` for local preview, a lifeboard artifact of their own (see AGENTS.md + Publishing), and (optionally) the daily routine registered.

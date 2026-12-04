@@ -24,7 +24,7 @@ You need a Claude account with Artifacts and Claude Code (the desktop app, claud
 
 **Not technical? Three steps, no terminal.**
 1. Open this repo in Claude Code: start a session on `github.com/BlakeCrowther/lifeboard`.
-2. Say *"run lifeboard-setup"* and choose **do it all**. It makes your own private copy of the repo, picks sensible settings, publishes your board as your own private artifact, and sets up the weekly run. (Choose **a few choices** or **everything** instead to set your name, week start and the rest yourself.)
+2. Say *"run lifeboard-setup"* and choose **do it all**. It makes your own private copy of the repo, picks sensible settings, publishes your board as your own private artifact, and sets up the daily routine. (Choose **a few choices** or **everything** instead to set your name, week start and the rest yourself.)
 3. Open the link it gives you and pin it in claude.ai. From then on, start Claude Code sessions in your copy, not here.
 
 **Technical? Clone and run it locally first.** You need git, Node 22.18 or newer, pnpm (`corepack enable`) and python3; `pnpm verify` also runs the Python lint and doc checks when [uv](https://docs.astral.sh/uv/) is installed (it skips them otherwise).
@@ -37,7 +37,7 @@ pnpm dev         # build, watch, and serve on port 8765 (PORT overrides)
 Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with an in-memory stand-in for the database (the real one exists only on claude.ai). Run `pnpm verify` before you call a change done. To publish a real board, say *"run lifeboard-setup"* in Claude Code from this clone; it turns the clone into your board copy and publishes from there.
 
 **Optional extras:**
-- **3D models**: a new creature each week and a plant for each habit, made by the weekly run. Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the weekly run. See [models/README.md](models/README.md).
+- **3D models**: new creatures for the Ecosystem and a plant for each habit, made by the daily routine (a nightly Claude task that builds only what the board has queued). Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the daily routine. See [models/README.md](models/README.md).
 - **Lifeboard Break** (Linux, Windows, macOS): a tray app that covers your screens with the board during timed breaks. Say *"run break-setup"*.
 - **Lessons**: say *"make lessons from &lt;book, video, article&gt;"* (the `lesson-make` skill).
 - **Not sure how to fit an idea in?** Say *"I want something that…"* and the `suggest` skill offers two or three ways to build it into your board.
@@ -85,7 +85,7 @@ Lifeboard is built for Claude. Other agents are planned ([feature lifeboard#10: 
 | GitHub Copilot | not yet | no | no | no | no | yes | yes |
 | Grok | not yet | unverified | no | no | unverified | unverified | unverified |
 
-The blocker everywhere else is the agent reading and writing the board's data: the weekly run and the skills depend on it.
+The blocker everywhere else is the agent reading and writing the board's data: the daily routine and the skills depend on it.
 
 ## Working on the code
 

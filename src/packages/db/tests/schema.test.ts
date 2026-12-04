@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ruleError, validate } from '../schema.ts';
+import { RIDDLE_MAX_CHARS, ruleError, validate, validateCheckValue } from '../schema.ts';
 
 const task = { title: 'Pay rent', status: 'open', due_date: '2026-12-01' };
 
@@ -77,6 +77,25 @@ describe('validate: residents', () => {
     expect(validate('residents', { ...resident, note: 'Hides under the conch at dusk' })).toBeNull();
     expect(validate('residents', { ...resident, note: null })).toBeNull();
     expect(validate('residents', { ...resident, note: ['Hides'] })).toBe('bad note');
+  });
+});
+
+describe('validateCheckValue: checks/riddles', () => {
+  const riddle = { biome: 0, phase: 2, text: 'Something tall waits where the light thins.', written_at: 1764633780000 };
+
+  it('accepts a list of riddles, and leaves checks without a fixed shape alone', () => {
+    expect(validateCheckValue('riddles', [riddle, { ...riddle, biome: 1, phase: 0 }])).toBeNull();
+    expect(validateCheckValue('riddles', [])).toBeNull();
+    expect(validateCheckValue('profile', { anything: true })).toBeNull();
+  });
+
+  it('rejects a riddle with no text, too long a text, a bad target or no time, naming the field', () => {
+    expect(validateCheckValue('riddles', [{ ...riddle, text: '  ' }])).toMatch(/^bad riddles\.0\.text/);
+    expect(validateCheckValue('riddles', [{ ...riddle, text: 'x'.repeat(RIDDLE_MAX_CHARS + 1) }])).toMatch(/^bad riddles\.0\.text/);
+    expect(validateCheckValue('riddles', [riddle, { ...riddle, phase: -1 }])).toMatch(/^bad riddles\.1\.phase/);
+    expect(validateCheckValue('riddles', [{ ...riddle, biome: 0.5 }])).toMatch(/^bad riddles\.0\.biome/);
+    expect(validateCheckValue('riddles', [{ ...riddle, written_at: undefined }])).toMatch(/^bad riddles\.0\.written_at/);
+    expect(validateCheckValue('riddles', riddle)).toMatch(/^bad riddles/);
   });
 });
 

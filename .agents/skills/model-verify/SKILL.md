@@ -1,6 +1,6 @@
 ---
 name: model-verify
-description: Shared step, any kind. Independently verify a model .glb before it ships: the four automated code checks (spec, shape, motion, export) (shared gates + the kind's models/<kind>/qa.py via models/shared/tools/verify.sh), a fresh-eyes visual judge judge-panel (recorded in the run ledger), and an in-page runtime test page-test (automatic for creatures). Writes models/out/<id>/report.json. Nothing ships without a PASS. Called by weekly-visitor and season-seeds.
+description: Shared step, any kind. Independently verify a model .glb before it ships: the four automated code checks (spec, shape, motion, export) (shared gates + the kind's models/<kind>/qa.py via models/shared/tools/verify.sh), a fresh-eyes visual judge judge-panel (recorded in the run ledger), and an in-page runtime test page-test (automatic for creatures). Writes models/out/<id>/report.json. Nothing ships without a PASS. Called by creature-make, season-seeds and scenery-make.
 ---
 
 # Model verify (any kind)

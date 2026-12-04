@@ -1,0 +1,14 @@
+{
+ "case": "lagoon-landmark",
+ "output": {
+  "value": [
+   {
+    "biome": 0,
+    "phase": 2,
+    "text": "Something that once carried people across the water now rests on its side, waiting for small things to call it home.",
+    "written_at": 1764720000000
+   }
+  ],
+  "updated_at": 1764720000000
+ }
+}

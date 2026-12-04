@@ -1,6 +1,6 @@
 # Model pipeline (creatures + plants)
 
-Autonomous pipelines that design, build, animate, verify and ship 3D models for lifeboard, with no human in the loop. Two **kinds** share one toolchain: **creatures** (weekly reef/Ecosystem residents) and **plants** (one species per garden plant, made weekly for the plots that need one; rare ones get a habit accessory; first archetype `stem_bloom`). A model ships only after every gate passes; otherwise the run falls back to a safe variant or ships nothing.
+Autonomous pipelines that design, build, animate, verify and ship 3D models for lifeboard, with no human in the loop. Two **kinds** share one toolchain: **creatures** (Ecosystem residents, made by the daily routine when a biome's pool needs a species) and **plants** (one species per garden plant, made just in time for the plots that need one; rare ones get a habit accessory; first archetype `stem_bloom`). A model ships only after every gate passes; otherwise the run falls back to a safe variant or ships nothing.
 
 ## Terms
 - **Kind**: what sort of model: `creature` (an animal that visits the Ecosystem), `plant` (one garden plant: a habit's plot, generation `gen`) or `scenery` (one backdrop prop a biome places many times: a grass tuft, a shell; skill `scenery-make`). Each kind has its own contract, QA and archetypes under `models/<kind>/`.
@@ -34,7 +34,8 @@ Every spec has `kind` (`creature` default | `plant`). Shared code dispatches on 
 Skills (`.agents/skills/`), shared steps reused by every kind, kind steps isolated:
 ```
 shared:   lifeboard-setup · model-build · model-verify · model-ship
-creature: weekly-visitor (orchestrator) → creature-brief → model-build → creature-animate → model-verify → model-ship
+nightly:  daily-routine (orchestrator) → biome-brief · scenery-make · creature-make · season-seeds · riddle-write, only what the board queued
+creature: creature-make → creature-brief → model-build → creature-animate → model-verify → model-ship
 plant:    season-seeds (orchestrator) → plant-brief → model-build → plant-grow → model-verify → model-ship
 ```
 Each step is its own skill, so steps can be re-run alone (e.g. re-animate without re-modeling). season-seeds runs one subagent per plant in parallel; every Blender job holds a build slot (`shared/tools/slots.py`, `LB_BUILD_SLOTS`), and time queued for one is credited back to the run ledger.
@@ -113,12 +114,12 @@ Doing a lesson drops food into the Ecosystem. Every creature within range plays 
 ## Failure policy
 - Each gate failure returns machine-readable reasons; the failing step retries with them (max 2 retries, 3 for novel archetypes).
 - Still failing → fall back to a safe-path variant (proven archetype, new params/palette) and re-verify.
-- Budget spent and still no judge-panel PASS → ship the best judged attempt anyway, marked below bar (`ledger.py best <run> <id> --below-bar`); every automated gate must still pass. A week is never left empty-handed over looks.
-- No build passed the automated gates → no arrival this week; work is moved to `out/quarantine/<id>/` (dry runs: `out/dryrun/quarantine/<id>/`) with the report, and the spec to `<kind>/specs/quarantined/`. Never ship a model that fails an automated gate.
+- Budget spent and still no judge-panel PASS → ship the best judged attempt anyway, marked below bar (`ledger.py best <run> <id> --below-bar`); every automated gate must still pass. A night is never left empty-handed over looks.
+- No build passed the automated gates → nothing ships for that model tonight (it stays queued); work is moved to `out/quarantine/<id>/` (dry runs: `out/dryrun/quarantine/<id>/`) with the report, and the spec to `<kind>/specs/quarantined/`. Never ship a model that fails an automated gate.
 - Every run writes `out/<id>/report.json` and a contact sheet, so a human can audit later without being needed now.
 
 ## Where it runs
-Locally on the Mac via the desktop app's scheduled task (Blender is a local app). Headless CLI only (`blender -b`); the Blender MCP is for interactive development, not the weekly run. The Mac must be awake at run time.
+Locally on the Mac via the desktop app's scheduled task (Blender is a local app). Headless CLI only (`blender -b`); the Blender MCP is for interactive development, not the daily routine. The Mac must be awake at run time.
 
 ## Solid scenery (runtime)
 Creatures never pass through the ground, each other, or solid scenery. In the Ecosystem package (`src/packages/ecosystem`) every scenery piece registers with `solid(kind, mesh)`; all kinds are solid by default. A biome opts specific kinds out with `pass_through` in `biomes.json` (e.g. kelp forest: `["kelp"]`, cloud canopy: `["cloud"]`). New scenery: register it with a kind, and only add the kind to `pass_through` where swimming/flying through it looks natural. Thin dressing (grass blades, rays, particles) is not registered. Clips themselves must not self-intersect (creature-animate).

@@ -40,6 +40,7 @@ async function selfTestSkill(skill: string): Promise<{ rows: string[][]; bad: nu
     const wd = tmp();
     try {
       prepareWorkdir(wd, c);
+      g.prepare?.(wd, c);
       g.place(wd, c, fx.output);
       const checks = g.checks(wd, c, fx.output);
       const failed = failing(checks).map((x) => x.id);
@@ -67,6 +68,7 @@ async function liveSkill(skill: string, outDir: string) {
   for (const c of loadCases(skill, opt('case', ''))) {
     const wd = tmp();
     prepareWorkdir(wd, c);
+    g.prepare?.(wd, c);
     const run = runSkill(skill, c, g.task(c), wd, model, Number(opt('max-usd', '3')));
     cost += run.costUsd; ms += run.ms;
     let checks: Check[];

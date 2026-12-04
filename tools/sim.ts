@@ -1,7 +1,7 @@
 /* Balance simulation: runs the game package against made-up personas for WEEKS weeks over SEEDS seeds and prints averages.
    node tools/sim.ts [seeds] [weeks]      No Claude in the loop: Claude's jobs never change numbers.
-   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrivals (the species the weekly run adds to the pool) as JSON
-   (the weekly-visitor skill's --dry-run picks an event from this list).
+   node tools/sim.ts --arrivals[=persona[:seed]]   also print one run's week-by-week arrivals (the species the daily routine adds to the pool on each week-start night) as JSON
+   (the creature-make skill's --dry-run picks an event from this list).
    Overrides: node tools/sim.ts garden.bloomWeeks=1 lessons.intervals=[3,7,21] */
 import {
   RULES,
@@ -318,7 +318,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   });
   const residents = residentFates([], residentDays);
   metrics.trinkets = residents.trinkets.length;
-  /* the weekly run adds one species to the pool, as rare as the best egg hatched that week; none while bleached */
+  /* the daily routine adds one arrival to the pool each week, as rare as the best egg hatched that week; none while bleached */
   for (let week = 0; week < WEEKS; week++) {
     const best = laid.filter((egg) => egg.outcome === 'hatched' && Math.floor(Number(egg.date) / 7) === week).reduce<Rarity>((top, egg) => (RANK[egg.rarity] > RANK[top] ? egg.rarity : top), 'common');
     const bleached = bleachedWeeks[week] ?? false;

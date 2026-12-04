@@ -19,7 +19,7 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - Nothing new (`git rev-list --count HEAD..<target>` is 0): report "up to date" and stop.
 
 ## 2. What's coming
-`git log --oneline --no-merges HEAD..<target>`, plus `docs/releases/<version>.md` from the target when it exists (`git show <target>:docs/releases/<version>.md`): its summary line and its upgrade notes guide step 4. Flag for the report anything risky in the incoming diff: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`.
+`git log --oneline --no-merges HEAD..<target>`, plus `docs/releases/<version>.md` from the target when it exists (`git show <target>:docs/releases/<version>.md`): its summary line and its upgrade notes guide step 4. Flag for the report anything risky in the incoming diff: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`. Note any scheduled-task template the target removes or renames (`git diff --name-status HEAD <target> -- .claude/scheduled/`): step 8b.
 
 ## 3. Branch
 `git switch -c update/<target short name>` from the copy's `main`.
@@ -48,5 +48,8 @@ Push the branch to the copy's `origin`, open a PR to `main` there, wait for its 
 ## 8. Publish the page
 On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff --list`, read those files from the board's artifact, `pnpm live-diff <dir>`; it compares page files only). If live has page changes the copy lacks, stop and report. Then publish the page files only (`index.html`, every file in `dist/`, including `dist/chunks/`) to the board's existing artifact URL. Never send model files here; models ship only through model-ship.
 
+## 8b. Scheduled task
+A registered scheduled task keeps the prompt it was registered with; an update never changes it. When step 2 found a template removed or renamed (the weekly run's `.claude/scheduled/weekly-visitor.md` became the nightly `.claude/scheduled/daily-routine.md`), the board's task still calls the old skill name: the retired `weekly-visitor` skill keeps it working once a week and asks to move. Never register or delete a task here. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.claude/scheduled/daily-routine.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
+
 ## 9. Report
-One short message: updated from `<old>` to `<target>`, the summary line, what was merged or resolved, risky items, model count, verify result, PR link, published or not.
+One short message: updated from `<old>` to `<target>`, the summary line, what was merged or resolved, risky items, model count, verify result, PR link, published or not, and the scheduled-task note (8b) when there is one.

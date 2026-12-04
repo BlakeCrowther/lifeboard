@@ -1,5 +1,5 @@
 /* The Settings sheet: every board setting the page can change, each saved as soon as it is picked. Settings only
-   lifeboard-setup can change (the weekly run, publishing, the board's own copy) are named, not editable. */
+   lifeboard-setup can change (the nightly routine, publishing, the board's own copy) are named, not editable. */
 import { INSTALLED_THEMES, VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
 import { cityOfZone, todayDate, zoneHistoryOf } from '../../dates/clock.ts';
 import { hardModeChosen, hardModeOn } from '../../game/index.ts';
@@ -62,5 +62,5 @@ export function settingsFields(): string {
       + choice('Speed for chat', 'set-speed-chat', ASSISTANT_SPEEDS, assistantSpeed('chat'), 'Ask on a task. Deeper is slower and uses more of your plan.'))
     + section('You', textField('First name', 'name', profile.name, 'For the greeting') + textField('Place', 'place', profile.placeName, 'For the conditions card')
       + `<p class="qhint">Board time: ${escapeHtml(boardZone)}, following the device you open the board on. Pets: ${pets}.</p>`)
-    + section('Set up elsewhere', `<p class="qhint">Week starts ${escapeHtml(firstDayOfHabitWeek())}. Pets, the week start, lessons a day, the weekly 3D run and publishing change through <code>lifeboard-setup</code> in your board's copy. To change anything else about your board, tell Claude Code there what you want; the <code>suggest</code> skill turns a wish into ways to build it.</p>`);
+    + section('Set up elsewhere', `<p class="qhint">Week starts ${escapeHtml(firstDayOfHabitWeek())}. Pets, the week start, lessons a day, the nightly routine and publishing change through <code>lifeboard-setup</code> in your board's copy. To change anything else about your board, tell Claude Code there what you want; the <code>suggest</code> skill turns a wish into ways to build it.</p>`);
 }

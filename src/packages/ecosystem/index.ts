@@ -5,3 +5,4 @@ export type { CreatureDebug } from './lib/creatures.ts';
 export type { WeatherReading } from './lib/weather.ts';
 export { residentFromUrl } from './lib/url-hooks.ts';
 export type { EggView, ResidentsView, SceneResident, SceneView } from './lib/rules.ts';
+export type { RiddleView } from './lib/riddle-marker.ts';

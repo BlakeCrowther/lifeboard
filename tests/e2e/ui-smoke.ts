@@ -156,6 +156,47 @@ async function main(): Promise<void> {
     if (withoutDemo.shown || withoutDemo.barShown || withoutDemo.title === 'Lifeboard Demo') errors.push('a board without profile.demo must not show the Demo badge or title');
     console.log('ui-smoke: demo badge checked');
 
+    /* daily routine: a riddle stored for the next phase shows behind the scene's marker (a tap opens it, never full screen)
+       and as a line in the board log, and checks/game_status carries the queue and the nudge block */
+    const routine = await browser.newPage();
+    routine.on('pageerror', (e) => errors.push(`routine pageerror: ${e.message}`));
+    const riddle = 'Where the grass thins, something old keeps watch.';
+    await routine.addInitScript({ content: `window.MOCK = ${JSON.stringify({ ...board, checks: { ...board.checks, riddles: { value: [{ biome: 0, phase: 1, text: riddle, written_at: Date.now() }], updated_at: Date.now() } } })};` });
+    await routine.addInitScript({ path: path.join(ROOT, 'dist/fake-db.js') });
+    await routine.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
+    const marker = routine.locator('.hab-riddle');
+    await marker.waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined);
+    if (!(await marker.isVisible()) || (await marker.getAttribute('aria-label')) !== 'Riddle for phase 2: a hint at what comes next') errors.push(`a stored riddle should show the marker, got label "${String(await marker.getAttribute('aria-label').catch(() => null))}"`);
+    else {
+      await marker.dispatchEvent('click');
+      const shownText = await routine.locator('.hab-riddle-t').innerText().catch(() => '');
+      if ((await marker.getAttribute('aria-expanded')) !== 'true' || !shownText.includes(riddle)) errors.push(`tapping the marker should show the riddle, got "${shownText}"`);
+      if (await routine.locator('.hab.open').count()) errors.push('tapping the riddle marker opened the scene full screen');
+    }
+    const riddleLine = await routine.locator('.blog li[data-what="riddle"]').first().innerText().catch(() => '');
+    if (!riddleLine.includes(`Riddle for phase 2: “${riddle}”`)) errors.push(`the board log should show the riddle, got "${riddleLine}"`);
+    const status = await routine.waitForFunction(() => {
+      const value = (window.MOCK?.['checks']?.['game_status'] as { value?: { queue?: unknown; nudge?: unknown } } | undefined)?.value;
+      return value?.queue && value.nudge ? JSON.stringify(value) : null;
+    }, null, { timeout: 10000 }).then((handle) => handle.jsonValue()).catch(() => null);
+    const written = status ? JSON.parse(status) as { queue: { riddle: unknown; empty: boolean; pool: { need: { rare: number } } | null }; nudge: { tasks: { left: number }; updated_at: number; dusk: { warnAt: number } } } : null;
+    if (!written) errors.push('checks/game_status should carry queue and nudge once the models load');
+    else if (written.queue.riddle !== null || written.queue.empty || !written.queue.pool || written.queue.pool.need.rare < 1 || typeof written.nudge.tasks.left !== 'number' || !written.nudge.updated_at || !written.nudge.dusk.warnAt) {
+      errors.push(`game_status queue/nudge unexpected: ${status ?? ''}`);
+    }
+    /* a saved copy from before the riddle was written must not queue it again: the routine acts on the queue unattended */
+    await routine.evaluate(async () => {
+      const db = (await window.claude?.use('db')) as { holdDeliveries(held: boolean): void; deliverCached(c: string, docs: Record<string, object>): void };
+      const { riddles: _riddles, ...older } = window.MOCK?.['checks'] ?? {};
+      db.holdDeliveries(true);
+      db.deliverCached('checks', older);
+    });
+    await routine.waitForTimeout(1500);
+    const afterCopy = await routine.evaluate(() => (window.MOCK?.['checks']?.['game_status'] as { value?: { queue?: { riddle?: unknown } } } | undefined)?.value?.queue?.riddle);
+    if (afterCopy !== null) errors.push(`a saved copy without the riddle rewrote game_status.queue.riddle: ${JSON.stringify(afterCopy)}`);
+    await routine.close();
+    console.log('ui-smoke: riddle marker, riddle log line, queue and nudge checked');
+
     /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
        gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */
     const isoDay = (offset: number): string => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);

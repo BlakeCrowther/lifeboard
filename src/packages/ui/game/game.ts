@@ -14,8 +14,9 @@ import { deriveGame, type GameState } from '../../game/derive.ts';
 import { RULES, duskWarning, hatchSpecies, recentLog, type DuskWarning } from '../../game/index.ts';
 import { loadGameModules, loadedEcosystem, loadedGarden } from './game-modules.ts';
 import { openResidentCard } from './resident-card.ts';
+import { currentRiddle, riddleLogInput, statusKey, statusNudge, statusQueue } from './routine-status.ts';
 import { residentRecord, residentRecords } from './resident-records.ts';
-import type { SceneView } from '../../ecosystem/index.ts';
+import type { Ecosystem, SceneView } from '../../ecosystem/index.ts';
 import { playCue } from '../shared/theme.ts';
 
 export const gameRun = {
@@ -75,7 +76,7 @@ export function currentGame(): GameState | null {
   try {
     /* names carry the board day each was given, so the log names a resident as it was called that day */
     const residents = residentRecords().map((doc) => ({ ...doc, names: (doc.names ?? []).map((entry) => ({ name: entry.name, date: dateOfInstant(entry.at) })) }));
-    gameRun.game = deriveGame({ today: clock.today, tasks, habits, sessions, start: gameRun.start, breakSkips, ...(skipCost === undefined ? {} : { skipCost }), lessonDates, plantPool: pool, weekStart: clock.weekStart, residents, eggsFrom: eggStart(), dayResults: frozenDays(), hardMode: hardModeHistory() });
+    gameRun.game = deriveGame({ today: clock.today, tasks, habits, sessions, start: gameRun.start, breakSkips, ...(skipCost === undefined ? {} : { skipCost }), lessonDates, plantPool: pool, weekStart: clock.weekStart, residents, eggsFrom: eggStart(), dayResults: frozenDays(), hardMode: hardModeHistory(), riddles: riddleLogInput() });
   } catch (e) { console.warn('[game] derive', e); gameRun.game = null; }
   gameRun.derivedFrom = { revision: modelRevision.count, poolVersion };
   return gameRun.game;
@@ -125,11 +126,11 @@ export async function saveKeepsake(id: string, kind: string, title: string, note
   } catch { toast('Could not save that note'); }
 }
 
-/** After each render: mount the Ecosystem card, hand it the state, settle hatches and write the status for Claude's weekly run. */
+/** After each render: mount the Ecosystem card, hand it the state and the riddle, settle hatches and write the status for the daily routine. */
 export function afterRenderGame(): void {
   if (!gameOn() || !gameRun.ready) return;
   const ecosystem = loadedEcosystem();
-  if (!ecosystemOn() || !ecosystem) { const g0 = currentGame(); if (g0) writeGameStatus(g0); return; }
+  if (!ecosystemOn() || !ecosystem) { const g0 = currentGame(); if (g0) writeGameStatus(g0, null); return; }
   const slot = document.querySelector('.eco-slot');
   if (slot) ecosystem.mount(slot);
   const g = currentGame();
@@ -139,24 +140,32 @@ export function afterRenderGame(): void {
   if (g) {
     const yesterday = g.eggs.yesterday?.outcome;
     ecosystem.setState({ ...g, residents: sceneResidents(g), egg: g.eggs.today, eggYesterday: yesterday === 'hatched' || yesterday === 'lost' ? yesterday : null, trinkets: g.residents.trinkets.filter((trinket) => trinket.biome === g.reef.biome).length });
-    void backfillResidents(g); settleHatches(g); writeGameStatus(g);
+    ecosystem.setRiddle(currentRiddle(g));
+    void backfillResidents(g); settleHatches(g); writeGameStatus(g, ecosystem);
   }
 }
 
-/* checks/game_status: the ecosystem's biome/phase for Claude's weekly run (weekly-visitor reads it to know when a
-   biome is finished and the next one needs designing), the garden for season-seeds: `needs` = plots whose current plant
-   (habit key + gen) has no 3D model yet, i.e. a new habit or a plant pressed this week, and `log`: the board log's last
-   BOARD_LOG_DAYS days, for any Claude session that reads the board. Written only when it changes. */
-function writeGameStatus(g: GameState): void {
+/* checks/game_status, for the daily routine and any Claude session that reads the board: the ecosystem's biome/phase, the
+   garden for season-seeds (`needs` = plots whose current plant (habit key + gen) has no 3D model yet, i.e. a new habit or
+   a plant pressed this week), `log` (the board log's last BOARD_LOG_DAYS days), `queue` (what the routine has to build) and
+   `nudge` (what can still be done today). Written only when it changes; with the Ecosystem on, once its models have loaded.
+   Only from data the db confirmed: the nightly routine acts on `queue` unattended, so a saved copy shown on opening (a riddle
+   or a resident it hasn't seen) must not ask it for work already done. The page owns the whole doc; the routine never
+   writes it. */
+function writeGameStatus(g: GameState, ecosystem: Ecosystem | null): void {
+  if (store.confirmedSince() == null) return;
   const r = g.reef, season = g.season, last = g.history.slice(-12);
   /* the plant growing now when it has no model, plus the next one for a plot showing a bloom/withered plant (pressed when the week starts) */
   const needs = g.plots.flatMap((p) => p.upcoming ? (p.upcoming.made ? [] : [{ plot: p.key, habit: p.name, gen: p.upcoming.gen, rarity: p.upcoming.rarity, mutated: false, biome: season.biome, sown: 'next Monday' }])
     : p.made ? [] : [{ plot: p.key, habit: p.name, gen: p.gen, rarity: p.rarity, mutated: p.mutated, biome: p.biome, sown: p.sown }]);
   const garden = { season: season.name, from: season.from, ends: season.ends, opens: season.opens || null, biome: season.biome, plots: g.plots.length, needs,
     pressed: last.map((h) => ({ plot: h.key, gen: h.gen, species: h.species, bloomed: h.bloomed, earned: h.earned.rarity, to: h.to })) };
-  const v = { biome: r.biome, phase: r.phase, phases: r.phases, bleached: r.bleached, dioramas: r.dioramas.length, arrival: g.arrival || null, arrivalWeek: g.arrivalWeek || null, garden, log: recentLog(g.log, g.today) };
-  const cur = store.get('checks', 'game_status'), key = JSON.stringify(v);
-  if (!store.ready || (cur && JSON.stringify(cur.value) === key) || gameRun.statusKey === key) return;
+  const queue = statusQueue(g, ecosystem, needs.length);
+  if (!queue) return;
+  const v = { biome: r.biome, phase: r.phase, phases: r.phases, bleached: r.bleached, dioramas: r.dioramas.length, arrival: g.arrival || null, arrivalWeek: g.arrivalWeek || null, garden, log: recentLog(g.log, g.today),
+    queue, nudge: statusNudge(g, !!ecosystem, residentNameOf) };
+  const cur = store.get('checks', 'game_status'), key = statusKey(v);
+  if (!store.ready || (cur && statusKey(cur.value) === key) || gameRun.statusKey === key) return;
   gameRun.statusKey = key;
   store.put('checks', 'game_status', { value: v, updated_at: Date.now() }).catch((e: unknown) => { console.warn('[game] reef status', e); });
 }

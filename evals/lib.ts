@@ -7,7 +7,7 @@ import { validate } from '../src/packages/db/schema.ts';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const EVALS = join(REPO, 'evals');
-export const SKILLS = ['creature-brief', 'plant-brief', 'biome-brief', 'lesson-make'];
+export const SKILLS = ['creature-brief', 'plant-brief', 'biome-brief', 'lesson-make', 'riddle-write'];
 
 export type Check = { id: string; ok: boolean; detail?: string; kind: 'script' | 'rubric' };
 /* A case is fixed input. `worldBiomes` truncates the frozen world (fixtures/world) to its first N biomes. Each skill's
@@ -28,8 +28,10 @@ export interface RosterFile { models: RosterModel[] }
 
 /* What each skill's grade.ts exports. C is the skill's case, O the output it writes. */
 export interface SkillEval<C extends Case = Case, O = unknown> {
-  /* The inputs line(s) the skill's caller would pass (weekly-visitor, season-seeds, the user). */
+  /* The inputs line(s) the skill's caller would pass (daily-routine, season-seeds, the user). */
   task(c: C): string;
+  /* Optional: change the sandbox for this case after prepareWorkdir (e.g. give a world biome its phases), before the skill runs. */
+  prepare?(wd: string, c: C): void;
   /* Write `output` where the skill would have (self-test and fixtures). */
   place(wd: string, c: C, output: O): void;
   /* Read what the skill wrote in `wd`; throws if it wrote nothing usable. */
@@ -126,7 +128,7 @@ function claude(prompt: string, cwd: string, args: string[], timeoutMs: number):
   }
 }
 
-/* Run the skill headlessly in the sandbox. Unattended, as the weekly run is. */
+/* Run the skill headlessly in the sandbox. Unattended, as the daily routine is. */
 export function runSkill(skill: string, c: Case, task: string, wd: string, model: string, maxUsd: number): RunInfo {
   const prompt = [
     `You are running the lifeboard skill "${skill}" headlessly inside ${wd}, a sandbox laid out like the repo (paths in the skill resolve here).`,

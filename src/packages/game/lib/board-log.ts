@@ -1,14 +1,16 @@
 /* The board log (SPEC.md Board log): short lines about what happened in the game, derived from history on every load and
    never stored as a collection. Each line has a day, a kind, a stable code (`what`) for agents and a plain sentence for
-   people. Lines about a resident carry its id and its name as of that line's day. */
+   people. Lines about a resident carry its id and its name as of that line's day. A hint line passes on something the
+   daily routine wrote for the board (a riddle). */
 
 type DateString = string;
 
-export type BoardLogKind = 'good' | 'warning' | 'loss';
+export type BoardLogKind = 'good' | 'warning' | 'loss' | 'hint';
 export type BoardLogWhat =
   | 'fullRing' | 'eggHatched' | 'phaseGained' | 'biomeFinished'
   | 'eggAtRisk' | 'hungry' | 'sulking' | 'blightRising'
-  | 'eggLost' | 'residentMovedOn' | 'residentDied' | 'phaseLost' | 'growthLost';
+  | 'eggLost' | 'residentMovedOn' | 'residentDied' | 'phaseLost' | 'growthLost'
+  | 'riddle';
 
 export interface BoardLogLine {
   date: DateString;
@@ -23,6 +25,7 @@ const KIND_OF: Readonly<Record<BoardLogWhat, BoardLogKind>> = {
   fullRing: 'good', eggHatched: 'good', phaseGained: 'good', biomeFinished: 'good',
   eggAtRisk: 'warning', hungry: 'warning', sulking: 'warning', blightRising: 'warning',
   eggLost: 'loss', residentMovedOn: 'loss', residentDied: 'loss', phaseLost: 'loss', growthLost: 'loss',
+  riddle: 'hint',
 };
 const ORDER = Object.keys(KIND_OF) as BoardLogWhat[];
 
@@ -32,7 +35,11 @@ export const BOARD_LOG_DAYS = 14;
 export const logLine = (date: DateString, what: BoardLogWhat, text: string, resident?: BoardLogLine['resident']): BoardLogLine =>
   resident ? { date, kind: KIND_OF[what], what, text, resident } : { date, kind: KIND_OF[what], what, text };
 
-/** Oldest day first; within a day, good, then warnings, then losses. */
+/** A riddle the daily routine wrote (checks/riddles), on the day it was written: phase 0 is a new biome's first. */
+export const riddleLine = (riddle: { biome: number; phase: number; text: string; date: DateString }): BoardLogLine =>
+  logLine(riddle.date, 'riddle', `Riddle for ${riddle.phase ? `phase ${String(riddle.phase + 1)}` : `biome ${String(riddle.biome + 1)}`}: “${riddle.text}”`);
+
+/** Oldest day first; within a day, good, then warnings, then losses, then hints. */
 export const sortLog = (lines: BoardLogLine[]): BoardLogLine[] =>
   lines.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ORDER.indexOf(a.what) - ORDER.indexOf(b.what)));
 

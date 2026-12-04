@@ -1,0 +1,19 @@
+{
+ "case": "steppe-next-biome",
+ "expect_fail": [
+  "schema-valid",
+  "appends-one-keeps-others",
+  "target-matches"
+ ],
+ "output": {
+  "value": [
+   {
+    "biome": 1,
+    "phase": 1,
+    "text": "Out where the water gives way to dry ground, a wide quiet country waits under a huge sky, all silver leaves and dust and long shadows at dusk, and the wind carries a sharp clean smell for miles and miles.",
+    "written_at": 1764720000000
+   }
+  ],
+  "updated_at": 1764720000000
+ }
+}
