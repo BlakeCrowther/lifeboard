@@ -13,7 +13,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Demo board**: the one board upstream publishes, titled "Lifeboard Demo", on synthetic seed data (`demo/seed.json`). Its profile has `demo: true`, which shows a Demo badge. Made and refreshed with the `demo-board` skill.
 - **Starter set**: the models a fresh board shows before it has its own, committed in `models/starter/` (roster, biomes, assets, specs). `pnpm board seed` copies it into the board dir.
 - **Board dir** (`models/board/`): one board's own models (roster, biomes, assets, specs), laid out as published. A board copy commits it as the board's model history; upstream never does (`pnpm verify` fails if it tracks any). Layout: [models/README.md](models/README.md), "Layout".
-- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, timezone, conditions place, pets, `demo` flag, Voice and optional Duet trigger.
+- **Profile**: `checks/profile` in the board's database (collection `checks`, doc `profile`): the owner's name, board time (`zones`, `tz`), conditions place, pets, `demo` flag, Voice and optional Duet trigger.
 - **Voice**: how the board words things: one tone sentence for what Claude writes (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports, task rewrites) plus the board's fixed labels in that tone (empty list, ring line, add button, stamp). Every theme ships one (`voice` in its `theme.md`). The owner may follow it, pick a preset (Plain, Deadpan, Warm, Blunt, each with its own labels; `VOICE_PRESETS` in `src/packages/themes/lib/voice.ts`) or write their own sentence, which has Claude write the labels in it (`checks/profile.voice_strings`). Stored in `checks/profile.voice`: unset or null follows the theme, `''` is plain. Wording only: facts, dates and amounts stay exact, and serious topics stay plain. The page resolves it with `resolveVoice`; a skill reading it does the same: `checks/profile.voice` when it is a string, else the `voice.tone` of the theme in `checks/ui_prefs.themeId` (Ember when unset).
 - **Voice on new tasks** (`checks/ui_prefs.taskVoice`, on unless false): a new task saves with the words typed, then the assistant rewords its title in the Voice (`actions/task-voice.ts`), keeping names, numbers and key words; Undo restores the typed words, kept on the task as `typed_title`. Health and Money tasks, a plain voice, or no assistant in the view leave the words as typed.
 - **Assistant speed** (`checks/ui_prefs.assistantQuick`, `.assistantChat`): Quick, Standard or Deep, the page's model tiers (`quick`, `default`, `complex`) named so they fit any assistant. Quick jobs (rewording tasks and suggestions) default to Quick; chat defaults to Standard.
@@ -48,6 +48,9 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Commit lock** (`checks/ui_prefs.commitLock`): how long after a task lands on today you can still move it off without it counting as missed.
 - **Age**: days since a task was first committed. Pushing it later never resets it.
 - **Overdue / Slipped / Moved / Done late**: what a missed task became (SPEC.md, Ring %).
+- **Frozen day** (`day_results`, code `dayResults`): a day before today as it closed: its ring, blight and the age of the oldest task finished on it, written once by the board. The game and the ring card score a frozen day from it, never from the tasks (SPEC.md, Days and the board log).
+- **Board time**: the time zone the board's days follow, kept as a history in `checks/profile.zones` (`[{ tz, from }]`). It follows the device's zone; past instants keep the zone they were lived in.
+- **Dusk warning**: from `tide.warnAt` (evening, board time), a ring that isn't full yet shows "N left today" and what ending the day as it stands would cost; red from `tide.lastChanceAt`.
 
 ## Ecosystem
 
@@ -67,6 +70,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`).
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
 - **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents).
+- **Board log**: short lines about what the game did each day (good, warning, loss), derived by `deriveGame`, never stored as a collection. The last 14 days go to `checks/game_status.log`; the Today tab shows the newest under the Ecosystem. Not the **Logbook** (Grow → Habits), which lists garden and Ecosystem milestones.
 - **Push**: moving an open task off a day it was committed to. Counted per task (`pushCount`); never resets its age.
 - **Growth loss**: Growth a bad day takes back when it closes (a ring under `tide.lossBelow`, or heavy blight). It can cost a phase, never a finished diorama.
 - **Murk**: haze from overdue tasks and, less per task, pushed ones. **Blight**: biome-specific growth from tasks neglected `tide.blightAfter`+ days. **Bleaching**: the scene greys out after a long run of low rings (`bleach.*`). All three reverse. Thresholds: SPEC.md, "Murk and blight".

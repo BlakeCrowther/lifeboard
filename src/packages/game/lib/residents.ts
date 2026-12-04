@@ -16,6 +16,8 @@ export interface ResidentRecord {
   arrived: DateString;
   /** how it came: 'egg:<day>' for a hatch (it starts as a juvenile), 'arrival:<week>' for one from before eggs */
   source?: string;
+  /** every name it was given, with the board day it was given (the board log names it as of each line's day) */
+  names?: readonly { name: string; date: DateString }[] | null;
 }
 
 export interface ResidentDay {
@@ -54,6 +56,8 @@ export interface Residents {
   atRisk: { hunger: number; leaves: string | null };
   /** hatches that found their biome full: each left a trinket instead of a resident */
   trinkets: { date: DateString; biome: number }[];
+  /** hunger at the end of each day (same index as the days); today's is the hunger so far */
+  dailyHunger: number[];
 }
 
 export const residentMood = (hunger: number): ResidentMood => (hunger >= RULES.resident.sulkAt ? 'sulking' : hunger > 0 ? 'hungry' : 'fed');
@@ -80,6 +84,7 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
   const newestToLeave = (living: ResidentRecord[], date: DateString): ResidentRecord | undefined => living.filter((resident) => resident.arrived < date).pop();
   let hunger = 0;
   let atRisk: Residents['atRisk'] = { hunger: 0, leaves: null };
+  const dailyHunger: number[] = [];
   days.forEach((day, index) => {
     const closed = index < days.length - 1;
     const source = 'egg:' + day.date;
@@ -108,6 +113,7 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
       const starving = living.length > 0 && !!day.tide && day.tide.pct < rules.fedAt;
       atRisk = { hunger: starving ? hunger + 1 : hunger, leaves: (starving && hunger + 1 >= rules.leaveAt ? newestToLeave(living, day.date)?.id : null) ?? null };
     }
+    dailyHunger.push(hunger);
   });
   const biome = days[days.length - 1]?.biome ?? 0;
   const list = sorted.map((resident): ResidentFate => {
@@ -117,5 +123,5 @@ export function residentFates(records: ResidentRecord[], days: ResidentDay[]): R
     return leftOn ? { ...resident, ...grown, status: 'movedOn', left: leftOn } : { ...resident, ...grown, status: resident.biome === biome ? 'living' : 'livedHere' };
   });
   const livingCount = list.filter((resident) => resident.status === 'living').length;
-  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets };
+  return { hunger, mood: residentMood(hunger), list, room: livingCount < rules.cap, atRisk, trinkets, dailyHunger };
 }

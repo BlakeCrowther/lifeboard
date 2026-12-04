@@ -1,0 +1,24 @@
+/* The dusk warning (SPEC.md Dusk warning): late in the day, today's ring isn't full yet. Amber from tide.warnAt, red
+   from tide.lastChanceAt (the board's local hour), and what closing today as it stands would do to the residents. */
+import { RULES } from './rules.ts';
+
+export interface DuskWarning {
+  level: 'amber' | 'red';
+  /** tasks committed today and not done */
+  left: number;
+  /** tasks still to finish today to feed the residents (ring at resident.fedAt); 0 when they are fed or there are none */
+  toFeed: number;
+  /** the hunger today leaves if it ends as it stands */
+  hunger: number;
+  /** the resident (id) that moves on tonight if today ends as it stands */
+  leaves: string | null;
+}
+
+/** Null before tide.warnAt, or when today has nothing committed or its ring is full. */
+export function duskWarning(hour: number, ring: { committed: number; done: number } | null | undefined, atRisk: { hunger: number; leaves: string | null }): DuskWarning | null {
+  if (!ring || ring.committed <= 0 || ring.done >= ring.committed) return null;
+  const level = hour >= RULES.tide.lastChanceAt ? 'red' : hour >= RULES.tide.warnAt ? 'amber' : null;
+  if (!level) return null;
+  const toFeed = atRisk.hunger > 0 ? Math.max(1, Math.ceil(RULES.resident.fedAt * ring.committed - ring.done)) : 0;
+  return { level, left: ring.committed - ring.done, toFeed, hunger: atRisk.hunger, leaves: atRisk.leaves };
+}

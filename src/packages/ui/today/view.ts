@@ -3,6 +3,7 @@
 import { textOf } from '../shared/format.ts';
 import { addDays, daysBetween, longDate } from '../../dates/index.ts';
 import { dateOfInstant } from '../../dates/clock.ts';
+import { boardLogFeed } from '../game/board-log.ts';
 import { lessonCard } from '../game/lessons.ts';
 import type { BoardTask } from '../board-model.ts';
 import { eventsOn } from '../shared/calendar-feed.ts';
@@ -133,6 +134,6 @@ export function viewToday(): string {
     { key: 'sug', count: suggested.length, label: 'suggested', target: 'suggested' },
   ];
   return `<div class="daystrip"><h2 class="sr" id="ltitle">${greeting()}${hiName}. ${longDate(today)}</h2><span class="greet" aria-hidden="true">${greeting()}${hiName}.</span><span class="d">${dayLabel(today)}</span><span class="sep">·</span>${daySummaryHtml()}</div>
-    <div class="today"><div class="col a">${upNext}${weekRings(due + suggestions + tomorrow + week + more, tiles)}</div><div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}</div>` : ''}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
+    <div class="today"><div class="col a">${upNext}${weekRings(due + suggestions + tomorrow + week + more, tiles)}</div><div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}${boardLogFeed()}</div>` : ''}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
 }
 

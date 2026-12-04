@@ -10,7 +10,9 @@ import { recordCommitments, seedStarterTasks, spawnMissingSuccessors } from './s
 import { ecosystemLink, gameOn } from './shared/prefs.ts';
 import { applyTheme, currentTheme, refreshThemeChrome } from './shared/theme.ts';
 import { render, scheduleRender } from './shared/redraw.ts';
+import { followDevice } from './shared/board-time.ts';
 import { refreshBoard } from './shared/refresh.ts';
+import { freezeClosedDays } from './shared/rings.ts';
 import { store } from './shared/state.ts';
 
 declare global {
@@ -43,7 +45,12 @@ export function bootBoard(): void {
   if (gameOn()) void loadGameModulesOnce();
   store.start(() => {
     refreshBoard();
-    if (store.state.status === 'ready') { seedStarterTasks(); spawnMissingSuccessors(); recordCommitments(); }
+    if (store.state.status === 'ready') {
+      /* starter tasks look for an empty board, so they go before this page writes its zone. Board time goes before
+         freezing: its write re-enters here with the new zone, so a device that moved west doesn't freeze a day that is
+         still today where it is. */
+      seedStarterTasks(); followDevice(); spawnMissingSuccessors(); recordCommitments(); freezeClosedDays();
+    }
     scheduleRender();
   });
   render();

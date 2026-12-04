@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createStore, type UndoRecord } from '../index.ts';
 import { createFakeDb, type FakeData } from '../fake.ts';
+import { STORE_COLLECTIONS } from '../schema.ts';
 
 /* A store over a fake db, started and waited until every collection has loaded. */
 async function readyStore(seed: FakeData = {}) {
@@ -90,5 +91,52 @@ describe('store', () => {
     const { db, store } = await readyStore({ tasks: { t1: { title: 'Rent', status: 'open', recurrence_rule: { kind: 'monthly_day', day: 1 } } } });
     await store.patch('tasks', 't1', { recurrence_rule: { kind: 'monthly_last_day' } });
     expect(db.data['tasks']).toEqual({ t1: { title: 'Rent', status: 'open', recurrence_rule: { kind: 'monthly_last_day' } } });
+  });
+});
+
+describe('store: confirmed by the db (SPEC.md Frozen days)', () => {
+  it('a saved copy shows the board but is not confirmed until the db itself answers', async () => {
+    const db = createFakeDb({ tasks: { t1: { title: 'Call vet', status: 'done' } } });
+    let clock = 1000;
+    const store = createStore({ connect: () => Promise.resolve(db), warn: () => undefined, now: () => clock });
+    db.holdDeliveries(true);
+    store.start(() => undefined);
+    await vi.waitFor(() => { expect(store.ready).toBe(true); });
+    for (const c of STORE_COLLECTIONS) db.deliverCached(c, c === 'tasks' ? { t1: { title: 'Call vet', status: 'open' } } : {});
+    expect(store.state.status).toBe('ready');
+    expect(store.get('tasks', 't1')?.status).toBe('open');
+    expect(store.confirmedSince()).toBeNull();
+    clock = 2000;
+    db.holdDeliveries(false);
+    expect(store.get('tasks', 't1')?.status).toBe('done');
+    expect(store.confirmedSince()).toBe(2000);
+  });
+
+  it('a page whose listeners went quiet catches up by reading every collection again', async () => {
+    let clock = 1000;
+    const db = createFakeDb({ tasks: { t1: { title: 'Call vet', status: 'open' } } });
+    const store = createStore({ connect: () => Promise.resolve(db), warn: () => undefined, now: () => clock });
+    store.start(() => undefined);
+    await vi.waitFor(() => { expect(store.state.status).toBe('ready'); });
+    expect(store.confirmedSince()).toBe(1000);
+    db.holdDeliveries(true);
+    db.remoteWrite('tasks', 't1', { title: 'Call vet', status: 'done', completed_at: 1500 });
+    clock = 9000;
+    expect(store.get('tasks', 't1')?.status).toBe('open');
+    expect(store.confirmedSince()).toBe(1000);
+    await store.resync();
+    expect(store.get('tasks', 't1')?.status).toBe('done');
+    expect(store.confirmedSince()).toBe(9000);
+  });
+
+  it('creates a doc only when the db has none, even one this page never received', async () => {
+    const { db, store } = await readyStore();
+    db.holdDeliveries(true);
+    db.remoteWrite('day_results', '2026-11-20', { committed: 2, done: 2, created_at: 1 });
+    await expect(store.createIfAbsent('day_results', '2026-11-20', { committed: 2, done: 0, created_at: 2 })).resolves.toBe(false);
+    expect(db.data['day_results']).toEqual({ '2026-11-20': { committed: 2, done: 2, created_at: 1 } });
+    expect(store.get('day_results', '2026-11-20')).toMatchObject({ committed: 2, done: 2 });
+    await expect(store.createIfAbsent('day_results', '2026-11-21', { committed: 1, done: 1, created_at: 3 })).resolves.toBe(true);
+    expect(db.data['day_results']?.['2026-11-21']).toEqual({ committed: 1, done: 1, created_at: 3 });
   });
 });

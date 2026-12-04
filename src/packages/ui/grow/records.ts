@@ -1,6 +1,6 @@
 /* Grow → Habits: one stats band, one Records card (habits | rings), and with the game on the logbook.
-   Rings: done ÷ committed per day (tasks package ringTally; a rescheduled task only keeps its latest date, so older weeks
-   are approximate). */
+   Rings: done ÷ committed per day (shared/rings.ts: a frozen day as it closed, else from the tasks; days from before
+   commitments were recorded use a task's latest date, so they are approximate). */
 import { addDays, datePartsOf, type DateString } from '../../dates/index.ts';
 import type { GameState } from '../../game/derive.ts';
 import { loadedGarden } from '../game/game-modules.ts';
@@ -11,7 +11,7 @@ import { statsOf } from '../shared/habit-weeks.ts';
 import { fold } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
 import { effectiveDateOf } from '../shared/tasks.ts';
-import { boardRingTally } from '../today/week-rings.ts';
+import { boardRingTally } from '../shared/rings.ts';
 import { habitVerdict, type VerdictKind } from './habit-review.ts';
 
 interface RingHistoryDay { d: DateString; n: number; due: number; future: boolean; today: boolean }

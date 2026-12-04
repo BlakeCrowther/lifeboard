@@ -10,4 +10,4 @@ export {
   type UndoEntry,
   type UndoRecord,
 } from './lib/store.ts';
-export type { DbAdapter, DbCollectionRef, DbDocRef, DbSnapshot, DbSnapshotDoc } from './lib/adapter.ts';
+export type { DbAdapter, DbCollectionRef, DbDocRef, DbDocSnapshot, DbSnapshot, DbSnapshotDoc, DbSnapshotMetadata } from './lib/adapter.ts';

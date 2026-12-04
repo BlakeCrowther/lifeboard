@@ -8,6 +8,7 @@ import { viewLife } from '../life/view.ts';
 import { boardListKinds, viewLists } from '../lists/view.ts';
 import { viewPlan } from '../plan/view.ts';
 import { COLLECTION_VIEW, GROW_VIEWS, LIFE_AREAS, TABS } from '../shared/areas.ts';
+import { boardTimeNotice, followDevice } from '../shared/board-time.ts';
 import { watchCalendar } from '../shared/calendar-watch.ts';
 import { clock } from '../shared/clock.ts';
 import { recordCommitments } from '../shared/commitments.ts';
@@ -16,6 +17,7 @@ import { icon } from '../shared/icons.ts';
 import { gameOn } from '../shared/prefs.ts';
 import { setRenderer } from '../shared/redraw.ts';
 import { refreshBoard } from '../shared/refresh.ts';
+import { freezeClosedDays } from '../shared/rings.ts';
 import { model, store, viewState, type Tab } from '../shared/state.ts';
 import { fabConfig, renderSheet } from '../sheet/sheet.ts';
 import { daySummaryHtml, viewToday } from '../today/view.ts';
@@ -79,7 +81,8 @@ function renderPage(): void {
   const main = mainEl();
   if (!main) return;
   syncGrowViews();
-  if (todayDate() !== clock.today) { clock.today = todayDate(); watchCalendar(); if (store.state.status === 'ready') { refreshBoard(); recordCommitments(); } }
+  followDevice();
+  if (todayDate() !== clock.today) { clock.today = todayDate(); watchCalendar(); if (store.state.status === 'ready') { refreshBoard(); recordCommitments(); freezeClosedDays(); } }
   const focused = focusKey();
   /* re-rendering main must not move the page (a tap that re-renders, like logging a habit, would jump it) */
   const scrolledTo = scrollY;
@@ -92,7 +95,7 @@ function renderPage(): void {
   const quoteText = savedQuote ? textOf(savedQuote['text']) : fallbackQuote?.[0] ?? '';
   const quoteBy = savedQuote ? textOf(savedQuote['author']) || 'Unknown' : fallbackQuote?.[1] ?? '';
   const skipped = store.skipped();
-  main.innerHTML = html + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
+  main.innerHTML = (ready ? boardTimeNotice() : '') + html + `<footer class="quote"><p>“${escapeHtml(quoteText)}”</p><div class="by">${escapeHtml(quoteBy)}${savedQuote ? '' : ' · <button class="link" style="display:inline-flex;min-height:44px" data-act="quote">Another</button>'}</div>
     ${skipped.n ? `<p class="skipnote" title="${escapeHtml(Object.entries(skipped.by).map(([c, n]) => `${c}: ${String(n)}`).join(', '))}">${plural(skipped.n, 'item')} skipped because the saved data didn't match the expected shape.</p>` : ''}</footer>`;
   document.body.classList.toggle('km-open', !!main.querySelector('.kmodal'));
   const fab = byId('fab'), fc = fabConfig();

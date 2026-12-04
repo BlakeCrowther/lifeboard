@@ -1,6 +1,7 @@
 /* The Settings sheet: every board setting the page can change, each saved as soon as it is picked. Settings only
    lifeboard-setup can change (the weekly run, publishing, the board's own copy) are named, not editable. */
 import { INSTALLED_THEMES, VOICE_MAX, VOICE_PRESETS } from '../../themes/index.ts';
+import { cityOfZone, zoneHistoryOf } from '../../dates/clock.ts';
 import { firstDayOfHabitWeek } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
 import { ASSISTANT_SPEEDS, assistantSpeed, commitLockValue, devicePrefs, taskVoiceOn, tipsOn } from '../shared/prefs.ts';
@@ -8,7 +9,7 @@ import { profile, store, viewState } from '../shared/state.ts';
 import { currentTheme, darkNow, density, soundOn } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
 
-/** checks/profile.value as stored, for fields the page model doesn't keep raw (tz). */
+/** checks/profile.value as stored, for fields the page model doesn't keep raw (zones). */
 export function storedProfile(): Record<string, unknown> {
   const v = store.get('checks', 'profile')?.value;
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -43,6 +44,7 @@ export function settingsFields(): string {
   const voices: readonly (readonly [string, string])[] = [['theme', 'Theme'], ...VOICE_PRESETS.map((p) => [p.key, p.label] as const)];
   const themePicker = `<div class="set-row"><p class="set-l" id="set-set-theme">Theme</p><div class="th-list" role="group" aria-labelledby="set-set-theme">${INSTALLED_THEMES.map((t) => `<button type="button" data-act="set-theme" data-val="${t.id}" aria-pressed="${String(t.id === theme.id)}"><span class="th-sw" aria-hidden="true">${(dark ? t.swatch.dark : t.swatch.light).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${escapeHtml(t.name)}</button>`).join('')}</div></div>`;
   const pets = profile.pets.map((p) => escapeHtml(p.name)).join(', ') || 'none';
+  const zone = zoneHistoryOf(storedProfile()).at(-1)?.tz, boardZone = zone ? cityOfZone(zone) : 'this device’s zone';
   return section('Display', themePicker + ownTheme() + choice('Mode', 'set-mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], mode)
       + choice('Density', 'set-density', [['roomy', 'Roomy'], ['compact', 'Compact']], density()) + choice('Sound', 'set-sound', ON_OFF, onOff(soundOn())) + choice('Tips', 'set-tips', ON_OFF, onOff(tipsOn())))
     + section('Game', choice('Ecosystem', 'set-eco', ON_OFF, onOff(devicePrefs.eco)) + choice('Garden', 'set-garden', ON_OFF, onOff(devicePrefs.garden))
@@ -53,6 +55,6 @@ export function settingsFields(): string {
       + choice('Speed for quick jobs', 'set-speed-quick', ASSISTANT_SPEEDS, assistantSpeed('quick'), 'Rewording tasks and suggestions.')
       + choice('Speed for chat', 'set-speed-chat', ASSISTANT_SPEEDS, assistantSpeed('chat'), 'Ask on a task. Deeper is slower and uses more of your plan.'))
     + section('You', textField('First name', 'name', profile.name, 'For the greeting') + textField('Place', 'place', profile.placeName, 'For the conditions card')
-      + textField('Time zone', 'tz', typeof storedProfile()['tz'] === 'string' ? String(storedProfile()['tz']) : '', 'e.g. America/Los_Angeles') + `<p class="qhint">Pets: ${pets}.</p>`)
+      + `<p class="qhint">Board time: ${escapeHtml(boardZone)}, following the device you open the board on. Pets: ${pets}.</p>`)
     + section('Set up elsewhere', `<p class="qhint">Week starts ${escapeHtml(firstDayOfHabitWeek())}. Pets, the week start, lessons a day, the weekly 3D run and publishing change through <code>lifeboard-setup</code> in your board's copy. To change anything else about your board, tell Claude Code there what you want; the <code>suggest</code> skill turns a wish into ways to build it.</p>`);
 }

@@ -9,6 +9,7 @@ import { loadGameModulesOnce, saveKeepsake } from '../game/game.ts';
 import { answerCurrentLesson, checkLessonAnswer, closeLessons, lessonRun, nextLesson, openLessons, pickLessonChoice } from '../game/lessons.ts';
 import { groceryListText, guessAisle } from '../list-kinds.ts';
 import { isBuyListTag, isValidException } from '../board-model.ts';
+import { dismissBoardTimeNotice, switchBoardTimeBack } from '../shared/board-time.ts';
 import { VOICE_MAX, VOICE_PRESETS, parseVoiceStrings, resolveVoice, voiceStringsPrompt } from '../../themes/index.ts';
 import { useSample } from '../shared/artifact-runtime.ts';
 import { allowCalendar } from '../shared/calendar-watch.ts';
@@ -18,6 +19,7 @@ import { phoneLayout, reducedMotion } from '../shared/media.ts';
 import { applyTheme, currentTheme, density, setDensity, setSound, soundOn } from '../shared/theme.ts';
 import { devicePrefs, ecosystemLink, gameOn, saveBoardPrefs, saveDevicePrefs, setFoldOpen, setMode, setTips } from '../shared/prefs.ts';
 import { render, renderPending, userBusy } from '../shared/redraw.ts';
+import { freezeClosedDays } from '../shared/rings.ts';
 import { model, profile, store, viewState, type Sheet } from '../shared/state.ts';
 import { taskPrompt } from '../shared/task-row.ts';
 import { toast } from '../shared/toast.ts';
@@ -74,6 +76,8 @@ function onClick(e: MouseEvent): void {
     case 'set-speed-chat': saveBoardPrefs({ assistantChat: val }); render(); break;
     case 'set-commit-lock': saveBoardPrefs({ commitLock: val === 'end' ? 'end' : Number(val) }); render(); break;
     case 'tip': toggleTip(id); break;
+    case 'zone-back': switchBoardTimeBack(); break;
+    case 'zone-ok': dismissBoardTimeNotice(); freezeClosedDays(); break;
     case 'fold': setFoldOpen(b.dataset['key'] ?? '', b.getAttribute('aria-expanded') !== 'true'); render(); break;
     case 'fab': if (store.state.status === 'ready') openSheet(fabConfig().sheet); break;
     case 'new-habit': openSheet({ kind: 'habit' }); break;
@@ -269,17 +273,14 @@ async function writeVoiceStrings(tone: string): Promise<void> {
   } catch { toast('Voice saved for Claude. Couldn’t write the labels in it, so the theme’s stay.'); }
 }
 /* voice has its own save (saveVoice): it can follow the theme and has Claude rewrite the labels */
-const PROFILE_TEXT_KEYS = ['name', 'place', 'tz'] as const;
+const PROFILE_TEXT_KEYS = ['name', 'place'] as const;
 type ProfileTextKey = (typeof PROFILE_TEXT_KEYS)[number];
 const isProfileTextKey = (k: string): k is ProfileTextKey => (PROFILE_TEXT_KEYS as readonly string[]).includes(k);
-const validTimeZone = (tz: string): boolean => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 /** Writes one text field of checks/profile from Settings, keeping the profile's other fields. */
 function saveProfile(key: ProfileTextKey, raw: string): void {
   const v = raw.trim().slice(0, 80), base = storedProfile();
   if ((typeof base[key] === 'string' ? base[key] : '') === v) return;
-  if (key === 'tz' && v && !validTimeZone(v)) { toast('That time zone isn’t recognized. Try one like America/Los_Angeles.'); return; }
-  const said = key === 'tz' ? 'Time zone saved.' : 'Saved.';
-  void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, [key]: v }, updated_at: Date.now() }, rec), said);
+  void runWrite((rec) => store.put('checks', 'profile', { value: { ...base, [key]: v }, updated_at: Date.now() }, rec), 'Saved.');
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;

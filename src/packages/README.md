@@ -29,7 +29,7 @@ dates  <-  recurrence  <-  tasks, habits  <-  game
 
 | Package | Entry points | Owns | May import |
 |---|---|---|---|
-| `dates` | `index.ts` (zone-free 'YYYY-MM-DD' math, labels), `clock.ts` (board day boundary, time zone, clock labels) | calendar dates | nothing |
+| `dates` | `index.ts` (zone-free 'YYYY-MM-DD' math, labels), `clock.ts` (board day boundary, board time's zone history, clock labels) | calendar dates | nothing |
 | `recurrence` | `index.ts` | rule kinds, next due date, rule labels | dates |
 | `tasks` | `index.ts` (state, ordering, commitment, ring tally, age), `icons.ts` (title icon, wish list tags) | tasks | dates, recurrence |
 | `habits` | `index.ts` | session counts, floor-met weeks, streaks | dates, recurrence |

@@ -1,10 +1,12 @@
-/* Week of rings: each day's ring = tasks done ÷ tasks committed (tasks package ringTally, SPEC.md "Ring %"); today
-   fills live. Tapping a day opens its tasks below the rings. */
+/* Week of rings: each day's ring = tasks done ÷ tasks committed (SPEC.md "Ring %"); a past day shows its frozen ring
+   (shared/rings.ts), today fills live. Tapping a day opens its tasks below the rings. From tide.warnAt a ring that isn't
+   full shows the dusk warning (SPEC.md Dusk warning). */
 import { addDays, daysBetween, type DateString } from '../../dates/index.ts';
 import { dateOfInstant } from '../../dates/clock.ts';
-import { missedTaskStatus, ringPercent, ringTally, type RingDay } from '../../tasks/index.ts';
+import { RULES, type DuskWarning } from '../../game/index.ts';
+import { missedTaskStatus, ringPercent } from '../../tasks/index.ts';
 import type { BoardTask } from '../board-model.ts';
-import { currentGame } from '../game/game.ts';
+import { currentDusk, currentGame, residentNameOf } from '../game/game.ts';
 import { ecosystemOn } from '../shared/prefs.ts';
 import { clock, relativeDay, weekdayName, weekdayShortName } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
@@ -13,6 +15,7 @@ import { tipEarnPoints, tipLosePoints, tipRow } from '../shared/tips.ts';
 import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
+import { boardRingTally } from '../shared/rings.ts';
 import { fillVoiceString, progressMark } from '../../themes/index.ts';
 import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp } from '../shared/theme.ts';
 import { boardVoice } from '../shared/voice.ts';
@@ -27,7 +30,6 @@ let lastDoneToday: number | null = null;
 /** the day whose ring close left a stamp on the card (kept across redraws until the ring reopens or the day ends) */
 let stampedDay: DateString | null = null;
 const doneDateOf = (t: BoardTask): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
-export const boardRingTally = (): Record<DateString, RingDay> => ringTally(model.tasks.map((t) => ({ eff: effectiveDateOf(t), doneDate: doneDateOf(t), days: t.days })));
 /* tasks a past day committed to (committed_days, else its current date for tasks never tracked) */
 const committedOn = (t: BoardTask, d: DateString): boolean => (t.days.length ? t.days.includes(d) : effectiveDateOf(t) === d);
 /* a missed task's status now: done late, moved to another date, or still sitting on a past date (overdue/slipped) */
@@ -69,6 +71,21 @@ export interface RingTile {
   /** shown at zero too */
   always?: boolean;
 }
+/** What ending today as it stands would cost, in plain words ('' when nothing). */
+function duskConsequence(dusk: DuskWarning, eggWaiting: boolean): string {
+  const more = `finish ${String(dusk.toFeed)} more to feed them`;
+  if (dusk.leaves) return `${residentNameOf(dusk.leaves) ?? 'Your newest resident'} moves on tonight: ${more}.`;
+  if (dusk.hunger >= RULES.resident.sulkAt) return `They sulk tomorrow: ${more}.`;
+  if (dusk.hunger > 0) return `${more.charAt(0).toUpperCase()}${more.slice(1)}.`;
+  return eggWaiting ? `Finish ${String(dusk.left)} more to hatch today's egg.` : '';
+}
+/** The dusk warning line: an amber chip "N left today", a pulsing red dot from tide.lastChanceAt, and the consequence. */
+export function duskLine(): string {
+  const dusk = currentDusk();
+  if (!dusk) return '';
+  const said = duskConsequence(dusk, ecosystemOn() && currentGame()?.eggs.today?.outcome === 'waiting');
+  return `<p class="dusk ${dusk.level}" role="status"><span class="dusk-c num">${dusk.level === 'red' ? '<i class="dusk-dot" aria-hidden="true"></i>' : ''}${String(dusk.left)} left today</span>${said ? `<span class="dusk-t">${escapeHtml(said)}</span>` : ''}</p>`;
+}
 const EGG_PATH = 'M8 1.5c3 0 5.5 5 5.5 9.2 0 3.6-2.4 5.8-5.5 5.8s-5.5-2.2-5.5-5.8C2.5 6.5 5 1.5 8 1.5z';
 const EGG_WORDS = { waiting: 'egg waiting on a full ring', hatched: 'egg hatched', lost: 'egg lost' } as const;
 /** The day's egg under its ring (SPEC.md Daily egg): outline while it waits, filled once hatched, struck through when lost. */
@@ -104,5 +121,5 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
   const what = sel === clock.today ? 'Today' : relativeDay(sel) === 'yesterday' ? 'Yesterday' : weekdayName(weekdayOf(sel));
   const toggle = `<div class="rt-tiles">${tiles}</div><button class="rt-b" data-act="ring-tasks" aria-expanded="${String(open)}" aria-controls="rtasks"><span class="rt-t">${open ? (sel === clock.today ? 'Hide tasks' : `Hide ${what}'s tasks`) : 'All tasks'}</span>${icon(open ? 'up' : 'chevD', 16)}${open ? '<kbd class="rt-k">Esc</kbd>' : ''}</button>`;
   const body = open ? `<div class="rt-body" id="rtasks">${sel === clock.today ? panelHtml : pastDayTasks(sel)}</div>` : '';
-  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
+  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${duskLine()}${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
 }

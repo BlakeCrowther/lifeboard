@@ -56,8 +56,8 @@ export function voicedTitle(typed: string, reply: unknown): string | null {
 const trimmed = (x: unknown): string => (typeof x === 'string' ? x.trim() : '');
 const fieldOf = (value: unknown, key: string): unknown => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined);
 
-/** checks/profile.value as a Profile; `timeZone` is the profile's tz ('' when unset). */
-export function readProfile(value: unknown): Profile & { timeZone: string } {
+/** checks/profile.value as a Profile. Its zones and tz are board time (dates zoneHistoryOf). */
+export function readProfile(value: unknown): Profile {
   const v = value && typeof value === 'object' ? value : {};
   const pets = fieldOf(v, 'pets');
   return {
@@ -65,7 +65,6 @@ export function readProfile(value: unknown): Profile & { timeZone: string } {
     place: trimmed(fieldOf(v, 'place')) || 'Local conditions',
     placeName: trimmed(fieldOf(v, 'place')),
     duetTrigger: trimmed(fieldOf(v, 'duet_trigger')),
-    timeZone: trimmed(fieldOf(v, 'tz')),
     demo: fieldOf(v, 'demo') === true,
     voice: typeof fieldOf(v, 'voice') === 'string' ? trimmed(fieldOf(v, 'voice')).slice(0, VOICE_MAX) : null,
     voiceStrings: parseVoiceStrings(fieldOf(v, 'voice_strings')),

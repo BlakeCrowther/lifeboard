@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, blight, cloudiness, dayTide, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, residentFates, weekResult, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
-import { deriveGame, type GameHabit } from '../derive.ts';
+import { RULES, blight, cloudiness, dayTide, duskWarning, growthLoss, murkWeight, newPlot, newReef, phaseThresholds, reefDay, eggsOf, hatchSpecies, plotWeek, rarityOf, rareEggChance, recentLog, residentFates, weekResult, type BoardLogLine, type EggDay, type FinishedPlant, type ResidentDay, type ResidentRecord, type WeekResult } from '../index.ts';
+import { daysToFreeze, deriveGame, type DayResult, type GameHabit, type GameTask } from '../derive.ts';
 import { ringPercent } from '../../tasks/index.ts';
 
 const neverMutates = (): number => 0.99;
@@ -377,5 +377,113 @@ describe('daily egg (SPEC.md Daily egg)', () => {
     expect([monday.eggs.yesterday?.rarity, monday.eggs.yesterday?.outcome, monday.arrival]).toEqual(['exotic', 'hatched', 'exotic']);
     const sunday = deriveGame({ today: date(2), start: '2026-10-01', tasks: [finishOld('2026-10-31'), doneOn(1)], eggsFrom: '2026-10-31' });
     expect([sunday.eggs.yesterday?.rarity, sunday.eggs.yesterday?.outcome, sunday.arrival]).toEqual(['exotic', 'hatched', 'common']);
+  });
+});
+
+describe('frozen days (SPEC.md Frozen days)', () => {
+  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
+  const start = date(18);
+  /* Nov 20: two tasks committed, one finished that day, one missed */
+  const finished: GameTask = { eff: date(20), done: true, doneDate: date(20), days: [date(20)] };
+  const missed: GameTask = { eff: date(20), done: false, days: [date(20)] };
+  const frozenFrom = (tasks: GameTask[], today: string): Record<string, DayResult> =>
+    Object.fromEntries(daysToFreeze({ today, tasks, start }).map((day) => [day.date, day]));
+  const fullRingDays = (game: ReturnType<typeof deriveGame>): string[] => game.log.filter((line) => line.what === 'fullRing').map((line) => line.date);
+
+  it('freezes every day before today from the game start, never today', () => {
+    const days = daysToFreeze({ today: date(22), tasks: [finished, missed], start });
+    expect(days.map((day) => day.date)).toEqual([date(18), date(19), date(20), date(21)]);
+    expect(days.find((day) => day.date === date(20))).toMatchObject({ committed: 2, done: 1 });
+    expect(daysToFreeze({ today: date(22), tasks: [finished, missed], start, dayResults: { [date(20)]: { committed: 2, done: 1 } } }).map((day) => day.date)).not.toContain(date(20));
+  });
+
+  it('freezing the closed days changes nothing on the day it runs, also when the first task came after the game start', () => {
+    const later: GameTask[] = [date(24), date(25), date(26)].flatMap((day) => [{ eff: day, done: true, doneDate: day, days: [day] }, { eff: day, done: false, days: [day] }]);
+    const today = date(28);
+    const plain = deriveGame({ today, start, tasks: later, eggsFrom: start });
+    const frozen = deriveGame({ today, start, tasks: later, eggsFrom: start, dayResults: frozenFrom(later, today) });
+    expect(frozen.reef).toEqual(plain.reef);
+    expect([frozen.log, frozen.eggs, frozen.blight]).toEqual([plain.log, plain.eggs, plain.blight]);
+  });
+
+  it('a frozen day wins over later task edits: deleting the missed task or ticking it late never fills that ring', () => {
+    const frozen = frozenFrom([finished, missed], date(21));
+    expect(fullRingDays(deriveGame({ today: date(22), start, tasks: [finished] }))).toContain(date(20));
+    expect(fullRingDays(deriveGame({ today: date(22), start, tasks: [finished], dayResults: frozen }))).not.toContain(date(20));
+    /* ticked the morning after: missed on the 20th, done late on the 21st */
+    const late = deriveGame({ today: date(22), start, tasks: [finished, { ...missed, done: true, doneDate: date(21) }], dayResults: frozen, eggsFrom: start });
+    expect(fullRingDays(late)).not.toContain(date(20));
+    expect(late.log.find((line) => line.what === 'eggLost' && line.date === date(20))?.text).toBe('Egg lost: the ring ended at 1 of 2');
+  });
+
+  it('an unfrozen past day still derives from the tasks', () => {
+    const other: GameTask = { eff: date(19), done: true, doneDate: date(19), days: [date(19)] };
+    const game = deriveGame({ today: date(22), start, tasks: [finished, missed, other], dayResults: { [date(20)]: { committed: 2, done: 1 } } });
+    expect(fullRingDays(game)).toEqual([date(19)]);
+  });
+
+  it('today is never read from a frozen result', () => {
+    const today: GameTask = { eff: date(22), done: true, doneDate: date(22), days: [date(22)] };
+    const game = deriveGame({ today: date(22), start, tasks: [today], dayResults: { [date(22)]: { committed: 5, done: 0 } } });
+    expect(game.todayRing).toEqual({ committed: 1, done: 1 });
+    expect(game.todayTide?.full).toBe(true);
+  });
+});
+
+describe('board log (SPEC.md Board log)', () => {
+  const date = (day: number): string => `2026-11-${String(day).padStart(2, '0')}`;
+  /* Nov 1 a full ring hatches an egg; Nov 2-5 end at 0 of 2, so the resident goes hungry, sulks and moves on on the 5th.
+     It was named Pip on the 3rd and renamed Jeff on the 7th; today (the 8th) has an egg waiting on one task. */
+  const tasks: GameTask[] = [
+    { eff: date(1), done: true, doneDate: date(1), days: [date(1)] },
+    ...[2, 3, 4, 5].flatMap((day) => [{ eff: date(day), done: false, days: [date(day)] }, { eff: date(day), done: false, days: [date(day)] }]),
+    { eff: date(8), done: false, days: [date(8)] },
+  ];
+  const hatchling = { id: '01KTEST', species: 'crab', biome: 0, arrived: date(1), source: 'egg:' + date(1), names: [{ name: 'Jeff', date: date(7) }, { name: 'Pip', date: date(3) }] };
+  const game = deriveGame({ today: date(8), start: date(1), eggsFrom: date(1), tasks, residents: [hatchling] });
+  const on = (day: number): string[] => game.log.filter((line) => line.date === date(day)).map((line) => line.what);
+
+  it('turns each day into lines: good, then warnings, then losses', () => {
+    expect(on(1)).toEqual(['fullRing', 'eggHatched']);
+    expect(on(2)).toEqual(['hungry', 'eggLost', 'growthLost']);
+    expect(on(3)).toEqual(['sulking', 'eggLost', 'growthLost']);
+    expect(on(5)).toEqual(['sulking', 'eggLost', 'residentMovedOn']);
+    expect(on(8)).toContain('eggAtRisk');
+    expect(game.log.find((line) => line.what === 'blightRising')?.date).toBe(date(6));
+    expect(game.log.every((line) => line.kind === { fullRing: 'good', eggHatched: 'good', hungry: 'warning', sulking: 'warning', eggAtRisk: 'warning', blightRising: 'warning', eggLost: 'loss', growthLost: 'loss', residentMovedOn: 'loss' }[line.what as string])).toBe(true);
+    expect(game.log.find((line) => line.what === 'growthLost')?.text).toBe(`Lost ${String(RULES.tide.lossPts)} Growth: the ring ended under 25%`);
+  });
+
+  it('names a resident as it was called on the line\'s day, by its id', () => {
+    expect(game.log.find((line) => line.what === 'eggHatched')?.resident).toEqual({ id: '01KTEST', name: null });
+    const left = game.log.find((line) => line.what === 'residentMovedOn');
+    expect(left?.resident).toEqual({ id: '01KTEST', name: 'Pip' });
+    expect(left?.text).toBe('Pip went hungry too long and moved on');
+  });
+
+  it('keeps the last 14 days for checks/game_status, today included', () => {
+    const line = (d: string): BoardLogLine => ({ date: d, kind: 'good', what: 'fullRing', text: '' });
+    const lines = ['2026-10-31', date(1), date(14), date(15)].map(line);
+    expect(recentLog(lines, date(14)).map((entry) => entry.date)).toEqual([date(1), date(14)]);
+  });
+});
+
+describe('dusk warning (SPEC.md Dusk warning)', () => {
+  const calm = { hunger: 0, leaves: null };
+  it('warns amber from tide.warnAt and red from tide.lastChanceAt while today\'s ring is short', () => {
+    expect(duskWarning(RULES.tide.warnAt - 1, { committed: 4, done: 1 }, calm)).toBeNull();
+    expect(duskWarning(RULES.tide.warnAt, { committed: 4, done: 1 }, calm)).toEqual({ level: 'amber', left: 3, toFeed: 0, hunger: 0, leaves: null });
+    expect(duskWarning(RULES.tide.lastChanceAt, { committed: 4, done: 1 }, calm)?.level).toBe('red');
+  });
+
+  it('says nothing with nothing committed or a full ring', () => {
+    expect(duskWarning(22, null, calm)).toBeNull();
+    expect(duskWarning(22, { committed: 0, done: 0 }, calm)).toBeNull();
+    expect(duskWarning(22, { committed: 3, done: 3 }, calm)).toBeNull();
+  });
+
+  it('counts the tasks that would feed hungry residents, and who moves on tonight', () => {
+    expect(duskWarning(21, { committed: 4, done: 1 }, { hunger: RULES.resident.leaveAt, leaves: 'r1' })).toEqual({ level: 'red', left: 3, toFeed: 1, hunger: RULES.resident.leaveAt, leaves: 'r1' });
+    expect(duskWarning(19, { committed: 5, done: 0 }, { hunger: 1, leaves: null })?.toFeed).toBe(3);
   });
 });
