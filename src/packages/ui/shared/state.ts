@@ -61,6 +61,8 @@ export const viewState = {
   adjustBusyId: null as string | null,
   /** "show more" toggles by key */
   expanded: {} as Record<string, boolean>,
+  /** the description typed into Settings' "Make your own theme" */
+  themeBrief: '',
   showTomorrow: false,
   wishFilter: 'all',
   petFilter: 'all',

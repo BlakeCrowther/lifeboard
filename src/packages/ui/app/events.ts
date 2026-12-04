@@ -26,7 +26,7 @@ import { chatTranscript } from '../sheet/chat.ts';
 import { quickSync, readRule, syncRepeatFields } from '../sheet/repeat-fields.ts';
 import { ruleForPreset } from '../repeat-presets.ts';
 import { closeSheet, fabConfig, openSheet, renderSheet, submitSheet } from '../sheet/sheet.ts';
-import { storedProfile } from '../sheet/settings.ts';
+import { storedProfile, themeMakePrompt } from '../sheet/settings.ts';
 import { toggleTip } from '../shared/tips.ts';
 import { collapseRingTasks, ringTasksOpen } from '../today/week-rings.ts';
 import { isDragging, listenForDrags } from './drag.ts';
@@ -64,6 +64,10 @@ function onClick(e: MouseEvent): void {
     case 'set-density': setDensity(val); saveBoardPrefs({ density: density() }); render(); break;
     case 'set-sound': setSound(val === 'on'); saveBoardPrefs({ sound: soundOn() }); render(); break;
     case 'set-tips': setTips(val === 'on'); render(); break;
+    case 'copy-theme-prompt': {
+      void copyText(themeMakePrompt(viewState.themeBrief, currentTheme().name)).then((ok) => { toast(ok ? 'Copied. Paste it into Claude Code in your board’s copy.' : 'Couldn’t copy here.'); });
+      break;
+    }
     case 'set-voice': { if (val === 'theme') { saveVoice(null); break; } const p = VOICE_PRESETS.find((x) => x.key === val); if (p) saveVoice(p.tone); break; }
     case 'set-task-voice': saveBoardPrefs({ taskVoice: val === 'on' }); render(); break;
     case 'set-speed-quick': saveBoardPrefs({ assistantQuick: val }); render(); break;
@@ -230,6 +234,7 @@ function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
   const sheet = viewState.sheet;
   if (!sheet || !target.closest('#sheet')) return;
+  if (target.id === 'thBrief') { viewState.themeBrief = target.value; return; }
   const n = target.name;
   if (n === 'quick') quickSync(true);
   else if (n === 'title' || n === 'due' || n.startsWith('r_')) {
@@ -344,6 +349,8 @@ export function listenForEvents(): void {
   document.addEventListener('click', onClick);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('input', onInput);
+  // <details> toggle doesn't bubble; keep the open state so a redraw doesn't fold it
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d instanceof HTMLDetailsElement && d.id === 'thOwn') viewState.expanded['thOwn'] = d.open; }, true);
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKeydown);
   listenForDrags();

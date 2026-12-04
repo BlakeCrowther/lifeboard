@@ -2,7 +2,7 @@
    remembered per device (localStorage `lb-theme-id`) so the page's first-paint script can apply it before the bundle
    loads. The stylesheet keys on root `data-*` slot attributes; this module sets them and everything CSS cannot:
    the theme's fonts, SVG filters, backdrop flourish, favicon, browser bar color, and the ring-close celebration. */
-import { INSTALLED_THEMES, THEME_FILTERS, flourish, sessionMarkPath, slotAttributes, type InstalledTheme } from '../../themes/index.ts';
+import { INSTALLED_THEMES, THEME_FILTERS, flourish, sessionMarkPath, slotAttributes, soundCue, type InstalledTheme, type SoundCue } from '../../themes/index.ts';
 import { escapeHtml } from './format.ts';
 import { setIconStyle } from './icons.ts';
 import { reducedMotion } from './media.ts';
@@ -80,22 +80,25 @@ export function setSound(on: boolean): void {
 }
 
 let audio: AudioContext | null = null;
-function chime(theme: InstalledTheme): void {
+/** Plays one of the theme's sound cues when Sound is on. Silent until the page has had a tap (the browser's autoplay rule). */
+export function playCue(cue: SoundCue): void {
   if (!sound) return;
   try {
     audio ??= new AudioContext();
-    const ac = audio;
-    theme.sound.notes.forEach((frequency, i) => {
-      const osc = ac.createOscillator(), gain = ac.createGain(), start = ac.currentTime + i * 0.11;
-      osc.type = theme.sound.wave;
-      osc.frequency.value = frequency;
+    const ac = audio, now = ac.currentTime;
+    if (ac.state === 'suspended') void ac.resume().catch(() => undefined);
+    for (const note of soundCue(current.sound, cue)) {
+      const osc = ac.createOscillator(), gain = ac.createGain(), start = now + note.at, end = start + note.length;
+      osc.type = current.sound.wave;
+      osc.frequency.setValueAtTime(note.frequency, start);
+      if (note.slideTo) osc.frequency.exponentialRampToValueAtTime(note.slideTo, end);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.1, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+      gain.gain.exponentialRampToValueAtTime(note.gain, start + Math.min(0.02, note.length / 4));
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
       osc.connect(gain).connect(ac.destination);
       osc.start(start);
-      osc.stop(start + 0.5);
-    });
+      osc.stop(end + 0.05);
+    }
   } catch { /* no audio on this device */ }
 }
 
@@ -110,7 +113,7 @@ export function celebrateRingClose(): void {
   const card = document.querySelector<HTMLElement>('.card.rings'), day = card?.querySelector<HTMLElement>('.wr.now .wc');
   if (!card || !day) return;
   const theme = current, kind = theme.slots.celebration;
-  chime(theme);
+  playCue('ringClose');
   card.querySelector('.fx-burst')?.remove();
   if (ringCloseStamps()) {
     if (!reducedMotion.matches) card.querySelector('.fx-stamp')?.animate([{ transform: 'rotate(-6deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 150, easing: 'steps(3)' });
