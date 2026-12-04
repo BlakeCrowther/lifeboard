@@ -70,7 +70,7 @@ Pick the board's look at setup, or later from the display menu: colors, type, sh
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | **Your board copy**       | Your own private copy of this repo, made by setup: the code, the skills, and your board's 3D models (`models/board/`) | You and Claude change it; it publishes your board                                                                              |
 | **Your board's artifact** | The page on claude.ai and its database, which holds all your data (tasks, habits, lessons)                            | You use the page; Claude reads and writes the database                                                                         |
-| **Updates**               | New versions of lifeboard from this repo (**upstream**)                                                               | Say _"run lifeboard-update"_ in your copy: it merges them in and keeps your models and changes                                 |
+| **Updates**               | New releases of lifeboard from this repo (**upstream**), each with notes in [docs/releases/](docs/releases/README.md) | Say _"run lifeboard-update"_ in your copy: it merges the newest release in and keeps your models and changes                   |
 | **Contributing**          | A fix you made in your copy, sent back here                                                                           | Say _"run lifeboard-contribute"_: it sends only that change, checked for personal data. See [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **The demo board**        | A board on made-up data, separate from any real board: this repo's own, or one from your copy to show friends         | Say _"run demo-board"_; this repo never publishes anyone's real board                                                          |
 
@@ -95,14 +95,15 @@ The blocker everywhere else is the agent reading and writing the board's data: t
 
 `index.html` loads one bundle, `dist/app.js` (built from `src/main.ts` by `pnpm build` or `pnpm dev`); the `garden` and `ecosystem` packages load on demand from `dist/chunks/`. The code lives in `src/packages/`: domain logic (dates, recurrence, tasks, habits, game), the data layer (db) and the views (ui, one folder per tab).
 
-| Read this                            | For                                                        |
-| ------------------------------------ | ---------------------------------------------------------- |
-| [AGENTS.md](AGENTS.md)               | How the code is laid out and the rules for changing it     |
-| [CONTRIBUTING.md](CONTRIBUTING.md)   | Sending a change to this repo, opening an issue            |
-| [SPEC.md](SPEC.md)                   | Game rules: what earns what. The source of truth           |
-| [GLOSSARY.md](GLOSSARY.md)           | Project terms (ring, plot, biome, resident, board copy, …) |
-| [models/README.md](models/README.md) | The 3D model pipelines                                     |
-| [LESSONS.md](LESSONS.md)             | Mistakes made so far and what changed because of them      |
+| Read this                            | For                                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| [AGENTS.md](AGENTS.md)               | How the code is laid out and the rules for changing it                                               |
+| [CONTRIBUTING.md](CONTRIBUTING.md)   | Sending a change to this repo, opening an issue                                                      |
+| [RELEASING.md](RELEASING.md)         | Cutting a release (maintainer); what each release changed: [docs/releases/](docs/releases/README.md) |
+| [SPEC.md](SPEC.md)                   | Game rules: what earns what. The source of truth                                                     |
+| [GLOSSARY.md](GLOSSARY.md)           | Project terms (ring, plot, biome, resident, board copy, …)                                           |
+| [models/README.md](models/README.md) | The 3D model pipelines                                                                               |
+| [LESSONS.md](LESSONS.md)             | Mistakes made so far and what changed because of them                                                |
 
 ## License
 
