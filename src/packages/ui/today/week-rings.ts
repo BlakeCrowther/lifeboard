@@ -13,6 +13,9 @@ import { tipEarnPoints, tipLosePoints, tipRow } from '../shared/tips.ts';
 import { ringTasksOpenByDefault } from '../shared/media.ts';
 import { isFoldOpen, setFoldOpen } from '../shared/prefs.ts';
 import { render } from '../shared/redraw.ts';
+import { fillVoiceString, progressMark } from '../../themes/index.ts';
+import { celebrateRingClose, currentTheme, ringCloseStamps, ringStamp } from '../shared/theme.ts';
+import { boardVoice } from '../shared/voice.ts';
 import { sectionHeader } from '../shared/sections.ts';
 import { model, viewState } from '../shared/state.ts';
 import { taskRow, type TaskRowOptions } from '../shared/task-row.ts';
@@ -21,8 +24,8 @@ import { weekdayOf } from '../../dates/index.ts';
 
 /** today's done count at the last render: the ring sweeps only when it grows */
 let lastDoneToday: number | null = null;
-/* completion step for ring color: p1 under a third, p2 under two thirds, p3 almost there, p4 done */
-const ringStep = (f: number): string => (f >= 1 ? 'p4' : f >= 2 / 3 ? 'p3' : f >= 1 / 3 ? 'p2' : 'p1');
+/** the day whose ring close left a stamp on the card (kept across redraws until the ring reopens or the day ends) */
+let stampedDay: DateString | null = null;
 const doneDateOf = (t: BoardTask): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
 export const boardRingTally = (): Record<DateString, RingDay> => ringTally(model.tasks.map((t) => ({ eff: effectiveDateOf(t), doneDate: doneDateOf(t), days: t.days })));
 /* tasks a past day committed to (committed_days, else its current date for tasks never tracked) */
@@ -75,27 +78,31 @@ function eggMark(egg: { rarity: string; outcome: 'waiting' | 'hatched' | 'lost' 
   return { html: `<span class="we ${egg.outcome} r-${egg.rarity}" title="${words}"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="${EGG_PATH}"/>${egg.outcome === 'lost' ? '<path class="x" d="M4 14 12 4"/>' : ''}</svg></span>`, words };
 }
 export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
-  const tally = boardRingTally(), C = 100.5, days: DateString[] = [];
+  const tally = boardRingTally(), theme = currentTheme(), days: DateString[] = [];
   for (let i = 6; i >= 0; i--) days.push(addDays(clock.today, -i));
   const sel = days.includes(viewState.ringDay) ? viewState.ringDay : clock.today, open = ringTasksOpen();
   const lastFull = days.slice(0, 6).reverse().find((d) => (ringPercent(tally[d]) ?? 0) >= 1);
+  const voice = boardVoice().strings;
   const t0 = tally[clock.today] ?? { done: 0, committed: 0 }, n0 = t0.done, left = t0.committed - t0.done;
   const grew = lastDoneToday != null && n0 > lastDoneToday;
   lastDoneToday = n0;
   const msg = !t0.committed ? `Nothing due today. Anything you finish fills the ring.${lastFull ? ` Last full one: ${daysBetween(lastFull, clock.today) === 1 ? 'yesterday' : weekdayName(weekdayOf(lastFull))}.` : ''}`
-    : left <= 0 ? `Today's ring is closed: ${String(n0)} of ${String(t0.committed)} done.`
-    : `${String(n0)} of ${String(t0.committed)} done. ${String(left)} more to close today's ring.`;
+    : fillVoiceString(left <= 0 ? voice.ringClosed : voice.ringOpen, n0, t0.committed);
+  const closed = left <= 0 && t0.committed > 0;
+  if (grew && closed) { stampedDay = ringCloseStamps() ? clock.today : null; setTimeout(celebrateRingClose, 0); }
+  if (!closed) stampedDay = null;
+  const stamp = closed && stampedDay === clock.today && ringCloseStamps() ? ringStamp(fillVoiceString(voice.stamp, n0, t0.committed)) : '';
   const eggs = ecosystemOn() ? (currentGame()?.eggs.recent ?? []) : [], showEggs = eggs.some((egg) => days.includes(egg.date));
   const cells = days.map((d) => {
     const egg = showEggs ? eggMark(eggs.find((entry) => entry.date === d)) : { html: '', words: '' };
     const x = tally[d] ?? { done: 0, committed: 0 }, n = x.done, f = ringPercent(x) || 0, today = d === clock.today, full = f >= 1;
     const committed = x.committed ? String(x.committed) : '';
-    return `<li class="wr ${ringStep(f)}${today ? ' now' : ''}${today && grew ? ' grew' : ''}${full ? ' full' : ''}${open && d === sel ? ' sel' : ''}"><button class="wb" data-act="ring-day" data-val="${d}" aria-pressed="${String(open && d === sel)}" aria-label="${today ? 'Today' : weekdayName(weekdayOf(d))}: ${String(n)} of ${String(x.committed)} done${full ? ', ring closed' : ''}${egg.words ? ', ' + egg.words : ''}. Show tasks"><span class="wl">${today ? 'Today' : weekdayShortName(weekdayOf(d))}</span>
-      <span class="wc"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="wt" cx="20" cy="20" r="16"/><circle class="wa" cx="20" cy="20" r="16" stroke-dasharray="${String(C)}" stroke-dashoffset="${(C - C * f).toFixed(1)}" transform="rotate(-90 20 20)"/></svg><b class="num${(String(n) + committed).length > 3 ? ' sm' : ''}"><span>${String(n)}${x.committed ? `<small>/${committed}</small>` : ''}</span></b></span>${egg.html}</button></li>`;
+    return `<li class="wr${today ? ' now' : ''}${today && grew ? ' grew' : ''}${full ? ' full' : ''}${open && d === sel ? ' sel' : ''}"><button class="wb" data-act="ring-day" data-val="${d}" aria-pressed="${String(open && d === sel)}" aria-label="${today ? 'Today' : weekdayName(weekdayOf(d))}: ${String(n)} of ${String(x.committed)} done${full ? ', ring closed' : ''}${egg.words ? ', ' + egg.words : ''}. Show tasks"><span class="wl">${today ? 'Today' : weekdayShortName(weekdayOf(d))}</span>
+      <span class="wc"><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, f, x.committed)}</svg></span><b class="wn num"><span>${String(n)}${x.committed ? `<small>/${committed}</small>` : ''}</span></b>${egg.html}</button></li>`;
   }).join('');
   const tiles = ringTiles.filter((x) => x.count || x.always).map((x) => `<button class="rt-tile${x.tone ? ' ' + x.tone : ''}${x.count ? '' : ' zero'}" data-act="ring-tile" data-val="${x.key}" data-id="${x.target}" aria-label="${String(x.count)} ${x.label}. Show them"><b class="num">${String(x.count)}</b><span>${x.label}</span></button>`).join('');
   const what = sel === clock.today ? 'Today' : relativeDay(sel) === 'yesterday' ? 'Yesterday' : weekdayName(weekdayOf(sel));
   const toggle = `<div class="rt-tiles">${tiles}</div><button class="rt-b" data-act="ring-tasks" aria-expanded="${String(open)}" aria-controls="rtasks"><span class="rt-t">${open ? (sel === clock.today ? 'Hide tasks' : `Hide ${what}'s tasks`) : 'All tasks'}</span>${icon(open ? 'up' : 'chevD', 16)}${open ? '<kbd class="rt-k">Esc</kbd>' : ''}</button>`;
   const body = open ? `<div class="rt-body" id="rtasks">${sel === clock.today ? panelHtml : pastDayTasks(sel)}</div>` : '';
-  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol><p class="wmsg">${escapeHtml(msg)}</p>${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
+  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? ' open' : ''}"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
 }

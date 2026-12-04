@@ -15,6 +15,7 @@ import { render, scheduleRender } from '../shared/redraw.ts';
 import { store } from '../shared/state.ts';
 import { toast } from '../shared/toast.ts';
 import { lessonAnswered } from './game.ts';
+import { playCue } from '../shared/theme.ts';
 
 type StoredLesson = CollectionDoc<'lessons'> & { id: string };
 type StoredSource = CollectionDoc<'sources'> & { id: string };
@@ -155,6 +156,7 @@ export async function answerCurrentLesson(action: LessonAction | 'flag', text?: 
   const answer: CollectionDoc<'lesson_answers'> = { lesson_id: id, source_id: l.source_id, action, format: r?.format, date: clock.today, created_at: Date.now() };
   if (text) answer.text = text;
   if (action === 'advance' || action === 'wrong' || action === 'again') { lessonRun.answered++; lessonAnswered(); }
+  if (action === 'advance') playCue('lesson');
   if (action === 'advance' && body.state === 'graduated') toast('Lesson graduated');
   if (r?.format === 'recall' && (action === 'advance' || action === 'wrong')) lessonRun.feedback = { rung: r, right: action === 'advance' };
   else if (action !== 'flag') { lessonRun.position++; lessonRun.feedback = null; }
