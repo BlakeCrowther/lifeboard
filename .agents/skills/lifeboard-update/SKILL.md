@@ -13,13 +13,20 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - An `upstream` remote: add it when missing: `git remote add upstream https://github.com/BlakeCrowther/lifeboard`.
 
 ## 1. Target
-- Default: the newest release tag (`git tag --list 'v*' --sort=-v:refname | head -1` after the fetch). If upstream has no release tags yet, `upstream/main`.
+- Default: the newest release tag (`git tag --list 'v*' --sort=-v:refname | head -1` after the fetch); its version is the tag without the `v`. If upstream has no release tags yet, `upstream/main`. The copy's own release is `version` in its `package.json` (absent: from before releases).
 - `--main` (the maintainer's copy follows upstream `main`; the owner may also ask for it): `upstream/main`.
 - Fetch with enough history to find the merge base: `git fetch --tags upstream main` (in a shallow clone, `git fetch --deepen=200 origin main` first).
 - Nothing new (`git rev-list --count HEAD..<target>` is 0): report "up to date" and stop.
 
 ## 2. What's coming
-`git log --oneline --no-merges HEAD..<target>`, plus `docs/releases/<version>.md` from the target when it exists (`git show <target>:docs/releases/<version>.md`): its summary line and its upgrade notes guide step 4. Flag for the report anything risky in the incoming diff: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`. Note any scheduled-task template the target removes or renames (`git diff --name-status HEAD <target> -- .claude/scheduled/`): step 8b.
+`git log --oneline --no-merges HEAD..<target>`, plus the release notes from the target tag: `git show <target>:docs/releases/<version>.md` (format: `docs/releases/README.md`). When the copy skips releases, read every notes file between its version and the target (`git show <target>:docs/releases/` lists them), oldest first. Use them:
+- **Summary**: the report's headline.
+- **Game-rule changes**: list each in the report with on by default or opt-in, so the owner knows what changes on their board.
+- **Data migrations**: anything listed is a stop for an unattended run (step 6), and the report says who runs it.
+- **Risky items**: carried into the report.
+- **Upgrade notes**: the file-by-file guide for resolving conflicts in step 4.
+
+With `--main` or no tag there are no notes for the commits past the last tag: rely on the commit messages. Also flag for the report anything risky in the incoming diff, whether or not the notes list it: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`. Note any scheduled-task template the target removes or renames (`git diff --name-status HEAD <target> -- .claude/scheduled/`): step 8b.
 
 ## 3. Branch
 `git switch -c update/<target short name>` from the copy's `main`.
@@ -29,7 +36,7 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - **Board files are the copy's own, always.** Upstream never tracks `models/board/`. If a conflict or change shows under it anyway, take ours: `git checkout --ours -- models/board`.
 - **A copy made before the board store** (its pre-merge tree has `models/roster.json` but no `models/board/roster.json`): run `node tools/board-legacy.ts --from ORIG_HEAD --upstream <target>`. It writes this board's models from the pre-merge tree into `models/board/`, puts `models/starter/` back to upstream's, and removes the board's leftovers at the old paths (files upstream does not track). Then `git add -A models` and continue.
 - **This board's settings are the copy's own, always.** In `AGENTS.md`, every line of the "This board's settings" section keeps the copy's value (take ours for that section, upstream's for the rest of the file). A copy that has no such section yet gets upstream's, then its old values carried over: `Publishing pre-approved: yes` when the copy's old Publish text said publishing is pre-approved, and its old subagent model. Say so in the report.
-- **Other conflicts:** resolve by intent. The owner's change stays; upstream's change is applied on top of it, guided by the release's upgrade notes and the commit messages. Never drop a feature the owner added. If a conflict can't be resolved with confidence, `git merge --abort`, delete the branch and report the files.
+- **Other conflicts:** resolve by intent, following the release's upgrade notes for that file (which side wins, which files are generated and the command that regenerates them), then the commit messages. The owner's change stays; upstream's change is applied on top of it. Never drop a feature the owner added. If a conflict can't be resolved with confidence, `git merge --abort`, delete the branch and report the files.
 - Finish the merge commit (`git commit --no-edit` if the merge stopped).
 
 ## 5. Check
@@ -40,7 +47,7 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 ## 6. Preview and approval
 Show: the target, the upstream commits taken (step 2), conflicts and how each was resolved, the risky items flagged, the model count before and after, and `pnpm verify`'s result.
 - Interactive: ask the owner to approve.
-- Unattended (a scheduled run, or the owner said to go ahead without asking): proceed only when `pnpm verify` passed, the model count is unchanged and nothing risky was flagged; otherwise stop and report.
+- Unattended (a scheduled run, or the owner said to go ahead without asking): proceed only when `pnpm verify` passed, the model count is unchanged, nothing risky was flagged and the notes list no data migration; otherwise stop and report.
 
 ## 7. Land
 Push the branch to the copy's `origin`, open a PR to `main` there, wait for its `verify` check, and merge it with a **merge commit** (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`). Never squash: a squash drops upstream's history, and the next update would replay everything, deleting upstream's moved files again.
@@ -52,4 +59,4 @@ On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff -
 A registered scheduled task keeps the prompt it was registered with; an update never changes it. When step 2 found a template removed or renamed (the weekly run's `.claude/scheduled/weekly-visitor.md` became the nightly `.claude/scheduled/daily-routine.md`), the board's task still calls the old skill name: the retired `weekly-visitor` skill keeps it working once a week and asks to move. Never register or delete a task here. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.claude/scheduled/daily-routine.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
 
 ## 9. Report
-One short message: updated from `<old>` to `<target>`, the summary line, what was merged or resolved, risky items, model count, verify result, PR link, published or not, and the scheduled-task note (8b) when there is one.
+One short message: updated from `<old>` to `<target>`, the summary line, the game-rule changes (each on by default or opt-in), what was merged or resolved, risky items, model count, verify result, PR link, published or not, and the scheduled-task note (8b) when there is one.

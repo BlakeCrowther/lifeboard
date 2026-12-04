@@ -32,4 +32,5 @@ Use [GitHub Issues](https://github.com/BlakeCrowther/lifeboard/issues). Title th
 
 - **Issue tracker**: GitHub Issues on this repo, with the `epic` / `feature` / `task` labels and the Dev Board project. Commands and conventions: [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - **Triage labels**: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+- **Releases** (maintainer only): [RELEASING.md](RELEASING.md) and the `release` skill. A contribution never bumps the version or adds release notes.
 - **Domain docs**: one context; [GLOSSARY.md](GLOSSARY.md) for terms, [docs/adr/](docs/adr/index.md) for decisions (OKF frontmatter). See [docs/agents/domain.md](docs/agents/domain.md).

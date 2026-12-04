@@ -9,7 +9,7 @@ tags: [setup, customization, updates, plugin]
 
 # Plugin and git tiers
 
-**Status:** approved. Git tier built, in review as stacked PRs: the owner's board split ([PR lifeboard#29](https://github.com/BlakeCrowther/lifeboard/pull/29), merged; `BlakeCrowther/my-lifeboard`), the demo board ([PR lifeboard#32](https://github.com/BlakeCrowther/lifeboard/pull/32)), `lifeboard-update` and `lifeboard-contribute` ([PR lifeboard#30](https://github.com/BlakeCrowther/lifeboard/pull/30)), setup's own-copy step ([PR lifeboard#33](https://github.com/BlakeCrowther/lifeboard/pull/33)). Not built: the plugin tier, releases (tags, `docs/releases/`, the `release` skill), the `checks` to `settings` rename, rule overrides with ranges.
+**Status:** approved. Git tier built, in review as stacked PRs: the owner's board split ([PR lifeboard#29](https://github.com/BlakeCrowther/lifeboard/pull/29), merged; `BlakeCrowther/my-lifeboard`), the demo board ([PR lifeboard#32](https://github.com/BlakeCrowther/lifeboard/pull/32)), `lifeboard-update` and `lifeboard-contribute` ([PR lifeboard#30](https://github.com/BlakeCrowther/lifeboard/pull/30)), setup's own-copy step ([PR lifeboard#33](https://github.com/BlakeCrowther/lifeboard/pull/33)). Releases built (`version` in `package.json` from 0.1.0, `docs/releases/`, the `release` skill, `RELEASING.md`, `pnpm verify` checks the notes); no tag cut yet: `v0.1.0` is tagged after that PR merges. Not built: the plugin tier, the nightly update check in the daily routine, the `checks` to `settings` rename, rule overrides with ranges.
 
 **Goal:** anyone can run lifeboard. People who are happy with the settings that ship install a plugin and never touch code. People who want to change anything (the spec, the page, the pipeline, "a new resident every day") get their own private copy of the repo, which Claude changes for them and merges upstream releases into on request. Both share one codebase and one way of storing a board.
 
@@ -168,7 +168,7 @@ After step 3, upstream's roster changes rarely, so the private copy's own roster
 
 A release is a version marked finished: a semantic version, a tag `v<version>`, and `docs/releases/<version>.md` with a one-line summary (for run reports) and upgrade notes written for an agent (what changed and why, file by file). Git-tier users update to tags, never to upstream `main`, which can hold unfinished work. The plugin tier updates when the version in `.claude-plugin/plugin.json` changes.
 
-The `release` skill does it: bump the version in `package.json` and `plugin.json`, write the notes from the merged PRs, tag and push. It runs only in upstream (no `upstream` remote) and refuses elsewhere. Contributors never release. Process: `RELEASING.md`.
+The `release` skill does it: bump the version in `package.json` (and `plugin.json` once the plugin tier exists), write the notes from the merged PRs, land them through a PR, then tag and push once the maintainer says yes. Notes format and required sections: `docs/releases/README.md`; `pnpm verify` fails when the version has no notes. It runs only in upstream (no `upstream` remote) and refuses elsewhere. Contributors never release. Process: `RELEASING.md`.
 
 Usage: nothing is built to count users. Stars and the repo's traffic page are enough.
 

@@ -11,6 +11,7 @@ skip() { rows+=("SKIP  $1 ($2)"); }
 
 run "no stray JavaScript (check:no-js)" pnpm -s check:no-js
 run "public repo tracks no board models (check:public-board)" pnpm -s check:public-board
+run "release notes for this version (check:release-notes)" pnpm -s check:release-notes
 run "themes valid and installed (themes --check)" pnpm -s themes --check
 run "no color outside a theme (check:theme-colors)" pnpm -s check:theme-colors
 run "game rules vs SPEC.md" pnpm -s spec-check

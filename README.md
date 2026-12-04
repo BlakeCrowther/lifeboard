@@ -66,7 +66,7 @@ Pick the board's look at setup, or later from the display menu: colors, type, sh
 |---|---|---|
 | **Your board copy** | Your own private copy of this repo, made by setup: the code, the skills, and your board's 3D models (`models/board/`) | You and Claude change it; it publishes your board |
 | **Your board's artifact** | The page on claude.ai and its database, which holds all your data (tasks, habits, lessons) | You use the page; Claude reads and writes the database |
-| **Updates** | New versions of lifeboard from this repo (**upstream**) | Say *"run lifeboard-update"* in your copy: it merges them in and keeps your models and changes |
+| **Updates** | New releases of lifeboard from this repo (**upstream**), each with notes in [docs/releases/](docs/releases/README.md) | Say *"run lifeboard-update"* in your copy: it merges the newest release in and keeps your models and changes |
 | **Contributing** | A fix you made in your copy, sent back here | Say *"run lifeboard-contribute"*: it sends only that change, checked for personal data. See [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **The demo board** | This repo's own board, on made-up data | The `demo-board` skill; this repo never publishes anyone's real board |
 
@@ -95,6 +95,7 @@ The blocker everywhere else is the agent reading and writing the board's data: t
 |---|---|
 | [AGENTS.md](AGENTS.md) | How the code is laid out and the rules for changing it |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Sending a change to this repo, opening an issue |
+| [RELEASING.md](RELEASING.md) | Cutting a release (maintainer); what each release changed: [docs/releases/](docs/releases/README.md) |
 | [SPEC.md](SPEC.md) | Game rules: what earns what. The source of truth |
 | [GLOSSARY.md](GLOSSARY.md) | Project terms (ring, plot, biome, resident, board copy, …) |
 | [models/README.md](models/README.md) | The 3D model pipelines |
