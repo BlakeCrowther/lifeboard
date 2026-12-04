@@ -1,6 +1,7 @@
 /* Ask Claude: a short chat about one task, run in the page through the sample capability (same as Adjust). */
 import { weekdayOf } from '../../dates/index.ts';
 import { errorCode, useSample, type SampleCapability } from '../shared/artifact-runtime.ts';
+import { assistantSpeed } from '../shared/prefs.ts';
 import { clock, weekdayName } from '../shared/clock.ts';
 import { escapeHtml } from '../shared/format.ts';
 import { model, profile, viewState, type ChatMessage, type Sheet } from '../shared/state.ts';
@@ -37,7 +38,7 @@ export async function sendChat(text: string, redrawSheet: () => void): Promise<v
   };
   const ask = messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
   try {
-    const r = await sample(ask, { cache: false, onText: ({ text: partial }) => { reply.content = partial; drawLog(); } });
+    const r = await sample(ask, { cache: false, modelTier: assistantSpeed('chat'), onText: ({ text: partial }) => { reply.content = partial; drawLog(); } });
     reply.content = r.text;
   } catch (e) {
     messages.pop();
