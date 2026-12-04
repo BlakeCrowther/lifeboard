@@ -21,6 +21,9 @@ export interface SceneView {
   pinnedPhase?: boolean;
   todayTide: { pct: number; full: boolean } | null;
   overdue: number;
+  /** open tasks that aren't overdue but were pushed (they foul the water too) */
+  pushed?: number;
+  growth?: { lostYesterday: number; atRisk: number };
   breaks: { sad: boolean; skipsToday: number; lost: number };
   lessons: { hide: boolean; daysSince: number | null };
   cloudiness: number;
@@ -170,7 +173,9 @@ export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { 
   const bits = [view.pf != null ? `preview: day ${String(Math.round(view.pf * 31.5))} of ~32` : `${String(Math.round(reef.pts))} / ${reef.next != null ? String(reef.next) : '–'} Growth`];
   bits.push(tide ? `today ${String(Math.round(tide.pct * 100))}%${tide.full ? ', full day' : ''}` : 'today neutral');
   if (newToday.length) bits.push(`new today: ${newToday.join(', ')}`);
-  if (view.overdue) bits.push(`${String(view.overdue)} overdue: ${biome.neglect?.murk_name || 'murk'} clouding the ${biome.medium === 'water' || !biome.medium ? 'water' : 'air'}`);
+  const fouling = [view.overdue ? `${String(view.overdue)} overdue` : '', view.pushed ? `${String(view.pushed)} pushed` : ''].filter(Boolean).join(', ');
+  if (fouling) bits.push(`${fouling}: ${biome.neglect?.murk_name || 'murk'} clouding the ${biome.medium === 'water' || !biome.medium ? 'water' : 'air'}`);
+  if (view.growth?.lostYesterday) bits.push(`lost ${String(view.growth.lostYesterday)} Growth yesterday`);
   if (view.breaks.sad) {
     const skipped = view.breaks.skipsToday > 1 ? `${String(view.breaks.skipsToday)} breaks` : 'a break';
     bits.push(`skipped ${skipped} · the fish noticed${view.breaks.lost ? ` (−${String(view.breaks.lost)} growth)` : ''}`);

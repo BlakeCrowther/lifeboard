@@ -57,7 +57,9 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Biome**: one stage of the Ecosystem (e.g. a seagrass lagoon), listed in the board's `biomes.json`. Each has **phases**; finishing the last saves a **diorama** to the Collection.
 - **Resident** (met ones in `visitors_met`): a 3D creature living in the Ecosystem, logged when it arrives. **Rarity**: common, rare, exotic.
 - **Arrival**: the weekly event that brings a new resident: one a week (none while bleached), a rare one for a week of full rings or for finishing an old task, an exotic one for finishing a very old task (SPEC.md, Arrivals).
-- **Murk**: haze from overdue tasks. **Blight**: biome-specific growth from tasks neglected `tide.blightAfter`+ days. **Bleaching**: the scene greys out after a long run of low rings (`bleach.*`). All three reverse. Thresholds: SPEC.md, "Murk and blight".
+- **Push**: moving an open task off a day it was committed to. Counted per task (`pushCount`); never resets its age.
+- **Growth loss**: Growth a bad day takes back when it closes (a ring under `tide.lossBelow`, or heavy blight). It can cost a phase, never a finished diorama.
+- **Murk**: haze from overdue tasks and, less per task, pushed ones. **Blight**: biome-specific growth from tasks neglected `tide.blightAfter`+ days. **Bleaching**: the scene greys out after a long run of low rings (`bleach.*`). All three reverse. Thresholds: SPEC.md, "Murk and blight".
 
 ## Garden
 
