@@ -7,7 +7,7 @@ import type { StoredDoc } from '../db/index.ts';
 import type { RecurrenceRule, StoreCollection } from '../db/schema.ts';
 import { BUY_LIST_TAGS, iconForTitle, type Pet } from '../tasks/icons.ts';
 import { hasLineIcon } from './shared/icons.ts';
-import { isDateString, safeColor, safeUrl } from './shared/format.ts';
+import { isDateString, safeColor, safeImageSrc, safeUrl } from './shared/format.ts';
 
 /* ---------- profile (checks/profile): the owner's own labels live in their board, never in the repo ---------- */
 export interface ProfilePet extends Pet {
@@ -312,15 +312,6 @@ export const emptyBoardModel = (): BoardModel => ({
 });
 
 const MAX_LINKS = 6;
-const MAX_IMAGE_CHARS = 200_000;
-/** An image the board page can show: a base64 png/jpeg/webp/gif data: URI or an artifact asset path, else ''. */
-function safeImageSrc(src: unknown): string {
-  if (typeof src !== 'string') return '';
-  const s = src.replace(/\s+/g, '');
-  if (s.length <= MAX_IMAGE_CHARS && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/]+=*$/i.test(s)) return s;
-  return /^\/_blob\/[\w-]+$/.test(s) ? s : '';
-}
-
 /** The usable shop links in a db `links` array: entries with an http(s) url, first per url, at most a handful. */
 export function shopLinksOf(raw: unknown): ShopLink[] {
   if (!Array.isArray(raw)) return [];
@@ -330,7 +321,7 @@ export function shopLinksOf(raw: unknown): ShopLink[] {
     const url = safeUrl(fieldOf(entry, 'url'));
     if (!url || seen.has(url)) continue;
     seen.add(url);
-    links.push({ url, label: textOf(fieldOf(entry, 'label')).trim(), price: textOf(fieldOf(entry, 'price')).trim(), image: safeImageSrc(fieldOf(entry, 'image')) });
+    links.push({ url, label: trimmed(fieldOf(entry, 'label')), price: textOf(fieldOf(entry, 'price')).trim(), image: safeImageSrc(fieldOf(entry, 'image')) });
     if (links.length === MAX_LINKS) break;
   }
   return links;

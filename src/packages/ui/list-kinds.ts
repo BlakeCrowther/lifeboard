@@ -2,7 +2,7 @@
 import { addDays, daysBetween, type DateString } from '../dates/index.ts';
 import { BUY_LIST_TAGS } from '../tasks/icons.ts';
 import { GROCERY_AISLES, type BuyListItem, type Grocery, type GroceryAisle, type ShopLink } from './board-model.ts';
-import { escapeHtml } from './shared/format.ts';
+import { escapeHtml, externalLink } from './shared/format.ts';
 
 export interface ListKind {
   key: string;
@@ -93,8 +93,7 @@ export function researchLinks(item: Pick<BuyListItem, 'name' | 'url'>): Research
 
 const siteOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 /** example.com, or example.com/… when the link goes deeper */
-const shortUrl = (url: string): string => { try { const u = new URL(url); return u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch { return url; } };
-const anchor = (href: string, inner: string, cls = ''): string => `<a${cls ? ` class="${cls}"` : ''} href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+const shortUrl = (url: string): string => siteOf(url) + (/^https?:\/\/[^/]+\/./i.test(url) ? '/…' : '');
 
 /* [label](url) | **bold** | bare url */
 const INLINE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|(https?:\/\/[^\s<>"']+)/gi;
@@ -104,11 +103,11 @@ function inlineHtml(text: string): string {
     out += escapeHtml(text.slice(last, m.index));
     last = m.index + m[0].length;
     const [, label, href, bold, bare] = m;
-    if (label && href) out += anchor(href, escapeHtml(label));
+    if (label && href) out += externalLink(href, escapeHtml(label), '');
     else if (bold) out += `<b>${inlineHtml(bold)}</b>`;
     else if (bare) {
       const url = bare.replace(/[.,;:!?)\]*]+$/, '');
-      out += anchor(url, escapeHtml(shortUrl(url))) + escapeHtml(bare.slice(url.length));
+      out += externalLink(url, escapeHtml(shortUrl(url)), '') + escapeHtml(bare.slice(url.length));
     }
   }
   return out + escapeHtml(text.slice(last));
@@ -143,7 +142,7 @@ export function linkCardsHtml(links: readonly ShopLink[]): string {
     const pic = l.image
       ? `<img class="lc-pic" src="${escapeHtml(l.image)}" alt="" loading="lazy">`
       : `<span class="lc-pic lc-tile" style="--h:${String(hueOf(site))}" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span>`;
-    return anchor(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
+    return externalLink(l.url, `${pic}<span class="lc-txt"><span class="lc-site">${escapeHtml(site)}</span><span class="lc-ttl">${escapeHtml(l.label || site)}</span></span>${l.price ? `<span class="lc-price num">${escapeHtml(l.price)}</span>` : ''}`, 'lcard');
   }).join('')}</span>`;
 }
 
