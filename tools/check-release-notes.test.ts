@@ -24,8 +24,12 @@ describe('check-release-notes', () => {
     expect(releaseNotesProblems('1.2.3', notes(undefined, 'line one\nline two'))).toHaveLength(1);
   });
 
+  it('ignores headings inside code fences', () => {
+    expect(releaseNotesProblems('1.2.3', `${notes()}\n\`\`\`markdown\n## Summary\n\`\`\``)).toEqual([]);
+  });
+
   it('the template in docs/releases/README.md has every section', () => {
-    const readme = readFileSync('docs/releases/README.md', 'utf8');
+    const readme = readFileSync(new URL('../docs/releases/README.md', import.meta.url), 'utf8');
     const template = /```markdown\n([\s\S]*?)\n```/.exec(readme)?.[1] ?? '';
     expect(releaseNotesProblems('1.2.3', template)).toEqual([]);
   });

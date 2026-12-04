@@ -13,8 +13,10 @@ const sections = (text: string): Map<string, string> => {
   let name: string | null = null;
   let body: string[] = [];
   const close = (): void => { if (name !== null) found.set(name, body.join('\n').trim()); };
+  let fenced = false;
   for (const line of text.split('\n')) {
-    const heading = /^## (.+?)\s*$/.exec(line);
+    if (line.startsWith('```')) fenced = !fenced;
+    const heading = fenced ? null : /^## (.+?)\s*$/.exec(line);
     if (heading) { close(); name = heading[1] ?? ''; body = []; } else if (name !== null) body.push(line);
   }
   close();

@@ -14,7 +14,7 @@ Upstream only. Board copies take releases with `lifeboard-update`; they never cu
 
 ## 1. What's new
 - Last tag: `git tag --list 'v*' --sort=-v:refname | head -1` (none: this is the first release; everything counts).
-- PRs since it: the tag's commit date `git log -1 --format=%cI <tag>`, then `gh pr list --state merged --base main --limit 200 --search "merged:><date>" --json number,title,body,labels,mergedAt`. First release: drop the `--search`.
+- PRs since it: the tag's commit date `git log -1 --format=%cI <tag>`, then `gh pr list --state merged --base main --limit 200 --search "merged:><date>" --json number,title,body,labels,mergedAt`. First release: drop the `--search`. Leave out the previous release's own `chore(release):` PR, which can land in the window.
 - Nothing merged since the tag: stop, "nothing to release".
 - For each PR, read its title and body, and `git diff --stat <tag>..origin/main` for the whole range. Note: SPEC.md or `src/packages/game/lib/rules.ts` changes (game rules), db schema changes (`src/packages/db/`), `package.json` / `pnpm-lock.yaml`, `setup.sh`, `tools/hooks/`, `.claude/scheduled/`, new URLs in `src/`, `index.html` or `tools/` (`git diff <tag>..origin/main -- src index.html tools | grep -oE '^\+.*https?://[a-zA-Z0-9.-]+'`).
 
@@ -26,7 +26,7 @@ From the last tag's version (`0.0.0` before the first), by the table in `RELEASI
 - Write `docs/releases/<version>.md` from the template in `docs/releases/README.md`. Every section filled (`None.` when empty):
   - **Summary**: one line, plain words, the release's headline.
   - **Game-rule changes**: each rule change, by its SPEC.md name, and **on by default** or **opt-in** (the switch and where it is). Read SPEC.md for the default; never guess.
-  - **Data migrations**: what a board's db or files need, who does it, whether it can be undone. Any here forces a major version.
+  - **Data migrations**: start with `None` when nothing has to run (`lifeboard-update` reads that as no migration; context may follow). Otherwise what a board's db or files need, who does it, whether it can be undone; any forces a major version.
   - **Risky items**: new network hosts, new or changed scripts and hooks, dependency changes, `setup.sh` changes, scheduled-task templates added, renamed or removed.
   - **Upgrade notes**: file by file, for the agent merging this into a copy where the owner may have changed the same file: what changed and why, which side wins, which files are generated and the command that regenerates them. Link PRs as `[PR lifeboard#N: title](url)`.
 - Set `version` in `package.json`.

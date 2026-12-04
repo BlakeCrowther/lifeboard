@@ -8,7 +8,7 @@ One file per release, `docs/releases/<version>.md`, matching `version` in `packa
 |---|---|---|
 | **Summary** | Run reports ("0.2.0 is out: …") | One line, plain words, what the release brings |
 | **Game-rule changes** | The owner deciding whether to update | Each change to what earns or loses what (SPEC.md), and whether it is **on by default** or **opt-in** (a switch, and where it is) |
-| **Data migrations** | `lifeboard-update` and the owner | Anything a board's db or files need changed to keep working, who does it (the page on load, a command) and whether it can be undone. Any migration makes the release a major one |
+| **Data migrations** | `lifeboard-update` and the owner | Starts with `None` when nothing has to run (an unattended update stops on anything else). Otherwise anything a board's db or files need changed to keep working, who does it (the page on load, a command) and whether it can be undone. Any migration makes the release a major one |
 | **Risky items** | `lifeboard-update`'s approval step | New network hosts the page or tools reach, new or changed scripts and git hooks, dependency changes (`package.json`, `pnpm-lock.yaml`), `setup.sh` changes, scheduled-task templates added, renamed or removed |
 | **Upgrade notes** | The agent merging the release into a copy | File by file (or folder by folder): what changed and why, and how to merge it with an owner's own edits to that file. Generated files say which command regenerates them |
 
