@@ -69,7 +69,7 @@ On PASS (after polish) → model-ship the best version. Budget spent without a P
 - Always: the `ledger.py status <run_id>` numbers (builds used/max, minutes, judges).
 - Always: runtime minutes and the archetype path (safe or novel), plus whether a new archetype joined the library.
 
-Keep it short. The surprise is the point.
+Keep it short. The surprise is the point. Word the report in the board's voice (GLOSSARY "Voice": `checks/profile.voice`, else the theme's `voice.tone`; empty is plain); numbers, gate names and paths stay exact.
 
 ## Dry run (`--dry-run <event-json>`)
 Tests the whole pipeline on a simulated week without touching anything live.
