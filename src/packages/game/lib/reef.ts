@@ -39,7 +39,7 @@ export interface Reef {
   exotics: number;
 }
 
-export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover';
+export type ReefEvent = 'phase' | 'phaseLost' | 'biome' | 'bleach' | 'recover' | 'residentLeft';
 
 /** null = nothing committed: a neutral day, no points, ignored by bleaching. */
 export function dayTide(committed: number, done: number): DayTide | null {

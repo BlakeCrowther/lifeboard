@@ -15,6 +15,7 @@
 import { firstCommittedDay, pushCount, ringTally } from '../../tasks/index.ts';
 import { RULES, type Rarity } from './rules.ts';
 import { newPlot, plotWeek, rarityOf, weekResult, type Plant, type Seed } from './garden-plots.ts';
+import { residentFates, type ResidentDay, type ResidentRecord } from './residents.ts';
 import { blight, cloudiness, dayTide, growthLoss, murkWeight, newReef, overdueReward, reefDay, weekArrival, type DayTide, type Diorama, type ReefEvent } from './reef.ts';
 
 type DateString = string;
@@ -60,6 +61,8 @@ export interface GameInput {
   skipCost?: number | string;
   lessonDates?: (DateString | null | undefined)[];
   plantPool?: PlantPool | null;
+  /** stored residents; who is hungry or moved on is derived from them and the ring history */
+  residents?: ResidentRecord[];
 }
 
 export interface CalendarSeason {
@@ -192,6 +195,7 @@ export function deriveGame(input: GameInput) {
   const events: { date: DateString; ev: ReefEvent[] }[] = [];
   const tides: (DayTide | null)[] = [];
   const biomeAt: Record<number, number> = {};
+  const residentDays: ResidentDay[] = [];
   for (let day = first; day <= today; day++) {
     const ring = tally[dateOfDayNumber(day)];
     const tide = ring?.committed ? dayTide(ring.committed, ring.done) : null;
@@ -206,7 +210,16 @@ export function deriveGame(input: GameInput) {
     }
     if (dayEvents.length) events.push({ date: dateOfDayNumber(day), ev: dayEvents });
     biomeAt[day] = reef.biome;
+    residentDays.push({ date: dateOfDayNumber(day), tide, biome: reef.biome });
   }
+  const residents = residentFates(input.residents ?? [], residentDays);
+  for (const resident of residents.list) {
+    if (!resident.left) continue;
+    const sameDay = events.find((entry) => entry.date === resident.left);
+    if (sameDay) sameDay.ev.push('residentLeft');
+    else events.push({ date: resident.left, ev: ['residentLeft'] });
+  }
+  events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const thisWeek = weekStartDay(today);
   const weekTides = tides.slice(Math.max(0, tides.length - (today - thisWeek + 1)));
   const open = tasks.filter((task) => !task.done);
@@ -349,6 +362,7 @@ export function deriveGame(input: GameInput) {
     overdue: overdueCount, pushed: pushedCount, cloudiness: cloudiness(murkWeights), blight: blightOn(today), agedDrop: weekDrop,
     /* Growth taken back when yesterday closed, and what today would take if it ended as it stands */
     growth: { lostYesterday: Math.round(reef.lost[reef.lost.length - 2] ?? 0), atRisk: growthLoss(todayTide, blightOn(today)) },
+    residents,
     arrival: reef.bleached ? null : (arrival ?? 'common'), arrivalWeek: dateOfDayNumber(thisWeek),
     season: { ...season, biome: reef.biome, opens: start != null && today < start ? dateOfDayNumber(start) : null },
     start: start != null ? dateOfDayNumber(start) : null,

@@ -17,10 +17,13 @@ import {
   overdueReward,
   plotWeek,
   reefDay,
+  residentFates,
   sourceDone,
   weekResult,
   weekArrival,
   type DayTide,
+  type ResidentDay,
+  type ResidentRecord,
   type Lesson,
   type LessonAction,
   type Rarity,
@@ -163,7 +166,7 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   const moodState = { off: 0 };
   const metrics = {
     deaths: 0, blooms: 0, finished: 0, deadPlotWeeks: 0, plotWeeks: 0, rarity: { common: 0, rare: 0, exotic: 0 } as Record<Rarity, number>,
-    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0, phasesLost: 0, growthLost: 0,
+    arrivals: [] as ArrivalEvent[], biomeDays: [] as number[], rare: 0, rareOverdue: 0, pileEnd: 0, blightDays: 0, pileSum: 0, exotic: 0, bleach: 0, bleachDays: 0, cloudyDays: 0, phasesLost: 0, growthLost: 0, residentsLeft: 0, residentsEnd: 0, passedThrough: 0, sulkDays: 0,
     ringSum: 0, ringDays: 0, fullDays: 0, neutral: 0, lessonsShown: 0, backlogEnd: 0, backlogMax: 0, bookDays: [] as number[], booksStarted: 0, booksDone: 0,
   };
   const plots = persona.habits.map(() => newPlot());
@@ -185,7 +188,16 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
     if (kind === 'book') metrics.booksStarted++;
   };
 
+  /* residents: the week's arrival settles on the week's first day when the biome has room; days are numbered as dates */
+  const dateOf = (day: number): string => String(day).padStart(6, '0');
+  const residentRecords: ResidentRecord[] = [];
+  const residentDays: ResidentDay[] = [];
+  const residentsNow = (day: number) => residentFates(residentRecords, [...residentDays, { date: dateOf(day), tide: null, biome: reef.biome }]);
   for (let week = 0; week < WEEKS; week++) {
+    if (!reef.bleached) {
+      if (residentsNow(week * 7).room) residentRecords.push({ id: dateOf(week), species: 'resident', biome: reef.biome, arrived: dateOf(week * 7) });
+      else metrics.passedThrough++;
+    }
     reef.weekDrops = 0;
     let weekDrop: Rarity | null = null;
     const weekWeights = persona.mode(week, moodState, random);
@@ -244,6 +256,8 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
       if (events.includes('phaseLost')) metrics.phasesLost++;
       metrics.growthLost += reef.lost.at(-1) ?? 0;
       if (reef.bleached) metrics.bleachDays++;
+      residentDays.push({ date: dateOf(day), tide, biome: reef.biome });
+      if (residentsNow(day + 1).mood === 'sulking') metrics.sulkDays++;
       if (cloudiness([...pile.map(() => 1), ...moved.map((task) => murkWeight(false, task.pushes))]) >= 0.5) metrics.cloudyDays++;
       if (blightToday >= 0.5) metrics.blightDays++;
       metrics.pileSum += pile.length;
@@ -301,6 +315,9 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   }
   metrics.biomeDays = reef.dioramas.map((diorama) => diorama.days);
   metrics.pileEnd = pile.length;
+  const residents = residentsNow(WEEKS * 7);
+  metrics.residentsLeft = residents.list.filter((resident) => resident.status === 'movedOn').length;
+  metrics.residentsEnd = residents.list.filter((resident) => resident.status === 'living').length;
   return metrics;
 }
 
@@ -335,6 +352,9 @@ function summarize(name: string, persona: Persona, options?: RunOptions): Record
     bleach: average((run) => run.bleach).toFixed(2),
     'growth lost/wk': (average((run) => run.growthLost) / WEEKS).toFixed(1),
     'phases lost': average((run) => run.phasesLost).toFixed(1),
+    'residents left': average((run) => run.residentsLeft).toFixed(1),
+    'residents end': average((run) => run.residentsEnd).toFixed(1),
+    'sulk %': ((100 * average((run) => run.sulkDays)) / (WEEKS * 7)).toFixed(0),
     'murk50 %': ((100 * average((run) => run.cloudyDays)) / (WEEKS * 7)).toFixed(0),
     'blight50 %': ((100 * average((run) => run.blightDays)) / (WEEKS * 7)).toFixed(0),
     'pile avg': average((run) => run.pileSum / (WEEKS * 7)).toFixed(1),

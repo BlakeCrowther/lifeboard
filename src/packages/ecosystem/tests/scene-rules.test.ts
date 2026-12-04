@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { residentFromUrl } from '../index.ts';
 import {
-  biomeFor, createSeededRandom, FEED_VIEW, feedDropPoint, fieldOfView, hookFromUrl, hideAction, infoLine, nextDayRecord, phaseFill, phaseLabel, pinPhase, placementPhase, progressOf, readBiomes,
-  readRoster, readSceneHooks, readSpec, restSpec, sceneKeyOf, seasonValue, unlockShare, residentChip, weatherAmounts, type SceneView, type Vec3,
+  biomeFor, createSeededRandom, FEED_VIEW, feedDropPoint, fieldOfView, hideAction, hookFromUrl, infoLine, livingResidentChip, movedOnNotice, nextDayRecord, phaseFill,
+  phaseLabel, pinPhase, placementPhase, progressOf, readBiomes, readRoster, readSceneHooks, readSpec, residentSpawns, restSpec, rosterIdFor, sceneKeyOf, seasonValue,
+  spawnsKey, unlockShare, residentChip, weatherAmounts, type ResidentsView, type SceneView, type Vec3,
 } from '../scene-rules.ts';
 
 const PAGE = 'https://board.example/';
@@ -129,10 +130,59 @@ describe('card text', () => {
     expect(residentChip(null, 'Crab', { count: 1, rarity: 'common' })).toBe('Resident: Crab');
     expect(residentChip(null, null, null)).toBeNull();
   });
+  it('names the residents\' mood, its cause, and who moves on tonight', () => {
+    const calm: SceneView = { ...view, reef: { ...view.reef, bleached: false }, overdue: 0, pushed: 0, growth: { lostYesterday: 0, atRisk: 0 }, breaks: { sad: false, skipsToday: 0, lost: 0 }, lessons: { hide: false, daysSince: 1 } };
+    const residents: ResidentsView = { living: [{ id: 'r1', species: 'gulf_pipefish', name: 'Pip' }, { id: 'r2', species: 'ragged_sea_hare' }], departing: [], hunger: 0, mood: 'fed' };
+    expect(infoLine({ ...calm, residents }, {}, [])).toBe('30 / 40 Growth · today 80%');
+    expect(infoLine({ ...calm, residents: { ...residents, hunger: 1, mood: 'hungry' } }, {}, [])).toBe('30 / 40 Growth · today 80% · residents are hungry: 1 day without a fed ring');
+    const speciesName = (species: string): string => (species === 'ragged_sea_hare' ? 'Ragged Sea Hare' : species);
+    expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r2' } }, {}, [], speciesName)).toBe(
+      '30 / 40 Growth · today 80% · residents are sulking: 3 days without a fed ring · finish half of today or the Ragged Sea Hare moves on tonight',
+    );
+    expect(infoLine({ ...calm, residents: { ...residents, hunger: 3, mood: 'sulking', leavesTonight: 'r1' } }, {}, [])).toMatch(/or Pip moves on tonight$/);
+  });
+  it('says who moved on', () => {
+    expect(movedOnNotice({ id: 'r1', species: 'gulf_pipefish', name: 'Pip' })).toBe('Pip went hungry too long and moved on');
+    expect(movedOnNotice({ id: 'r2', species: 'moon_jelly', name: ' ' })).toBe('The moon jelly went hungry too long and moved on');
+  });
+  it('counts the living residents and names the newest', () => {
+    const describe = (species: string) => (species === 'moon_jelly' ? { name: 'Moon Jelly', rarity: 'rare' } : { name: 'Crab', rarity: 'common' });
+    const residents: ResidentsView = { living: [{ id: 'a', species: 'crab' }, { id: 'b', species: 'moon_jelly' }], departing: [{ id: 'c', species: 'crab' }], hunger: 0, mood: 'fed' };
+    const chip = livingResidentChip(residents, describe);
+    expect(residentChip(null, chip.name, chip.info)).toBe('2 residents · newest Moon Jelly · rare');
+    const named = livingResidentChip({ ...residents, living: [{ id: 'b', species: 'moon_jelly', name: 'Glow' }] }, describe);
+    expect(residentChip(null, named.name, named.info)).toBe('Resident: Glow · rare');
+    const nobody = livingResidentChip({ ...residents, living: [] }, describe);
+    expect(residentChip(null, nobody.name, nobody.info)).toBeNull();
+  });
   it('widens the field of view on portrait screens', () => {
     expect(fieldOfView(16 / 9)).toBe(45);
     expect(fieldOfView(0.5)).toBe(90);
     expect(fieldOfView(1)).toBeCloseTo(57.82, 1);
+  });
+});
+
+describe('residents on screen', () => {
+  const residents: ResidentsView = { living: [{ id: 'a', species: 'crab', name: 'Sid' }], departing: [{ id: 'b', species: 'moon_jelly' }], hunger: 4, mood: 'sulking' };
+  it('shows the living and each leaving not yet played on this page; none with no residents view or a forced test resident', () => {
+    expect(residentSpawns(residents, null, new Set())?.map((spawn) => [spawn.id, spawn.leaving])).toEqual([['a', false], ['b', true]]);
+    expect(residentSpawns(residents, null, new Set(['b']))?.map((spawn) => spawn.id)).toEqual(['a']);
+    expect(residentSpawns(residents, 'crab', new Set())).toBeNull();
+    expect(residentSpawns(undefined, null, new Set())).toBeNull();
+  });
+  it('reloads creatures only when who is shown changes, not on a rename or a new mood', () => {
+    const shown = spawnsKey(residentSpawns(residents, null, new Set()));
+    expect(spawnsKey(residentSpawns({ ...residents, living: [{ id: 'a', species: 'crab', name: 'Sidney' }], hunger: 1, mood: 'hungry' }, null, new Set()))).toBe(shown);
+    expect(spawnsKey(residentSpawns({ ...residents, departing: [] }, null, new Set()))).not.toBe(shown);
+    expect(spawnsKey(residentSpawns({ ...residents, living: [...residents.living, { id: 'b', species: 'moon_jelly' }], departing: [] }, null, new Set()))).not.toBe(shown);
+    expect(spawnsKey(null)).not.toBe(spawnsKey([]));
+  });
+  it("finds a resident's creature by roster id, or by a name stored in its place", () => {
+    const roster = [{ id: 'gulf_pipefish', names: [] }, { id: 'moon_jelly_b', names: ['Moon Jelly'] }];
+    expect(rosterIdFor('gulf_pipefish', roster)).toBe('gulf_pipefish');
+    expect(rosterIdFor('Gulf Pipefish', roster)).toBe('gulf_pipefish');
+    expect(rosterIdFor('Moon Jelly', roster)).toBe('moon_jelly_b');
+    expect(rosterIdFor('kraken', roster)).toBeNull();
   });
 });
 

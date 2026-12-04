@@ -28,6 +28,8 @@ export const RULES = {
     lossBelow: 0.25, lossPts: 5, blightDrainAt: 0.5, blightDrain: 5, lossCap: 10, minDaily: 9, minBestShare: 0.75,
   },
   arrival: { fullDaysForRare: 6, rareOverdue: 7, exoticOverdue: 30, overdueDropsPerWeek: 1 as number | null, exoticPerBiome: 1 },
+  /* fedAt: ring share that feeds every resident; sulkAt, leaveAt: hungry days in a row; cap: residents living in one biome */
+  resident: { fedAt: 0.5, sulkAt: 2, leaveAt: 4, cap: 8 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },
   /* feedings: decks a day, perFeeding cards each; the waking day dayStart..dayEnd (hours) splits evenly between them.
      hideAfter: days without a lesson before creatures hide */

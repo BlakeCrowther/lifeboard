@@ -14,3 +14,4 @@ export {
   type StoreCollection,
 } from './lib/schemas.ts';
 export { ruleError, validate } from './lib/validate.ts';
+export { newUlid } from './lib/ulid.ts';

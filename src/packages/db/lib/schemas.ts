@@ -113,6 +113,12 @@ export const COLLECTION_SCHEMAS = {
     date: dateString, created_at: num,
   }),
   /* 'legendary' is the old name for exotic */
+  /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source.
+     names: every name it was given, newest last. left_seen: the day it moved on, once its leaving has been shown. */
+  residents: z.looseObject({
+    species: z.string(), biome: z.number(), arrived: dateString, source: z.string(), rarity: z.nullish(z.enum(['common', 'rare', 'exotic'])),
+    names: z.nullish(z.array(z.looseObject({ name: z.string(), at: z.number() }))), left_seen: date, created_at: num,
+  }),
   visitors_met: z.looseObject({ creature: z.string(), met_at: z.number(), biome: num, week: date, rarity: z.nullish(z.enum(['common', 'rare', 'exotic', 'legendary'])) }),
 };
 
@@ -125,5 +131,5 @@ export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
 export const OPTIONAL_COLLECTIONS = ['visitors_met', 'keepsakes', 'sources', 'lessons', 'lesson_answers'] as const satisfies readonly CollectionName[];
 export type StoreCollection = Exclude<CollectionName, (typeof OPTIONAL_COLLECTIONS)[number]>;
 export const STORE_COLLECTIONS: readonly StoreCollection[] = [
-  'tasks', 'habits', 'habit_sessions', 'groceries', 'recipes', 'list_items', 'buy_list_items', 'gift_ideas', 'goals', 'logs', 'checks', 'snapshots', 'countdowns', 'game_state',
+  'tasks', 'habits', 'habit_sessions', 'groceries', 'recipes', 'list_items', 'buy_list_items', 'gift_ideas', 'goals', 'logs', 'checks', 'snapshots', 'countdowns', 'game_state', 'residents',
 ];

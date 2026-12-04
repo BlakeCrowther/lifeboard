@@ -12,6 +12,27 @@ export interface ReefView {
   bleached: boolean;
 }
 
+/** A resident as the scene shows it. */
+export interface SceneResident {
+  id: string;
+  /** roster creature id */
+  species: string;
+  name?: string | null;
+}
+
+/** The current biome's residents and their shared mood (SPEC.md Residents). */
+export interface ResidentsView {
+  /** living in the current biome, oldest first */
+  living: SceneResident[];
+  /** moved on, their leaving not shown yet */
+  departing: SceneResident[];
+  /** hungry days in a row, shared by all */
+  hunger: number;
+  mood: 'fed' | 'hungry' | 'sulking';
+  /** id of the resident that moves on if today closes as it stands */
+  leavesTonight?: string | null;
+}
+
 /** The game state fields the scene reads, plus the preview pins (`pf` = a fixed progress, `pf0` = its start of day). */
 export interface SceneView {
   reef: ReefView;
@@ -28,6 +49,9 @@ export interface SceneView {
   lessons: { hide: boolean; daysSince: number | null };
   cloudiness: number;
   blight: number;
+  /** who lives in the scene and how they feel. Absent = the scene shows the biome's newest roster creatures, with no
+      hunger (capture.html, the preview hooks and tests). */
+  residents?: ResidentsView;
 }
 
 /** Seeded mulberry32: the world's layout depends on the exact order of calls, so builders must keep it. */
@@ -166,8 +190,22 @@ export function phaseFill(reef: ReefView): number {
   return Math.max(0, Math.min(1, fill));
 }
 
-/** The info line under the scene. */
-export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { murk_name?: string } }, newToday: string[]): string {
+/** A species as words when nothing better is known: a roster id reads as its words (moon_jelly -> moon jelly). */
+export const speciesWords = (species: string): string => species.replace(/_/g, ' ');
+
+/** How a resident is named in a sentence: its own name, else "the <species>". */
+export function residentLabel(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
+  return resident.name?.trim() || `the ${speciesName(resident.species)}`;
+}
+
+/** The card's notice once a resident's leaving has played. */
+export function movedOnNotice(resident: SceneResident, speciesName: (species: string) => string = speciesWords): string {
+  const who = residentLabel(resident, speciesName);
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} went hungry too long and moved on`;
+}
+
+/** The info line under the scene. `speciesName` names a resident with no name of its own. */
+export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { murk_name?: string } }, newToday: string[], speciesName: (species: string) => string = speciesWords): string {
   const reef = view.reef;
   const tide = view.todayTide;
   const bits = [view.pf != null ? `preview: day ${String(Math.round(view.pf * 31.5))} of ~32` : `${String(Math.round(reef.pts))} / ${reef.next != null ? String(reef.next) : '–'} Growth`];
@@ -176,6 +214,12 @@ export function infoLine(view: SceneView, biome: { medium?: string; neglect?: { 
   const fouling = [view.overdue ? `${String(view.overdue)} overdue` : '', view.pushed ? `${String(view.pushed)} pushed` : ''].filter(Boolean).join(', ');
   if (fouling) bits.push(`${fouling}: ${biome.neglect?.murk_name || 'murk'} clouding the ${biome.medium === 'water' || !biome.medium ? 'water' : 'air'}`);
   if (view.growth?.lostYesterday) bits.push(`lost ${String(view.growth.lostYesterday)} Growth yesterday`);
+  const residents = view.residents;
+  if (residents && residents.mood !== 'fed') bits.push(`residents are ${residents.mood}: ${String(residents.hunger)} day${residents.hunger === 1 ? '' : 's'} without a fed ring`);
+  if (residents?.leavesTonight) {
+    const leaver = residents.living.find((resident) => resident.id === residents.leavesTonight);
+    bits.push(`finish half of today or ${leaver ? residentLabel(leaver, speciesName) : 'a resident'} moves on tonight`);
+  }
   if (view.breaks.sad) {
     const skipped = view.breaks.skipsToday > 1 ? `${String(view.breaks.skipsToday)} breaks` : 'a break';
     bits.push(`skipped ${skipped} · the fish noticed${view.breaks.lost ? ` (−${String(view.breaks.lost)} growth)` : ''}`);
@@ -196,6 +240,52 @@ export function residentChip(forcedResident: string | null, residentName: string
   if (forcedResident) return `Resident: ${forcedResident} (test)`;
   const tag = info?.rarity === 'rare' || info?.rarity === 'exotic' ? ` · ${info.rarity}` : '';
   return `${info && info.count > 1 ? `${String(info.count)} residents · newest ` : 'Resident: '}${who}${tag}`;
+}
+
+/** residentChip's name and count from the residents view: the newest living resident (its name, else its species) and how
+    many live here. No one living = no name, so no chip. */
+export function livingResidentChip(residents: ResidentsView, describe: (species: string) => { name: string; rarity: string | null }): { name: string | null; info: ResidentInfo } {
+  const newest = residents.living[residents.living.length - 1];
+  if (!newest) return { name: null, info: { count: 0, rarity: null } };
+  const species = describe(newest.species);
+  return { name: newest.name?.trim() || species.name, info: { count: residents.living.length, rarity: species.rarity } };
+}
+
+/** A creature the scene keeps for a resident; `leaving` = it plays its leaving once the scene is on screen. */
+export interface ResidentSpawn extends SceneResident {
+  leaving: boolean;
+}
+
+/** Who the scene shows: every living resident, then every departing one whose leaving hasn't played on this page (`played`).
+    null = no residents view, or a forced test resident: the scene shows the biome's newest roster creatures instead. */
+export function residentSpawns(residents: ResidentsView | undefined, forcedResident: string | null, played: ReadonlySet<string>): ResidentSpawn[] | null {
+  if (!residents || forcedResident) return null;
+  const spawns = new Map<string, ResidentSpawn>();
+  for (const resident of residents.living) spawns.set(resident.id, { ...resident, leaving: false });
+  for (const resident of residents.departing) if (!played.has(resident.id)) spawns.set(resident.id, { ...resident, leaving: true });
+  return [...spawns.values()];
+}
+
+/** Changes only when who is on screen (or who is leaving) changes, so a rename or a change of mood never reloads a creature. */
+export function spawnsKey(spawns: ResidentSpawn[] | null): string {
+  return spawns ? spawns.map((spawn) => spawn.id + (spawn.leaving ? '>' : '')).sort().join(',') : 'roster';
+}
+
+const speciesKey = (text: string): string => text.trim().toLowerCase().replace(/[\s_-]+/g, '_');
+
+/** The roster creature a resident's species names: its id, else an id or a name that reads the same once case, spaces and
+    underscores are ignored (a species stored as "Gulf Pipefish" is gulf_pipefish). null = not in the roster. */
+export function rosterIdFor(species: string, creatures: { id: string; names: string[] }[]): string | null {
+  if (creatures.some((creature) => creature.id === species)) return species;
+  const key = speciesKey(species);
+  return creatures.find((creature) => speciesKey(creature.id) === key || creature.names.some((name) => speciesKey(name) === key))?.id ?? null;
+}
+
+/** How fast the creatures move: a skipped break or residents sulking from hunger slow them a lot, mild hunger a little. */
+export function scenePace(view: Pick<SceneView, 'breaks' | 'residents'> | null): number {
+  if (!view) return 1;
+  if (view.breaks.sad || view.residents?.mood === 'sulking') return 0.45;
+  return view.residents?.mood === 'hungry' ? 0.75 : 1;
 }
 
 /** What a creature does about hiding this frame: `hide` = tuck in by its shelter, `emerge` = come back out, `none` = nothing.
