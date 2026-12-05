@@ -200,7 +200,8 @@ export const fontsHref = (theme: Theme): string =>
     ? `https://fonts.googleapis.com/css2?${theme.fonts.google.map((g) => `family=${g}`).join("&")}&display=swap`
     : "";
 
-const firstHex = (v: string | undefined): string =>
+/** The first hex color in a palette value (a value may be a gradient or a mix). */
+export const firstHex = (v: string | undefined): string =>
   /#[0-9a-f]{3,8}/i.exec(v ?? "")?.[0] ?? "#888888";
 /** The part of a theme the running board reads (installed.ts). */
 export function installedTheme(
