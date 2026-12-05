@@ -1,6 +1,7 @@
 {
   "name": "lifeboard",
   "private": true,
+  "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "description": "Personal life dashboard. TypeScript in src/ bundled by esbuild to dist/; Scripts wrap the checks in tools/.",
   "scripts": {
@@ -8,6 +9,7 @@
     "dev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/dev.ts",
     "check:theme-colors": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-theme-colors.ts",
     "themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/themes.ts",
+    "app-icon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/app-icon.ts",
     "themes:previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/theme-previews.ts",
     "test:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts",
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/build.ts",
@@ -31,7 +33,8 @@
     "break:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON break/desktop/build.ts",
     "break": "pnpm -s break:build && electron break/out/desktop/main.cjs",
     "break:install": "pnpm -s break:build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON break/desktop/install.ts",
-    "test:break": "tests/e2e/break-overlay.sh"
+    "test:break": "tests/e2e/break-overlay.sh",
+    "check:release-notes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-release-notes.ts"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {
