@@ -29,7 +29,7 @@ Plan and background: [docs/design/themes.md](../docs/design/themes.md). Terms: [
 | 8   | Celebration, motion, sound   | `slots.celebration`, `motion.ease`, `sound` | The celebration plays when today's ring closes. `sound` (a waveform and up to six notes) is the full chime for that moment and the source of every smaller cue: checking a task, logging a habit, hitting a habit's weekly target, finishing a lesson card, undo, a new resident (`src/packages/themes/lib/sound-cues.ts`). Reduced motion always gets the stamp; sound is off until the owner turns it on. |
 | 9   | Voice                        | `voice`                                     | `tone`: one sentence for how Claude writes on this board. Then `labels`, in that tone: empty state, ring messages (`{done}`, `{of}`, `{left}`), the add button, the stamp. The owner can swap the whole voice for a preset or their own (GLOSSARY "Voice").                                                                                                                                                 |
 
-The app icon follows from 1 and 2 (paper color, "lb" in the wordmark font; `src/packages/themes/lib/app-icon.ts` paints it for the tab and for `pnpm app-icon`, the desktop app). Density (Roomy, Compact) and Mode (light, dark, auto) are the owner's settings, not the theme's. The Ecosystem, the Garden scenes, the Break overlay, layout and game rules are never themed.
+The app icon follows from 1 and 2 (paper color, "lb" in the wordmark font; `src/packages/themes/lib/app-icon.ts`). Density (Roomy, Compact) and Mode (light, dark, auto) are the owner's settings, not the theme's. The Ecosystem, the Garden scenes, the Break overlay, layout and game rules are never themed.
 
 ## From file to page
 

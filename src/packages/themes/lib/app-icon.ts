@@ -6,28 +6,25 @@ import type { InstalledTheme } from "./slots.ts";
 export interface AppIconSpec {
   /** canvas side in px; the tile is drawn on a 64-unit grid scaled to fit inside `inset` */
   size: number;
-  /** empty margin around the tile in px (macOS icons leave one for the drop shadow); 0 fills the canvas */
-  inset: number;
+  /** empty margin around the tile in px (macOS icons leave one for the drop shadow); default 0 fills the canvas */
+  inset?: number;
   paper: string;
   ink: string;
-  /** a CSS color for a drop shadow under the tile, or '' for none */
-  shadow: string;
-  wordmark: Pick<
-    InstalledTheme["wordmark"],
-    "family" | "weight" | "case" | "style"
-  >;
+  /** a CSS color for a drop shadow under the tile; default none */
+  shadow?: string;
+  wordmark: InstalledTheme["wordmark"];
 }
 
-/** Paints the icon onto a 2D context the size of `spec.size`. */
+/** Paints the icon onto a 2D context the size of `spec.size`, leaving the wordmark font in `c.font`. */
 export function paintAppIcon(
   c: CanvasRenderingContext2D,
   spec: AppIconSpec,
 ): void {
-  const { inset, wordmark: w } = spec,
+  const { inset = 0, shadow = "", wordmark: w } = spec,
     k = (spec.size - 2 * inset) / 64;
   c.save();
-  if (spec.shadow) {
-    c.shadowColor = spec.shadow;
+  if (shadow) {
+    c.shadowColor = shadow;
     c.shadowBlur = 1.75 * k;
     c.shadowOffsetY = 0.75 * k;
   }
@@ -47,12 +44,3 @@ export function paintAppIcon(
     56 * k,
   );
 }
-
-/** The theme's paper and text colors for one mode, as the swatch lists them (bg, accent, accent2, text). */
-export const appIconColors = (
-  t: InstalledTheme,
-  mode: "light" | "dark",
-): { paper: string; ink: string } => ({
-  paper: t.swatch[mode][0] ?? "",
-  ink: t.swatch[mode][3] ?? "",
-});

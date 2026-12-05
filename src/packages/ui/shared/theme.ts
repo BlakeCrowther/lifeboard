@@ -59,14 +59,7 @@ function drawAppIcon(): void {
     c = canvas.getContext("2d");
   if (!c) return;
   canvas.width = canvas.height = 64;
-  paintAppIcon(c, {
-    size: 64,
-    inset: 0,
-    paper,
-    ink: text,
-    shadow: "",
-    wordmark: current.wordmark,
-  });
+  paintAppIcon(c, { size: 64, paper, ink: text, wordmark: current.wordmark });
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
     link = document.createElement("link");

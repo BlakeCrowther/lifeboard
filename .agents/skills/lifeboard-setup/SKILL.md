@@ -178,15 +178,9 @@ A brand-new board seeds a few starter tasks on first open that teach how points 
 
 ## Desktop app
 
-The board can run as its own app, with its own window and Dock or taskbar icon. There are two ways, and both work: the Claude desktop app's "install as app" option on the artifact (Mac, Windows, Linux), or a browser's install option on the artifact link (Chrome or Edge: ⋮ → Cast, save and share → Install page as app). Both take their icon from the artifact's claude.ai listing, so the app starts with claude.ai's generic icon, not the board's.
+How to install the board as its own app, and why it starts with claude.ai's generic icon: README "Install as a desktop app".
 
-At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, tell them the two ways above and wait for them to say it's installed. Then, in a local session on a Mac, give it the board's icon:
-
-```bash
-pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <light, or dark when checks/ui_prefs.theme is dark>
-```
-
-It draws the theme's icon (the tab icon, at 1024px) and sets it on every installed board app it finds in `~/Applications` (Claude's and the browser's), leaving the apps' signed files alone. Anywhere else (a cloud session, Windows, Linux) run it with `--png-only` and tell the user to set `.artifacts/app-icon/<theme>-<mode>.png` as the app's icon by hand. Tell the user Claude or the browser rebuilds the app when it updates it, which brings back the generic icon, and that `pnpm app-icon` puts it back (`--reset` removes it). After a theme change, run it again with the new theme. At "do it all", skip the question and end the final message with one line on installing the desktop app (README "Install as a desktop app").
+At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, give them the README's two ways to install and wait for them to say it's installed. Then run `pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <dark when checks/ui_prefs.theme is dark, else light>`; outside a local session on a Mac add `--png-only` and tell them where the PNG is. After a theme change, run it again with the new theme. At "do it all", skip the question and end the final message with one line pointing to the README section.
 
 ## Repo hygiene
 
