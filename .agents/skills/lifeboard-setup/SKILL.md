@@ -37,6 +37,7 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Publishing pre-approved            | yes: finished work and the daily routine publish without asking once checks pass and the live diff is clean      | few, all                      | this copy's `AGENTS.md` "This board's settings"        | This board's settings        |
 | When the daily routine runs        | every night at 22:43 board time (the week's arrival on the night before the week starts)                         | all                           | the scheduled task                                     | Scheduled task               |
 | Subagent model                     | Sonnet                                                                                                           | all                           | this copy's `AGENTS.md` "This board's settings"        | This board's settings        |
+| Desktop app and its icon           | not installed; the final message says how                                                                        | few, all                      | the installed app (a Finder custom icon on a Mac)      | Desktop app                  |
 
 Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points, and the board's time zone: board time follows the device the board is opened on and records itself in `checks/profile.zones` (SPEC.md "Days and the board log"), so setup never writes `tz` or `zones`.
 
@@ -51,7 +52,7 @@ Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points
 
 **Changing a setting later.** The owner can re-run setup (see above) or say "change <setting>" ("change my week start", "turn tips off", "run the routine at 23:30"): go straight to that row's step, ask just that question, write it where the table says, and stop.
 
-Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 Ecosystem/Garden toggles + commit lock → 4 publishing → 5 runtime test hook → 6 this board's settings → 7 scheduled task (the daily routine). Run `./setup.sh` first; it says exactly what is missing:
+Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 Ecosystem/Garden toggles + commit lock → 4 publishing → 5 runtime test hook → 6 this board's settings → 7 scheduled task (the daily routine) → 8 desktop app. Run `./setup.sh` first; it says exactly what is missing:
 
 ```bash
 ./setup.sh                             # install what's missing (macOS brew, Linux apt/dnf, Windows winget), then check
@@ -174,6 +175,18 @@ A brand-new board seeds a few starter tasks on first open that teach how points 
 1. **Ask which day the week starts** (one question, with AskUserQuestion when available): the day habit streaks reset and garden plants grow; the week's arrival comes the night before it, so the closing week is nearly done and the new species is there when the week starts. Options: "Monday (Recommended)", "Today (<weekday>)", "Sunday", or another day. Write it to the board: `ArtifactData` set `checks/week_start` (update with `if_version` when it exists) = `{value: <0 Sun .. 6 Sat>, updated_at: <ms>}` on the lifeboard artifact (skip if it already holds that day). The routine reads it each night, so changing the week start later needs no change to the task. Ask the time only at "everything" (default 22:43).
 2. Check what is registered (scheduled-tasks list; or ask). A daily-routine task already there: update it, don't add a second. An old weekly-run task (prompt names `weekly-visitor`): see "Health check" above. Then, on their yes ("do it all" already is one; at few/all the 3D models answer is), register it with the cron `43 22 * * *` in the owner's time zone (`CRON_TZ=<tz>`: the board's current zone, the last `checks/profile.zones` entry, else `checks/profile.tz`, else the zone this machine reports), the prompt from the template and working directory = this board's copy, never the public template (cloud: create the task in claude.ai with the copy's repo and the environment attached; Mac: desktop app → Scheduled). Never register without that yes.
 3. On a Mac (desktop app), the Mac must be awake at run time every night (the template says how); a cloud run needs nothing awake. Changing the time later: re-run this step and update the existing task; don't add a second one.
+
+## Desktop app
+
+The board can run as its own app, with its own window and Dock or taskbar icon. There are two ways, and both work: the Claude desktop app's "install as app" option on the artifact (Mac, Windows, Linux), or a browser's install option on the artifact link (Chrome or Edge: ⋮ → Cast, save and share → Install page as app). Both take their icon from the artifact's claude.ai listing, so the app starts with claude.ai's generic icon, not the board's.
+
+At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, tell them the two ways above and wait for them to say it's installed. Then, in a local session on a Mac, give it the board's icon:
+
+```bash
+pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <light, or dark when checks/ui_prefs.theme is dark>
+```
+
+It draws the theme's icon (the tab icon, at 1024px) and sets it on every installed board app it finds in `~/Applications` (Claude's and the browser's), leaving the apps' signed files alone. Anywhere else (a cloud session, Windows, Linux) run it with `--png-only` and tell the user to set `.artifacts/app-icon/<theme>-<mode>.png` as the app's icon by hand. Tell the user Claude or the browser rebuilds the app when it updates it, which brings back the generic icon, and that `pnpm app-icon` puts it back (`--reset` removes it). After a theme change, run it again with the new theme. At "do it all", skip the question and end the final message with one line on installing the desktop app (README "Install as a desktop app").
 
 ## Repo hygiene
 
