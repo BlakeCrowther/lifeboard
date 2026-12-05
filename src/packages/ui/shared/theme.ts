@@ -4,6 +4,7 @@
    the theme's fonts, SVG filters, backdrop flourish, favicon, browser bar color, and the ring-close celebration. */
 import {
   INSTALLED_THEMES,
+  paintAppIcon,
   THEME_FILTERS,
   flourish,
   sessionMarkPath,
@@ -55,19 +56,10 @@ function drawAppIcon(): void {
     m.content = paper;
   }
   const canvas = document.createElement("canvas"),
-    c = canvas.getContext("2d"),
-    w = current.wordmark;
+    c = canvas.getContext("2d");
   if (!c) return;
   canvas.width = canvas.height = 64;
-  c.fillStyle = paper;
-  c.beginPath();
-  c.roundRect(0, 0, 64, 64, 14);
-  c.fill();
-  c.fillStyle = text;
-  c.font = `${w.style === "italic" ? "italic " : ""}${String(w.weight)} 40px ${w.family}`;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillText(w.case === "uppercase" ? "LB" : "lb", 32, 35, 56);
+  paintAppIcon(c, { size: 64, paper, ink: text, wordmark: current.wordmark });
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
     link = document.createElement("link");

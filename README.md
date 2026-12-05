@@ -46,6 +46,21 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 - **Lessons**: say _"make lessons from &lt;book, video, article&gt;"_ (the `lesson-make` skill).
 - **Not sure how to fit an idea in?** Say _"I want something that…"_ and the `suggest` skill offers two or three ways to build it into your board.
 
+## Install as a desktop app
+
+Your board can run as its own app, with a window and a Dock or taskbar icon. Install it either way:
+
+- **Claude desktop app**: open the board's artifact and use its install-as-app option (Mac, Windows, Linux).
+- **A browser**: open the board's artifact link in Chrome or Edge, then ⋮ → Cast, save and share → Install page as app.
+
+Either way the app starts with claude.ai's generic artifact icon, because claude.ai sets it, not the board. To give it the board's own icon (your theme's paper color with "lb" in its wordmark font), run this from your copy of the repo:
+
+```bash
+pnpm app-icon --theme ember --mode light   # your theme's id; dark for the dark-mode icon
+```
+
+On a Mac it sets the icon on every installed board app in `~/Applications` (Claude's and the browser's) without touching the app's signed files. On Windows or Linux, add `--png-only` and set `.artifacts/app-icon/<theme>-<mode>.png` as the app's icon in its shortcut. Claude and the browser rebuild the app when they update it, which brings back the generic icon: run `pnpm app-icon` again. `pnpm app-icon --reset` removes the custom icon.
+
 ## Themes
 
 Pick the board's look at setup, or later from the display menu: colors, type, shapes, the day's progress mark, habit marks and the board's voice. Each is shown below on a small board with made-up data, in your GitHub light or dark mode ([themes/gallery.html](themes/gallery.html) has them all with a light/dark switch, once cloned). [themes/README.md](themes/README.md) says how to make your own.
