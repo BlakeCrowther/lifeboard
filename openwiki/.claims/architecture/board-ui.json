@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d7568268097b564154c89e0ecc98ca0a0cbf034e861bf02c92753c2b4d29e764",
+  "pageVersion": "sha256:888c738295262731e1540f2c9ecc97e9281e5ead196d3b1938db4a497d6500ec",
   "claims": [
     {
       "id": "claim_41f993a942e245d1af9fc3ed02533a74",
-      "statement": "bootBoard wires the renderer, events, theme and the db store; on each store change it refreshes the board model and, once the store is ready, seeds starter tasks, spawns missing recurring successors and records commitments before scheduling a redraw.",
+      "statement": "bootBoard wires the renderer, events, theme and the db store; on each store change it refreshes the board model and, once the store is ready, seeds starter tasks, records the device time zone, spawns missing recurring successors, records commitments and freezes closed days before scheduling a redraw.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/boot.ts#L34-L48",
-          "version": "repo-lines-v1:sha256:91d5ce413e097c2421c45614256d6db3cc55f4ff12fd68d3f0936c7e242662ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZTBlZDE0Njc0YjA4YmIyNTViZTQwNzI1YjRhOGQ5MjE1MzYyOGVmZmVhYTE2ZjZiMWM5NzJlNGY5MmY1ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3MWQ0NjZhZTJkODBiOTRmNzMzMWNmY2NmYTZmZDZjOWQzOGJiODFkNzRhMTRiMjM4ZTY0MzYzYzAxMWVkYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMGYyZDNhM2FhZGEyNzU4NjQ1NzhkMGE0MzkxNTYzOGQ1NDNmZWNhMmM5NDg1OGRiOTQxMjExZTg2Y2VmMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://src/packages/ui/boot.ts#L73-L86",
+          "version": "repo-lines-v1:sha256:8392750c12d00a22651bb55b498ff68d9138cc7fb4c99cce17c756d4942ecd67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4YTFiOGNhNzlkNDA1NTRmYjMwNTlhNzFmZTBmYWFkYTFlYjQ5M2MxZDIxNWI1YmQ3ZjVhNzljNzc5NjhjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlOWQ4OWU3NGNiYjk3NDJmOTNkYzQ0OTIzMDk2YTM3Mzc5N2EwYjU0NGNhYjljNjBhYjI2N2VlZDdhZGNhMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZDQ2MGNkNjQyODk0NTA0ZDFmYWRkZGEwZGFmZjM0YzE4ZTA2MzFmYmFjMWFlYjI5YzcxMjIwNDJmNGJjZmIifQ"
         }
       ]
     },
@@ -17,12 +17,8 @@
       "statement": "refreshBoard replaces the exported model object in place from the store's docs (after applying prefs, week start and profile time zone) and increments modelRevision so derived values such as the game state recompute.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/shared/refresh.ts#L11-L38",
-          "version": "repo-lines-v1:sha256:afd8ed9d22af7f10d353d9c3817f4b982f9dc84cb6c5237ed328ed623e126885:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZDZkOGRmNTk2ZTRmYWEzNjEzZjM1ZDBjZWEyZDhkODIxNzIwYWMyMDg1ZWU4MTY0NjlhMzdkYzM5NDU0MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMTUyNzFkYWRiNTEwYzVkN2FjNTBhMDNjZWZiMWQyZmU0NzE3MTExZDM0NGFkMDNlZDY2MTg3NzI1NzAyOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://src/packages/ui/shared/state.ts#L9-L14",
-          "version": "repo-lines-v1:sha256:2889ac3619eb4c3790eb65fddb938a68a855b48f278b8f7242c3c37f242df63d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJiMTA2YjNkZjRkNDYwNDc1NTQ5YjNhMGFjMWI3NmY0YTE3OTkzOTNmZmM3OWIyMzk3MjVhMWQ2ODExNTFjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEzN2E1ZjZkZjE0Mjc3ZjAyYzk2YTcyZGNlNjFiOTZkOGJkNDRkODE1NGM4OWZlN2ZhZTQ0M2M5MjQ1Yjg5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDE4NzM2OTMxNWE4ODA5ZThhZjZhOWRmZGQ0ZTE0MDUyNmEwNWM3MmFmYzQ4ZTY1MmUxNWFkZjdiYzdhMjU2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTJkMjZkN2JmMzI1NTQ2OWViMGQ1YTM5Y2U5OTc2M2ZiMTQ5YjE4NDk2M2Y4MzA4ZjcwYmUzMTNjZDA4YTk3MyJ9"
+          "resource": "repo://src/packages/ui/shared/refresh.ts#L14-L57",
+          "version": "repo-lines-v1:sha256:55b4ac907a214c48960076b5f5b10d99ca1fbeaa319ecb54357d9cfde40e62e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZjU3ZDVmYzM4OWY4MmMyNzNkZjZlYzAwYmExMGRjMmFjNDZmOWNmNWQwNDY0MTViYTU1ZDY3MTQ5NzFmNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ODg0NWQ4Zjc3YTFhM2FjNWM1M2RlODUyNGY0MTBmNzQxNjYxMThmMzRlMWU2NzQ2YjVlZDk2NmQwNjdkMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YzRkZTg0MTVjNGNhNmY4ZmVjYjUyMDgxYjUzMDMwMjY4MGY3YjQ0Mzg3YzllZmI2MmMwMDE5ZTJkMGYxYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZjVlNGRiMjAwYjY3Nzk3NzQ0NTAyNzQ0MTA5YTM0ZjU1NmYxMTczZGFhNzI1NmY5MzAwYzZjYjM0N2I1NjYifQ"
         }
       ]
     },
@@ -31,12 +27,12 @@
       "statement": "The page reaches the artifact db only through window.claude.use('db'); outside claude.ai the capability is absent, so the store reports status nodb unless dist/fake-db.js stands in.",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/store.ts#L49-L58",
-          "version": "repo-lines-v1:sha256:b0ab1804e0b70b4f11830fe964854bcc876b25a06ecbe2c4fb688a5174686b20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMDYzMzcyNzljODA3MzUxOTY1YWRlOTYxYjIyMDJiYzViYmJjNjgwZjMwYzRiZjAyMGFiYzEzZTZiMGI5OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3N2E0ODE0MGFjZmE1MDM0ODMzZTY2NTZkZjc5NmY4NTNjYWY3ZmZlMTRiMTMzZjdjNTE4MGRiZDhlMDE4OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MjkxYjE4OWQxYWE2NjAxNGNiNTY5YmFlY2FiZDEyOWJiNzYzMzFlN2M3MGE4Njg4ZmNmODhkMDczMmRiNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlYzBkZDI4MTQ0NTI4MWM0ZDFhYWZlOGYzYTI2NDQyMjA0MThmYjMwODQ3OWMzMjY0MGJlNGNlN2RmNjllMzMifQ"
+          "resource": "repo://src/packages/db/lib/store.ts#L143-L152",
+          "version": "repo-lines-v1:sha256:1a1c5cf7fa5f0d49855e29e536f047718d13d3022fc5c402f27410e5e6f7c2d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNmYwMmU2MGE1YTRiZWUzMDljZmRhZDhmNzJiZGQxMzUwZGRmNjU2ZjRiYTMxMDIxMTY5MTExYTBhNTQ2OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3YzU0NWE1MjJjMDc3YmU1MjZlNjYwODYxNDRiNGE1ZTIzYjJlNzQ3NTM1YjQ3NzFiMDY1ZTIwZTljMjBjYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzN2U4MTU5ZThmMjU3Yjg2NDE0OTZiZmNhMDMzNGUxYmQ5ZGIwYzFmNjZjMjljYzE5ODhiNmFlNzE3NmY5YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMGExOWNkMWIwNGI2M2JjYWFlNDAwZGIxNGI4YWU0NDA1Mjg3MTBiYmE0YzhjYTdjY2Y1MmFhMjc3NjIyYTMifQ"
         },
         {
-          "resource": "repo://src/packages/ui/shared/artifact-runtime.ts#L43-L46",
-          "version": "repo-lines-v1:sha256:cfaf9f0f2851dc09e2b1c5900541019405d735d81da2e10e04e095bc1a6b533d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmEyZjNmYzhhODY0MDUzZTM4ZmRhZTYwMjJmYjI4NTgzNzgwZTk4NTU4YWE3ZGFiNGUzZmMzYmY2YTBhNzZkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2VkMGY1OTA0NTJkNjc4MTBkYjY0N2M5NjYzNTlhYWViOTY2MzQ3OGZmZWZhMjE1YTViOTFhYWZmZTI4NTcwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjI3MDdiNzdjZGJiYWU4ODFhNzBjOTcyNmI4OWZlNzUwMTNhNWI3MDdiMzlkMTE2YTA1OWM4YmU4ZDhiOGU2NiJ9"
+          "resource": "repo://src/packages/ui/shared/artifact-runtime.ts#L66-L72",
+          "version": "repo-lines-v1:sha256:0b32e131a3b67daef729baa3d4a64f8d1f5cefdc2e7c6da345bc4bd29ed1b854:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiMTIxZTFlNzM1YjM1MGUzYzA4ODlhYjVlMjNmZDdhMTUwYWZmYTQyNzg4M2FjNjUwNmEwZmQ1MzhlZjQyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThkMDNlYjhhNzExYzQ4MWZjODEzMThmMTljZGU5YTI0NDkzNjU4MjgzMTE2ZTE4MzMzNDEwODIyMmVjMmIwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTgxM2NkYzhmNTEzMjgwZTA2YWRiMjdiZWY5NjE1NTAyZTdlZjBjZTUxNDhmNjdhM2RlMTJiNWEzNTk2Y2ZlMCJ9"
         }
       ]
     },
@@ -55,12 +51,12 @@
       "statement": "Each render replaces #main's innerHTML with the current tab's view string, restores focus by data-act key and scroll position, and shows a status view instead of tab content when the store is not ready.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/app/render.ts#L20-L32",
-          "version": "repo-lines-v1:sha256:fa2e50de02aa30f80e237da2f58611c7eec03d4de38ef96c0598c4c229ae6f95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NGNiZGU3Mjk5MDZjOGFjY2QxYjJhMTgzM2VkNzBlYzQ3OTg3Mjk4ODFjNWEwOWE4YTFkZGQ5NTE0OTE3NTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZThlMWM3MTdlYWJlZDUyODQzMzU5NTA3N2Y0NTQ4YjdlMmZkMjBmYmJhZjgyZjg4Y2NiODkzNTUzMTE2YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwNjc0ODk0ZDlmMThlNGI4ZjY3YjkxMWEwYWVhZTMwZjI3N2Y0Mzc5ZWEyODU4OTExZmMxYjZkZWZkMTEzZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MDA4ZjRmNTVjYTlmNGY1ODI2ZTEwZDk5M2RjNGUzOTYxNGRjNzRkMTQ0MTk3N2FjMTA2MTQ5NjczMWVlOGQifQ"
+          "resource": "repo://src/packages/ui/app/render.ts#L152-L170",
+          "version": "repo-lines-v1:sha256:36b0d7fc942da0091c9e55d6ba49623173ef01f8025c49cefd651cda26c051db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMTBmMGE2YzZlNzg4OWUyYTgzZWIwODNkMjgyYjJmNjViNDRhZDcyMmY2MjMxMTUwNTZmOTRkZWM2N2NlZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMTY1ODA0ZmYzNWI4ZDIzZjVmY2M0NGQ2YTcwNjdkOTNmY2Q5NDQ0ZmFiMmFmYmUzNThkMDc2Y2I0Zjc2YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YWEzYjNlYzU4OWQ1Y2Q0MmQ1ZmFlNDNhMGJlNWI1MTYyZDM2NzY2NjRhNGVlMjVhY2FmZjI2ZDU5MmUyZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwMzllOThkMzBkOWEwMTA3ZWNmMWI2ZWM5MTg5MmE1YzEzMzY4OWUyODkwMzAxNTc4NzhmYWFlMjcwN2UzNjIifQ"
         },
         {
-          "resource": "repo://src/packages/ui/app/render.ts#L34-L53",
-          "version": "repo-lines-v1:sha256:6d8dc971aa11e50a214d0cb08152a836263f132d5d21d1442d3be33b56008950:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MTkyMjk4OGQ0YzI1OWVjMzQxNTVmZGQ3ZjQ0MTIyOTY4OTA4OTEzNDU0ODQyOWFkMjA2M2FiMjA3MGZmYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmOWE5N2U2NWVhOWZkNTIwNDkxNGFkODZiNjg3OTFkNjg4ODUzZmM3YTA1ODJlOTFiMzhkNmM3MmJmMDVhZGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4ZjUzZjFkZWJlOTcxYjNlNjZhNzBkZjAzYTQwM2MyMmUxMjE4ZjhmMzMzNTJlNzRlZjRhMmExODBiNzViZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2ZWVkYTEzMWIxMTEzNmQxZDUxMDcyYzJmZjE0YWQ5ZjMxYjRmOWY2OGRiYzU1ZmQyODEzODU0Nzc4M2NmMzEifQ"
+          "resource": "repo://src/packages/ui/app/render.ts#L59-L75",
+          "version": "repo-lines-v1:sha256:cb766b40cfcb6dcdce512b7c9fcafdfce917d35595e9807c0923eb6241367e47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3N2ExZjNkZTQzNzEyZjQ3ZGNiZTcxOWYzNGI3ZGIxODA0NzM2OTIxNjdlMjRmOTIxZmEyNWM4MDQyY2Y2N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNWIzYTM1MGQ0YzM3NWU2YzgyNjkyODg3OTYxYWM2Y2M4M2E3OTZlMjdlZmQ4ZThmMDY0OTBmOWFmYmM5NTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NzkzYjAxZjcyOGJhYTFlZDZhYmY4OGZiNzQ1YmY3YWYzNGY1Yjg2Zjk5MjgzMDkwZjg0NjBkMWQxODQyOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3OTllMjkwMjk2NTA4MmI4OGJkZDg3NmMxZDdjYWY4ZWJjYzBlNTA0MGE4OTc5MzM4YTRhMmUwYjM1MjQzNzcifQ"
         }
       ]
     },
@@ -69,8 +65,8 @@
       "statement": "buildBoardModel is pure (today, week start and pets are passed in) and counts a habit session only if it was logged during its own week or carries a valid exception; other sessions go to voidHabitSessions.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/board-model.ts#L310-L327",
-          "version": "repo-lines-v1:sha256:0e7e0163fa73c68ba14cfe3b8a8666fae76ff6848ae459269a038703937670df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MzgzZmZkZDVkM2JjMjUxMjY3ZjIwZTRkNDFmNjI5MzRjNmViZDcwOTMxNWY3YmRkNzRmNGEyYzc3ZTY5MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYWUxNGM0NTA3MzMzYjcxYjg1YmI5NmFkNjFjZGRmNmU3ZTA0NzRkMmUwZDIyZjQ5MmVhYTJiMDc2OTJlNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczMTRkYWIyOTUxZWRiZGY1NWI0YzJkMzNhMmM5ODNmNjJkMjI1MDU4MmQ4NTcyODBiM2ExMTUxZDE2MTFkZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmYjA5NTMzOTQ0YTZmMjUyNzNiYzI2NjhlM2Y0MzkwZTA1MTFiNWYwZTE2ZjZiZmUyZDVkYjRiMjA5MjBhMDQifQ"
+          "resource": "repo://src/packages/ui/board-model.ts#L599-L613",
+          "version": "repo-lines-v1:sha256:90068955640a41013cfabe76422b480d3c11f80ceac3fb8b089ce7c6a48d4c50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZWQzYzQ1YzE3MjhiNWEzNWMzOTEyZGY0NzU2OTY3YzgyMDEwZWNlMzU3NWM1YTQyODZjODI5MmM3MDg3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZGYwMTFmZDM3YzBkMzIzOTFjN2RlOTUzYjc4ODIzZmUzNTAyZWUxM2IyZWViMjVjNWFkM2ExMTFmM2QwYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhOWQ1NmVhMTcxYTVlY2QxZmQwMjk4MmMyYTRhOGM2ZWVmYmYwMDEwZWE0Y2E2YjNkZWJkYjBmMGY0ZTkwYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwYWZlMTdiYjMyY2UzMTA3ZThlODJmYTFmZDMxZTA5MDFkODNjOGVjODEwNjUyZjE5OGIzM2Q0ZThlNmIxZDQifQ"
         }
       ]
     },
@@ -79,8 +75,8 @@
       "statement": "Every UI write goes through runWrite, which refuses with a toast when no db is connected, passes an UndoRecord, reports failures via showSaveError, and offers Undo that calls store.undo.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/shared/writes.ts#L19-L37",
-          "version": "repo-lines-v1:sha256:29e1bc54cccc28733d4e29713b4c497a02b19344b6221b3e60065df0010dbc32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NzA3MTZmNDY1OGRiYWQzMDNhZDMyYjFhMDUyMTVkYjMwNGJjYzk3ODA3YjI4Y2YyYzhiNWVlMGJjNmM2OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzMDM4ODg2YzYzOWEwOGQxMmVhODU3ZWQzMjJhOTc5MjY1MzVkMWQzNGY2MmFmY2Q2ZDI4NjY4ZjBiNTllMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2YzU2NTZmMDAzMTA0YmRkODg2ZTkxMGZhYzUxNzNhOWM0NzU2YjI2YmVkMjNlZWU1OTYwZWJjZmFhYzlmMDcifQ"
+          "resource": "repo://src/packages/ui/shared/writes.ts#L38-L90",
+          "version": "repo-lines-v1:sha256:6d1c70085c138a70a873da3039373d7967f99b8f2fbc0caeef967c7e6bc3fe95:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZGI4YTRmOWI2MGZjMDFiYjAwMjA1YWY2NzJlYmQzNWE1M2M1MGY2M2MyYjk0YjhmMzYwMTUwOGMxOGFlMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxZDZmMjM5ZmRiMmExOTE1NDYxNWIwNjc4YTM4MDgwNzJmM2ZmZmNiZmM5MGYwZGZlYmFjOTYxYzZlODcxNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMzY2NDFiNGQzMTdjMjMwNmE1N2UxODhiMzMyYTQ3ODMxNGU2ZGE4MjlmNmRmMDhlOTIyMzRlMDQ3YWFhZjgifQ"
         }
       ]
     },
@@ -89,22 +85,22 @@
       "statement": "Completing a recurring task creates its successor once via spawnSuccessor, which sets the next due date from the recurrence rule and marks the parent recurrence_spawned.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/shared/writes.ts#L59-L74",
-          "version": "repo-lines-v1:sha256:2bc1049e7bb4afa63029c0636808586c65d16c50ef9bfbf5a0a87821b5f1e5e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YzIxYTRjOTllYWM2OWI4MTcyZTJhYzE5ZGY2MGI3YzY3MWYyMWFkNTM0ZDM0ODVkMTA4ZmRiYmNiMTMwZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NWYwNDk1NjczODliYzYxOGY0NmFmMDhkYmEzZTU3ZDlhMTVkMjZjZjZmZjYyNGNkZDg4OGJlMjBiYzE5MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/packages/ui/shared/writes.ts#L126-L163",
+          "version": "repo-lines-v1:sha256:d15b89e72e4947136df9b5ae164d529973f465bbc3c1781dd8d64a3658f18ef7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NTUwMTAzZWFhZTA0MGI5OGM2NmU1ZDljZmQwMWY5ZGU5NDY1OTYxYjU4MzVlYmU5ZGVkNGIzMDgxMTA5ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_371be6bc293d44a997ce3c0c5e6ff557",
-      "statement": "One listener per event type dispatches controls by data-act, data-form or sheet field name; Escape closes the popover, then the sheet, then the ring task list, and Tab is trapped inside an open sheet.",
+      "statement": "One listener per event type dispatches controls by data-act, data-form or sheet field name; Escape closes the sheet, then the Today ring's task list, and Tab is trapped inside an open sheet.",
       "evidence": [
         {
           "resource": "repo://src/packages/ui/app/events.ts#L1-L3",
-          "version": "repo-lines-v1:sha256:bf208c1685bfa6e34dc61c0b01700c3df6dc5ab6689c51c42fd1e6200a4f4bbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkzZDQwNzVlMzg2N2ViNjc5YzU3Y2I3ZDEwMmU1OWU4NjE3ZmIzNTU3ZjVkYTg3OTllZWFkNmNkOGZjNDRmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEwZTY0Yzc4NmI2MTNjOThiMDZmNmNjZjZhNjVmMjNiYjIyM2IxYWRiMGQ3NWJjZmJlYTQ3OTczZWExOTA0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTc4YmIwYmQ4M2E2NzZmNmMzYzUyNGIwMzQ0NWFiODQ4NTY3NWFiYzc3NjAxYmUxMDU0MjZjNzk1YjYxODdjMSJ9"
+          "version": "repo-lines-v1:sha256:9eea364ac07068649e7d6d31149186dc4eb72eda250f1e38be59e193a8cbbf35:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkzZDQwNzVlMzg2N2ViNjc5YzU3Y2I3ZDEwMmU1OWU4NjE3ZmIzNTU3ZjVkYTg3OTllZWFkNmNkOGZjNDRmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWEzMGZkNThlNGE1ZGMxNzg5Y2YyNmY2MmQyNzgwOWEzZWZkMjAyZDU0ZTg5NDEzNGQ3YWQ4ZGQ4ZGZkNjZjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIzMGI1ODA5MDEwZmZjMTU0YzY2ODc0ZmNlM2JjMDU3MjUzYWFkZWNiMzk1N2Q5OTY0NjljYTM3NDFlOTZlNyJ9"
         },
         {
-          "resource": "repo://src/packages/ui/app/events.ts#L249-L263",
-          "version": "repo-lines-v1:sha256:62d20aaf74d799789d25d0f859e974bf9a3c06319fbc5177f98a440e8b5e9170:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MGQ2MzIwZTgwMzAzYjE5MWRiOGUxODNiZmJjNmU2MDBkYjU5NTkwNTUyNzIzMzJhY2Q0ODZmNTZkZDk4ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkY2FkYTRhN2Y3OGFjMjJlYmFkZTRlOTZlMWJhNDk5ODg5NDQxNWQwMGU5N2E2ZGJmZTQxNDM5NzY5NmEzMmQifQ"
+          "resource": "repo://src/packages/ui/app/events.ts#L1098-L1130",
+          "version": "repo-lines-v1:sha256:c8d98d38256e9cf4e23fbe9ac8e7c00acf259972575708e816d6edc845f4ccd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzOWIzMjUzOGNkMDkxMTU5ODkxMjkzOTdkZGJjNGQxMGY4MmUwN2VkMzVkOTZkNDYwOTE1Y2U2ZTcwYzQzOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOTgyNDkzM2RlZWNkMWI4MjM4YmY4OTc4NGQ1OTA5N2I0NTNiZDM5M2UxOGNlYWRiNzhlZjlmOTk0ODA5OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjMTdkZWI1MzRiYmRlNGIyNjI2OGM3YWQ5NDI3MTc1MzI2NTk3NjU3NjJjY2U2ODYyZTg1YjMwMmI4OWJkNTgifQ"
         }
       ]
     },
@@ -113,12 +109,12 @@
       "statement": "The garden and ecosystem packages are dynamically imported only when the game is on, and loadGameModulesOnce memoizes the load but clears the memo on failure so it can retry.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/game/game-modules.ts#L14-L19",
-          "version": "repo-lines-v1:sha256:ccbe133e0f52d0852db62c2c583b334db735120a954e2f0835628baccb717d71:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmExOWM1NGZiMTNjNzEzNzQzNjQyZDI1NTQ4ODQ4OTg2NGYxODQ5ODI4YmQ5MDFjOWRhN2E4Mzk1ZGM4YWE3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTUyYTE4YjRlZTQ3MzEyYzliN2U3MzE1MzBkM2I1ZjgyNDM3NzNkNzRkZjI0ZDNkMjg4YmE5OThhM2ZkZTgzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://src/packages/ui/game/game-modules.ts#L10-L22",
+          "version": "repo-lines-v1:sha256:37dba9776152246914b9547fe3e777287e4a4bf18ff89e41c3e32ce32cff269d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZjdmMTlhN2MxMDFiMmY2MmU2OWEyY2EwOWJlOWViOGIyYmMzMTU0YTgwYmJjM2Q0NmU3NTk2YTg4ZmZjZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMzNlNTkyNzE2Nzg0Y2YxNTljMDg4YzJhMzlkNmQ0MjcxNTdkMWQzZDliM2M5MTQ5YWNjOTFlYjkyMjVlNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1OTYxMmExMmQyY2ViMDE2YzQ2OGJlZjVjN2VhMDFhNDdkZjRjNWJkZDgwOWRhMjg3ZTcxMzdiY2E4MGU2NmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmZmQ0NjhmOGNhMGJhY2MwOTgwNzJhNGVkODIwZjhiMzIxOGY0ZGRkZmQ5MWMzN2UxNDhlYzQ5NzViMWQ0ZDQifQ"
         },
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L40-L46",
-          "version": "repo-lines-v1:sha256:c63364761645171ba9222a67c0fbeaf5dcc41d44a48aba0c176abf92dfc7d8d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVmNDEzMDllZjc1MjA2NGIwZTBiOTdhM2U1OTFjYmIxN2RhOTdlM2M1OTQxMjQ3MjE3ZWYyNzcyMjcxYzUwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUxMWY0MTRjZDcxNmI0NDlmNDVkNTBlMDhlYzQwNGM1ZDVhYTI1YTBjOTczNmUwOWIwZGY2Y2M5OTZjMTE3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNmZWRmMDk2YzRhY2M3NTMyOTZlMmYxZjQ1NDJhZjQ1MGFiMTY3NTM4ZTA0YTQ4YzVhN2Q5NWU5NDVmYjRhMCJ9"
+          "resource": "repo://src/packages/ui/game/game.ts#L84-L95",
+          "version": "repo-lines-v1:sha256:ea85a1be1b5deb99bd49fbb53c93e28beb312dcc8ea0832d5415affca7d8e497:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZjQxMzA5ZWY3NTIwNjRiMGUwYjk3YTNlNTkxY2JiMTdkYTk3ZTNjNTk0MTI0NzIxN2VmMjc3MjI3MWM1MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMGQ0OWFhMmExZTk1N2MzYThlOGQ3NTc3NTdhNWMwZjI1ZTQwM2EwMGMwYTU2ZmZjNTlhMjMxZTIyZDM2Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMjQwY2EwZmZlNjRmMGRkMGQ0MWQxYjg4NTBlYTQ5YTYzNGFlYmMxOGM3ZDM2NjBkYjM4MWJmMWYwZDk3MDgifQ"
         }
       ]
     },
@@ -127,22 +123,22 @@
       "statement": "currentGame derives the game state with deriveGame, caching by model revision, plant-pool version and today; it returns null until the game start day (game_state/game) is known and never overwrites an existing start day.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L48-L58",
-          "version": "repo-lines-v1:sha256:dbf9b14fff50aa7ec4382d46e77e71b2335b718bdf741ea40ddeea56ebeaa73c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzQzNGYwNjY5YTBjYTFlMTVhNGYzNzBkOWE5ZDQ5MWEyMDdmNzI0YWZiNzZkYjA0MjJjMGUyNTc5OWIyMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNjFjOWE2OGM1MjJiYmZlYmVkZjFkNDk2NTk1NDI0ZmJjMmVjYzgwMGU0OTlhMzkzMzRkYWY1ZjQ1YTNlOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjMDg2YjAzYWQ2NDE2NDBiYzE0NjY1YjcyZDhiYzNkMzE3YTBjMGM4NTBmNThlM2Y3MjQ4ZGZiMmNkZjI1ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NDUyNGI2ZDY0ODBmOWE1YzY2ODliZDMzODAyNGM2MmJiYzM2ZDk1MjhlY2Q5NDg0MmE1NWI2ZTUwMTUzYzAifQ"
+          "resource": "repo://src/packages/ui/game/game.ts#L180-L195",
+          "version": "repo-lines-v1:sha256:73edd577e6797d61c1bc70f468f5a61507593f8382758bfdcc2f222a8d5f4dd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YWJlNWNlMGIzNzU2MGIwNmM2NzRiMGE2ZjYwZjBiNmM2OThlYmQ0MjIwNGI0ZGU4NWYyZDdjY2Q2NTIwNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmZWJjZWMyZGMyZDU3YzhmZDUxYjRkZWIzODhmMjEyZGFkMjcwNDFjMWVjZTNiYmFjNjNhODI2MzRhNDZmOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NzgwODJmM2NkZmViYTM0OWFjZDExZTg5MTk2NjAxNDQwNGQ1YzM0ZjNlYjRlZWFkN2E3MzczYjk4NWY5YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkMjZjOTYxODE2YzM3NzJjYWVhMWEzNGNlZWQ2YTg5NjQyZTYxNWZkYTQyODVjODBjNjE0NmZiODA3Y2RjYzAifQ"
         },
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L72-L83",
-          "version": "repo-lines-v1:sha256:4551f2a6594634cd991d0887182874158e62cefe174c89cd9a022bc1478fa6f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YWJlNWNlMGIzNzU2MGIwNmM2NzRiMGE2ZjYwZjBiNmM2OThlYmQ0MjIwNGI0ZGU4NWYyZDdjY2Q2NTIwNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NzgwODJmM2NkZmViYTM0OWFjZDExZTg5MTk2NjAxNDQwNGQ1YzM0ZjNlYjRlZWFkN2E3MzczYjk4NWY5YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0YmU4MDNjMzk1OTczNmE4NGJhZTZiYmQwM2Q5MDgyYmY2MDBkZjBmOWUyMjJkMWY3NmRiZmNhNjk2Mjc1ZmYifQ"
+          "resource": "repo://src/packages/ui/game/game.ts#L97-L110",
+          "version": "repo-lines-v1:sha256:a34265dc676678a64cfae32b6ac433d0a8e9dcaccad77d55ca455c3b908832a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YjQ3NGYzMjY4ODRiYTMyNDc2MjVlODVkMjM1YWQ2Njc5ZjY5MWQwZGZiMWZkZjJiYWYwODI2YzNlNjUwNWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDdkMmNiZTFkNGFhYTU5OGQ1MjNlZWRhMmNiZjMxNDhiMjEwZjRkZjU2MDQyZTliOTk2OTNiYjc2Y2IxMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyZmY0Y2VhNmEwZjA5ZDE5ZWZiYWY2NjViNmIyNzhlOTMyMGJmYThkY2U2ZWIwNDJiZjczN2RlMzU4N2M3YzgifQ"
         }
       ]
     },
     {
       "id": "claim_d3dd6a6c573241728b371c8a1be535f3",
-      "statement": "After each render the game hook writes checks/game_status (biome, phase, plots needing 3D models) only when its value changes, which is how the weekly agent learns the game's progress.",
+      "statement": "After each render the game hook writes checks/game_status (biome, phase, plots needing 3D models) only when its value changes, which is how the daily routine learns the game's progress.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L116-L142",
-          "version": "repo-lines-v1:sha256:1446199d609989959c87c2fb5e07d8e706a7192203dbde6011bbedd69a0724bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YTYyMTMyNTE3ODcwYWFmNWU1MDQzNzYyYjFiNWJjZTk5ODdlYTgyMjZhMzllMDc2OGQxZDU1NWViNGI5ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczZjA4ZWJlM2VlNzQ4NjZlOGEyMjcyYjZjZjYwZWVkYzI2ZTk2ZDYxNzljNmQ2MzEyZjQ3NmFjNWM3YTY0NTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4YTIzNDg3MzdmZDYyNDY2MzRhNGNjZmNhMjc5ZGZlODRhY2Q2NDhkNWUyYjY0YWViYmYyZmIwYjBhMjBkZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3N2QyMDY3MzU0MjdhNGNmMjk5YzU2MmI2NjBlMzMzZDY3MTEzODFlMDI3OGZiNGQzODVkYmIwNmNlYzc5MzcifQ"
+          "resource": "repo://src/packages/ui/game/game.ts#L360-L382",
+          "version": "repo-lines-v1:sha256:e7332d90855ba0c5c0ebddf5573663b09bda29d96b0aa9e98c591439c7b203fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNTRmMzhiZGYzNWVkMmQyYzI5MjA5ZDkyNDY3M2NlNGQ4ZDNlMDNjOTIyODg0NmMyYjk2ZjVmYzgwNGE0YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNDIxZDA1OGQzOGViNzVkODM4ZjU5YmM5OTllNDdkY2RjNTllMWQ0OGQ5MjE1YWJlYzJjMjFjMjg1MTlmNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3N2QyMDY3MzU0MjdhNGNmMjk5YzU2MmI2NjBlMzMzZDY3MTEzODFlMDI3OGZiNGQzODVkYmIwNmNlYzc5MzcifQ"
         }
       ]
     },
@@ -151,18 +147,22 @@
       "statement": "Board prefs including the Tips switch live in checks/ui_prefs and tips default to on; the tips module renders nothing when tips are off and takes every number from the game RULES.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/shared/prefs.ts#L32-L70",
-          "version": "repo-lines-v1:sha256:014e0bba2e6d43d65c65d2de9e55a95090bc09d41cbb988081c056b9bcaf6511:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YmY5NmY5ZDNjZThkYTVjMWQwZGE0NDQzOTM0MmZmZjcxOGQ0YjEyMjg4MTVkNGE1MTgzOTk1NjNmM2FlZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2MWM4OTBhNWUzNTFiZWJkY2FjODc2N2VlMDFkMTM4MmYzYTYyZTNlMTc5Y2I5MzIzYzc0ZGRjZTQyY2E2ZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzOTdkMTIyYmNlOTJiODg2MjYzNjA3NWY5NDRiODMwM2E5MDVhMThlYmRiNmI1NWQyZGEzODY0OGE2ZjA0MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNDVjNGFmMzQ4NTRjMGJjZDU5NDk5ZjNlOGNjZWY2Mzk3M2JkYmRjMzA2ZjI3NTExNTczMjQ2ODM3YTdlMzkifQ"
+          "resource": "repo://src/packages/ui/shared/prefs.ts#L126-L130",
+          "version": "repo-lines-v1:sha256:9e565874e0cd515742fc8a510b18b05dba95a6556ce66f4dc2e25013adb0272a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc2MDZiMjY4ODExZDllZDhlMTAwMTM3NjhjOWNkNGY3NTIxYmExNzlmZjYxZTVlMmQzYWY1NWU5ZTU3NGQ1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzU4Y2I1ZDBmNzU1MjdjZmEwMzlhYTNlODQwNDUxNWM5ZDRlMDJjNzhjYzA4ZGQxMGU5OTY1MDBlZTgzZGFmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGIxMDNjOGVkMDA2MWJhM2ZhN2IzNjgyMDI0ZTE2MTk2OThjZTg4YjhmYjk0Yjc2YWYxZjgxMmFjMGYyNzMyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzZlMzEyNTUzZTg3NTI3MTE4YmJlZjRkNWFmYzE5MDU5Y2U1MTY3YWZkNTFiZjJhNmRmODFiMDRhNWE3MmVlMiJ9"
         },
         {
-          "resource": "repo://src/packages/ui/shared/tips.ts#L1-L30",
-          "version": "repo-lines-v1:sha256:c18c56da7a595468924a4df9a348c477f87e6eaac0ba9df7e71029ab2ea8216e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MzVlYzg5MDBmMWRiMWE1Yjc1NzBmYzA5ZmYwMjJmODY1NjU3YzY5YzAxZDdlNTFiYjU4NjcwOTZkMWMyNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyYjdlNmJkMDNjZTBiZDdkOTg1NDZjMTk2OTBlY2VmNGU0ZTMxYTJmZWNhY2UzZTVmNWFjZjJlN2UxNjAwOGQifQ"
+          "resource": "repo://src/packages/ui/shared/prefs.ts#L76-L79",
+          "version": "repo-lines-v1:sha256:f6a7a94961e0bd9a57fc54325ba589f7f3383d994093380f649d5e9abf67ff0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzViZjk2ZjlkM2NlOGRhNWMxZDBkYTQ0NDM5MzQyZmZmNzE4ZDRiMTIyODgxNWQ0YTUxODM5OTU2M2YzYWVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODM5N2QxMjJiY2U5MmI4ODYyNjM2MDc1Zjk0NGI4MzAzYTkwNWExOGViZGI2YjU1ZDJkYTM4NjQ4YTZmMDQzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThhNTRjOGMzMjM5ZjIxYzQxZWQyMjc1YjNiNWE3MTU0Yzg5ZjZmYzhiODY0ZjkwYWZjYWE3NWE2YjdmMmNjOSJ9"
+        },
+        {
+          "resource": "repo://src/packages/ui/shared/tips.ts#L28-L31",
+          "version": "repo-lines-v1:sha256:f8973f728844352e1195ebe53a09e298706a0323074cae5861731695353064d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhhMDVkOTJiY2ZjOGNlNmZmOTVhZjYwNWM4ODBkZDMyNDk4MTk2ZDIxYTNiZmU1NzYxOGI0M2IxODhmZjE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdiNTAxZDI0YTEzZWJlMjcyNWMzMmEzOGEyZjI3MzQ0Y2QxNTM1YTQ0ZmVjNTUzOTg2ZWMxODQzN2YzM2U5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY1OTIwOTM0YTk5NTE0M2EwNDlhMzk0NDEyY2NiZGEzOWM5YmE1NTYzYzcwYzAyZWQyNmMyYjUxOWNmM2JhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FmZjE3ZWQyZjBkNGEzYjdiMzIzYmZiMjlmYmI1ZDU5ZTYwYWM2NGQ2ZjY0YjkwY2RlNWM5NmRhY2Y1MzRhNSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T17:23:15.872Z"
+    "at": "2026-12-06T17:16:51.984Z"
   }
 }
