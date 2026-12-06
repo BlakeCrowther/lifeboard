@@ -1,64 +1,64 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9d9aa302805bd19f2dbcbea71d34649f449fe78e3c735367a4c620bc1342e889",
+  "pageVersion": "sha256:b69bfb2e04b7067b4efa04fc3f6222fcbc2959687b919e86f0a5159afa23cb59",
   "claims": [
     {
       "id": "claim_e9cd166b95a64860a0f7b29c972c14dc",
       "statement": "A page publish builds first and sends index.html plus every dist file including chunks to the existing artifact URL, never model files; publishing is pre-approved only per board setting and only when checks pass and the live diff shows no live-only changes.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L35-L35",
-          "version": "repo-lines-v1:sha256:64529a1b98cb2db3c420a34542f671669a397a028a06ce87d675130fabea29f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1MjlhMWI5OGNiMmRiM2M0MjBhMzQ1NDJmNjcxNjY5YTM5N2EwMjhhMDZjZTg3ZDY3NTEzMGZhYmVhMjlmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1MjlhMWI5OGNiMmRiM2M0MjBhMzQ1NDJmNjcxNjY5YTM5N2EwMjhhMDZjZTg3ZDY3NTEzMGZhYmVhMjlmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdiM2Q0OTVkZjcxYWI3NjY1OTQ4MjAxMDM0OWJhNzBjYjUzNGI5MDM5MTYxMDQ5NjE5ZDZiMzBjMDAzMTE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzlmMTkxYWI5ZTkzMmI2MjQyM2NmNjVjYTA4MDFiYmNmMjNlOGIyOTViM2ZjYjc1ODQwMTk4NDlhZDY5YTNmNiJ9"
+          "resource": "repo://AGENTS.md#L38-L38",
+          "version": "repo-lines-v1:sha256:cf182918797d74a8572d158b47bfd6381be0c24cb94ff1cb7b1a256494cc4274:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YxODI5MTg3OTdkNzRhODU3MmQxNThiNDdiZmQ2MzgxYmUwYzI0Y2I5NGZmMWNiN2IxYTI1NjQ5NGNjNDI3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YxODI5MTg3OTdkNzRhODU3MmQxNThiNDdiZmQ2MzgxYmUwYzI0Y2I5NGZmMWNiN2IxYTI1NjQ5NGNjNDI3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdiM2Q0OTVkZjcxYWI3NjY1OTQ4MjAxMDM0OWJhNzBjYjUzNGI5MDM5MTYxMDQ5NjE5ZDZiMzBjMDAzMTE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQ5ZmJhMzMzMDY1MTdhYjExMjZjZDUxYzBiNzZhZjg4Y2JiMjc0MzFmYzIxZjAxZjJjODgwMTE0ZjllODdlOSJ9"
         }
       ]
     },
     {
       "id": "claim_35660b85d5a442bd8a12eb9a5f23d2df",
-      "statement": "The weekly scheduled task is a template that does nothing until registered; it runs weekly-visitor and garden plants unattended, ships on a full gate pass (or the best attempt below the bar when budget runs out), publishes only model files to the existing artifact URL, and squash-merges its own PR to the board copy's main only after the verify check passes.",
+      "statement": "The scheduled daily routine is a template that does nothing until registered; it runs the daily-routine skill unattended, ships on a full gate pass (or the best attempt below the bar when budget runs out), publishes only model files to the existing artifact URL, and squash-merges its own PR to the board copy's main only after the verify check passes.",
       "evidence": [
         {
-          "resource": "repo://.claude/scheduled/weekly-visitor.md#L1-L29",
-          "version": "repo-lines-v1:sha256:af55e15cbce1eae7fbbe3ba3d95354995bd3a16c7a0d85b3c467cd6194c4697c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYzUyZmRlNmRjZjhiYTZjMmNiZGFkYmZlODJiMzY3N2M3OGE0ZTJhYzY2ODRmNTQ2NTQ1MjhhYjc3MmRkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NDc3ZTdkZjg3MTI5NGU2ZmEyODkwYjI3NWJiZDc3OTU2N2Y0MmNlMjdlYTZmNDI3ZjI0MzJjMTgxNTZkNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.claude/scheduled/daily-routine.md#L1-L27",
+          "version": "repo-lines-v1:sha256:e08f0a4b83e60960f424c97891d68eba3d2fe658f317ed15f62576df6931163d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYTk1ZDliMTBlZmQ4YTA5MmJmZTc5MGUwMDlhMjZiYWJiYmEwM2NjODc4ZTM1MThkZTY4MjY1MTZlNGE2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYmRlYzE4ZWQ1YmQxYzE4NzM3NWE0N2NmMmFmZGZmMWI0OWE2Y2FhNGUxZTg5ZmE2YTI4Mzc2YzU1YWI3NWYifQ"
         }
       ]
     },
     {
       "id": "claim_8147722bc8a941cfa685645782429d32",
-      "statement": "The weekly run can run in a cloud session or on a Mac that must be awake because Blender runs locally, and it starts a run ledger so the budget is enforced by code.",
+      "statement": "The daily routine can run in a cloud session or on a Mac that must be awake because Blender runs locally, and it starts a run ledger so the budget is enforced by code.",
       "evidence": [
         {
-          "resource": "repo://.claude/scheduled/weekly-visitor.md#L1-L25",
-          "version": "repo-lines-v1:sha256:e3dc70e59e544d1d4a3b68b5e8f41d330ab94cf652fd7f82d26667a82c819b15:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYzUyZmRlNmRjZjhiYTZjMmNiZGFkYmZlODJiMzY3N2M3OGE0ZTJhYzY2ODRmNTQ2NTQ1MjhhYjc3MmRkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ZTVlODNiODg1NDgzMTY1ZTU4ODFiZTZkZWFjY2VkODk5MzhmYjY3YTYxMzk2YmRhMTY0MDlmMjQ4NzEzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NTg4Zjc0MzlkOWJiY2QzMTE5OGE4OTdkMWVlOTUwNDM1MTE2YTc5MTRhNWM1MTU3MmE5OGUwMjBhOGQ3YTAifQ"
+          "resource": "repo://.claude/scheduled/daily-routine.md#L5-L23",
+          "version": "repo-lines-v1:sha256:a0cb0f2c5e4e3e890ea6e155a437d5e3622b97ce1cad761ff40ce93d8bfba3bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNTAxODFiZWMwNTI4NTk3NDA2ZWNhMjRhNGE2NmQyYWQyYzZiZjY1NmY0NDM3ZDUxZDMwZWJmOTUzMDU0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwZGFjYjNlNmFjMDU3NzdkZDc1NzAxZmMxMGIwMGE5OTc0OTRiZjM3YTAwZTdlZTRiYWFiMmNhYjU2MjM5ODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0MjQ4NzRkZGNjOThhNjI2OWMwMGU4MGRjOTdmYjk4ZWVlNTU2MjkwZWZhYzYzZDg2NDBmMzY0Njg1MzI1YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzN2FjMDY2ZGE2MTQ3OGM4NzhjYzc0NTc2NDcwOWE3YmIzOTk5MzEwNjEzM2FlYTM3MTFkOWI5YWM4YjgwNjcifQ"
         }
       ]
     },
     {
       "id": "claim_78dbd8da25a6425e8739b9b07c002881",
-      "statement": "The board writes checks/game_status after render, only when it changes, with biome, phase, bleach state, visitor and garden plots needing 3D models, for the weekly agent to read.",
+      "statement": "The board writes checks/game_status after render, only when it changes, with biome, phase, bleach state, visitor and garden plots needing 3D models, for the daily routine to read.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L128-L143",
-          "version": "repo-lines-v1:sha256:d88c6927c56b0bc676669d2a4265359dbbf2721d53ec4d3d928dc85f36b78dea:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNmM1OGU5MjA2MWRhMmRkNTc5Y2YyNGNiNzdlY2E4YTJkMDNkMjMyYmFiYjM4NjUzMmVjZTlhNmFlZTcxYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkMTMyMDI3MmE5OGM4ODVmYTZlMWU5YjFhZTYxMGY4NGM1YzE5ZmU2Y2JiNGY3MTc2NjY1MGJlMTdlODVjNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhOGRhZWUzZWY0YzQ0OTg1NDZmMmFjOTg0NWMzMTVjNTgxZTRmNTY1ZDVjNzMwZWEzYTgxN2Y4ZGM2YTgwMzIifQ"
+          "resource": "repo://src/packages/ui/game/game.ts#L299-L382",
+          "version": "repo-lines-v1:sha256:d30077fca374d3e3d9ec61ba3e1b7077aa5c5fd6029094c8148de2e988099c6c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNWY2ODk2ZGExZWFmN2QxMjdjYTBiNmRkMjVkOTNkYzZkOTMzZDRkOGQwY2Q1MjNiMWEyNDI4ZDBiNWIzMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3N2QyMDY3MzU0MjdhNGNmMjk5YzU2MmI2NjBlMzMzZDY3MTEzODFlMDI3OGZiNGQzODVkYmIwNmNlYzc5MzcifQ"
         }
       ]
     },
     {
       "id": "claim_578f73d4a77c472bbc2c197c5b135949",
-      "statement": "setup.sh has a --check mode that installs nothing and runs the toolchain checks (including Node 22.18 and a headless Eevee render) that also serve as the weekly run's preflight.",
+      "statement": "setup.sh has a --check mode that installs nothing and runs the toolchain checks (including Node 22.18 and a headless Eevee render) that also serve as the daily routine's preflight.",
       "evidence": [
         {
-          "resource": "repo://setup.sh#L1-L20",
-          "version": "repo-lines-v1:sha256:4630d5661f9a4120ff22b8d3449a6a4f588f8fdbf15b5ea344a9ab50e36d4991:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OWRhMmFjZTg0ZmIwOGY4M2Y2N2RhZWYzMmY4ZDcxYTA1MzEzYzdjMjBmMWZiMjZlNWZjM2IxMmY2YzY2OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzMGEyMzE0ZTI2ODZmNTc3YWM0OTFlMzczZTgzMDNlYThkYTIwODU0MTY3NjQwYjEzYThhMzk5MzE1YWZiM2YifQ"
+          "resource": "repo://setup.sh#L1-L13",
+          "version": "repo-lines-v1:sha256:0883d1b66e853d263e9e0fe43e24b7c07c0429f926e075d8ad063c5d39508c41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4OGYwNmU4YWUyOTJjNTBmNGQ0OWJlYTdlZWE5NGUyNGMzMTY0ZjhkZTc3NTgwNmY1NGI1YTc5YWZjNDRjOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYzFmZmQ5ZTExOTA5NjI5NWNhZGRjMGM3Yzk4ZWY0MGUyMmYzYzIxOWY2YzQ3YWYzMjA2ZmJiOWU4Y2Y1ZjUifQ"
         },
         {
-          "resource": "repo://setup.sh#L130-L188",
-          "version": "repo-lines-v1:sha256:f261cb73e1d6900d50e67b0cdd3c8239281680fe799483c2a920971d42043f2c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZTMyMmMxYzRmMjlhZjVlYWIyZTY5NDEyYjM5MWU5NGFmNzlhZjQ0OWIwMDc0MTIzMTcxM2E2NjRiYTM4MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhNzU5NDAyOGY2ZDcxNzY4MjA0YTljMzQ1YzFkYTBmMWJhYjVmOWUyYjFiNGQyM2I3OTgzZDJhNDMxNDI2NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MDYzMThmZTQ5M2U0ZDc4NWM5NDQ5NjU5ZWNlMjE2YWM1ZmYwNjY1ZWEzNzQ4OTFmNGRiY2Y0ZDZkYjI3ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://setup.sh#L124-L186",
+          "version": "repo-lines-v1:sha256:beb3ca0d007ba9fcdb950c7552e3ea96956c7a84d58b86c188fd9d28f5a72d76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYzAzMDRjMTQ5YjhiMmM3ZTZjMzBjYmJhZWQxNTM1YjM0N2I1NjJhNjg2MmNjNGI5YjdjMDAwN2M4ZDMzNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5OTdlNjk0OTQ2Nzg1NzdkMzg4MGU5OWYzZTJhMmIxNzI3MjMxZjljNTkwZGE1OTMxYmQyMGNkZTkxNjY0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmN2I1ZGQ4Mzk4YWUwMzRmYmM2MDlkMmIwZjU4YmMwNmNlNzRhMWI2ODk1YWRmOGRjNmUxYWI4MTRlMDIxYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MTVhZjRlOTE3YWJjM2VkMzRiYjI0N2QzY2UxYzc2MTVkOTg0OGM1ZTJhZTlkMzVkNGNiZTliZDc2NjViMWEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T17:23:15.872Z"
+    "at": "2026-12-06T17:16:51.984Z"
   }
 }

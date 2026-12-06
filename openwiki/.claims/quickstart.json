@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5df6608039570b6fe9926abcdbd3d30a269695b7a6d7d4dac41dc3c8fb45e1db",
+  "pageVersion": "sha256:f63bc94569ccce6637f7914f0f2c7e024e26ebc4f0eedf6b405547c09cda59ed",
   "claims": [
     {
       "id": "claim_bceee1a5f7474b6dbc583fa57f6e488e",
-      "statement": "Repo commands are pnpm scripts: bootstrap, dev, build, typecheck, lint, test, spec-check, sim, test:ui, board, live-diff, demo:seed, demo:mock and verify, where verify runs tools/verify.sh, and package.json requires Node 22.18 or newer.",
+      "statement": "Repo commands are pnpm scripts: bootstrap, dev, build, typecheck, lint, test, spec-check, sim, test:ui, themes, board, break, live-diff, demo:seed, demo:mock and verify, where verify runs tools/verify.sh, and package.json requires Node 22.18 or newer.",
       "evidence": [
         {
-          "resource": "repo://package.json#L6-L32",
-          "version": "repo-lines-v1:sha256:6d1c9901743065b4edfeeb089ecc2588691e7d7f0855e2bbe35830d6646f2ab4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZjBiMmM0OWIwOTRkMjA0YzY1ZjlmNTMzYzU2MjZhODNhYWEyN2I0OTY0MjZjNjE2MTFjOGNlNWUzNjQ0YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2YzE3M2Q2ZDIyMDdjNzhhMmJhZmQ1OWVhN2U4MTE5MGM3OWFjYzBiMDE3NDA3ZWViZjQ0YmMzNGMxMGQ2ZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NTJjZGNkMTk0NzM1MTJjNGJlZTc2M2ZlY2JkOGNlMjkwNjBlODZmYTBiMDY3MzEzNDFmMDZkZDg5M2VlOTIifQ"
+          "resource": "repo://package.json#L41-L43",
+          "version": "repo-lines-v1:sha256:9a4e7e08895c4cf073cba9e33cafdd81138e849bb1b25d5fadaeec1901a5b8e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ5ZGMwMjAyMmQ3ZTI5M2VmOGRiMmFmODU2ODU5NDMzNzM3Mjk5YWMyMDI3YzE2NzVkYmUwM2NiZjY2NzUyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmEzYjQ2OWQ5ZTA5NzU3MjI0NjY2NzM0YzllZjdiMjU0ZDg4NTM0ZjVkNWJiNzA5ODk2MDgwNWM1NTNkYzMwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTZmYzExNDZjZDI4NGNkZTIwOGM0ZGJiNDYyNGZlZGJmYTE0MTVjNDFkNTNmYzgzNzk2ZmVlYjRhMmJiYzA0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjI5ZWIyZTI4ZDMyNmQ1NzMwYzA5OGVhODllZjEwM2Q5YjE0NTI3OWYwMGY0ZmQzMzgwY2EzMTFjOGQ4YjdmNyJ9"
+        },
+        {
+          "resource": "repo://package.json#L8-L38",
+          "version": "repo-lines-v1:sha256:c363363c5aa16a11d5d19b355094582fa35914d5b17dfda96704ebbbb461e856:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MjNmZTk5NWQwMmFmMjYxYTI1MWVlZDMzOGM5ZWU2YjQzM2NlZDIzODg0ZjlkMTRhYjRjYzUwOTdhNTQ2MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2OTExZDFjZmFmYzRjMDU1NzMxMzhjMjgzNjc2MWI4ZDRjZWJiZjBiMzI5M2MzM2FhNjI0NzE1NmVlMjNhYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwY2U5ZTFhM2Q2YTZiZjY0M2Y5M2I2NmI1ZTY0MmRkOGZhNzkzN2IxYWY4M2Y1MWZhY2MyODRhMWVhMmEzMjUifQ"
         }
       ]
     },
@@ -17,18 +21,18 @@
       "statement": "The repo is a personal dashboard published as a claude.ai Artifact with the db capability, built from strict TypeScript in src/ by esbuild into dist/; the public repo is a template that publishes only a demo board, while real boards publish from their own copies.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L1-L7",
-          "version": "repo-lines-v1:sha256:e55ee4fb3409a27cbd6bed8598530b08b09179e0b65491c1071e55dfad9679fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk0ZGIwNzc2YTZmNWE1MmY4YzFjMTk4ZDAwZTdjMTQ3Y2ZiNDI3ZjhkMWYwY2E1MjA1NjYwNzlkOWZiNDQ4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRlMGIwNThlMTA5ZDU5MzFkYjdhNzQ0ODc0Y2VhZmZjYTQ4YWFlYTAwM2M4YzlkMWNkOGU5NTBkZDkzYzIyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhlOWEzMzlkZTg2NjU3NDI5ZTA2YmM1YmEwNmJiYjhjZWIwMTYyMWE4MjU0Nzk2NWExYzY3OGFlY2E2MGU2MCJ9"
+          "resource": "repo://AGENTS.md#L1-L5",
+          "version": "repo-lines-v1:sha256:9ea19eaef562f67ee879383bf6aab18ae7574212fe736c9e967a34a3d63f0c58:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk0ZGIwNzc2YTZmNWE1MmY4YzFjMTk4ZDAwZTdjMTQ3Y2ZiNDI3ZjhkMWYwY2E1MjA1NjYwNzlkOWZiNDQ4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDE3NmUzODI2N2MxYzczMjU1MGVlMzcyYzJiOTZjZDdjZGEzMGJiZDQ1ZjE4ZGY4MzBhMDJiZGE3MzZhZjMxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ4MzljOTQ2Mjg3ZWZiMDQwOTJjNTM0MDdiMmRjZjNkZDgwYWZkZTU1ZDRlYjVkOTg3OGM4OGYxMGQ3ODBhZCJ9"
         },
         {
-          "resource": "repo://AGENTS.md#L31-L33",
-          "version": "repo-lines-v1:sha256:9649cde46117e170563e5babd2e11ef3bcd1961d252384126db6ace958795bce:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkzZWVmYWMwZmRlZmI3MDFmZDI3ZjExMjAzZjY3Y2EyMjJlODRlZTkxNGMwZWY1NTJjZTJkMTgxM2ZjZTQyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDYzNGJmNGJlMjJjYmYyMjVlM2ViMDA5ZTM5MDlhODcxYzVhNzk3YmRjYmI2MTg4YzJmNzYwOWU1NDc5MjkyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmYzYmFhODAxNmQwNWI3OWM0ZTYzYTQzZGQzYzMxMzVjOWZlYmY2MGQxNzNmOWU3ZWVkZTEyZTAwYmJiNTFjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYyNDE5MWZhMzE5NjMxY2Y5MDcwYjUyOTBiZGZmZTNkZWYyYzZkOTA1OWQxMDVmNjYwZTAxYmQxMGM0YTY4MyJ9"
+          "resource": "repo://AGENTS.md#L28-L30",
+          "version": "repo-lines-v1:sha256:716efcbbd2d21e797d3ce0efd28610d17e441225d1db982dc6019bb36d1b0ad0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVjYTZjOTNmYjIxYzdiNGZiMTc1MmI5NDQzYzdiOTYwMzA4ZjVkZTA5NDAxOTI1Yzc4ZDdiZDU1YWRjM2JmNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU2ZmFjZDAxZWQ3Yzg0MWQyZTBjMTQ3NGQ2N2NmMDMzMTM3NGE3OWEyZmNhMTc3Y2IyM2JkODY4N2E5MjUyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZkZmQwZjBkNjJkN2NiMDhiZjI2OGNmZTA1Y2M0NTc0MjU5NjkwYjc1N2Y4MjY1YzE1ZmJhMTNhYzUzNjU1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjAwZjBiYzM0YzA4ODQ2ZmIwMDQzNDZkZjg1ZTdmYmQ3YjE2NmI4MzQ1NmYxZmI2YjA3OWRiNmEyODI2OTgzNyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T17:23:15.872Z"
+    "at": "2026-12-06T17:16:51.984Z"
   }
 }

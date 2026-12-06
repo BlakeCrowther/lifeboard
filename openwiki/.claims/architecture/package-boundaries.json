@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3437994991c4bb408ca356fe1f220720e1edb97087612f16d2f5bd1d884dc9ea",
+  "pageVersion": "sha256:ca2179ce14ce5773c452e4e7d1d5c1e0b753c7324da2c5390674634033c8680d",
   "claims": [
     {
       "id": "claim_8cce63b458c84b27a3902eadc5d1f4e6",
@@ -27,8 +27,8 @@
       "statement": "Dependency cycles are forbidden anywhere, as an error-severity dependency-cruiser rule.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L68-L74",
-          "version": "repo-lines-v1:sha256:b881a16e8813d7b6ad1d9f70af76ce2e088ab77313fc351bb8f4d9e70cb64bc8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRiZDkxY2UyZTRkNmJhNzNlMTgyMmE5MmJlM2VkMzA2N2M1M2ZiOGEwMGY3ZjY2YTUwMzk1Y2EzNTk2YTk4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVjZDczNDhiMTEwN2NlYTdmZWM4Y2MwYmM5NzkyODZiYjJiNTY4NGQ4NDM4ODdlMmJmODE3MDIwOTExZTAxNyJ9"
+          "resource": "repo://.dependency-cruiser.cjs#L68-L75",
+          "version": "repo-lines-v1:sha256:be326534177e7141bc5f8f2f2050904d417e7c2c1bd8042eacf67cd01c833f3c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRiZDkxY2UyZTRkNmJhNzNlMTgyMmE5MmJlM2VkMzA2N2M1M2ZiOGEwMGY3ZjY2YTUwMzk1Y2EzNTk2YTk4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVjZDczNDhiMTEwN2NlYTdmZWM4Y2MwYmM5NzkyODZiYjJiNTY4NGQ4NDM4ODdlMmJmODE3MDIwOTExZTAxNyJ9"
         }
       ]
     },
@@ -37,18 +37,26 @@
       "statement": "Layering is dates, then recurrence, then tasks and habits (side by side, neither importing the other or game), then game; domain packages never import ui, ecosystem, garden or db.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L76-L129",
-          "version": "repo-lines-v1:sha256:d44582933598ee21fa7167a5906ffa28b09d032bc9aa3fe42fa131e2ebd3fdbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDQyZjQ0YTJmMGZmZjMwYzk5ZWQyZjJlNDdmMjZlYzg1NjIzMjM4YjhiMGI0NjE3NmI0OTYzNjhlNzEyMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMjRkZDY5MzI5NTZmNDAxMzkwNDZhMjkxMDQ2NGI0MTY3ODE2ZjJlNWU5NTFjNDJiZWZlMzBjMjczMjQyZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNTA5MTc1YWU1NTA1NGIxZGQzYWI5NGY3ZWExZmQ2YmEyOGVlOTJiMDkxMzE5OWNmZmI4NGQxZTQ1MmM4OGUifQ"
+          "resource": "repo://.dependency-cruiser.cjs#L138-L157",
+          "version": "repo-lines-v1:sha256:76c4a8b1b265c664b7065274498aa91ba355deeb397ab0174271ea0ebccfd2d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNjA4OWMxZjE0YWE4ZDA2MjAzZGIxZjkzZWZkNzExY2M2ODAwOWVjNmI3MTA3MDFmNWE2OGQ5OWJlYmYwNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNTA5MTc1YWU1NTA1NGIxZGQzYWI5NGY3ZWExZmQ2YmEyOGVlOTJiMDkxMzE5OWNmZmI4NGQxZTQ1MmM4OGUifQ"
+        },
+        {
+          "resource": "repo://.dependency-cruiser.cjs#L77-L92",
+          "version": "repo-lines-v1:sha256:cd22560156dbc4201be1f8c5d5a2e950ca6fa80f7a32a742289e040396bd7e31:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDQyZjQ0YTJmMGZmZjMwYzk5ZWQyZjJlNDdmMjZlYzg1NjIzMjM4YjhiMGI0NjE3NmI0OTYzNjhlNzEyMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMjRkZDY5MzI5NTZmNDAxMzkwNDZhMjkxMDQ2NGI0MTY3ODE2ZjJlNWU5NTFjNDJiZWZlMzBjMjczMjQyZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMDI3NjdhOGZmNDNlMzI4MjczNWY4NDJhZDUxNjYwZGZkNzY1MGY1Y2NjODA5M2UyMDEyYjE4ODA1ZDNmMWIifQ"
         }
       ]
     },
     {
       "id": "claim_942d288e82fc425cbd32a1a83f862623",
-      "statement": "db is independent of the domain packages, and ecosystem and garden may import domain packages but never ui or db.",
+      "statement": "db is independent of the domain packages, and ecosystem and garden never import ui or db and may import other packages only as types.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L84-L106",
-          "version": "repo-lines-v1:sha256:460bedf79a47f0eff3317869411995980e138e6b9473dfca68472a1382ef43c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMDUwOTdiNDhkMGE2NDBhYTdhOTNhN2NiN2MyZTczMTU1MDRhNTU3ZWY5YjQzNjZmYTQ1YWIxNGZiMjkyODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3YmRlMDgzNDcxYmJkOWZiN2ZlMjk4NDZkYjM4NDg3ZDMwMDI1MThiNzZjN2RhNmEwMGJhNTdiZDNlYTMyYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMTI2ZmM2NjhjZmYyNDQyZDJmN2MyMWMzYjNlOGI5MDNjYTM3ZTUzNTFkZGRiMjhiNWZhNGQyNDQ5NTI2ZTEifQ"
+          "resource": "repo://.dependency-cruiser.cjs#L132-L137",
+          "version": "repo-lines-v1:sha256:81a7413f06154d64f61eda41b83e359ae2286341565fc48b169707d0890f0f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWI4Yzk4M2ZkNmI0ZTM0YWNkZjFjZGFmMzIxOWIyYzhmNGZjMDViYWRhZGM1ZjE5NTAwMjY3OTJhZmNlMTZjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q2OWQwNGIzZDdkMzAzNzNmZmIxNjkxYWNlMTE5OGI0MWQ4OGU2MDQzYjc2YjcyYTkxODBhYjVmNjQ2MGU2NiJ9"
+        },
+        {
+          "resource": "repo://.dependency-cruiser.cjs#L93-L115",
+          "version": "repo-lines-v1:sha256:f80603762f03944135dbb531c24ac12cbd1cb02f737b492edb11211a3de7e417:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3ZTExMzA4MDc0N2FmYTIwNmNjZWE2MzE0M2E2OGY5MjkzZTk5YWQzYjI5OWQ2ZWNkMGQ1OGJjZmUxOGU4NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwMGJiY2Y1ZDUzOTA3ODM4ZTNmMDExNDVhMzM2MzZjOTJlMTNkNDI3MzAyYWIwMjU1NzVkZDlmMGY4ZmI5MDMifQ"
         }
       ]
     },
@@ -57,8 +65,8 @@
       "statement": "ui is the top layer: only the page entry src/main.ts may import it.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L99-L105",
-          "version": "repo-lines-v1:sha256:a59b0a2623a7357c9cd0a7c05715fda78c54ff7b5591dfe8804fa44e19e5f54d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDkyMDEwNThlZjRhOGIzMjAwZWE5OGVjN2IwMGY5Y2RmYWU4YWJjNzNlNmE3ZTMwODBmODFjYmI1MmE5OGRmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjI4ZTRjZGE3ZTA3NmIzZjJjOWM1M2RlM2VhOWNmOGVlOWM1NWRkMDY4NzM3MGEzNzAyZjI3YTVmYTdlZGQ5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQ0MTUyNTMzZDQ3YzRmOGExYmJhYmYzY2M0ZDNlNWQyYWE0MzM2ZDZhNDUxMWRmNGMzNDVkOTlmYzkxOWZjMSJ9"
+          "resource": "repo://.dependency-cruiser.cjs#L116-L123",
+          "version": "repo-lines-v1:sha256:645779dee2233e0284c768e8ef51f30f054360c853a03acf98a079b880f0b325:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMxOTJkOTAzYTc1YmMwMzYyN2M4YjM1YWVjNjI5ZjUyOTc3NmFkYjEwODhmN2QwM2Y2NGMzMjZhZmY1N2RlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMyODBkYmU2ZjM4NzI2MDc0MzZkYWE5YzAzNDJiNzVmM2Q3ZmZjNDgwZTViMmI4YTcwZWU2MDI3ZWY1OGY1ZCJ9"
         }
       ]
     },
@@ -67,8 +75,8 @@
       "statement": "ESLint forbids DOM and global access (window, document, navigator, location, localStorage, sessionStorage, fetch, requestAnimationFrame) inside dates, recurrence, tasks, habits, game and db, because globals are not imports and dependency-cruiser cannot see them.",
       "evidence": [
         {
-          "resource": "repo://eslint.config.mjs#L18-L25",
-          "version": "repo-lines-v1:sha256:d614f2797750e1f571f8bdbd6c6eea09a1622bd3d29398ca45063728fc806d18:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjExMWYyMzlhYzY1YzlmZWNkNGY3OTc1ZDRlZTBjNjc3YjU4YThlYTY3ODUyZWEyNWQyNzkyMzkyNTE4ZDJmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWExNTMzMDNlNzNkNGRkOWZjYjk3NGVmYmYyNWMyMGMyODM1OWE2NjAwZDQwNGYwZDMxOWQ1YmIyM2ZjYWYzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDk5NjdlYzFlZDM4MzZmOGViMTdhZmYxNzJiNWJmZWY3ZGU2MDQ4NWE0MzljNmNhMTFjNTkxZTE3NTU3MzlhZSJ9"
+          "resource": "repo://eslint.config.mjs#L36-L53",
+          "version": "repo-lines-v1:sha256:c024b35c8b1a855fca015059fdef5af9ee0488c00eb8322696ce2fa0eaf83a5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMTFmMjM5YWM2NWM5ZmVjZDRmNzk3NWQ0ZWUwYzY3N2I1OGE4ZWE2Nzg1MmVhMjVkMjc5MjM5MjUxOGQyZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYTM2ZDVhZDcxNGZjYTlkNTc5MzczYWIwMmE0NjI0Zjg3ZDBiMDg2MTRlZTRhZmQwMzk1N2RmMGU1YmQyZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUifQ"
         }
       ]
     },
@@ -77,8 +85,8 @@
       "statement": "ESLint runs the strictTypeChecked preset with no-explicit-any as an error and ignores dist, node_modules, models (except the TypeScript tools in models/shared/tools), evals/out and plain JS files.",
       "evidence": [
         {
-          "resource": "repo://eslint.config.mjs#L1-L17",
-          "version": "repo-lines-v1:sha256:76fb1ba5f183ece256dac80672c4881ebcabd4972a8c62b60f63ef4e36d7b2d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlYjgyNzhjMDRjOGQzMTgwYzllOGY1ZTg2NzJiMWE4NTViMGYyOTQ3M2FhMzhiZmVmZmEzY2YxYTdmZWQ4ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYmFlNjdlODIwZTBmN2Y1NzE2YmEyZDMxOWQzNGNiNTQ0MzcxOWQ2MWE0MzAzYWRkZjUyYTZlOTc1OWE4MmIifQ"
+          "resource": "repo://eslint.config.mjs#L4-L28",
+          "version": "repo-lines-v1:sha256:043cf84451ce13650dbb51879bdae411a3850c9d9795af1392a8d506040d13c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYWYyYTY3Mzc4MDcwZjNkZjAwZjk1M2JjZDU3MmFiMTNmMDdjNzBhYTQ0ZDYyNzMzNGM3MjJmZmZiNzBkMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZjAyOTQ0NTM1OGJkM2UzZGE3NzQwNjJmY2Y5MzUwNzI4NDIwYjIzNzEzODA3NmZjMmYxMjhjODVhNjkzYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMzlhNjBjM2JlMjIxNWMxNTdkZmQ0ZGMyZjgxMDZkYzY2NTRiYzcwYTJiMWJkYTlkZGFjN2MzMDMzN2ZkYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4ZDJjNmZjODMxYWE4NjIwMDQzMTc2ODEzZWQ1YTBhY2I4NzgwNWJlZWU2NGMxZmY4YjFhZjMzMjc5NDM2NDcifQ"
         }
       ]
     },
@@ -87,14 +95,14 @@
       "statement": "The architecture decision records that packages are flat deep modules whose layering and entry-point rules are enforced by dependency-cruiser rather than by convention.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0001-modernize-typescript-deep-modules.md#L28-L40",
-          "version": "repo-lines-v1:sha256:4d717cf3e8075b449a8bf7d8655d881669a6fb5cf553e72ac067752369df5f85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjOTJkMWIwOTFiMjVhZmNlZDQyNjVhYjhjYzJmNDBhZjBhZDhmZmExM2QzYmE1NjA3MTBhMWNhYTE0YmZhMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNGVjMTEzZmQ1OTdlZjg1MWQwMDI0ODM5ZGQzODkyNzI3YjE0NGQ1MDM0ZmMxMzdmYjQ2NDAwMGIzZjIxZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOTUwODNjMTk0OTNiOTAwYjAxZDdmYjliMzE2NWFlNGJjMTI1MWIyYWMxZWQxMjQ2YzVmMDk3ZTEwMGExN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMDYxMDA0NzllMDg3ODMwZWFjMThiY2JkOGFkNzcwNzQ5NmQzMDNkYjgxM2NmN2EzNTRhYjU4MzRhYjQwY2YifQ"
+          "resource": "repo://docs/adr/0001-modernize-typescript-deep-modules.md#L26-L40",
+          "version": "repo-lines-v1:sha256:e5065bc809757161a1807be68150d968d63d1ddfad2cf3512fa7483dc0749cf8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNGVjMTEzZmQ1OTdlZjg1MWQwMDI0ODM5ZGQzODkyNzI3YjE0NGQ1MDM0ZmMxMzdmYjQ2NDAwMGIzZjIxZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NmE4ZmFhYWQ0ZGMxOTlhZGRhMjJiNDczMTkxNzkxZDYzZDNiZTRiYTgxMjRjMDY5ZGY0ZGFhMTdiZjAyNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxMWQxZDQyZjJjN2YyMTEyZGI4ZWFhZjZjOTc4MGFjNTk1ZDhiNmNlMDE3ODk2OTE4OTBlYjZiNDJkNTY5OGEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T17:23:15.872Z"
+    "at": "2026-12-06T17:16:51.984Z"
   }
 }
