@@ -5,7 +5,7 @@ description: How the lifeboard page boots, turns db changes into a rebuilt board
 tags: [ui, rendering, state, events, writes]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-d2cac64cc584449d3b6aa075
     resource: repo://src/packages/db/lib/store.ts
@@ -29,13 +29,11 @@ sources:
     resource: repo://src/packages/ui/shared/redraw.ts
   - id: openwiki-source-2b8b11ce2d39e83408787afc
     resource: repo://src/packages/ui/shared/refresh.ts
-  - id: openwiki-source-323b9dcf0e376ef223ee27b3
-    resource: repo://src/packages/ui/shared/state.ts
   - id: openwiki-source-ad740b32de98c9abaee7ed66
     resource: repo://src/packages/ui/shared/tips.ts
   - id: openwiki-source-f144850195b9698a69da561b
     resource: repo://src/packages/ui/shared/writes.ts
-generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Board UI (`ui` package)
@@ -59,7 +57,7 @@ generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 
 ## Boot sequence
 
-`bootBoard` registers the renderer, attaches events, applies a saved theme, reads the URL hash, and starts the db store with a change callback. On every store change the callback runs `refreshBoard()`; once the store is `ready` it also seeds starter tasks, spawns missing recurring successors and records commitments, then schedules a redraw. It then starts the live calendar and listens for break-overlay events (see [Break overlay app](../integrations/break-overlay.md)).
+`bootBoard` registers the renderer, attaches events, applies a saved theme, reads the URL hash, and starts the db store with a change callback. On every store change the callback runs `refreshBoard()`; once the store is `ready` it also seeds starter tasks, records the device's board time zone (`followDevice`), spawns missing recurring successors, records commitments and freezes closed days, then schedules a redraw. It then starts the live calendar and listens for break-overlay events (see [Break overlay app](../integrations/break-overlay.md)).
 
 ```mermaid
 flowchart LR
@@ -91,7 +89,7 @@ The display popover holds the theme, Ecosystem, Garden and Tips switches. Board 
 
 ## Events
 
-`app/events.ts` installs one listener per event type. Controls carry `data-act` (clicks), `data-form` (submits) or a name the sheet watches, and a large `switch` on `data-act` dispatches them. Escape closes the popover, then the sheet, then the ring task list; Tab is trapped inside an open sheet. Drag-to-reorder uses pointer events and saves the bucket order on drop.
+`app/events.ts` installs one listener per event type. Controls carry `data-act` (clicks), `data-form` (submits) or a name the sheet watches, and a large `switch` on `data-act` dispatches them. Escape closes the sheet, then the Today ring's task list (and, with the game on, the lessons deck, habit view or keepsake inspector); Tab is trapped inside an open sheet. Drag-to-reorder uses pointer events and saves the bucket order on drop.
 
 ## Writes and undo
 
@@ -99,7 +97,7 @@ All UI writes go through `runWrite(write, message)`. It refuses (with a toast) w
 
 ## Game modules on demand
 
-The `garden` and `ecosystem` packages are dynamically imported by `loadGameModules` only when the game is on, so they ship as separate chunks (see [Build and bundle](./build-and-bundle.md)). `loadGameModulesOnce` memoizes the load and clears the memo on failure so a later call can retry. `currentGame()` derives the game state from the model with `deriveGame`, caching by model revision and plant-pool version; it returns `null` until the game start day (`game_state/game`) is known, and writes that start day once rather than overwriting an existing one. After each render, `afterRenderGame` mounts the Ecosystem card, passes it state and weather, records the week's visitor, and writes `checks/game_status` (only when it changes) so the weekly agent can see the biome, phase and plots needing models (see [Publishing and the weekly run](../operations/publish-and-weekly-run.md) and [Game derivation](../game/game-derivation.md)).
+The `garden` and `ecosystem` packages are dynamically imported by `loadGameModules` only when the game is on, so they ship as separate chunks (see [Build and bundle](./build-and-bundle.md)). `loadGameModulesOnce` memoizes the load and clears the memo on failure so a later call can retry. `currentGame()` derives the game state from the model with `deriveGame`, caching by model revision and plant-pool version; it returns `null` until the game start day (`game_state/game`) is known, and writes that start day once rather than overwriting an existing one. After each render, `afterRenderGame` mounts the Ecosystem card, passes it state and weather, records the week's visitor, and writes `checks/game_status` (only when it changes) so the daily routine can see the biome, phase and plots needing models (see [Publishing and the weekly run](../operations/publish-and-weekly-run.md) and [Game derivation](../game/game-derivation.md)).
 
 ## Extending
 

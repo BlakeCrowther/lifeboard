@@ -5,7 +5,7 @@ description: How game state is derived from db history on every load, where the 
 tags: [game, derivation, rules, spec-check, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T17:23:06.062Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-cf775ba1ea4f36bad51d3653
     resource: repo://src/packages/game/derive.ts
@@ -19,7 +19,7 @@ sources:
     resource: repo://tools/sim.ts
   - id: openwiki-source-7fd1f9390baadbd987c79277
     resource: repo://tools/spec-check.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Game derivation and rules
@@ -41,7 +41,7 @@ The package imports `dates`, `recurrence`, `tasks` and `habits` only ([Package l
 
 - **Tide.** A day's tide is the Today ring: `dayTide(committed, done)` from `ringTally`. A day with nothing committed is neutral (`null`), so empty days neither help nor hurt. Days run from the first task or session date, capped at 365 back.
 - **Growth.** `reefDay` adds points per day from the tide and moves the Ecosystem through phases and biomes; phase thresholds adapt to the person's trailing daily average (`tide.trailingDays`).
-- **Murk and blight.** Cloudiness counts open tasks whose effective date has passed; blight counts tasks whose age since first commitment reached `blightAfter`. Rescheduling never resets age.
+- **Murk and blight.** Cloudiness sums each open task's `murkWeight` (1 when overdue, else a share per time it was pushed), divided by `cloudyAt` and capped at 1; blight counts tasks whose age since first commitment reached `blightAfter`. Rescheduling never resets age.
 - **Visitors.** The week's visitor is the better of the rare earned by enough full-ring days and an aged-task drop (capped per week and per biome), else common, and none while bleached.
 - **Garden.** Weeks run from the garden start. Each habit's plot runs `plotWeek` on finished weeks only; the current week is still open. A week's result (`died`, `floor`, `target`, `above`) adds points to the plant, and points decide the next seed's rarity. Random rolls (mutation, species) are seeded from the habit key, so every reload and device agrees.
 - **Plant pool.** Which species a plot gets comes from the pool of roster plants ([Ecosystem and Garden rendering](./ecosystem-and-garden.md)); `PlantPool` is passed in, so derivation stays pure.
