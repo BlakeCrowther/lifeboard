@@ -70,7 +70,10 @@ On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff -
 
 ## 8b. Scheduled task
 
-A registered scheduled task keeps the prompt it was registered with; an update never changes it. When step 2 found a template removed or renamed (the weekly run's `.claude/scheduled/weekly-visitor.md` became the nightly `.agents/skills/daily-routine/schedule.md`), the board's task still calls the old skill name: the retired `weekly-visitor` skill keeps it working once a week and asks to move. Never register or delete a task here. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.agents/skills/daily-routine/schedule.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
+A registered scheduled task keeps the prompt it was registered with; an update never changes it. Never register or delete a task here.
+
+- **`weekly-visitor.md` removed** (the weekly run became the nightly daily routine): the board's task still calls the old skill name, and the retired `weekly-visitor` skill keeps it working once a week and asks to move. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.agents/skills/daily-routine/schedule.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
+- **A template moved** (`.claude/scheduled/<name>.md` to `.agents/skills/<name>/schedule.md`): registered prompts name skills, not template paths, so nothing needs re-registering. No report line.
 
 ## 9. Report
 

@@ -15,7 +15,7 @@ labels=(
   "scout|C5DEF5|Filed from an improvement-scout idea the owner approved"
   "idea-log|EDEDED|The improvement scout's log of ideas and answers"
 )
-have=$(gh api "repos/$repo/labels?per_page=100" --jq '.[].name')
+have=$(gh api --paginate "repos/$repo/labels?per_page=100" --jq '.[].name')
 for l in "${labels[@]}"; do
   IFS='|' read -r name color desc <<<"$l"
   if grep -qxF "$name" <<<"$have"; then echo "kept $name"; continue; fi

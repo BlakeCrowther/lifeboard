@@ -11,24 +11,24 @@ Two parts: **scout** (the weekly run: find, score, present) and **file** (the ow
 
 ## Where things live
 
-Optional: a board runs it only when its owner asked for it (`lifeboard-setup` offers it; or register `schedule.md` by hand). It needs no GitHub: each target uses **issues** when it is a GitHub repo `gh` can reach, else **board** mode.
+Optional: a board runs it only when its owner asked for it (`lifeboard-setup` offers it; or register `schedule.md` by hand). It needs no GitHub: each target uses **issues** when it is a GitHub repo `gh` can reach, else **board** mode. Run it in a checkout of the board's own copy (its working directory; a cloud session's clone of it), which is where its `LESSONS.md` and routine notes live.
 
-| What                 | Issues mode (a GitHub target)                                                                                                | Board mode (a copy on this computer only, or no `gh`)                                                                                                                                                                                                                   |
+| What                 | Issues mode (a GitHub target)                                                                                                | Board mode (a copy on this computer only: no remote)                                                                                                                                                                                                                    |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Targets              | The repos named in the prompt; default: this repo's `origin`. Each idea names one target.                                    | This board's copy.                                                                                                                                                                                                                                                      |
-| Idea log             | One open issue per target, labeled `idea-log`, titled "Improvement idea log". Body: the template at the end of this file.    | `ideas/log.md` in the copy, same template, committed on `main` by the run (a local-only copy has no PR flow).                                                                                                                                                           |
+| Idea log             | One open issue per target, labeled `idea-log`, titled "Improvement idea log". Body: the template at the end of this file.    | `ideas/log.md` in the copy, same template, committed on its local `main` (a copy with no remote has no PR flow).                                                                                                                                                        |
 | An approved idea     | An issue labeled `scout` + size + readiness + priority (labels from `tools/scout-labels.sh <owner>/<repo>`, safe to re-run). | A `list_items` row on the board (`list_key: "lifeboard_ideas"`, so the Lists tab shows a "Lifeboard ideas" list): `title` the idea, `notes` the What / Done when / size / readiness / priority, `status: "want"`. The owner asks Claude to build one when they want it. |
 | Backlog brake counts | Open `scout` issues.                                                                                                         | `lifeboard_ideas` items not `done`.                                                                                                                                                                                                                                     |
 
-In issues mode the log lives in an issue, not a file, so a weekly run and a reply never need a PR. All GitHub calls go through `gh api` (REST), which works from any agent that has `gh`. Board mode writes the board with the artifact data tools (`ArtifactData` on the board's lifeboard artifact), never by editing the page.
+In issues mode the log lives in an issue, not a file, so a weekly run and a reply never need a PR. All GitHub calls go through `gh api` (REST), which works from any agent that has `gh`; a GitHub target where `gh` can't reach it stops the run with "sign in to gh", it never falls back to committing on `main`. Board mode writes the board with the artifact data tools (`ArtifactData` on the board's lifeboard artifact), never by editing the page.
 
-**Public or private target.** The public template (`BlakeCrowther/lifeboard` and its forks) gets only ideas that help every board. Ideas about one board (its models, its routine's results, its settings) go to that board's own private copy, and nothing about that board is written in the public repo's log or issues. When unsure, it goes to the private copy.
+**Public or private target.** The public template (upstream `BlakeCrowther/lifeboard` only; any repo that runs a board, a fork included, is that board's copy) gets only ideas that help every board. Ideas about one board (its models, its routine's results, its settings) go to that board's own private copy, and nothing about that board is written in the public repo's log or issues. When unsure, it goes to the private copy.
 
 ## Scout (weekly)
 
 ### 1. Read the state (per target)
 
-- Issue commands follow `docs/agents/issue-tracker.md` (its fork guard included); this skill adds only its labels and the log. One open-items call per target gives the log, the backlog and the dedupe list: `gh api "repos/<t>/issues?state=open&per_page=100" --jq '.[] | {number, title, pr: has("pull_request"), labels: [.labels[].name]}'` (PRs included). The `idea-log` item is the log (read its body); none yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file). Open `scout` items are the backlog. Board mode: the log is `ideas/log.md` (create it from the template), the backlog is the `lifeboard_ideas` list items not `done`.
+- Issue commands follow `docs/agents/issue-tracker.md` (its fork guard included); this skill adds only its labels and the log. One open-items call per target gives the log, the backlog and the dedupe list: `gh api --paginate "repos/<t>/issues?state=open&per_page=100" --jq '.[] | {number, title, pr: has("pull_request"), labels: [.labels[].name]}'` (PRs included). The `idea-log` item is the log (read its body); none yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file). Open `scout` items are the backlog. Board mode: the log is `ideas/log.md` (create it from the template), the backlog is the `lifeboard_ideas` list items not `done`.
 - PRs merged in the last 14 days: `gh api -X GET search/issues -f q="repo:<t> is:pr is:merged merged:>=<date>" --jq '.items[] | {number, title, body: (.body // "")[:300]}'`.
 - In the checkout: `LESSONS.md` (last 30 lines) and the `SPEC.md` sections whose `**Status:**` line is not built (`grep -n '^\*\*Status:\*\*' SPEC.md`, then read only those). Open `GLOSSARY.md` or the README only to check a term or a promise an idea leans on.
 - A board copy also: its last daily-routine notes (recent `routine/*` PRs), `LESSONS.md` lines from its own runs.
@@ -45,18 +45,17 @@ Think across every area in rubric.md "Where to look". Write down 8 to 12 raw ide
 
 How many reach the owner this week:
 
-- Start from **3**.
-- Last review's ideas with no answer yet come first and use up slots. An idea shown twice with no answer becomes **lapsed** in the log and is not shown again (it may return after 12 weeks like a "not now").
-- Backlog brake: with 6 or more approved ideas still open across targets, at most **1** new idea; with 9 or more, **none**, and the review says how many approved ideas are still open.
-- Fill the remaining slots with the highest scores. Ties: the one with more evidence. At most two ideas from one area.
+- **The week's limit**: 3; 1 when 6 to 8 approved ideas are still open across targets; 0 when 9 or more are (the **brake**).
+- Last review's ideas with no answer come back first and count toward the limit, but are shown even past it. An idea shown twice with no answer becomes **lapsed** in the log and is not shown again (it may return after 12 weeks like a "not now").
+- Fill what is left of the limit with the highest new scores. Ties: the one with more evidence. At most two ideas from one area.
 
-Nothing left (no carry-over, nothing scoring 11+, or the brake is on): write no review. Record the run as one line in the log's **Runs** list ("<date>: nothing new, N scout issues open") and stop.
+Nothing to show and the brake is off: no review; add one line to the log's **Runs** list ("<date>: nothing new, N approved ideas open") and stop. Brake on: the review is the carry-overs (if any) plus one line, "N approved ideas are still open, so no new ones this week", and the same **Runs** line.
 
 ### 4. Log, then present
 
 Add each new idea as a row in its target's log (status `proposed`, this week's date) before presenting, so a run that dies after presenting still dedupes next week.
 
-Present the review where the owner will read it: the chat or thread that ran you. With no chat (a plain scheduled session with nobody watching), post it as a comment on the log issue of the first target (board mode: the session's final message is the review), and the owner answers there.
+Present the review where the owner will read it: the chat or thread that ran you. With no chat (a plain scheduled session with nobody watching), post each idea as a comment on its own target's log issue, so an idea about a board never lands in the public repo (board mode: the session's final message is the review), and the owner answers there.
 
 Review format, plain words, no jargon:
 
@@ -72,7 +71,7 @@ Three ideas this week. Reply with a number and yes, no (with why), or change.
 2. ...
 ```
 
-For an epic, list its parts (each a feature or task, one line each) under **What**. End the review with the backlog line when it applies: "6 approved ideas are still open, so I'm keeping this week to one."
+For an epic, list its parts (each a feature or task, one line each) under **What**. End the review with the backlog line when the limit is below 3: "6 approved ideas are still open, so I'm keeping this week to one."
 
 ## File (the owner answered)
 

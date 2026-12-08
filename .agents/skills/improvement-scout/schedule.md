@@ -12,7 +12,7 @@ This file is a template. Nothing runs until someone registers it.
 ## Prompt (paste as the task's prompt; list your own target repos)
 
 ```
-Weekly improvement scout. From a shallow clone (--depth 1) of the first target's main, run the Scout part of the improvement-scout skill (.agents/skills/improvement-scout/SKILL.md) and present the review here.
-Targets: <owner>/lifeboard (ideas for every board), <owner>/<board-copy> (ideas for this board only).
+Weekly improvement scout. In this board's own copy (a cloud session: a shallow clone of it, --depth 1), run the Scout part of the improvement-scout skill (.agents/skills/improvement-scout/SKILL.md) and present the review here.
+Targets: <owner>/<board-copy> (and, only for the public repo's maintainer, <owner>/lifeboard for ideas that help every board).
 File nothing until the owner answers; their answers run the File part.
 ```
