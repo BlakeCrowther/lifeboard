@@ -61,7 +61,7 @@ pnpm app-icon --theme ember --mode light   # your theme's id; dark for the dark-
 
 On a Mac it sets the icon on every installed board app in `~/Applications` (Claude's and the browser's) without touching the app's signed files. On Windows or Linux, add `--png-only` and set `.artifacts/app-icon/<theme>-<mode>.png` as the app's icon in its shortcut. Claude and the browser rebuild the app when they update it, which brings back the generic icon: run `pnpm app-icon` again. `pnpm app-icon --reset` removes the custom icon.
 
-To have the board open when you log in to your Mac (setup turns this on with the desktop app):
+To have the board open when you log in to your Mac (setup does this for you):
 
 ```bash
 pnpm app-login          # adds it to System Settings → General → Login Items
