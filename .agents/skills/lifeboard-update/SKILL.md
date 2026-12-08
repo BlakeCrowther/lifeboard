@@ -70,10 +70,10 @@ On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff -
 
 ## 8b. Scheduled task
 
-A registered scheduled task keeps the prompt it was registered with; an update never changes it. Never register or delete a task here.
+A registered scheduled task keeps the prompt and cron it was registered with; merging never changes it. Never register a new task or delete one here (lifeboard-setup does that, with its questions).
 
 - **`weekly-visitor.md` removed** (the weekly run became the nightly daily routine): the board's task still calls the old skill name, and the retired `weekly-visitor` skill keeps it working once a week and asks to move. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.agents/skills/daily-routine/schedule.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
-- **A template's prompt or cron changed** (compare the fenced prompt block and the cron line of the old and new file, whether or not it also moved): the board's task still runs the old prompt. If this copy registered that task (the daily routine always; others only if the owner opted in), say it in the report, plainly: "The <skill> task's instructions changed in this update. Say 'run lifeboard-setup' to update your scheduled task (it keeps your settings)." lifeboard-setup updates the existing task in place, never a second one.
+- **A template's prompt or cron changed** (compare the fenced prompt block and the cron line of the old and new file, whether or not it also moved), for a task this copy registered (the daily routine always; others only if the owner opted in): find the task (scheduled-tasks list; in a cloud session, the session's scheduled-task tools). Show what changed in one or two plain lines and ask: "Update your <skill> task now?" On a yes, update that task in place with the new prompt; take a new cron only for the schedule's shape (e.g. weekly to nightly) and keep the owner's own time and time zone. Can't reach the task, or an unattended run: no change; the report says "The <skill> task's instructions changed in this update; say 'update my <skill> task' to apply them."
 - **A template only moved** (`.claude/scheduled/<name>.md` to `.agents/skills/<name>/schedule.md` with the same prompt and cron): registered prompts name skills, not template paths, so nothing needs re-registering. No report line.
 
 ## 9. Report
