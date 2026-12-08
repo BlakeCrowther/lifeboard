@@ -37,7 +37,7 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Publishing pre-approved            | yes: finished work and the daily routine publish without asking once checks pass and the live diff is clean      | few, all                      | this copy's `AGENTS.md` "This board's settings"        | This board's settings        |
 | When the daily routine runs        | every night at 22:43 board time (the week's arrival on the night before the week starts)                         | all                           | the scheduled task                                     | Scheduled task               |
 | Subagent model                     | Sonnet                                                                                                           | all                           | this copy's `AGENTS.md` "This board's settings"        | This board's settings        |
-| Desktop app and its icon           | not installed; the final message says how                                                                        | few, all                      | the installed app (a Finder custom icon on a Mac)      | Desktop app                  |
+| Desktop app, icon, open at login   | not installed; the final message says how; once installed, it opens at login                                     | few, all                      | the installed app (a Finder custom icon on a Mac)      | Desktop app                  |
 
 Fixed, never asked: seasons, game rules and numbers (SPEC.md), what earns points, and the board's time zone: board time follows the device the board is opened on and records itself in `checks/profile.zones` (SPEC.md "Days and the board log"), so setup never writes `tz` or `zones`.
 
@@ -180,7 +180,7 @@ A brand-new board seeds a few starter tasks on first open that teach how points 
 
 How to install the board as its own app, and why it starts with claude.ai's generic icon: README "Install as a desktop app".
 
-At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, give them the README's two ways to install and wait for them to say it's installed. Then run `pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <dark when checks/ui_prefs.theme is dark, else light>`; outside a local session on a Mac add `--png-only` and tell them where the PNG is. After a theme change, run it again with the new theme. At "do it all", skip the question and end the final message with one line pointing to the README section.
+At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, give them the README's two ways to install and wait for them to say it's installed. Then run `pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <dark when checks/ui_prefs.theme is dark, else light>`; outside a local session on a Mac add `--png-only` and tell them where the PNG is. Then, in a local session on a Mac, run `pnpm app-login` so the board opens at login, and tell them `pnpm app-login --off` (or System Settings → General → Login Items) turns it off; elsewhere, say to add it to their startup apps by hand. After a theme change, run `pnpm app-icon` again with the new theme. At "do it all", skip the question and end the final message with one line pointing to the README section.
 
 ## Repo hygiene
 
