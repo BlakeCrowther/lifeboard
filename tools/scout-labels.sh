@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates or updates the labels the improvement-scout skill files with, in one repo.
+# Creates the labels the improvement-scout skill files with, in one repo, leaving existing ones as they are.
 # Usage: tools/scout-labels.sh <owner>/<repo>. Safe to re-run.
 set -euo pipefail
 repo=${1:?usage: tools/scout-labels.sh <owner>/<repo>}
@@ -15,13 +15,10 @@ labels=(
   "scout|C5DEF5|Filed from an improvement-scout idea the owner approved"
   "idea-log|EDEDED|The improvement scout's log of ideas and answers"
 )
+have=$(gh api "repos/$repo/labels?per_page=100" --jq '.[].name')
 for l in "${labels[@]}"; do
   IFS='|' read -r name color desc <<<"$l"
-  if gh api "repos/$repo/labels/$name" >/dev/null 2>&1; then
-    gh api -X PATCH "repos/$repo/labels/$name" -f color="$color" -f description="$desc" >/dev/null
-    echo "updated $name"
-  else
-    gh api -X POST "repos/$repo/labels" -f name="$name" -f color="$color" -f description="$desc" >/dev/null
-    echo "created $name"
-  fi
+  if grep -qxF "$name" <<<"$have"; then echo "kept $name"; continue; fi
+  gh api -X POST "repos/$repo/labels" -f name="$name" -f color="$color" -f description="$desc" >/dev/null
+  echo "created $name"
 done

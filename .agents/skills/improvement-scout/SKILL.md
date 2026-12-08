@@ -19,7 +19,6 @@ Optional: a board runs it only when its owner asked for it (`lifeboard-setup` of
 | Idea log             | One open issue per target, labeled `idea-log`, titled "Improvement idea log". Body: the template at the end of this file.    | `ideas/log.md` in the copy, same template, committed on `main` by the run (a local-only copy has no PR flow).                                                                                                                                                           |
 | An approved idea     | An issue labeled `scout` + size + readiness + priority (labels from `tools/scout-labels.sh <owner>/<repo>`, safe to re-run). | A `list_items` row on the board (`list_key: "lifeboard_ideas"`, so the Lists tab shows a "Lifeboard ideas" list): `title` the idea, `notes` the What / Done when / size / readiness / priority, `status: "want"`. The owner asks Claude to build one when they want it. |
 | Backlog brake counts | Open `scout` issues.                                                                                                         | `lifeboard_ideas` items not `done`.                                                                                                                                                                                                                                     |
-| Schedule             | [schedule.md](schedule.md) (weekly).                                                                                         | same                                                                                                                                                                                                                                                                    |
 
 In issues mode the log lives in an issue, not a file, so a weekly run and a reply never need a PR. All GitHub calls go through `gh api` (REST), which works from any agent that has `gh`. Board mode writes the board with the artifact data tools (`ArtifactData` on the board's lifeboard artifact), never by editing the page.
 
@@ -29,11 +28,9 @@ In issues mode the log lives in an issue, not a file, so a weekly run and a repl
 
 ### 1. Read the state (per target)
 
-- The idea log (board mode: `ideas/log.md`; none yet: create it from the template). Issues mode: `gh api "repos/<t>/issues?labels=idea-log&state=open"`. None yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file).
-- Open issues and PRs, titles and labels: `gh api "repos/<t>/issues?state=open&per_page=100"` (this lists PRs too).
-- PRs merged in the last 14 days, title and body: `gh api "repos/<t>/pulls?state=closed&sort=updated&direction=desc&per_page=50"`, keep the ones with `merged_at` in the window.
-- The backlog: open `scout` issues (`gh api "repos/<t>/issues?labels=scout&state=open&per_page=100"`), or in board mode the `lifeboard_ideas` list items not `done`. Count them.
-- In the checkout: `LESSONS.md` (last 30 lines), `SPEC.md` sections whose **Status** is not built, `GLOSSARY.md` for the words, and the README's promises. Skim; don't recite.
+- Issue commands follow `docs/agents/issue-tracker.md` (its fork guard included); this skill adds only its labels and the log. One open-items call per target gives the log, the backlog and the dedupe list: `gh api "repos/<t>/issues?state=open&per_page=100" --jq '.[] | {number, title, pr: has("pull_request"), labels: [.labels[].name]}'` (PRs included). The `idea-log` item is the log (read its body); none yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file). Open `scout` items are the backlog. Board mode: the log is `ideas/log.md` (create it from the template), the backlog is the `lifeboard_ideas` list items not `done`.
+- PRs merged in the last 14 days: `gh api -X GET search/issues -f q="repo:<t> is:pr is:merged merged:>=<date>" --jq '.items[] | {number, title, body: (.body // "")[:300]}'`.
+- In the checkout: `LESSONS.md` (last 30 lines) and the `SPEC.md` sections whose `**Status:**` line is not built (`grep -n '^\*\*Status:\*\*' SPEC.md`, then read only those). Open `GLOSSARY.md` or the README only to check a term or a promise an idea leans on.
 - A board copy also: its last daily-routine notes (recent `routine/*` PRs), `LESSONS.md` lines from its own runs.
 
 ### 2. Generate and score
@@ -92,8 +89,8 @@ Filing in board mode: add the list item (table above), log `approved → board l
 1. Title: plain prose naming the outcome; never a type prefix.
 2. Body: **Why** (the evidence line and the priority's why), **What**, **Done when**, **Where** (files, packages, skills), and for `needs-refinement` a **To settle** list. Last line: `From the improvement scout, <date>.`
 3. Labels: `scout`, the size (`task`/`feature`/`epic`), the readiness (`ready-for-agent`/`needs-refinement`), the priority (`P1`/`P2`/`P3`).
-4. Epic: create the epic, then one issue per part (its own size, readiness and priority; the same labels), each linked as a sub-issue: `gh api -X POST repos/<t>/issues/<epic>/sub_issues -F sub_issue_id=<child database id>` (`gh api repos/<t>/issues/<n> --jq .id`). The epic stays `needs-refinement`.
-5. Add each new issue to the Dev Board if the repo's workflow didn't (AGENTS.md "Git and PRs"); skip quietly when the token lacks the project scope.
+4. Epic: create the epic, then one issue per part (its own size, readiness and priority; the same labels), each linked as a sub-issue (issue-tracker.md; the child's database id is the `.id` of its create response). The epic stays `needs-refinement`.
+5. Dev Board: AGENTS.md "Git and PRs".
 
 Reply with one line per idea: what happened and the issue link.
 

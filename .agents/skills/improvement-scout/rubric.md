@@ -13,8 +13,7 @@ How the scout scores, sizes and triages an idea. The skill (`SKILL.md`) says whe
 
 **Score = 2 × Impact + Confidence + Alignment − Effort** (range −1 to 19).
 
-- Below **11**: drop it. It never reaches the owner.
-- **11 or more**: a candidate. The top three candidates reach the review (fewer when the backlog is full, see `SKILL.md` step 3).
+Below **11**: drop it; it never reaches the owner. How many of the rest are shown: `SKILL.md` step 3.
 
 ## Priority
 

@@ -21,7 +21,7 @@ DOCS = [
     "AGENTS.md",
     *(f"models/{k}/CONTRACT.md" for k in KINDS),
 ]
-DOC_GLOBS = [".agents/skills/**/SKILL.md", ".agents/skills/**/schedule.md"]
+DOC_GLOBS = [".agents/skills/**/*.md"]
 
 NUMBER = r"\d+(?:\.\d+)?(?![\d.])(?!\s*(?:%|fps|frames?\b|kb\b|mb\b|px\b|cm\b|mm\b|deg\b|°|ms\b|s\b|×|x\b))"
 STRAY = re.compile(
