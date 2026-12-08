@@ -5,7 +5,7 @@ description: The pure, DOM-free packages that define a board day, recurring-task
 tags: [dates, recurrence, tasks, habits, ring, pure-functions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T17:23:06.062Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-b9c532a64390202aefeb8c31
     resource: repo://src/packages/dates/lib/board-clock.ts
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/packages/tasks/lib/commitment.ts
   - id: openwiki-source-c6b3ef602b2cd54c4af107ab
     resource: repo://src/packages/tasks/lib/task-dates.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Domain logic: dates, recurrence, tasks, habits
@@ -29,7 +29,7 @@ Four small packages hold the board's rules about time and work. They are pure (n
 ## dates
 
 - **Zone-free date math.** A date is a `'YYYY-MM-DD'` string read as UTC midnight, so adding days never crosses a daylight-saving gap in the browser's zone (`index.ts` exports `addDays`, `daysBetween`, `weekStartOf`, month helpers and labels). Weekdays are numbered 0 Sunday to 6 Saturday.
-- **The board's day boundary.** `clock.ts` decides which calendar date an instant falls on, using the browser's zone until `setTimeZone` switches it to the profile's IANA zone. An unknown zone name returns `false` and keeps the old zone; the fallback zone is `America/Los_Angeles` only if even the browser zone cannot be formatted. `todayDate` and `dateOfInstant` are the only source of "today" for the page; everything else takes today as a parameter.
+- **The board's day boundary.** `board-clock.ts` decides which calendar date an instant falls on, in the zone the board was in at that instant: `setZoneHistory` loads the zone history from `checks/profile.zones` so past days keep the zone they were lived in, and `setTimeZone` sets a single zone for boards with only `checks/profile.tz`. With no history it uses the browser's zone. An unknown zone name is dropped (`setZoneHistory` returns `false` when none is left; `setTimeZone` returns `false` and keeps the old zone); `America/Los_Angeles` is the fallback only if even the browser zone cannot be formatted. `todayDate` and `dateOfInstant` are the only source of "today" for the page; everything else takes today as a parameter.
 
 ## recurrence
 

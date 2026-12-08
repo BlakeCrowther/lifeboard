@@ -5,7 +5,7 @@ description: How the three.js Ecosystem scene and the Garden and Collection view
 tags: [ecosystem, garden, three.js, rendering, lazy-loading, models]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-a5e85d559310f47547b34206
     resource: repo://src/capture-page.ts

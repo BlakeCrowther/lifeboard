@@ -1,47 +1,57 @@
 ---
 type: Integration
 title: Break overlay app
-description: The native macOS menu-bar app that covers every screen with the board during timed breaks, its timer and settings, the page bridge and events, and how skipped breaks feed the game.
-tags: [break, macos, swift, webview, integration]
+description: The Electron tray app (macOS, Windows, Linux) that covers every screen with the board during timed breaks, its timer and settings, the page bridge and events, and how skipped breaks feed the game.
+tags: [break, electron, tray, webview, integration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
-  - id: openwiki-source-f930bf0e2ce22b2f40c40f81
-    resource: repo://break/build.sh
-  - id: openwiki-source-47161623184a7578f9b4d812
-    resource: repo://break/install.sh
-  - id: openwiki-source-fb0dd20300551ce132c6fadd
-    resource: repo://break/LifeboardBreak.swift
+  - id: openwiki-source-4cec198464310a6af39598c8
+    resource: repo://break/desktop/build.ts
+  - id: openwiki-source-3f4026eb864d866d2a5a2ce5
+    resource: repo://break/desktop/install.ts
+  - id: openwiki-source-2d695710e1d66bb41bd59dd7
+    resource: repo://break/desktop/src/bridge-preload.ts
+  - id: openwiki-source-749b219944ecb972e6a89ec0
+    resource: repo://break/desktop/src/main.ts
+  - id: openwiki-source-9f132998a4c16bb97e62a3c2
+    resource: repo://break/desktop/src/rules.ts
+  - id: openwiki-source-49d0edb9d6a23caaa4078543
+    resource: repo://break/desktop/src/settings.ts
+  - id: openwiki-source-070258ef8a3e78cd911ed75c
+    resource: repo://break/desktop/src/timer.ts
   - id: openwiki-source-e2b54b1cf8eab0d11416762b
     resource: repo://src/packages/ui/boot.ts
   - id: openwiki-source-6cd1f358e4b527ced9a43d84
     resource: repo://src/packages/ui/game/game.ts
-generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Break overlay app
 
-`break/` holds Lifeboard Break, a native macOS menu-bar app (two Swift files, no Xcode project: `LifeboardBreak.swift` and the pure pacing rules in `Pacing.swift`) that, on a work/break timer, covers all screens with a web view of the board. It is the one part of the repo outside the web page. It talks to the page only through a small JavaScript bridge and one DOM event ([Board UI](../architecture/board-ui.md)). The agent skill `break-setup` installs and configures it.
+`break/desktop/` holds Lifeboard Break, a TypeScript Electron tray app (macOS menu bar, Windows and Linux tray) that, on a work/break timer, covers all screens with the board. It is the one part of the repo outside the web page, and it replaced an earlier Swift menu-bar app. It talks to the page only through a small JavaScript bridge and two DOM events ([Board UI](../architecture/board-ui.md)). The agent skill `break-setup` installs and configures it.
 
-## Build and install
+## Build, run and install
 
-| Script | Does |
+| Command | Does |
 |---|---|
-| `break/build.sh [--run\|--now]` | compiles `LifeboardBreak.swift` and `Pacing.swift` with `swiftc`, writes `break/out/LifeboardBreak.app` (agent app: `LSUIElement`, bundle id `com.lifeboard.break`, ad-hoc signed), bundles `placeholder.html`; `--run` opens it, `--now` opens it and starts a break immediately |
-| `break/install.sh [--uninstall]` | builds, copies the app to `~/Applications`, and writes a LaunchAgent so it starts at login; `--uninstall` stops and removes both |
+| `pnpm break:build` | `break/desktop/build.ts` bundles `src/main.ts` and the two sandboxed preloads (Node, CommonJS) and the bar page (browser) into `break/out/desktop/`, with the placeholder page and tray icons |
+| `pnpm break [--now]` | builds, then runs the app with Electron (`--now` starts a break at once) |
+| `pnpm break:install [--uninstall]` | builds, starts the app, and registers it to start at login per platform (a LaunchAgent with label `com.lifeboard.break` on macOS, which replaces the retired Swift app and imports its `defaults` once; an autostart `.desktop` file on Linux; a login entry on Windows). It runs from this clone, so the clone must stay where it is |
+| `pnpm test:break` | `tests/e2e/break-overlay.sh` drives the real app under Xvfb, openbox and xdotool on Linux |
 
 ## Timer and overlay
 
-The app sits in the menu bar showing minutes until the next break. A one-second tick drives everything:
+The pure timer (`src/timer.ts`) takes `now` on every call and returns effects (`start`, `end`, `tick`) that the shell in `src/main.ts` carries out, so its rules are unit-tested without Electron or a clock.
 
-- **Work timer.** `nextBreak` is set `workMinutes` ahead and reset after any break ends, after a paused period, and after idle time of at least a break's length (no input events), since time away counts as a break. While the Mac is asleep or locked (`awaySince` set) no break ever starts. On return, `Pacing.afterAway` decides whether the away time resets the work timer, ends a running break, or just shifts the timers forward.
-- **Break.** When the timer reaches zero the app opens one borderless window per screen at screen-saver level on all Spaces, with the page in a `WKWebView`, a countdown, a Skip button that stays disabled for `skipDelaySeconds`, and a Postpone button. Postponing delays the next break by `postponeMinutes` and is allowed `maxPostpones` times per work period. Menu entries pause the timer and choose work and break lengths. A global escape key chord (⌃⌥⌘B) ends a break.
-- **Page shown.** The overlay loads the `url` setting, normally the lifeboard artifact URL; when it is empty it shows the bundled `placeholder.html`. Popups the page opens are shown in a secondary web view.
+- **Work timer.** `nextBreak` is set `workMinutes` ahead and reset after any break ends, after a pause, and after idle time at least a break long (no input), since time away counts as a break. While the machine is asleep or locked (`awaySince` set) no break starts. On return, `afterAway` decides: away at least a break long resets the work timer, a shorter absence shifts the timers forward, and an absence of 30 seconds or more during a break ends it. A gap of over 5 seconds between ticks is treated as a suspend.
+- **Break.** At zero the app opens one borderless full-screen window per display at screen-saver level on all workspaces; the primary one carries a bar page (countdown, a Skip button disabled for `skipDelaySeconds`, a Postpone button) over a web view of the board. Postponing delays the next break by `postponeMinutes` and is allowed `maxPostpones` times per work period. Tray entries pause the timer, reset it and choose work and break lengths. The escape chord ends a break: ⌃⌥⌘B on macOS, Ctrl+Alt+Shift+B elsewhere (`src/rules.ts`).
+- **Page shown.** The overlay loads the `url` setting, normally the lifeboard artifact URL; when empty it shows the bundled `placeholder.html`. After a sign-in lands elsewhere on the same host, the view is sent back to the board at most twice per break, and Electron's tokens are stripped from the user agent so sign-in pages treat the view as plain Chrome. On Linux the app forces XWayland, since Wayland lets no app place windows or stay on top.
 
 ## Settings
 
-Settings are `UserDefaults` for `com.lifeboard.break`, changed with `defaults write com.lifeboard.break <key> <value>`; the menu also edits the work and break lengths.
+Settings are a JSON file, `settings.json`, in the app's data folder (`LIFEBOARD_BREAK_HOME`, else a `LifeboardBreak` folder under the OS app-data directory). A missing file, missing key or bad value falls back to that key's default (`src/settings.ts`, zod `catch`).
 
 | Key | Default |
 |---|---|
@@ -50,21 +60,21 @@ Settings are `UserDefaults` for `com.lifeboard.break`, changed with `defaults wr
 | `postponeMinutes` | 5 |
 | `maxPostpones` | 2 |
 | `skipDelaySeconds` | 15 |
-| `url` | empty (placeholder page) |
+| `url` | empty (placeholder page); otherwise an http(s) URL |
 
-Each break end also appends a line to a local `log.tsv` in the app's Application Support folder.
+Each break end also appends a line to `log.tsv` in the same folder.
 
 ## Page bridge
 
-On load the app injects `window.lifeboardBreak` into the page and its frames, with `skip()`, `postpone()` and `done()` (each posts a message to the native handler), a `secondsLeft` value, and a `lifeboardbreaktick` event fired every second with the seconds remaining. When a break ends the app dispatches `lifeboardbreakend` with the reason (`skip`, `skip-page`, `escape`, `postpone`, `done`, `done-page`). It delays teardown of the web view by five seconds so the page can save the end event first.
+A sandboxed preload (`src/bridge-preload.ts`) runs in every frame of the break page and exposes `window.lifeboardBreak` with `skip()`, `postpone()` and `done()` (each sends an IPC message to the main process). The main process dispatches a `lifeboardbreaktick` event each second with the seconds remaining, and `lifeboardbreakend` with the reason (`skip`, `skip-page`, `escape`, `postpone`, `done`, `done-page`, `away`). It delays teardown of the board view by five seconds (`PAGE_GRACE_MS`) so the page can save the end event first.
 
 ## How the board uses it
 
-`ui/boot.ts` (`listenForBreakEnds`) does nothing unless `window.lifeboardBreak` exists, so the board runs normally in any browser. When present, each `lifeboardbreakend` is mapped to a label (`skip`, `done` or `postpone`) and, once the store is ready, written as a `logs` document of kind `break` for that day ([Data layer](../architecture/data-layer.md)).
+`ui/boot.ts` (`listenForBreakEnds`) does nothing unless `window.lifeboardBreak` exists, so the board runs normally in any browser. When present, each `lifeboardbreakend` is mapped to a label (`skip` for skip, skip-page and escape; `done`; or `postpone`) and, once the store is ready, written as a `logs` document of kind `break` for that day ([Data layer](../architecture/data-layer.md)).
 
 The game reads only the skips: `ui/game/game.ts` collects the dates of `break` logs labeled `skip` and passes them, with an optional `checks/break_rules` `skipCost`, into `deriveGame`. Each skipped break costs `RULES.breaks.skipCost` growth points, never dropping below the current phase ([Game derivation](../game/game-derivation.md), [SPEC.md](../../SPEC.md)).
 
 ## Extension notes
 
-- A new break signal goes through the same pair: a reason string in the app's `endBreak`, and a label mapping in `listenForBreakEnds`.
-- The app has no tests or CI coverage; `pnpm verify` does not build it, since it needs macOS and Swift ([Verification and CI](../operations/verification-and-ci.md)).
+- A new break signal goes through the same pair: a reason in `EndReason` (`timer.ts`), and a label mapping in `listenForBreakEnds`.
+- Timer, settings and shortcut rules are covered by Vitest in `break/desktop/tests/`; the real app is driven by `pnpm test:break`, a `pnpm verify` row on Linux ([Verification and CI](../operations/verification-and-ci.md)).

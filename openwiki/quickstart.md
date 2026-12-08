@@ -5,13 +5,13 @@ description: Task-routing map for the lifeboard wiki, covering what the project 
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Quickstart: where to look
@@ -20,7 +20,7 @@ Lifeboard is a personal life dashboard (tasks, habits, lists, a daily ring) publ
 
 ## Commands
 
-All commands are `pnpm` scripts (never npm or yarn): `bootstrap` (first, in any fresh clone), `dev` (serve plus watch build on `PORT`, default 8765), `build`, `typecheck`, `lint`, `test`, `spec-check`, `sim`, `test:ui`, `board` (a board's model files), `live-diff` (page drift against the live artifact), `demo:seed` / `demo:mock` (synthetic demo data), and `verify`, which must pass before work is called done ([Verification and CI](./operations/verification-and-ci.md)).
+All commands are `pnpm` scripts (never npm or yarn): `bootstrap` (first, in any fresh clone), `dev` (serve plus watch build on `PORT`, default 8765), `build`, `typecheck`, `lint`, `test`, `spec-check`, `sim`, `test:ui`, `themes` / `test:themes` (theme files and their walk), `board` (a board's model files), `break` / `break:install` / `test:break` (the break overlay), `live-diff` (page drift against the live artifact), `demo:seed` / `demo:mock` (synthetic demo data), and `verify`, which must pass before work is called done ([Verification and CI](./operations/verification-and-ci.md)).
 
 ## Which page for which task
 
@@ -34,9 +34,9 @@ All commands are `pnpm` scripts (never npm or yarn): `bootstrap` (first, in any 
 | Changing what earns what, a reward, or any number in `RULES` | [Game derivation and rules](./game/game-derivation.md) |
 | Changing the 3D scene, weather, the Garden or Collection views, or URL test hooks | [Ecosystem and Garden rendering](./game/ecosystem-and-garden.md) |
 | Making or fixing creatures, plants, scenery or biomes, or a gate or judge rule | [3D model pipeline](./models/model-pipeline.md) |
-| Publishing, running setup, pulling model files with `pnpm board`, the demo board, or touching the scheduled weekly job | [Publishing and the weekly run](./operations/publish-and-weekly-run.md) |
+| Publishing, running setup, pulling model files with `pnpm board`, the demo board, or touching the scheduled daily routine | [Publishing and the daily routine](./operations/publish-and-weekly-run.md) |
 | Fixing a failing check, CI, the UI smoke test or skill evals | [Verification and CI](./operations/verification-and-ci.md) |
-| Working on the macOS break overlay or break logging | [Break overlay app](./integrations/break-overlay.md) |
+| Working on the Electron break overlay or break logging | [Break overlay app](./integrations/break-overlay.md) |
 
 ## Orientation
 
@@ -46,7 +46,7 @@ flowchart LR
   UI --> Game[game: derived state]
   Game --> Render[ecosystem + garden]
   Models[models/ pipeline] -->|roster.json, glb| Render
-  Weekly[weekly run] --> Models
+  Weekly[daily routine] --> Models
   UI -->|checks/game_status| Weekly
 ```
 
