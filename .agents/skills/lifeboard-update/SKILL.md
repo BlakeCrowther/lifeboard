@@ -30,7 +30,7 @@ A board's own copy (a git-tier repo: the owner's private copy, or a cloner's) ta
 - **Risky items**: carried into the report.
 - **Upgrade notes**: the file-by-file guide for resolving conflicts in step 4.
 
-With `--main` or no tag there are no notes for the commits past the last tag: rely on the commit messages. Also flag for the report anything risky in the incoming diff, whether or not the notes list it: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`. Note any scheduled-task template the target removes or renames (`git diff --name-status HEAD <target> -- .claude/scheduled/`): step 8b.
+With `--main` or no tag there are no notes for the commits past the last tag: rely on the commit messages. Also flag for the report anything risky in the incoming diff, whether or not the notes list it: new network hosts, new scripts or hooks, dependency changes in `package.json` / `pnpm-lock.yaml`, changes to `setup.sh`. Note any scheduled-task template the target removes or renames (`git diff --name-status HEAD <target> -- .claude/scheduled/ '.agents/skills/*/schedule.md'`; templates lived in `.claude/scheduled/` before they moved next to their skills): step 8b.
 
 ## 3. Branch
 
@@ -70,7 +70,7 @@ On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff -
 
 ## 8b. Scheduled task
 
-A registered scheduled task keeps the prompt it was registered with; an update never changes it. When step 2 found a template removed or renamed (the weekly run's `.claude/scheduled/weekly-visitor.md` became the nightly `.claude/scheduled/daily-routine.md`), the board's task still calls the old skill name: the retired `weekly-visitor` skill keeps it working once a week and asks to move. Never register or delete a task here. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.claude/scheduled/daily-routine.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
+A registered scheduled task keeps the prompt it was registered with; an update never changes it. When step 2 found a template removed or renamed (the weekly run's `.claude/scheduled/weekly-visitor.md` became the nightly `.agents/skills/daily-routine/schedule.md`), the board's task still calls the old skill name: the retired `weekly-visitor` skill keeps it working once a week and asks to move. Never register or delete a task here. Say it in the report, plainly: "Your scheduled task still runs the old weekly run. Re-register it from `.agents/skills/daily-routine/schedule.md`: say 'run lifeboard-setup' (it keeps your settings, registers the daily routine and deletes the old task)."
 
 ## 9. Report
 

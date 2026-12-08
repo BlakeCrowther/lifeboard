@@ -11,15 +11,17 @@ Two parts: **scout** (the weekly run: find, score, present) and **file** (the ow
 
 ## Where things live
 
-| What                 | Where                                                                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Targets              | The repos named in the prompt; default: this repo's `origin`. Each idea names one target, and its issues go there.                                      |
-| Idea log             | One open issue per target, labeled `idea-log`, titled "Improvement idea log". Its body holds the **Taste** notes and one table row per idea ever shown. |
-| Labels               | Set up per target with `tools/scout-labels.sh <owner>/<repo>` (safe to re-run).                                                                         |
-| Issues an idea filed | Labeled `scout`, plus size, readiness and priority.                                                                                                     |
-| Schedule             | `.claude/scheduled/improvement-scout.md` (weekly).                                                                                                      |
+Optional: a board runs it only when its owner asked for it (`lifeboard-setup` offers it; or register `schedule.md` by hand). It needs no GitHub: each target uses **issues** when it is a GitHub repo `gh` can reach, else **board** mode.
 
-The log lives in an issue, not a file, so a weekly run and a reply never need a PR. All GitHub calls go through `gh api` (REST), which works from any agent that has `gh`.
+| What                 | Issues mode (a GitHub target)                                                                                                | Board mode (a copy on this computer only, or no `gh`)                                                                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Targets              | The repos named in the prompt; default: this repo's `origin`. Each idea names one target.                                    | This board's copy.                                                                                                                                                                                                                                                      |
+| Idea log             | One open issue per target, labeled `idea-log`, titled "Improvement idea log". Body: the template at the end of this file.    | `ideas/log.md` in the copy, same template, committed on `main` by the run (a local-only copy has no PR flow).                                                                                                                                                           |
+| An approved idea     | An issue labeled `scout` + size + readiness + priority (labels from `tools/scout-labels.sh <owner>/<repo>`, safe to re-run). | A `list_items` row on the board (`list_key: "lifeboard_ideas"`, so the Lists tab shows a "Lifeboard ideas" list): `title` the idea, `notes` the What / Done when / size / readiness / priority, `status: "want"`. The owner asks Claude to build one when they want it. |
+| Backlog brake counts | Open `scout` issues.                                                                                                         | `lifeboard_ideas` items not `done`.                                                                                                                                                                                                                                     |
+| Schedule             | [schedule.md](schedule.md) (weekly).                                                                                         | same                                                                                                                                                                                                                                                                    |
+
+In issues mode the log lives in an issue, not a file, so a weekly run and a reply never need a PR. All GitHub calls go through `gh api` (REST), which works from any agent that has `gh`. Board mode writes the board with the artifact data tools (`ArtifactData` on the board's lifeboard artifact), never by editing the page.
 
 **Public or private target.** The public template (`BlakeCrowther/lifeboard` and its forks) gets only ideas that help every board. Ideas about one board (its models, its routine's results, its settings) go to that board's own private copy, and nothing about that board is written in the public repo's log or issues. When unsure, it goes to the private copy.
 
@@ -27,10 +29,10 @@ The log lives in an issue, not a file, so a weekly run and a reply never need a 
 
 ### 1. Read the state (per target)
 
-- The idea log issue: `gh api "repos/<t>/issues?labels=idea-log&state=open"`. None yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file).
+- The idea log (board mode: `ideas/log.md`; none yet: create it from the template). Issues mode: `gh api "repos/<t>/issues?labels=idea-log&state=open"`. None yet: run `tools/scout-labels.sh <t>`, then create it (title "Improvement idea log", label `idea-log`, body from the template at the end of this file).
 - Open issues and PRs, titles and labels: `gh api "repos/<t>/issues?state=open&per_page=100"` (this lists PRs too).
 - PRs merged in the last 14 days, title and body: `gh api "repos/<t>/pulls?state=closed&sort=updated&direction=desc&per_page=50"`, keep the ones with `merged_at` in the window.
-- Open `scout` issues: `gh api "repos/<t>/issues?labels=scout&state=open&per_page=100"`. Count them.
+- The backlog: open `scout` issues (`gh api "repos/<t>/issues?labels=scout&state=open&per_page=100"`), or in board mode the `lifeboard_ideas` list items not `done`. Count them.
 - In the checkout: `LESSONS.md` (last 30 lines), `SPEC.md` sections whose **Status** is not built, `GLOSSARY.md` for the words, and the README's promises. Skim; don't recite.
 - A board copy also: its last daily-routine notes (recent `routine/*` PRs), `LESSONS.md` lines from its own runs.
 
@@ -48,7 +50,7 @@ How many reach the owner this week:
 
 - Start from **3**.
 - Last review's ideas with no answer yet come first and use up slots. An idea shown twice with no answer becomes **lapsed** in the log and is not shown again (it may return after 12 weeks like a "not now").
-- Backlog brake: with 6 or more open `scout` issues across targets, at most **1** new idea; with 9 or more, **none**, and the review says how many approved ideas are still open.
+- Backlog brake: with 6 or more approved ideas still open across targets, at most **1** new idea; with 9 or more, **none**, and the review says how many approved ideas are still open.
 - Fill the remaining slots with the highest scores. Ties: the one with more evidence. At most two ideas from one area.
 
 Nothing left (no carry-over, nothing scoring 11+, or the brake is on): write no review. Record the run as one line in the log's **Runs** list ("<date>: nothing new, N scout issues open") and stop.
@@ -57,7 +59,7 @@ Nothing left (no carry-over, nothing scoring 11+, or the brake is on): write no 
 
 Add each new idea as a row in its target's log (status `proposed`, this week's date) before presenting, so a run that dies after presenting still dedupes next week.
 
-Present the review where the owner will read it: the chat or thread that ran you. With no chat (a plain scheduled session with nobody watching), post it as a comment on the log issue of the first target, and the owner answers there.
+Present the review where the owner will read it: the chat or thread that ran you. With no chat (a plain scheduled session with nobody watching), post it as a comment on the log issue of the first target (board mode: the session's final message is the review), and the owner answers there.
 
 Review format, plain words, no jargon:
 
@@ -85,7 +87,7 @@ Answers arrive as words: "1 yes", "2 no, too much for now", "3 make it a task an
 | **change: …**                     | Apply the change to the idea (size, scope, target, wording), re-check size and readiness, file it. Log: `changed → <link>: <the change, short>`. A change that is a question ("could it also…?") gets an answer first and waits.                                                                             |
 | **no** (with or without a reason) | Log: `rejected: <reason in the owner's words, or "no reason">`. If the reason says something general about what the owner wants ("no new game currencies", "nothing that needs my phone"), add it as a line to **Taste**. "Not now" / "later": log `rejected: not now`, which lets it return after 12 weeks. |
 
-Filing, in the idea's target repo:
+Filing in board mode: add the list item (table above), log `approved → board list`, done. Filing in issues mode, in the idea's target repo:
 
 1. Title: plain prose naming the outcome; never a type prefix.
 2. Body: **Why** (the evidence line and the priority's why), **What**, **Done when**, **Where** (files, packages, skills), and for `needs-refinement` a **To settle** list. Last line: `From the improvement scout, <date>.`

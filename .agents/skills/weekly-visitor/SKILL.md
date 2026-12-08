@@ -13,6 +13,6 @@ This skill's work moved:
 A prompt that names weekly-visitor comes from a scheduled task registered before the change (template `.claude/scheduled/weekly-visitor.md`, cron `43 22 * * <day>`). When it fires:
 
 1. Run **daily-routine** as a week-start night (its step 5 included), unattended, as that prompt asked.
-2. Start the final report with: "This board's scheduled task still runs the retired weekly run, once a week. Re-register it from `.claude/scheduled/daily-routine.md` (nightly; `lifeboard-setup` does it: say 'run lifeboard-setup' and keep your settings), and delete the old task."
+2. Start the final report with: "This board's scheduled task still runs the retired weekly run, once a week. Re-register it from `.agents/skills/daily-routine/schedule.md` (nightly; `lifeboard-setup` does it: say 'run lifeboard-setup' and keep your settings), and delete the old task."
 
 Never register or delete a scheduled task from here: that needs the owner's yes (lifeboard-setup).
