@@ -5,7 +5,7 @@ description: The board's nightly routine (orchestrator), run by the scheduled ta
 
 # Daily routine
 
-Runs unattended every night at 22:43 board time (template `.claude/scheduled/daily-routine.md`). Do not ask the user anything; decide, log, and report. Read `LESSONS.md` first. Rules: SPEC.md "Daily routine".
+Runs unattended every night at 22:43 board time (template `.agents/skills/daily-routine/schedule.md`). Do not ask the user anything; decide, log, and report. Read `LESSONS.md` first. Rules: SPEC.md "Daily routine".
 
 **No spoilers** (creature-make "No spoilers"): in every message the owner can read (progress, the note, the report), a new species is "a new <rarity> species" or "this week's arrival", a plant is its plot and gen, a scenery piece is "a piece for phase N". Never a species, name or look. A riddle is the one hint allowed, and riddle-write keeps it to a hint.
 
