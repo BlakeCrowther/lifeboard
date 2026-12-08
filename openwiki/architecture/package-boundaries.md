@@ -5,7 +5,7 @@ description: The deep-module layout under src/packages, the entry-point versus l
 tags: [architecture, packages, boundaries, dependency-cruiser, eslint]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-739d3ff1d3f2cc6c1de83f4b
     resource: repo://.dependency-cruiser.cjs
@@ -13,7 +13,7 @@ sources:
     resource: repo://docs/adr/0001-modernize-typescript-deep-modules.md
   - id: openwiki-source-2fda883e9b76745f69f487f7
     resource: repo://eslint.config.mjs
-generated: { by: "claude-code", at: "2026-11-24T16:14:32.981Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # Package layering and boundaries
@@ -53,7 +53,8 @@ flowchart BT
 - `tasks` and `habits` sit side by side: neither imports the other, and neither imports `game`.
 - `game` imports the four packages below it.
 - `db` is independent: it imports none of the domain packages, and they never import it.
-- `ecosystem` and `garden` render game state; they may import domain packages but never `ui` or `db`.
+- `ecosystem` and `garden` render game state; they may import other packages' types but never `ui` or `db`, and a value import from any package outside themselves is forbidden (`scene-packages-import-types-only`), because they load later as their own chunks and a value import would pull shared code into a second chunk; values arrive in the game state.
+- `themes` is look-and-feel data and pure SVG/CSS strings: it imports no other package.
 - `ui` is the top layer: it may import every domain package, `ecosystem`, `garden` and `db`. Only `src/main.ts` imports `ui`. The game packages are reached from `ui` through dynamic `import()`, which is why they become separate bundle chunks ([Build and bundle](./build-and-bundle.md)).
 - No domain package imports `ui`, `ecosystem`, `garden` or `db`.
 

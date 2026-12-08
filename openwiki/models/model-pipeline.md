@@ -5,7 +5,7 @@ description: The headless-Blender pipelines that design, build, animate, verify 
 tags: [models, blender, pipeline, gates, judge-panel, ledger, roster]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T17:23:15.872Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-52e269b6c098f325787e1ee5
     resource: repo://models/README.md
@@ -19,7 +19,7 @@ sources:
     resource: repo://models/shared/tools/verify.sh
   - id: openwiki-source-b3429d461b5f1e444b2b8f2c
     resource: repo://tools/board.ts
-generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
+generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 ---
 
 # 3D model pipeline
@@ -30,7 +30,7 @@ generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
 
 | Kind | What it is | Orchestrating skill |
 |---|---|---|
-| `creature` | a visiting animal, one spec to one glb with `idle`, `feed` and `sulk` clips | `weekly-visitor` |
+| `creature` | a visiting animal, one spec to one glb with `idle`, `feed` and `sulk` clips | `creature-make` |
 | `plant` | one species per garden plant (a habit's plot and generation), five growth stages with `sway_<n>` loops and a `tend` reaction | `season-seeds` |
 | `scenery` | a biome backdrop prop placed many times | `scenery-make` |
 

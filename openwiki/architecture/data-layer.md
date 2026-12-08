@@ -5,7 +5,7 @@ description: Collection schemas and validation, the live store with optimistic w
 tags: [db, store, zod, optimistic-writes, undo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T17:23:06.062Z
+    at: 2026-12-06T17:16:51.984Z
 sources:
   - id: openwiki-source-8fe86d54865d37498642d252
     resource: repo://evals/lesson-make/grade.ts

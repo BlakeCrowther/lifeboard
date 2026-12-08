@@ -1,34 +1,46 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4f6edc5687f8db3a0f00da54bf446ba2081080f7b9a63748ce61b64299fafaa3",
+  "pageVersion": "sha256:5b49aa1f0a44cfd2e6178f95e8a1ba090626585d0f4f498088a4b534d9240f40",
   "claims": [
     {
       "id": "claim_211fecd7565943dfae7bba867ea08b9a",
-      "statement": "The break app resets its work timer after a break and after idle time at least a break long, never starts a break while the Mac is asleep or locked, and on return from away time Pacing.afterAway decides whether to reset the work timer, end a break, or shift the timers.",
+      "statement": "The break timer resets its work timer after a break and after idle time at least a break long, never starts a break while the machine is asleep or locked, and on return from away time afterAway decides whether to reset the work timer, end a break, or shift the timers.",
       "evidence": [
         {
-          "resource": "repo://break/LifeboardBreak.swift#L105-L155",
-          "version": "repo-lines-v1:sha256:199863ea326c1bbd5d6cc91e023351cfcac7ffe01ada8a87879dfb8f4135950b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxOTEwNjQzNmZlZTM4ZDY4YTIzZmEzNzFiNDM0ZmQ1YTBhMGEzNDNhZTMzNDk3ZDg0NjY5ZmQ1YTAyNzZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYzU1OWYyMWZiMTI1MmVjYWJhNjUwZTAyNmViYzcxZWFhZTk0NjM0NWQ1NmRjNTkzMjA2MDljMmRmOGJiMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ZmI3NWQ0NTM0ODhhNzgxYWMxM2VkZDJkODczZDM5NTI5NTY2MGQxYWIyMzEyNWM3NmM5ODM3YzhjNWZlYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNGQ0NTYwZjRiMWQ1NWVkZWU4YTNlYmE2NWFkMTYyNDI3NjM3ZWY1NjcwY2ViNjI2NjIyZWYxZjNjYzA4NTUifQ"
+          "resource": "repo://break/desktop/src/timer.ts#L28-L45",
+          "version": "repo-lines-v1:sha256:c243f7fbda0f7d5636a109c56cb6ece6f877b2d9638efe5c78e8b11d480bf56b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZTQzODA2NTI1NGEyZmU4NWUyZGExNjE0NDE0YWViYWEzOTA4OGE4YTU0ZmU5NGY0ZWZiYzkxYmUyMGRjNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZDc1NWJkYzc3MjU0NzRlMTIxMjM3YjAzYmIwMDI1ZTZjMTA1NzgwODg0NzdmNmFkNDg1ZjAxZjEyZjIzYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlM2YyNTFiMzM4OTM5YmI0YTRkYTE0YTcyNjVjODFiN2M5NWJjNzU3NDFkYTA3ODQ1ODZkYzAwYzliMGRkODEifQ"
+        },
+        {
+          "resource": "repo://break/desktop/src/timer.ts#L93-L145",
+          "version": "repo-lines-v1:sha256:72536f9db62605307b6c7bc93bdfd1906d7da844a70392124587b2a5d8ce6107:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczYmM2ZDY4ZGFmMDU5NDRmOWI1OTA3NzRhNTIzYjc3Mjk1MzExOGM1Mjk1MjIwYzQ1NTYxMjI4ZjcwYWE2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYjlmODU5MWU1ZWJiM2IzMjA5NjIwOWUxOWYwMzlkOGVlYTI4YmUzMzM5ZDA3NjQyOTQyMTZmMzQxYzYzZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzMWMwMzRhYzczMGY4NmU3OWRlZDUwNTNiY2I1MGUxNzgwMTk4ZDE4NWI2MjNiNDE1Zjk5NjM4NzY5ODdkZDQifQ"
         }
       ]
     },
     {
       "id": "claim_684ea9eb12d64c3997326207812d9823",
-      "statement": "Settings are UserDefaults for com.lifeboard.break with defaults workMinutes 50, breakMinutes 5, postponeMinutes 5, maxPostpones 2, skipDelaySeconds 15 and an empty url that falls back to the bundled placeholder.",
+      "statement": "Settings are a settings.json file in the app's data folder with defaults workMinutes 50, breakMinutes 5, postponeMinutes 5, maxPostpones 2, skipDelaySeconds 15 and an empty url that falls back to the bundled placeholder; bad or missing values fall back to defaults.",
       "evidence": [
         {
-          "resource": "repo://break/LifeboardBreak.swift#L5-L25",
-          "version": "repo-lines-v1:sha256:993fa58d5084efe5d990e44b4f5e05b430a73fa747c6885eaf0af5e110a5be44:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MTQ2MjFmYzEzY2IyMTBiNjgzNjQ3ZTU3MzZmM2ExYTgyYmI4NGE5Nzc0NGZjYzM2YTFhYjJhY2UwMTM1NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhYzE3NDcyNzhlNTM3NTEzMmY2MDlkMDQwMDI1ZmI3NTkzZDZhNzI2Y2JjMTUxNjg1OTU5ODU1ZTc2NjNhNGQifQ"
+          "resource": "repo://break/desktop/src/main.ts#L46-L58",
+          "version": "repo-lines-v1:sha256:8695720ed8324f67c02886802328b14759a216aa8f9c578c7b71ce54eda81763:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNGU5OThlNjYzYmJmODkxMTIzNTg5YWMxMjc0NGI5MWQwMjA5NjMwZGIyZDRhY2VjOTcyMjY1NTQyNDNlOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYjJjYjIwYzFiOTIwZjFmZTgyOWQ4YWNhZGU3ZmFkNjEyYjFkMGYyNTc1MzgzNjk4NDZiZjhjMmZmZTliZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3MDE5MGU2Y2UwOTZlYjNmMTVkYzJiZjU3MGU0ZWY2NzE5MjcyZTBlZmU5NjA0MjVlZjVjM2JjNWNlNmEyOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1ZjFlNjBlNjhkYWFiYWI4YmVjNWU4NDI1ZTJiYzIyOGNiZGQwZmQyMjdhMzY5OWM2ZTViNmRiNWZiNzYxMTYifQ"
+        },
+        {
+          "resource": "repo://break/desktop/src/settings.ts#L1-L34",
+          "version": "repo-lines-v1:sha256:f244e9c56a40013c72ba32312fba5dafd9fed55332993a1e9674d22aa3e46c1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NzllNmJlMzk3ZThjNzI2YjY2MmIzZGJlYjA3YzYzM2MyMDAzMTg2N2YxNjdiMDg1MTUyN2RiNTAxYmFhZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNjE3MDM3MDJjOWY2YmIzZmUyMjMzZmU0OTkzNjc5N2Q5MDBmNGVmOTg1OWExOThmNWQyMjVhNzg5YjU5YWEifQ"
         }
       ]
     },
     {
       "id": "claim_9118182f26fb4199ac5a0eb3312bc564",
-      "statement": "Overlay windows are created at screen-saver level on all Spaces, and the escape chord Control-Option-Command-B ends a break with reason escape.",
+      "statement": "Overlay windows are created at screen-saver level on all workspaces, and the escape chord (Control-Option-Command-B on macOS, Ctrl-Alt-Shift-B elsewhere) ends a break.",
       "evidence": [
         {
-          "resource": "repo://break/LifeboardBreak.swift#L215-L240",
-          "version": "repo-lines-v1:sha256:d1d818b7489dba651218e010347b2475d88eaa672fab156acf1ffd170c1d0a8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YjFlMDQ1MmNlNzRmMDhjZThkNmE2MWQ2YWU5YjgzM2FkNzBkNDM5Mjk3MzE5OGNjYzI1MTc1ZDZhZTUzZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNjg2Y2YxMTlkODc1MTFhZTNhYzg3MDgyMjEwMDc5YjMxMzZiZWE3ZTE3ZThlZDBkZWNjMDYxZTM4YzYyODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzZWM0NmNiZjMyNTEyY2Q5MzNmZjViYTNjYzczOTQ3MGZhMjdjNThlNzQ4Y2E4NzJhMjE2ZDA0MjA4Yjk4OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjA3ZWU0MDYyNTE3Nzc0N2FmMGIwMDQwYmZkMzI3MjA5NGY5YzY0NTYwZjhhMDI0OTMyZDJmZGMwZjBlY2IifQ"
+          "resource": "repo://break/desktop/src/main.ts#L265-L286",
+          "version": "repo-lines-v1:sha256:7ee3aaa15e3c5dfa878302c18e9d6c43f0e1936f00e029cf31233a00cf35aad7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNDU1MjVkNDhjNDdmM2ViYmVjMDVlY2Y2MDBkNTE4YzI0Mjc4ZDRiMDcyOGFmZmQ1YjE5YjBmMDkxODZlNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNDM2NzgzZTY4OGFhMDEyYTJkOGQ2MTI4ZmViODM2MTBlMTg1ZTJmY2M3MDI0NjE4MTQ1NTU4MDdiNGQ0NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyNWRlMmU5ZWRjNDMxNjNjMGY1YmI2ODI2NjBiMzFiN2QyZmY0ZWZhNWI2OTUwYjhlYWE2MjY5MzYxNDE5NzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiM2U5YzljNTc1N2Q1Y2I1NmM2M2RmNjdmMWFjNTYwMjdiMDczNmJmM2RlNGIyNWUxMTYyNDdkNzNkNGY0NTcifQ"
+        },
+        {
+          "resource": "repo://break/desktop/src/rules.ts#L13-L31",
+          "version": "repo-lines-v1:sha256:e8b608c151c76b06369e10ca2c70a363cb788596aa464398263fb2d163ac1d6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMjM5OGY3MzUwYjRlYTBmNDJmODJjZjg0NGY0MzEzZDYwZjViOTc3NjllYjk5YzdjODhhYWY2ZTlhZmE1MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4NzhjMmYzNTE0ZmJhM2U3YmZkYTYxMDA3NTQ1YjU5Y2VhZWM3ODM3NDNjMDM1YTYwMjBmMmJiMmEwY2YwNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YjNkNTBmMTA3OTQ5NDAyN2M0MGU5YWJjN2U4ZjI2YTJjYjMyNjQwMmJmYmY0NWZhNTFlOWM5MzZjNTcxMzUifQ"
         }
       ]
     },
@@ -37,12 +49,12 @@
       "statement": "The app injects window.lifeboardBreak with skip, postpone and done, fires lifeboardbreaktick each second, and dispatches lifeboardbreakend with the end reason, delaying web view teardown five seconds so the page can save the event.",
       "evidence": [
         {
-          "resource": "repo://break/LifeboardBreak.swift#L302-L332",
-          "version": "repo-lines-v1:sha256:c39a40d25cb7af18626f1b01812062343928d34e940d2b0df5e08da80ae3156c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MTdjZDA4ODkyNDI4NDE3ZDlmMWJhYmI3MTQ2MjhjOTc5ZmI1MjE2NjFmMjNiZWQ4NTk4NzRkOTE0Yjg3MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3NWE3NTJiMTYwZjhmYmY4YWRmZTVjZTZjNDI5OTE5NjFiNGNlNGI5YzZiYThiMmViMDYwZTNkOGRhOWRkYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZWEyNmZhZDk3N2I1YTBiNmFiYzQ4MzM5Yzc1OGEwZWY0N2MwNzRjMTZkMjFjNjBiMGNjYzZkNDE1N2ZlYjgifQ"
+          "resource": "repo://break/desktop/src/bridge-preload.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:31f3e97ce5936195e6faaa18b56ce348e0a18139c8a60df01b9e1f1f2da4be5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMzY4YjkxYzM4YzAzYWQyYmJhNmE4NjAwOGY4YTdkN2QyNzYwYTY3NTM2NWIzMmM2MDU3ZGJmNDI0N2NiMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://break/LifeboardBreak.swift#L373-L400",
-          "version": "repo-lines-v1:sha256:973d65b700d7518532b810abd9bd3d8495342b72bc079d853d939172862a9484:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MWI0NDY2ZDRlZDU3ZGQ0ZDMyMGQ2NGQxZDBhOWFmNjYxYmEzMmU0MTRkYjdjMmUyNjczZDk2MjM0MmFmMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkNThjNzE2OWUyMGZlNmMyMzJlMTczYTQ3YzVjMDBjODY0YzU5YmFmMDQyYTc4YTVmMDVhMTc4OWEzNTRiNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxZmVlMWY0MzIzYzgzMDE5MzI2M2E2YjE0Yzc2NmUxMTcwZmM0MDgyYzEyMDE0ZWUyOWMyOTJiYTQ3YzU1NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0YTM2NWE5MGVjMTFlOTA0MzI3NTJjZjkzNzZlYzVlZDM2YjgwYmE1ZThlNjg1NGZjZjk4OTcwZDMwNDQ0NjkifQ"
+          "resource": "repo://break/desktop/src/main.ts#L455-L490",
+          "version": "repo-lines-v1:sha256:17767774a357282dcee5ffb44846d6fa3c7f05b1091e01daf833cf4e9766d6fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZjFhYjJhOWJjZTBiNmYzY2Y3Y2Q3NmM2MzM2ZDJiZGI4OWMwOGNjYzAyYjVlN2ZmZDkzODAyYmJkYzcyNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlY2ViMjlkY2IzYTlhOTFjNjMxNjZiMDNhZWIzNzJmNDUzYzRkZDZjMGQzMTE2NTEwYzc5NmNhMjljYjUzY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYzFiYmI0ODJhMWJmMzlmYzVjMzQxOTFhZWY1MDNiMWU4MDYzMWIzZTdkYzk2NTBjNDM2YTFjNjQ3ZWJmNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MGQ0ZWE0NWE1OTU1MTg5NWM2Y2NiNzJiNjYzZGVhOWRiYTU5MTA4M2IzYThlNmUxMmIwMTk5ZmJjNDUwYTAifQ"
         }
       ]
     },
@@ -51,8 +63,8 @@
       "statement": "The board listens for lifeboardbreakend only when window.lifeboardBreak exists and logs each end as a break log labeled skip, done or postpone.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/boot.ts#L22-L33",
-          "version": "repo-lines-v1:sha256:890db2ad5f9065259b744c515c4dfa056fd6e15ef83f63a8070fd159fa24d9e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MjkyNTJjODVmMDI2NzExZTI4ZjM4NGRkMDEzNTc1YTA5MDRkMmM1OTdlZGIzMDJhNjA5MTkwODM0NDA0ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlY2ZkMTk1MTkxYzYzMWQ3OTkwOGQ3Y2EzN2RkMzY2OWYwMTg4YTRmYzJkYzgxOGUyY2ZmNjgxOTFiODUzZTQifQ"
+          "resource": "repo://src/packages/ui/boot.ts#L33-L54",
+          "version": "repo-lines-v1:sha256:e68b55a0d1071625af623116dd5feb1fbc078beac606ea9e5d32d91fee019f68:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MjkyNTJjODVmMDI2NzExZTI4ZjM4NGRkMDEzNTc1YTA5MDRkMmM1OTdlZGIzMDJhNjA5MTkwODM0NDA0ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlY2ZkMTk1MTkxYzYzMWQ3OTkwOGQ3Y2EzN2RkMzY2OWYwMTg4YTRmYzJkYzgxOGUyY2ZmNjgxOTFiODUzZTQifQ"
         }
       ]
     },
@@ -61,28 +73,36 @@
       "statement": "The game derivation receives only the dates of break logs labeled skip, plus an optional skipCost from checks/break_rules.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/game/game.ts#L58-L67",
-          "version": "repo-lines-v1:sha256:5e30127e3e9f13612e82f9b5d881a24e07eb2339fc9dabb2f4af9df566c4589e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNjFjOWE2OGM1MjJiYmZlYmVkZjFkNDk2NTk1NDI0ZmJjMmVjYzgwMGU0OTlhMzkzMzRkYWY1ZjQ1YTNlOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMTdiOTJmNzMwNjg2MDlkMzk2N2NlNTliOTE3MDIzYWMxYjI5OGYwY2Q5NjU1YzAzYzBiMWYwNzM2YzA1N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5MjI3YzlkMjhkZjA4ZmJjMWFkYjFlYzE4Zjk5OGI5NjRiM2M0NTIzZGRmOThjMTdjMDc4OTlhNTY1ZTg5MTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1NWQ3NDhmMDRkMmI4MmQyYzE1ZjdkMmFkYmM5Yzg0MDE4YjVhNTM0MDcyMWVkOGE2M2QxZGE5YzE0M2RhMTMifQ"
+          "resource": "repo://src/packages/ui/game/game.ts#L130-L146",
+          "version": "repo-lines-v1:sha256:11de3449009ec0df8c83128db5cf5ebfa81cb865b5c89e7eba058803c73f47ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MGU4NzE2ZDhmYmY1ZjhiYzdlNTRiNmE3NjNkMGQ0ZWMyOGQ2NjQ5ZjMxODg4YzFjMzZhZjU3MzY4NjU4M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhYmE0OGQ5NjZkOWZiYmM2Y2Y3YWYxM2ExMGM3NWYyMjA1OWE5NTVjNDZmNDNhZjUzMTFlOTJiZTBlNDliNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0YzBmOWZkMWQzNTk2NTBjMWZhZmYzYzE0NGQ0ZGY1ZjllZTk1MDJkZTQ4NTFiMjkwNjY0NDhkOTk2YTU5MmEifQ"
+        },
+        {
+          "resource": "repo://src/packages/ui/game/game.ts#L158-L163",
+          "version": "repo-lines-v1:sha256:da91593a9ef471b323585a943d53e8c1fab062c90fce5df02036bbf5fc34cbbb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMyNDNiZDYzMDdkMmQ3Y2M2NzYxYjVjNjA2MGYzNzc3MGM0NTgwMmIyMDY0N2VlZjdkM2M1ZGRkY2FjMTdlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY0YmMzYjFiYzY0Y2NlNmI3OWNlNzYwYWQ5N2MzNjVmZmY5ZGE0NDQ4NjcyY2ExYTc2MTU2MDAzOWY1OGFiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWNiOTk1YmUyYWU0ZWM5YmFiMzU3ZjI0M2RlMDNjYzI2YTVlYmViYmI4OWIwMmQ5NzQwMWZiOTRkYTAwODE3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M5MjkzOTVmMjI1ZmUzODNiZWIxZjRlMWJhMTRlOWY5NTQ2ZTA4NGYxMGQyZWY5MGFkYjgzN2EyM2I2ZjBlZiJ9"
         }
       ]
     },
     {
       "id": "claim_683e5fc84ecf44fcaf425c9b3ca326b2",
-      "statement": "build.sh compiles LifeboardBreak.swift and Pacing.swift into an agent app bundle, and install.sh installs it to ~/Applications with a LaunchAgent that starts it at login.",
+      "statement": "build.ts bundles the Electron main process, preloads and bar page into break/out/desktop, and install.ts registers the app to start at login per platform (a LaunchAgent on macOS that replaces the retired Swift app, an autostart entry on Linux, a registry Run key on Windows).",
       "evidence": [
         {
-          "resource": "repo://break/build.sh#L1-L28",
-          "version": "repo-lines-v1:sha256:3c6c447ffa8f0562c669aa7fe5451d5dd71d21eb28e4a53bd798480416e20c8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YTJiZWNmZjhhZmIzNGRiMjYwZGFiYzk2OTE1ZmZlY2ZkZTg0ODkyOTU0MWM2MTkzZGU2ZDE2NGMyMWU4ZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://break/desktop/build.ts#L1-L55",
+          "version": "repo-lines-v1:sha256:72e2fd39e0a07f71bf386096d0083e0de131302fb3fd25cf0947128d57a08539:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZDViNjVmOTMzOTk0N2ViOTA4MWIxZjNhMmEzNTAxYTAwN2IzODQ3MWQ1ODZhODEzNTkzNTNkOWM5ZGM0YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNTQ4MDAzZTE3MzM5MDEwOWY0YmQ1YzdjODBjOTE1ZmFkMmUyODg5MTAwZmU1ZmM3YjE4YzY1NGY2NmQxODQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://break/install.sh#L1-L27",
-          "version": "repo-lines-v1:sha256:a59154440ee29a6a89e64d661842434ab4da7a7850e7a56fcce67feedda32058:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNzQ0MmRlYWFlMDAwNWEwMWQxYjQxMmFkNGU2MWY4ZDE5ODdhMTJkZTg4ZjNmZTlkNGMzNTg0NzE2NjQxMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://break/desktop/install.ts#L120-L135",
+          "version": "repo-lines-v1:sha256:c6daf383e408d6a4cc2e07a92222b3c590bbb13bf061981a2d230ca9b35e6656:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzODIxZDRhM2Q0ODc0YzE1MTY3MzI4MTlhNjJhMjk4YjRjOTU1N2JiNjQzNTQxYjQxNzNjODUxNTVkZWY5YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZWYyYzk5Yzg3YmNjMDhlM2ZmODBlNzY4YmU5YjE4YWE0MDQyZjVlYmQzN2IyYjVlYWMzNWMwNzA2MDgzYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMjE3NzY2NGVmNGY2Njc2MzM5MjRkYjcxOTFkZDA5YTRmYWI5ZWE4YTk1NjVjZmRmMjkyZGRjMDhhMDNkMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwZDg2MTM5MjFmODg2OTJkYjRlNTg5YzUzYmJlNjEzOWYwOWU2MGE2ZjQwMWFiYzg1Mzg5ODhlNmE1NjgzMTUifQ"
+        },
+        {
+          "resource": "repo://break/desktop/install.ts#L176-L180",
+          "version": "repo-lines-v1:sha256:aea8fabe115e910f9eefe608ff46b0c5ca8204f7ea60798e2b847cd43fc60432:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkZjg3YTQ3MzE2YzcwOGM1NTAyMDk4ZTlhZjZjNDQ1MzRlYjgwYmVhZGNmNjA2MzAyOGVmY2E4NTkzN2FiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY4M2FhYzk1ZGJhODAxNmEyYzM0ODQ1YTRmZDM3Yjg5NDVhMzAyZmIwNmRlOGFiOGJiZjQ4N2YzZGFlOWIyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTZkYmI5NDg1MDk2MTE0OTE4NjA4MzhiYmQwYzJiNDQ0ZDA0ZDlkYWJhMzZhY2JhNjBkOGZiMGM4OTExMDMzNiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T17:23:15.872Z"
+    "at": "2026-12-06T17:16:51.984Z"
   }
 }
