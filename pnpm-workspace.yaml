@@ -3,3 +3,5 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - electron@45.5.0
+overrides:
+  cross-spawn@7: 7.1.1
