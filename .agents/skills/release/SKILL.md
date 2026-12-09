@@ -17,7 +17,7 @@ Upstream only; board copies take releases with `lifeboard-update`. When to relea
 
 - Last tag: `git tag --list 'v*' --sort=-v:refname | head -1` (none: the first release; everything counts).
 - PRs since it: `gh pr list --state merged --base main --limit 200 --search "merged:>$(git log -1 --format=%cI <tag>)" --json number,title,body,mergedAt` (first release: no `--search`). Leave out the previous release's own `chore(release):` PR, which can land in the window. Nothing left: stop, "nothing to release".
-- Read each PR's title and body, and `git diff --stat <tag>..origin/main`. Look for: SPEC.md or `src/packages/game/lib/rules.ts` (game rules; read SPEC.md for each rule's default, never guess), `src/packages/db/` (schema), `package.json` / `pnpm-lock.yaml`, `setup.sh`, `tools/hooks/`, `.claude/scheduled/`, and new hosts: `git diff -U0 -G'https?://' <tag>..origin/main -- src index.html tools`.
+- Read each PR's title and body, and `git diff --stat <tag>..origin/main`. Look for: SPEC.md or `src/packages/game/lib/rules.ts` (game rules; read SPEC.md for each rule's default, never guess), `src/packages/db/` (schema), `package.json` / `pnpm-lock.yaml`, `setup.sh`, `tools/hooks/`, `.agents/skills/*/schedule.md` (scheduled-task templates), and new hosts: `git diff -U0 -G'https?://' <tag>..origin/main -- src index.html tools`.
 
 ## 2. Version
 
