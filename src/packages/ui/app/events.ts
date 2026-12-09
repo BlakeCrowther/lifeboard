@@ -34,7 +34,8 @@ import {
   openLessons,
   pickLessonChoice,
 } from "../game/lessons.ts";
-import { groceryListText, guessAisle } from "../list-kinds.ts";
+import { groceryListText, guessAisle, splitByPantry } from "../list-kinds.ts";
+import { pantryOnHand } from "../lists/view.ts";
 import { isBuyListTag, isValidException } from "../board-model.ts";
 import {
   dismissBoardTimeNotice,
@@ -683,7 +684,9 @@ function onClick(e: MouseEvent): void {
             .filter((g) => !g.done)
             .map((g) => g.name.toLowerCase()),
         ),
-        missing = r.ingredients.filter((i) => !have.has(i.toLowerCase()));
+        missing = splitByPantry(r.ingredients, pantryOnHand()).rest.filter(
+          (i) => !have.has(i.toLowerCase()),
+        );
       void runWrite(
         (rec) =>
           Promise.all(

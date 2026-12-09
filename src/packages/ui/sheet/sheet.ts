@@ -38,7 +38,7 @@ import {
   runWrite,
 } from "../shared/writes.ts";
 import { boardListKinds } from "../lists/view.ts";
-import { guessAisle } from "../list-kinds.ts";
+import { guessAisle, PANTRY_KEY } from "../list-kinds.ts";
 import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
 import { settingsFields } from "./settings.ts";
@@ -256,7 +256,9 @@ function itemFields(c: Sheet): string {
             ? `<label class="fld"><span>For</span><input name="person" required list="people" autocomplete="off"><datalist id="people">${[...new Set(model.giftIdeas.map((g) => g.person))].map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
             : key === "books"
               ? `<label class="fld"><span>Author</span><input name="by"></label>`
-              : "";
+              : key === PANTRY_KEY
+                ? `<label class="fld"><span>Notes</span><input name="notes" placeholder="Opened, in the fridge" autocomplete="off"></label>`
+                : "";
   return `<label class="fld"><span>List</span><select name="list" data-act-change="sheet-list">${defs.map((l) => `<option value="${escapeHtml(l.key)}" ${l.key === key ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}</select></label>
       <label class="fld"><span>${key === "gifts" ? "Gift idea" : key === "recipes" ? "Recipe" : "Name"}</span><input name="name" required autocomplete="off" autofocus value="${escapeHtml(c.name || "")}"></label>${extra}`;
 }
@@ -578,7 +580,7 @@ function submitItem(
           title: name,
           author: list === "books" ? fieldText(f, "by").trim() || null : null,
           url,
-          notes: "",
+          notes: fieldText(f, "notes").trim(),
           status: "want",
           sort_order: 9999,
         },

@@ -23,7 +23,9 @@ import {
   linkCardsHtml,
   listKindsFor,
   notesHtml,
+  PANTRY_KEY,
   researchLinks,
+  splitByPantry,
   wishTimer,
   type ListKind,
 } from "../list-kinds.ts";
@@ -191,10 +193,17 @@ function wishBody(): string {
       ${finished("bought", "Bought")}${finished("dropped", "Dropped")}`;
 }
 
+/** Names of the pantry items not yet used up. */
+export const pantryOnHand = (): string[] =>
+  (model.listItemsByKey[PANTRY_KEY] ?? [])
+    .filter((x) => !x.done)
+    .map((x) => x.name);
+
 function recipesBody(): string {
   const have = new Set(
-    model.groceries.filter((g) => !g.done).map((g) => g.name.toLowerCase()),
-  );
+      model.groceries.filter((g) => !g.done).map((g) => g.name.toLowerCase()),
+    ),
+    pantry = pantryOnHand();
   const planned = sortItems(
       model.recipes.filter((r) => !r.cooked),
       sortOf("recipes"),
@@ -204,15 +213,20 @@ function recipesBody(): string {
       .filter((r) => r.cooked)
       .sort((a, b) => (b.cookedAt || 0) - (a.cookedAt || 0));
   const card = (r: Recipe): string => {
-    const missing = r.ingredients.filter((i) => !have.has(i.toLowerCase()));
+    const { from, rest } = splitByPantry(r.ingredients, pantry);
+    const missing = rest.filter((i) => !have.has(i.toLowerCase()));
+    const fromPantry =
+      !r.cooked && from.length
+        ? `<p class="small" style="margin:2px 0 0">${icon("leaf", 14)} Uses from the pantry: ${from.map((f) => escapeHtml(f.item)).join(", ")}</p>`
+        : "";
     const meta = [r.time, r.mood, r.ingredients.join(", ")]
       .filter(Boolean)
       .map(escapeHtml)
       .join(" · ");
     return `<div class="recipe">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h4>${externalLink(r.url, escapeHtml(r.name))}</h4>${meta ? `<p class="small muted" style="margin:2px 0 0">${meta}</p>` : ""}${r.notes ? `<p class="small" style="margin:2px 0 0">${escapeHtml(r.notes)}</p>` : ""}</div>
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h4>${externalLink(r.url, escapeHtml(r.name))}</h4>${meta ? `<p class="small muted" style="margin:2px 0 0">${meta}</p>` : ""}${fromPantry}${r.notes ? `<p class="small" style="margin:2px 0 0">${escapeHtml(r.notes)}</p>` : ""}</div>
       <button class="tick" data-act="recipe-cooked" data-id="${r.id}" aria-pressed="${String(r.cooked)}" aria-label="${r.cooked ? "Plan again" : "Cooked, archive"}: ${escapeHtml(r.name)}"><span class="ring">${icon("check", 16)}</span></button></div>
-      ${!r.cooked && r.ingredients.length ? `<button class="btn sm" style="margin-top:8px" data-act="recipe-add" data-id="${r.id}" ${missing.length ? "" : "disabled"}>${icon("cart", 18)}${missing.length ? `Add ${plural(missing.length, "ingredient")} to groceries` : "All on the grocery list"}</button>` : ""}</div>`;
+      ${!r.cooked && r.ingredients.length ? `<button class="btn sm" style="margin-top:8px" data-act="recipe-add" data-id="${r.id}" ${missing.length ? "" : "disabled"}>${icon("cart", 18)}${missing.length ? `Add ${plural(missing.length, "ingredient")} to groceries` : from.length ? "The rest is on the grocery list" : "All on the grocery list"}</button>` : ""}</div>`;
   };
   return `<p class="small muted" style="margin:0 4px 10px">This week's cooking. Tick one when it's cooked and it moves to the archive.</p>${planned.length > 1 ? sortControl("recipes", "recipes") : ""}
       <div class="card">${planned.length ? planned.map(card).join("") : '<p class="empty">No recipes planned. The + button adds one.</p>'}</div>
@@ -271,7 +285,11 @@ function listItemsBody(def: ListKind): string {
       mode,
       (x) => x.name,
     );
-  return `${items.length ? sortControl(def.key, def.title.toLowerCase()) : ""}<div class="card">${open.length ? `<ul class="list">${open.map((x) => itemRow(x, "li", def)).join("")}</ul>` : `<p class="empty">${items.length ? "All caught up." : "Nothing here yet. The + button adds one."}</p>`}</div>
+  const intro =
+    def.key === PANTRY_KEY
+      ? `<p class="small muted" style="margin:0 4px 10px">Special ingredients on hand to use up soon. Recipes show which ones they use, and planning meals starts from these without being limited to them. Tick one when it's used.</p>`
+      : "";
+  return `${intro}${items.length ? sortControl(def.key, def.title.toLowerCase()) : ""}<div class="card">${open.length ? `<ul class="list">${open.map((x) => itemRow(x, "li", def)).join("")}</ul>` : `<p class="empty">${items.length ? "All caught up." : "Nothing here yet. The + button adds one."}</p>`}</div>
       ${done.length ? `<div class="group-l">${escapeHtml(def.done)} · ${String(done.length)}</div><div class="card"><ul class="list">${done.map((x) => itemRow(x, "li", def)).join("")}</ul></div>` : ""}`;
 }
 

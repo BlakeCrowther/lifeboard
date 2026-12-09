@@ -24,6 +24,7 @@ const BASE_LISTS: readonly ListKind[] = [
   { key: "groceries", title: "Groceries", icon: "cart" },
   { key: "wish", title: "Wish list", icon: "star" },
   { key: "recipes", title: "Recipes", icon: "pot" },
+  { key: "pantry", title: "Pantry", icon: "leaf", done: "Used" },
   { key: "gifts", title: "Gifts", icon: "gift" },
   { key: "books", title: "Books", icon: "book", done: "Read", by: "Author" },
   { key: "movies", title: "Movies", icon: "film", done: "Watched" },
@@ -42,6 +43,45 @@ export const listKindsFor = (listKeys: readonly string[]): ListKind[] => [
       done: "Done",
     })),
 ];
+
+/** The list_key of the pantry: ingredients on hand to use up soon. */
+export const PANTRY_KEY = "pantry";
+
+const words = (s: string): string[] =>
+  s
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((w) =>
+      w.length < 4
+        ? w
+        : w
+            .replace(/ies$/, "y")
+            .replace(/oes$/, "o")
+            .replace(/([^s])s$/, "$1"),
+    );
+/** Whether `ingredient` names the pantry item `item`: every word of the shorter one is in the longer, plurals aside ("lemons" and "lemon juice", "heavy cream" and "cream"). */
+export function pantryMatch(ingredient: string, item: string): boolean {
+  const a = words(ingredient),
+    b = words(item);
+  if (!a.length || !b.length) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((w) => long.includes(w));
+}
+/** A recipe's ingredients split by what the pantry already holds: `from` pairs each covered ingredient with the pantry item it uses. */
+export function splitByPantry(
+  ingredients: readonly string[],
+  pantry: readonly string[],
+): { from: { ingredient: string; item: string }[]; rest: string[] } {
+  const from: { ingredient: string; item: string }[] = [],
+    rest: string[] = [];
+  for (const ingredient of ingredients) {
+    const item = pantry.find((p) => pantryMatch(ingredient, p));
+    if (item) from.push({ ingredient, item });
+    else rest.push(ingredient);
+  }
+  return { from, rest };
+}
 
 const AISLE_GUESSES: readonly (readonly [RegExp, GroceryAisle])[] = [
   [

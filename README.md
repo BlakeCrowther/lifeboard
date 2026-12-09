@@ -12,7 +12,7 @@ The game: your habits grow a **Garden** (one plant per habit), finishing the day
 | --------- | ------------------------------------------------------------------------------------------------------- |
 | **Today** | Today's tasks and the day's ring (done ÷ committed), the Ecosystem, habit plants, calendar, due lessons |
 | **Plan**  | The week ahead, day by day                                                                              |
-| **Lists** | Groceries, wish list, recipes, gifts, books, movies, shows, and any list you add                        |
+| **Lists** | Groceries, wish list, recipes, pantry, gifts, books, movies, shows, and any list you add                |
 | **Life**  | Health, Money, Home & Pets, Hobbies: tasks by area, small checklists, big-day countdowns                |
 | **Grow**  | Habits, yearly goals, and the Collection (finished biomes and pressed plants)                           |
 

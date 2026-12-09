@@ -15,6 +15,8 @@ import {
   amazonAsin,
   groceryListText,
   guessAisle,
+  pantryMatch,
+  splitByPantry,
   linkCardsHtml,
   notesHtml,
   researchLinks,
@@ -220,6 +222,30 @@ describe("guessAisle", () => {
     expect(guessAisle("Salmon fillets")).toBe("Meat & seafood");
     expect(guessAisle("Dish soap")).toBe("Household");
     expect(guessAisle("Birthday candles")).toBe("Other");
+  });
+});
+
+describe("pantry matching", () => {
+  it("matches across plurals and extra words, either way round", () => {
+    expect(pantryMatch("2 lemons, juiced", "Lemons")).toBe(true);
+    expect(pantryMatch("cream", "Heavy cream")).toBe(true);
+    expect(pantryMatch("glass noodle", "Potato glass noodles")).toBe(true);
+    expect(pantryMatch("cream cheese", "Heavy cream")).toBe(false);
+    expect(pantryMatch("rice vinegar", "Seven grain rice blend")).toBe(false);
+  });
+  it("splits a recipe's ingredients by what the pantry holds", () => {
+    expect(
+      splitByPantry(
+        ["chili crisp", "eggs", "rice"],
+        ["Chili crisp", "Rice blend"],
+      ),
+    ).toEqual({
+      from: [
+        { ingredient: "chili crisp", item: "Chili crisp" },
+        { ingredient: "rice", item: "Rice blend" },
+      ],
+      rest: ["eggs"],
+    });
   });
 });
 
