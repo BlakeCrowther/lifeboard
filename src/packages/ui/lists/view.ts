@@ -199,11 +199,38 @@ export const pantryOnHand = (): string[] =>
     .filter((x) => !x.done)
     .map((x) => x.name);
 
+/** What a recipe takes from the pantry, and the ingredients neither the pantry nor the open grocery list covers. */
+export function recipeNeeds(
+  r: Recipe,
+  pantry = pantryOnHand(),
+  onList = new Set(
+    model.groceries.filter((g) => !g.done).map((g) => g.name.toLowerCase()),
+  ),
+): ReturnType<typeof splitByPantry> & { missing: string[] } {
+  const split = splitByPantry(r.ingredients, pantry);
+  return {
+    ...split,
+    missing: split.rest.filter((i) => !onList.has(i.toLowerCase())),
+  };
+}
+const addLabel = ({
+  from,
+  rest,
+  missing,
+}: ReturnType<typeof recipeNeeds>): string => {
+  if (missing.length)
+    return `Add ${plural(missing.length, "ingredient")} to groceries`;
+  if (!rest.length) return "All in the pantry";
+  return from.length
+    ? "The rest is on the grocery list"
+    : "All on the grocery list";
+};
+
 function recipesBody(): string {
-  const have = new Set(
+  const pantry = pantryOnHand(),
+    onList = new Set(
       model.groceries.filter((g) => !g.done).map((g) => g.name.toLowerCase()),
-    ),
-    pantry = pantryOnHand();
+    );
   const planned = sortItems(
       model.recipes.filter((r) => !r.cooked),
       sortOf("recipes"),
@@ -213,11 +240,11 @@ function recipesBody(): string {
       .filter((r) => r.cooked)
       .sort((a, b) => (b.cookedAt || 0) - (a.cookedAt || 0));
   const card = (r: Recipe): string => {
-    const { from, rest } = splitByPantry(r.ingredients, pantry);
-    const missing = rest.filter((i) => !have.has(i.toLowerCase()));
+    const needs = recipeNeeds(r, pantry, onList),
+      { from, missing } = needs;
     const fromPantry =
       !r.cooked && from.length
-        ? `<p class="small" style="margin:2px 0 0">${icon("leaf", 14)} Uses from the pantry: ${from.map((f) => escapeHtml(f.item)).join(", ")}</p>`
+        ? `<p class="small" style="margin:2px 0 0">${icon("leaf", 14)} Uses from the pantry: ${[...new Set(from.map((f) => f.item))].map(escapeHtml).join(", ")}</p>`
         : "";
     const meta = [r.time, r.mood, r.ingredients.join(", ")]
       .filter(Boolean)
@@ -226,7 +253,7 @@ function recipesBody(): string {
     return `<div class="recipe">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h4>${externalLink(r.url, escapeHtml(r.name))}</h4>${meta ? `<p class="small muted" style="margin:2px 0 0">${meta}</p>` : ""}${fromPantry}${r.notes ? `<p class="small" style="margin:2px 0 0">${escapeHtml(r.notes)}</p>` : ""}</div>
       <button class="tick" data-act="recipe-cooked" data-id="${r.id}" aria-pressed="${String(r.cooked)}" aria-label="${r.cooked ? "Plan again" : "Cooked, archive"}: ${escapeHtml(r.name)}"><span class="ring">${icon("check", 16)}</span></button></div>
-      ${!r.cooked && r.ingredients.length ? `<button class="btn sm" style="margin-top:8px" data-act="recipe-add" data-id="${r.id}" ${missing.length ? "" : "disabled"}>${icon("cart", 18)}${missing.length ? `Add ${plural(missing.length, "ingredient")} to groceries` : from.length ? "The rest is on the grocery list" : "All on the grocery list"}</button>` : ""}</div>`;
+      ${!r.cooked && r.ingredients.length ? `<button class="btn sm" style="margin-top:8px" data-act="recipe-add" data-id="${r.id}" ${missing.length ? "" : "disabled"}>${icon("cart", 18)}${addLabel(needs)}</button>` : ""}</div>`;
   };
   return `<p class="small muted" style="margin:0 4px 10px">This week's cooking. Tick one when it's cooked and it moves to the archive.</p>${planned.length > 1 ? sortControl("recipes", "recipes") : ""}
       <div class="card">${planned.length ? planned.map(card).join("") : '<p class="empty">No recipes planned. The + button adds one.</p>'}</div>
@@ -285,10 +312,9 @@ function listItemsBody(def: ListKind): string {
       mode,
       (x) => x.name,
     );
-  const intro =
-    def.key === PANTRY_KEY
-      ? `<p class="small muted" style="margin:0 4px 10px">Special ingredients on hand to use up soon. Recipes show which ones they use, and planning meals starts from these without being limited to them. Tick one when it's used.</p>`
-      : "";
+  const intro = def.intro
+    ? `<p class="small muted" style="margin:0 4px 10px">${escapeHtml(def.intro)}</p>`
+    : "";
   return `${intro}${items.length ? sortControl(def.key, def.title.toLowerCase()) : ""}<div class="card">${open.length ? `<ul class="list">${open.map((x) => itemRow(x, "li", def)).join("")}</ul>` : `<p class="empty">${items.length ? "All caught up." : "Nothing here yet. The + button adds one."}</p>`}</div>
       ${done.length ? `<div class="group-l">${escapeHtml(def.done)} · ${String(done.length)}</div><div class="card"><ul class="list">${done.map((x) => itemRow(x, "li", def)).join("")}</ul></div>` : ""}`;
 }

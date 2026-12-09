@@ -226,23 +226,34 @@ describe("guessAisle", () => {
 });
 
 describe("pantry matching", () => {
-  it("matches across plurals and extra words, either way round", () => {
+  it("matches the same thing across plurals, amounts and brand names", () => {
     expect(pantryMatch("2 lemons, juiced", "Lemons")).toBe(true);
-    expect(pantryMatch("cream", "Heavy cream")).toBe(true);
     expect(pantryMatch("glass noodle", "Potato glass noodles")).toBe(true);
+    expect(pantryMatch("chili crisp", "Fly By Jing Sichuan chili crisp")).toBe(
+      true,
+    );
+    expect(
+      pantryMatch("1 can coconut milk", "Half a can of coconut milk"),
+    ).toBe(true);
+    expect(pantryMatch("cookies", "Cookie")).toBe(true);
+  });
+  it("never covers an ingredient with something merely related", () => {
+    expect(pantryMatch("milk", "Half a can of coconut milk")).toBe(false);
+    expect(pantryMatch("butter", "Peanut butter")).toBe(false);
+    expect(pantryMatch("rice vinegar", "Rice")).toBe(false);
+    expect(pantryMatch("chicken stock", "Chicken")).toBe(false);
     expect(pantryMatch("cream cheese", "Heavy cream")).toBe(false);
-    expect(pantryMatch("rice vinegar", "Seven grain rice blend")).toBe(false);
   });
   it("splits a recipe's ingredients by what the pantry holds", () => {
     expect(
       splitByPantry(
-        ["chili crisp", "eggs", "rice"],
-        ["Chili crisp", "Rice blend"],
+        ["chili crisp", "eggs", "rice blend"],
+        ["Chili crisp", "Seven grain rice blend"],
       ),
     ).toEqual({
       from: [
         { ingredient: "chili crisp", item: "Chili crisp" },
-        { ingredient: "rice", item: "Rice blend" },
+        { ingredient: "rice blend", item: "Seven grain rice blend" },
       ],
       rest: ["eggs"],
     });
