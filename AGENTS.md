@@ -48,6 +48,16 @@ Every subagent a skill spawns uses the subagent model in "This board's settings"
 - Publishing pre-approved: not set (lifeboard-setup asks)
 - Subagent model: sonnet
 
+## UI changes: prototype first
+
+Before you build a new card, sheet, flow or control on the board, show the owner options and let them pick one. Skip this for bug fixes, copy changes, small tweaks that keep the current look, and unattended runs (the daily routine never asks). The `suggest` skill runs the same pick-one flow for a plain-language wish; this adds the pictures.
+
+1. Draw 2 or 3 options on one Design canvas where your artifact tools offer the Design type; otherwise a plain HTML page, or a few lines each.
+2. Draw every option at phone (400×844, the theme walk's width) and desktop (1280×800), the desktop frame under its phone frame. Owners tend to check only the size they use, and the other size is where layouts break.
+3. Make an option with states (open, edit, accept, dismiss) clickable. When motion is the point (a celebration, a ring filling) and your tools offer an animation type, add a short animation and link it from the canvas.
+4. Take colors and fonts from the board's theme, as the page does. A canvas is private to the owner, so it may show their own tasks; anything for the public repo uses made-up data.
+5. Ask which option to build, then build only that one.
+
 ## Improve as you go (verify → fix the cause → log)
 
 Every task and every skill run in this repo ends with this loop. It's how the prompts, skills and gates get better instead of the same mistake repeating.
