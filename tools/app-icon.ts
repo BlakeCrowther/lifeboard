@@ -2,16 +2,8 @@
 // sets it as a Finder custom icon on the installed board apps (README "Install as a desktop app"). A custom icon
 // leaves the apps' signed files alone: replacing Contents/Resources/app.icns would change the code signature Claude
 // checks at launch. Needs Playwright's Chromium and the network (the wordmark's Google font).
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  utimesSync,
-  writeFileSync,
-  type Dirent,
-} from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { execFileSync } from "node:child_process";
 import { ROOT, launchChromium } from "../tests/e2e/browser.ts";
@@ -22,14 +14,12 @@ import {
   fontsHref,
   installedTheme,
 } from "../src/packages/themes/lib/theme-css.ts";
+import { findApps } from "./desktop-apps.ts";
 import { loadThemes } from "./themes.ts";
 
 /* the macOS icon grid: an 824px tile centered in 1024, leaving room for the shadow */
 const SIZE = 1024,
   INSET = 100;
-/* where desktop installs of a web page live: Claude's "Claude Apps", a browser's "Chrome Apps.localized" and the like */
-const INSTALL_FOLDER = /^.+ Apps(\.localized)?$/;
-
 const { values: args } = parseArgs({
   options: {
     theme: { type: "string", default: DEFAULT_THEME_ID },
@@ -39,38 +29,6 @@ const { values: args } = parseArgs({
     reset: { type: "boolean", default: false },
   },
 });
-
-/** A folder's entries, or none when it can't be read. */
-const listDir = (dir: string): Dirent[] => {
-  try {
-    return readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-};
-
-/** The installed board apps: --app, else every app named like lifeboard in the install folders under ~/Applications. */
-function findApps(): string[] {
-  if (args.app) {
-    /* pnpm runs scripts from the repo root; INIT_CWD is where the user ran it */
-    const app = resolve(process.env["INIT_CWD"] ?? process.cwd(), args.app);
-    if (!existsSync(app)) throw new Error(`No app at ${app}.`);
-    return [app];
-  }
-  const apps = join(homedir(), "Applications"),
-    found = listDir(apps)
-      .filter((e) => e.isDirectory() && INSTALL_FOLDER.test(e.name))
-      .flatMap((e) =>
-        listDir(join(apps, e.name))
-          .filter((a) => /lifeboard.*\.app$/i.test(a.name))
-          .map((a) => join(apps, e.name, a.name)),
-      );
-  if (!found.length)
-    throw new Error(
-      `No board app in ${apps}. Install the board as a desktop app first (README "Install as a desktop app"), or pass --app <path>.`,
-    );
-  return found;
-}
 
 /** Sets (or, with no image, removes) a Finder custom icon on each app, then restarts the Dock to show them. */
 function setFinderIcons(apps: readonly string[], png: string): void {
@@ -162,7 +120,7 @@ if (args.mode !== "light" && args.mode !== "dark")
 const onMac = process.platform === "darwin";
 if (args.reset) {
   if (!onMac) throw new Error("--reset is for the macOS desktop app.");
-  const apps = findApps();
+  const apps = findApps(args.app);
   setFinderIcons(apps, "");
   console.log(`Removed the custom icon from ${apps.join(", ")}.`);
 } else {
@@ -175,7 +133,7 @@ if (args.reset) {
       'Not a Mac: set the PNG as the app\'s icon by hand (README "Install as a desktop app").',
     );
   else {
-    const apps = findApps();
+    const apps = findApps(args.app);
     setFinderIcons(apps, png);
     console.log(
       `Set it as the icon of ${apps.join(", ")}. If the Dock still shows an old icon, quit that app and open it again.`,
