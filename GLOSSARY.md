@@ -36,6 +36,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Gift ideas** (`gift_ideas`, code `giftIdeas`): ideas per person, marked given.
 - **Shop links** (`links` on `buy_list_items` and `gift_ideas`, code `ShopLink`): links research found (url, label, price, image, and an optional short `note` saying why the card is there: Top pick, Budget, Splurge, Used, Review), shown as cards with a picture, up to 8 per item. `image` must be a small `data:` image or an artifact `/_blob/` asset: the published page's content security policy blocks remote images, so a remote URL shows the site's initial instead.
 - **Lists** (`list_items`, code `listItemsByKey`): books, films and other lists, grouped by `list_key`.
+- **Pantry** (`list_items` with `list_key: "pantry"`, code `PANTRY_KEY`): special ingredients on hand to use up soon, with notes on where they are. Open items are suggestions for recipe planning, never a limit: a recipe shows which it uses, and adding its ingredients to Groceries skips them. Ticking one marks it used. Agents planning meals off the board read the same rows.
 - **Groceries** (`groceries`), **Recipes** (`recipes`), **Goals** (`goals`), **Logs** (`logs`): same name in code and UI.
 - **Snapshot** (`snapshots`): fetched outside data (calendar, conditions) the page shows.
 - **Conditions card**: the weather and surf for the profile's place, from `snapshots/conditions`, on Today under "At a glance"; titled with the place, or "Local conditions" without one.
