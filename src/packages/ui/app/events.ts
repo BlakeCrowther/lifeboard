@@ -480,9 +480,9 @@ function onClick(e: MouseEvent): void {
       const t = task();
       if (!t) break;
       viewState.expandedId = null;
-      const sheet = splitSheet(t);
-      openSheet(sheet);
-      if (!sheet.steps) void proposeSteps(sheet, "", renderSheet);
+      openSheet(splitSheet(t));
+      const opened = viewState.sheet;
+      if (opened && !opened.steps) void proposeSteps(opened, "", renderSheet);
       break;
     }
     case "split-adjust":

@@ -201,6 +201,68 @@ async function main(): Promise<void> {
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
 
+    /* Break into steps with Claude in the page: the steps become tasks under the task, which loses its do date */
+    try {
+      await page.evaluate(() => {
+        const claude = window.claude as unknown as {
+          use: (c: string) => Promise<unknown>;
+        };
+        const use = claude.use.bind(claude);
+        claude.use = (c: string) =>
+          c === "sample"
+            ? Promise.resolve({
+                json: () =>
+                  Promise.resolve({
+                    steps: [
+                      { title: "Open the file", minutes: 10 },
+                      { title: "Draft the middle", minutes: 25 },
+                      { title: "Send it", minutes: 10 },
+                    ],
+                  }),
+              })
+            : use(c);
+      });
+      await click('[data-act="tab"][data-val="today"]');
+      if (!(await page.locator('#main [data-act="expand"]').count()))
+        await click('[data-act="ring-tasks"]');
+      const parentId = await page
+        .locator("#main li.task:not(.done)")
+        .first()
+        .getAttribute("data-id");
+      await click(
+        `#main li.task[data-id="${parentId ?? ""}"] [data-act="expand"]`,
+      );
+      await click(`#main [data-act="split"][data-id="${parentId ?? ""}"]`);
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill('#sheet [name="step-title-1"]', "Draft the middle part");
+      await click("#sheetSubmit");
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 3; t++) {
+        steps = (await docs("tasks")).filter(
+          (d) => d["parent_id"] === parentId,
+        );
+        if (steps.length < 3) await page.waitForTimeout(200);
+      }
+      const parent =
+        (await page.evaluate(
+          (id) => window.MOCK?.["tasks"]?.[id ?? ""] as Doc | undefined,
+          parentId,
+        )) ?? {};
+      if (
+        steps.length !== 3 ||
+        !steps.some((d) => d["title"] === "Draft the middle part") ||
+        parent["due_date"]
+      )
+        errors.push(
+          `break into steps: expected 3 steps (one edited) under ${String(parentId)} and no do date on it, got ${String(steps.length)} steps, due ${String(parent["due_date"])}`,
+        );
+      else console.log("ui-smoke: a task broken into 3 steps, one edited");
+    } catch (e) {
+      errors.push(`break into steps: ${message(e)}`);
+    }
+
     /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
        type, let another device write, then press the form's button with a real pointer */
     await click('[data-act="tab"][data-val="lists"]');
