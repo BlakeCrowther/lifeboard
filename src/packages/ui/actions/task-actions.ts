@@ -33,14 +33,22 @@ export function toggleTask(id: string, button: Element | null): void {
   if (!t) return;
   const d = t.doc;
   playCue(t.done ? "undo" : "task");
-  /* a container closes with its last step and reopens with any (SPEC.md Task tree) */
-  const containers = containerChanges(
-    { ...t, done: !t.done },
-    model.tasks.map((x) => (x.id === id ? { ...x, done: !t.done } : x)),
-  );
-  const closedTop = containers.at(-1)?.done
-    ? taskById(containers.at(-1)?.id ?? "")
-    : undefined;
+  /* a container closes with its last step and reopens with any (SPEC.md Task tree). Read when the write runs, from the
+     store (optimistic), so a sibling ticked a moment before, still animating or not yet in the model, is seen done */
+  let containers: { id: string; done: boolean }[] = [];
+  const containersNow = (): { id: string; done: boolean }[] =>
+    containerChanges(
+      { ...t, done: !t.done },
+      model.tasks.map((x) => {
+        const doc = x.id === id ? null : store.get("tasks", x.id);
+        return {
+          ...x,
+          done: x.id === id ? !t.done : doc ? doc.status === "done" : x.done,
+        };
+      }),
+    );
+  const closedTop = (): BoardTask | undefined =>
+    containers.at(-1)?.done ? taskById(containers.at(-1)?.id ?? "") : undefined;
   const patchContainers = (rec: UndoRecord) =>
     containers.map((c) =>
       store.patch(
@@ -53,6 +61,7 @@ export function toggleTask(id: string, button: Element | null): void {
       ),
     );
   const finish = (): void => {
+    containers = containersNow();
     if (t.done) {
       void runWrite(
         (rec) =>
@@ -74,6 +83,7 @@ export function toggleTask(id: string, button: Element | null): void {
         ? nextDueAfter(d.recurrence_rule, d, clock.today)
         : null;
     feedEcosystem();
+    const top = closedTop();
     void runWrite(
       (rec) =>
         Promise.all([
@@ -88,8 +98,8 @@ export function toggleTask(id: string, button: Element | null): void {
         ]),
       next
         ? `Done. Next one ${relativeDay(next)}`
-        : closedTop
-          ? `Done, and that finishes “${closedTop.title}”.`
+        : top
+          ? `Done, and that finishes “${top.title}”.`
           : "Done. Nice.",
     );
   };

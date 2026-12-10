@@ -92,8 +92,12 @@ export function viewToday(): string {
   const eff = (t: BoardTask): string => effectiveDateOf(t) ?? "";
   /* tier 1: needs me now. Past their day: Overdue (deadline, or due date with no deadline, passed) and Slipped (due date
      passed, deadline still ahead); then Today. Neither past list counts against today's ring until pulled into today. */
-  const carried = b.urgent.filter((t) => eff(t) < today),
-    dueToday = b.urgent.filter((t) => eff(t) >= today);
+  /* a container (a task with steps under it) is never done itself and its deadline is its steps' too, so Today lists
+     only its steps, each with the trail back to it (SPEC.md Task tree) */
+  const parents = new Set(model.tasks.map((t) => t.parent)),
+    urgent = b.urgent.filter((t) => !parents.has(t.id));
+  const carried = urgent.filter((t) => eff(t) < today),
+    dueToday = urgent.filter((t) => eff(t) >= today);
   /* today's list holds what is left of the pace; the rest of today is the river (SPEC.md Ring %) */
   const tally = boardRingTally(),
     pace = todayPace(tally),

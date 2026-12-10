@@ -46,31 +46,26 @@ export function ringTally(
   const tally: Record<DateString, RingDay> = {};
   const dayOf = (date: DateString): RingDay =>
     (tally[date] ??= { done: 0, committed: 0, target: 0, extra: 0 });
+  /* counted tasks under each key (quick wins of a day, steps of one parent on a day); a task past either cap counts
+     toward neither, so it never uses up the other's room */
   const counts = new Map<string, number>();
-  /** the next count under `key` (quick wins of a day, steps of one parent on a day) */
-  const bump = (key: string): number => {
-    const n = (counts.get(key) ?? 0) + 1;
-    counts.set(key, n);
-    return n;
-  };
+  const full = (key: string | null, cap: number | undefined): boolean =>
+    key != null && (counts.get(key) ?? 0) >= (cap ?? Infinity);
   for (const task of tasks) {
     if (task.doneDate) {
       const date = task.doneDate;
       const day = dayOf(date);
       const first = firstCommittedDay(task);
-      const quick =
-        task.created === date && (first == null || first >= date)
-          ? bump(date)
-          : 0;
-      const sibling = task.parent ? bump(`${date} ${task.parent}`) : 0;
-      if (
-        quick > (caps.quickWins ?? Infinity) ||
-        sibling > (caps.perParent ?? Infinity)
-      )
+      const quickKey =
+        task.created === date && (first == null || first >= date) ? date : null;
+      const siblingKey = task.parent ? `${date} ${task.parent}` : null;
+      if (full(quickKey, caps.quickWins) || full(siblingKey, caps.perParent))
         day.extra++;
       else {
         day.done++;
         day.committed++;
+        for (const key of [quickKey, siblingKey])
+          if (key != null) counts.set(key, (counts.get(key) ?? 0) + 1);
       }
     }
     const committedDays = task.days?.length

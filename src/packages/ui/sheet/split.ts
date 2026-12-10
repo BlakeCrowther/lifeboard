@@ -3,7 +3,12 @@
    says Not now. With no Claude in the page the ask is saved for the daily routine, whose proposal waits on the task. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
 import { RULES } from "../../game/index.ts";
-import { firstCommittedDay, pushCount, spaceSteps } from "../../tasks/index.ts";
+import {
+  firstCommittedDay,
+  leavesOf,
+  pushCount,
+  spaceSteps,
+} from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
 import { clock, relativeDay, weekdayName } from "../shared/clock.ts";
 import type { UndoRecord } from "../../db/index.ts";
@@ -23,25 +28,29 @@ const MAX_STEPS = 6;
 const taskOf = (c: Sheet): BoardTask | undefined =>
   model.tasks.find((t) => t.id === c.taskId);
 
-/** Open tasks already on a day, for spacing. */
-const loadOn = (date: DateString): number =>
-  model.tasks.filter((t) => !t.done && effectiveDateOf(t) === date).length;
+/** A deadline steps can still keep: one already passed would make every step overdue the moment it is made. */
+const liveDeadline = (deadline: DateString | null): DateString | null =>
+  deadline && deadline >= clock.today ? deadline : null;
 
-/** The days a plan of `count` steps due by `deadline` would use. */
+/** The days a plan of `count` steps due by `deadline` would use. A day's load is its open doable tasks: a container is
+    never done itself, so it holds no room. */
 function daysFor(deadline: DateString | null, count: number): DateString[] {
   if (!count) return [];
+  const load = new Map<DateString, number>();
+  for (const t of leavesOf(model.tasks)) {
+    const date = t.done ? null : effectiveDateOf(t);
+    if (date) load.set(date, (load.get(date) ?? 0) + 1);
+  }
   return spaceSteps(count, clock.today, {
     deadline,
     pace: todayPace(),
-    load: loadOn,
+    load: (date) => load.get(date) ?? 0,
   });
 }
 
 /** Steps from Claude's (or the routine's) reply: titles kept short, days checked, the rest spaced. */
-export function stepsFrom(
-  raw: unknown,
-  deadline: DateString | null,
-): StepDraft[] {
+export function stepsFrom(raw: unknown, dueBy: DateString | null): StepDraft[] {
+  const deadline = liveDeadline(dueBy);
   const list = Array.isArray(raw) ? raw : [];
   const parsed = list
     .map((x: unknown) => {
@@ -123,6 +132,16 @@ export async function proposeSteps(
 /** Reads the step fields back into the sheet, so an edit survives a redraw. */
 export function readSteps(c: Sheet, form: ParentNode): void {
   if (!c.steps) return;
+  /* the day field's max is only a hint to the picker: a typed day past the deadline is pulled back to it */
+  const typedDeadline =
+    form.querySelector<HTMLInputElement>("[name=deadline]")?.value ?? "";
+  const deadline = liveDeadline(
+    c.kind === "split"
+      ? (taskOf(c)?.deadline ?? null)
+      : isDateString(typedDeadline)
+        ? typedDeadline
+        : null,
+  );
   c.steps = c.steps.map((s, i) => {
     const field = (name: string): string =>
       form.querySelector<HTMLInputElement>(`[name="step-${name}-${String(i)}"]`)
@@ -131,7 +150,12 @@ export function readSteps(c: Sheet, form: ParentNode): void {
     const due = field("due");
     return {
       title: field("title").trim() || s.title,
-      due: isDateString(due) && due >= clock.today ? due : s.due,
+      due:
+        isDateString(due) && due >= clock.today
+          ? deadline && due > deadline
+            ? deadline
+            : due
+          : s.due,
       minutes: Number.isFinite(minutes) && minutes > 0 ? minutes : null,
     };
   });
@@ -140,8 +164,9 @@ export function readSteps(c: Sheet, form: ParentNode): void {
 /** The editable list of steps (title, day, minutes, remove), with Add a step while there is room. */
 export function stepRows(
   steps: readonly StepDraft[],
-  deadline: DateString | null,
+  dueBy: DateString | null,
 ): string {
+  const deadline = liveDeadline(dueBy);
   const rows = steps
     .map(
       (s, i) => `<li class="step">
@@ -214,7 +239,7 @@ export function createSteps(
             title: s.title,
             category: parent.group,
             due_date: s.due,
-            deadline_date: parent.deadline,
+            deadline_date: liveDeadline(parent.deadline),
             icon_key: parent.icon,
           }),
           parent_id: parent.id,
@@ -288,7 +313,7 @@ export function snoozeSplit(c: Sheet): void {
         },
         rec,
       ),
-    `Okay. It won’t ask to split “${t.title}” for a week.`,
+    `Okay. It won’t ask to split “${t.title}” for ${String(RULES.split.snoozeDays)} days.`,
   );
 }
 

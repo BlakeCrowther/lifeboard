@@ -95,7 +95,7 @@ const STARTER_TASKS: readonly {
     title: "Finish this task to fill today's ring",
     inDays: 0,
     notes:
-      "Tap the circle to finish a task. Today's ring is done ÷ committed: every task due today counts, and finishing it fills the ring. Each day's ring earns Growth (up to 10, plus 5 for a full ring), which grows your Ecosystem through its phases and biomes. A day with nothing due is neutral.",
+      "Tap the circle to finish a task. Today's ring closes at your pace (the number of tasks you usually finish), or at everything due today when that is fewer; finishing a task fills it. Each day's ring earns Growth (up to 10, plus 5 for a full ring), which grows your Ecosystem through its phases and biomes. A day with nothing due is neutral.",
   },
   {
     title: "Add your first habit",

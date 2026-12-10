@@ -13,11 +13,16 @@ import { readRule } from "./repeat-fields.ts";
 import { askForSheet } from "./sheet-ask.ts";
 import { stepsFrom, usableSteps } from "./split.ts";
 
-function prompt(text: string): string {
+function prompt(text: string, kept: readonly string[]): string {
   return (
     [
       `You turn one line someone typed into a task for their personal to-do board. Today is ${weekdayName(weekdayOf(clock.today))} ${clock.today}.`,
       `They typed: ${JSON.stringify(text)}`,
+      ...(kept.length
+        ? [
+            `These words are part of the title, never a date, time or repeat: ${kept.map((w) => JSON.stringify(w)).join(", ")}.`,
+          ]
+        : []),
       `Write a short title that starts with a verb. Pick the group from ${TASK_GROUPS.join(", ")}. A do date is the day they plan to do it; a deadline is the day it is due. Give either only when the line names or clearly implies one, as YYYY-MM-DD on or after today. Notes hold any detail the title leaves out (times, places, people), or "".`,
       "When it is more than one sitting of work, also write 3 to 5 steps: each starts with a verb and ends in something you can see, the first is the smallest possible start (10 minutes or less), the last is the finish line. Suggest minutes for each (10 to 30). Otherwise steps is [].",
       'Reply with JSON only: {"title": string, "group": string, "due": "YYYY-MM-DD" or "", "deadline": "YYYY-MM-DD" or "", "notes": string, "steps": [{"title": string, "minutes": number}]}',
@@ -69,7 +74,7 @@ export async function fillTask(
     redraw,
     async (sample) => {
       const reply = objectOf(
-        await sample.json(prompt(text), {
+        await sample.json(prompt(text, c.kept ?? []), {
           modelTier: assistantSpeed("quick"),
         }),
       );
