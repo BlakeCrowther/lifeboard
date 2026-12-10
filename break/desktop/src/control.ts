@@ -4,6 +4,9 @@
    STATUS_EVERY_MS and on every change; a file older than STATUS_STALE_MS means Break is not running. */
 import type { Status } from "./timer.ts";
 
+/** Break's data folder name (under the OS's app-data folder), its status file and its macOS LaunchAgent label. */
+export const APP_NAME = "LifeboardBreak";
+export const LABEL = "com.lifeboard.break";
 export const STATUS_FILE = "status.json";
 export const STATUS_EVERY_MS = 30_000;
 export const STATUS_STALE_MS = 90_000;

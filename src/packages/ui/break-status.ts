@@ -1,18 +1,28 @@
 /* Lifeboard Break's status.json as the board reads it (Settings → Break, shared/break-app.ts). Pure, so tests reach it. */
 
-/** Kept in step with break/desktop/src/control.ts (StatusDoc, STATUS_STALE_MS). */
-const STATUS_STALE_MS = 90_000;
-export interface BreakStatus {
-  state: "work" | "break" | "paused" | "away" | "off";
-  minutesLeft: number | null;
-  pausedUntil: number | null;
-  workMinutes: number;
-  breakMinutes: number;
-  login: boolean | null;
-  launch: [string, string];
-  at: number;
-}
+import {
+  APP_NAME,
+  LABEL,
+  STATUS_FILE,
+  STATUS_STALE_MS,
+  type StatusDoc,
+} from "../../../break/desktop/src/control.ts";
 
+export { LABEL as BREAK_LABEL };
+
+/** Where Break keeps status.json on each OS (app.getPath("appData") in Electron), from the home folder. */
+export const breakStatusPath = (platform: string): string =>
+  `~/${platform === "darwin" ? "Library/Application Support" : platform === "win32" ? "AppData/Roaming" : ".config"}/${APP_NAME}/${STATUS_FILE}`;
+
+export type BreakStatus = Omit<StatusDoc, "v">;
+
+const BREAK_STATES: readonly BreakStatus["state"][] = [
+  "work",
+  "break",
+  "paused",
+  "away",
+  "off",
+];
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 
@@ -31,7 +41,7 @@ export function parseBreakStatus(text: string): BreakStatus | null {
     at = num(r["at"]);
   if (
     typeof state !== "string" ||
-    !["work", "break", "paused", "away", "off"].includes(state) ||
+    !BREAK_STATES.includes(state as BreakStatus["state"]) ||
     !Array.isArray(launch) ||
     launch.length !== 2 ||
     !launch.every((p) => typeof p === "string" && p !== "") ||

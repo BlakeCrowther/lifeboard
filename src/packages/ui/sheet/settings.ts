@@ -11,10 +11,9 @@ import {
   todayDate,
   zoneHistoryOf,
 } from "../../dates/clock.ts";
-import { shortDate } from "../../dates/index.ts";
 import { hardModeChosen, hardModeOn } from "../../game/index.ts";
 import { breakApp, type BreakStatus } from "../shared/break-app.ts";
-import { clock, firstDayOfHabitWeek } from "../shared/clock.ts";
+import { firstDayOfHabitWeek, relativeDay } from "../shared/clock.ts";
 import { escapeHtml, timeOfDay } from "../shared/format.ts";
 import {
   ASSISTANT_SPEEDS,
@@ -116,52 +115,80 @@ const section = (id: SettingsPage, body: string): string =>
 /* Settings → Break: what Lifeboard Break is doing on this computer and buttons to steer it (shared/break-app.ts).
    Only the board's desktop app can see it; elsewhere this shows the last break the board logged. */
 function lastBreakLine(): string {
-  const at = model.logs
-    .filter(
-      (l) =>
-        l.kind === "break" &&
-        (l.label === "done" || l.label === "skip") &&
-        l.at,
-    )
-    .reduce((max, l) => Math.max(max, l.at ?? 0), 0);
+  let at = 0;
+  for (const l of model.logs)
+    if (l.kind === "break" && (l.label === "done" || l.label === "skip"))
+      at = Math.max(at, l.at ?? 0);
   if (!at) return "No breaks from Break logged yet.";
-  const day = dateOfInstant(at);
-  return `Last break ${day === clock.today ? "today" : shortDate(day)} at ${timeOfDay(at)}.`;
+  const day = relativeDay(dateOfInstant(at));
+  return `Last break ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day} at ${timeOfDay(at)}.`;
 }
 const breakWords =
   'data-words="break timer start pause resume login quit lifeboard break"';
 const breakBtn = (act: string, label: string, primary = false): string =>
   `<button type="button" class="btn${primary ? " primary" : ""}" data-act="${act}"${breakApp.busy ? " disabled" : ""}>${label}</button>`;
-function breakStatusCopy(s: BreakStatus, running: boolean): [string, string] {
+
+/** What Settings shows for each thing Break can be doing: the card, its dot, the buttons and the menu summary. */
+interface BreakLook {
+  title: string;
+  sub: string;
+  dot: "on" | "off" | "wait";
+  buttons: string;
+  summary: string;
+}
+function breakLook(s: BreakStatus, running: boolean): BreakLook {
   if (!running)
-    return [
-      "Break is off",
-      `${lastBreakLine()} ${s.login === false ? "It doesn’t start at login, so start it here." : "It starts again at your next login, or start it now."}`,
-    ];
+    return {
+      title: "Break is off",
+      sub: `${lastBreakLine()} ${s.login === false ? "It doesn’t start at login, so start it here." : "It starts again at your next login, or start it now."}`,
+      dot: "off",
+      buttons: breakBtn("break-start", "Start Break", true),
+      summary: "Off",
+    };
   if (s.state === "paused")
-    return [
-      "Break is paused",
-      s.pausedUntil ? `Back on at ${timeOfDay(s.pausedUntil)}.` : "Paused.",
-    ];
+    return {
+      title: "Break is paused",
+      sub: s.pausedUntil
+        ? `Back on at ${timeOfDay(s.pausedUntil)}.`
+        : "Paused.",
+      dot: "wait",
+      buttons: breakBtn("break-resume", "Resume", true),
+      summary: "Paused",
+    };
   if (s.state === "break")
-    return ["On a break now", "The board is covering your screens."];
+    return {
+      title: "On a break now",
+      sub: "The board is covering your screens.",
+      dot: "on",
+      buttons: "",
+      summary: "On a break",
+    };
   if (s.state === "away")
-    return [
-      "Break is waiting",
-      "It starts counting again when you’re back at this computer.",
-    ];
-  return [
-    "Break is on",
-    s.minutesLeft == null ? "" : `Next break in ${String(s.minutesLeft)} min.`,
-  ];
+    return {
+      title: "Break is waiting",
+      sub: "It starts counting again when you’re back at this computer.",
+      dot: "wait",
+      buttons: "",
+      summary: "Waiting for you",
+    };
+  const next =
+    s.minutesLeft == null ? "" : `Next break in ${String(s.minutesLeft)} min.`;
+  return {
+    title: "Break is on",
+    sub: next,
+    dot: "on",
+    buttons:
+      breakBtn("break-now", "Break now") +
+      breakBtn("break-pause", "Pause 1 hour"),
+    summary:
+      s.minutesLeft == null
+        ? "On"
+        : `On · next in ${String(s.minutesLeft)} min`,
+  };
 }
 function breakFields(): string {
   const v = breakApp.view;
-  const card = (
-    title: string,
-    sub: string,
-    dot: "on" | "off" | "wait",
-  ): string =>
+  const card = (title: string, sub: string, dot: BreakLook["dot"]): string =>
     `<div class="set-break" ${breakWords}><p class="set-bt"><i class="set-dot ${dot}" aria-hidden="true"></i>${title}</p>${sub ? `<p class="qhint">${sub}</p>` : ""}</div>`;
   if (v.kind === "loading") return card("Checking Break…", "", "wait");
   if (v.kind === "elsewhere")
@@ -196,41 +223,22 @@ function breakFields(): string {
       `<div class="row-btns" ${breakWords}>${breakBtn("copy-break-prompt", "Copy prompt for Claude Code", true)}</div><p class="qhint" ${breakWords}>Paste it into Claude Code in your board’s copy. The break-setup skill installs Break and starts it.</p>`
     );
   const { status: s, running } = v;
-  const [title, sub] = breakStatusCopy(s, running);
-  const buttons = !running
-    ? breakBtn("break-start", "Start Break", true)
-    : s.state === "paused"
-      ? breakBtn("break-resume", "Resume", true)
-      : s.state === "work"
-        ? breakBtn("break-now", "Break now") +
-          breakBtn("break-pause", "Pause 1 hour")
-        : "";
+  const look = breakLook(s, running);
   return (
-    card(
-      title,
-      sub,
-      running
-        ? s.state === "work" || s.state === "break"
-          ? "on"
-          : "wait"
-        : "off",
-    ) +
-    (buttons ? `<div class="row-btns" ${breakWords}>${buttons}</div>` : "") +
+    card(look.title, look.sub, look.dot) +
+    (look.buttons
+      ? `<div class="row-btns" ${breakWords}>${look.buttons}</div>`
+      : "") +
     (running && s.login !== null
       ? choice("Start at login", "break-login", ON_OFF, s.login ? "on" : "off")
       : "") +
     `<p class="qhint" ${breakWords}>Work ${String(s.workMinutes)} min, break ${String(s.breakMinutes)} min. Change the lengths from Break’s icon in the menu bar or tray.${s.login === null ? " Break has no login entry: run break-setup to add one." : ""}</p>`
   );
 }
-function breakSummary(): string {
-  const v = breakApp.view;
-  if (v.kind !== "status") return lastBreakLine().replace(/\.$/, "");
-  if (!v.running) return "Off";
-  if (v.status.state === "paused") return "Paused";
-  if (v.status.state === "work" && v.status.minutesLeft != null)
-    return `On · next in ${String(v.status.minutesLeft)} min`;
-  return "On";
-}
+const breakSummary = (): string =>
+  breakApp.view.kind === "status"
+    ? breakLook(breakApp.view.status, breakApp.view.running).summary
+    : lastBreakLine().replace(/\.$/, "");
 
 /** The side menu (wide screens) and dropdown (phones) entries, each with a one-line summary of the page. */
 function settingsNav(summaries: Record<SettingsPage, string>): string {

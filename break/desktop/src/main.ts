@@ -22,6 +22,7 @@ import {
 } from "electron";
 import type { BarState } from "./bar-state.ts";
 import {
+  APP_NAME,
   commandOf,
   STATUS_EVERY_MS,
   STATUS_FILE,
@@ -50,10 +51,10 @@ const COVER_RETRIES = 40;
 // Wayland lets no app place windows on a given screen or keep them on top; XWayland does.
 if (process.platform === "linux")
   app.commandLine.appendSwitch("ozone-platform", "x11");
-app.setName("LifeboardBreak");
+app.setName(APP_NAME);
 const home =
   process.env["LIFEBOARD_BREAK_HOME"] ??
-  path.join(app.getPath("appData"), "LifeboardBreak");
+  path.join(app.getPath("appData"), APP_NAME);
 fs.mkdirSync(home, { recursive: true });
 app.setPath("userData", home);
 const settingsFile = path.join(home, "settings.json");
@@ -209,12 +210,12 @@ function writeStatus(off = false): void {
   const doc = statusDoc(
     off ? "off" : timer.status(at),
     timer.pausedUntil,
-    settings,
+    { workMinutes: settings.workMinutes, breakMinutes: settings.breakMinutes },
     login,
     launch,
     at,
   );
-  const text = JSON.stringify({ ...doc, at: 0 });
+  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${String(doc.workMinutes)} ${String(doc.breakMinutes)}`;
   if (
     !off &&
     text === statusWritten.text &&

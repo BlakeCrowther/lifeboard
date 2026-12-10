@@ -8,9 +8,11 @@ import {
   type DesktopCapability,
   type DesktopChild,
 } from "./artifact-runtime.ts";
-import { render } from "./redraw.ts";
+import { scheduleRender } from "./redraw.ts";
 import {
+  BREAK_LABEL,
   breakRunning,
+  breakStatusPath,
   parseBreakStatus,
   type BreakStatus,
 } from "../break-status.ts";
@@ -32,18 +34,30 @@ export const breakApp = {
   busy: false,
 };
 
-async function statusPath(desktop: DesktopCapability): Promise<string> {
-  const platform = (await desktop.os?.platform()) ?? "";
-  if (platform === "darwin")
-    return "~/Library/Application Support/LifeboardBreak/status.json";
-  if (platform === "win32")
-    return "~/AppData/Roaming/LifeboardBreak/status.json";
-  return "~/.config/LifeboardBreak/status.json";
-}
+let platform: string | null = null;
+const platformOf = async (desktop: DesktopCapability): Promise<string> =>
+  (platform ??= (await desktop.os?.platform()) ?? "");
 
 function set(view: BreakView): void {
+  if (JSON.stringify(view) === JSON.stringify(breakApp.view)) return;
   breakApp.view = view;
-  render();
+  scheduleRender();
+}
+
+/** Break's status now, or null when it has none on this computer. Needs full access. */
+async function readStatus(
+  desktop: DesktopCapability,
+): Promise<BreakStatus | null> {
+  try {
+    return parseBreakStatus(
+      (await desktop.fs?.readFile(
+        breakStatusPath(await platformOf(desktop)),
+        "utf8",
+      )) ?? "",
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Reads what Break is doing now. Never asks for a permission: that waits for a click (allowBreak). */
@@ -61,14 +75,7 @@ export async function refreshBreak(): Promise<void> {
     set({ kind: "allow", denied: access === "denied" });
     return;
   }
-  let text: string;
-  try {
-    text = await desktop.fs.readFile(await statusPath(desktop), "utf8");
-  } catch {
-    set({ kind: "missing" });
-    return;
-  }
-  const status = parseBreakStatus(text);
+  const status = await readStatus(desktop);
   set(
     status
       ? { kind: "status", status, running: breakRunning(status, Date.now()) }
@@ -115,7 +122,7 @@ export async function breakCommand(command: BreakCommand): Promise<void> {
   if (view.kind !== "status" || !desktop?.childProcess || breakApp.busy) return;
   const [program, script] = view.status.launch;
   breakApp.busy = true;
-  render();
+  scheduleRender();
   try {
     if (command !== "start") {
       if (view.running)
@@ -123,13 +130,13 @@ export async function breakCommand(command: BreakCommand): Promise<void> {
           desktop.childProcess.spawn(program, [script, ARGS[command]]),
         );
     } else {
-      const platform = (await desktop.os?.platform()) ?? "";
-      if (platform === "darwin")
+      const os = await platformOf(desktop);
+      if (os === "darwin")
         await desktop.childProcess.exec(
-          "launchctl kickstart gui/$(id -u)/com.lifeboard.break",
+          `launchctl kickstart gui/$(id -u)/${BREAK_LABEL}`,
           { timeout: 10_000 },
         );
-      else if (platform === "win32")
+      else if (os === "win32")
         await exited(
           desktop.childProcess.spawn("cmd", [
             "/c",
@@ -144,10 +151,14 @@ export async function breakCommand(command: BreakCommand): Promise<void> {
           desktop.childProcess.spawn("setsid", ["-f", program, script]),
         );
     }
-    // Break writes its status as it takes the command; give a starting app a moment to come up.
-    await new Promise((r) => setTimeout(r, command === "start" ? 3000 : 800));
+    // Break rewrites its status as it takes the command: wait for that, up to 8 s for a starting app.
+    for (let i = 0; i < 16; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (((await readStatus(desktop))?.at ?? 0) > view.status.at) break;
+    }
   } finally {
     breakApp.busy = false;
+    scheduleRender();
   }
   await refreshBreak();
 }

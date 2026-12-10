@@ -6,7 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const LABEL = "com.lifeboard.break";
+import { LABEL } from "./control.ts";
+
+export { LABEL };
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 export const launchAgentFile = (): string =>
