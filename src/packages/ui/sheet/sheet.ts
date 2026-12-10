@@ -759,7 +759,10 @@ export function submitSheet(form: HTMLFormElement): void {
   }
   readSteps(c, form);
   if (c.kind === "split") {
-    if (!acceptSteps(c)) return;
+    if (!acceptSteps(c)) {
+      toast("Name at least two steps");
+      return;
+    }
     closeSheet();
     render();
     return;

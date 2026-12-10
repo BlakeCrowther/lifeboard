@@ -1,6 +1,6 @@
 /* Break into steps (SPEC.md Break into steps): Claude proposes 3 to 5 steps for one task, in the page, the same way it
    adjusts suggestions. The owner edits any step, asks for changes in a sentence, then adds them as tasks under it, or
-   says Not now. With no Claude in the page the ask is saved for the daily routine, whose proposal waits on the task. */
+   says Not now. With no Claude in the page (or no usable reply) the owner writes the steps by hand. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
 import { RULES } from "../../game/index.ts";
 import {
@@ -21,7 +21,13 @@ import {
 import { icon } from "../shared/icons.ts";
 import { assistantSpeed } from "../shared/prefs.ts";
 import { todayPace } from "../shared/rings.ts";
-import { model, store, type Sheet, type StepDraft } from "../shared/state.ts";
+import {
+  model,
+  store,
+  viewState,
+  type Sheet,
+  type StepDraft,
+} from "../shared/state.ts";
 import { effectiveDateOf } from "../shared/tasks.ts";
 import { voiceSuffix } from "../shared/voice.ts";
 import { newTaskBody, runWrite } from "../shared/writes.ts";
@@ -105,7 +111,8 @@ function prompt(t: BoardTask, steps: StepDraft[] | null, ask: string): string {
   return lines.join("\n") + voiceSuffix("\n");
 }
 
-/** Asks Claude for steps (or a change to them); without Claude, says so and offers to save the ask for tonight. */
+/** Asks Claude for steps (or a change to them); without Claude, or with no usable reply, leaves empty steps to write by
+    hand. */
 export async function proposeSteps(
   c: Sheet,
   ask: string,
@@ -113,12 +120,14 @@ export async function proposeSteps(
 ): Promise<void> {
   const t = taskOf(c);
   if (!t || c.busy) return;
+  /* empty rows left by a failed ask aren't steps to keep: ask afresh */
+  const named = (c.steps ?? []).filter((s) => s.title);
   const asked = await askForSheet(
     c,
     redraw,
     async (sample) => {
       const reply = objectOf(
-        await sample.json(prompt(t, c.steps ?? null, ask), {
+        await sample.json(prompt(t, named.length ? named : null, ask), {
           modelTier: assistantSpeed("quick"),
         }),
       );
@@ -131,7 +140,7 @@ export async function proposeSteps(
   if (!asked) c.offline = true;
   /* no Claude, or no usable reply: rows to write the steps by hand */
   if (!c.steps?.length) c.steps = blankSteps(t.deadline);
-  redraw();
+  if (viewState.sheet === c) redraw();
 }
 
 /** Empty steps on the days a plan of that many would use, for writing them by hand. */
@@ -159,13 +168,17 @@ export function readSteps(c: Sheet, form: ParentNode): void {
         : null,
   );
   c.steps = c.steps.map((s, i) => {
-    const field = (name: string): string =>
-      form.querySelector<HTMLInputElement>(`[name="step-${name}-${String(i)}"]`)
-        ?.value ?? "";
+    const input = (name: string): HTMLInputElement | null =>
+      form.querySelector<HTMLInputElement>(
+        `[name="step-${name}-${String(i)}"]`,
+      );
+    /* a row that isn't shown (Claude still writing) keeps what the sheet holds */
+    if (!input("title")) return s;
+    const field = (name: string): string => input(name)?.value ?? "";
     const minutes = Number(field("min"));
     const due = field("due");
     return {
-      title: field("title").trim() || s.title,
+      title: field("title").trim(),
       due:
         isDateString(due) && due >= clock.today
           ? deadline && due > deadline
@@ -216,7 +229,7 @@ export function splitFields(c: Sheet): {
       : "";
   const adjust = c.offline
     ? `<p class="qhint">Claude isn’t in this view, so write the steps yourself: each a small thing you can see done, the first one easy to start.</p>`
-    : `<label class="fld"><span>Or change it in a sentence</span><span class="inrow"><input name="splitAsk" id="splitAsk" autocomplete="off" placeholder="e.g. skip the weekend, make it 3 steps"${c.busy ? " disabled" : ""}><button type="button" class="btn" data-act="split-adjust"${c.busy ? " disabled" : ""}>${steps.length ? "Adjust" : "Ask"}</button></span></label>`;
+    : `<label class="fld"><span>Or change it in a sentence</span><span class="inrow"><input name="splitAsk" id="splitAsk" autocomplete="off" placeholder="e.g. skip the weekend, make it 3 steps"${c.busy ? " disabled" : ""}><button type="button" class="btn" data-act="split-adjust"${c.busy ? " disabled" : ""}>${usableSteps(steps).length ? "Adjust" : "Ask"}</button></span></label>`;
   const named = usableSteps(steps).length;
   return {
     title: "Break into steps",
