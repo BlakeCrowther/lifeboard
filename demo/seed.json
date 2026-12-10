@@ -185,6 +185,20 @@
       "status": "want"
     },
     {
+      "id": "list-pantry-1",
+      "list_key": "pantry",
+      "title": "Half a can of coconut milk",
+      "notes": "In the fridge, use by Friday",
+      "status": "want"
+    },
+    {
+      "id": "list-pantry-2",
+      "list_key": "pantry",
+      "title": "Limes",
+      "notes": "Bought six, needed one",
+      "status": "want"
+    },
+    {
       "id": "list-costume-1",
       "list_key": "halloween-costumes",
       "title": "A ghost who is mostly tired",

@@ -38,7 +38,7 @@ import {
   runWrite,
 } from "../shared/writes.ts";
 import { boardListKinds } from "../lists/view.ts";
-import { guessAisle } from "../list-kinds.ts";
+import { guessAisle, type ListKind } from "../list-kinds.ts";
 import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
 import { settingsFields } from "./settings.ts";
@@ -230,6 +230,15 @@ function wishEditFields(w: (typeof model.buyListItems)[number]): string {
 const wishNotesField = (notes: string, focus = false): string =>
   `<label class="fld"><span>Notes and links</span><textarea name="notes" ${focus ? "autofocus " : ""}placeholder="Why you want it, sizes, reviews, other links (one per line)">${escapeHtml(notes)}</textarea></label>`;
 
+/** The extra fields a list_items list asks for, from its ListKind. */
+const listItemFields = (def: ListKind | undefined): string =>
+  (def?.by
+    ? `<label class="fld"><span>${escapeHtml(def.by)}</span><input name="by"></label>`
+    : "") +
+  (def?.notes
+    ? `<label class="fld"><span>Notes</span><input name="notes" placeholder="${escapeHtml(def.notes)}" autocomplete="off"></label>`
+    : "");
+
 function itemFields(c: Sheet): string {
   const defs = boardListKinds(),
     key = defs.some((l) => l.key === c.list)
@@ -254,9 +263,7 @@ function itemFields(c: Sheet): string {
           ? `<div class="two"><label class="fld"><span>Mood or cuisine</span><input name="mood" placeholder="Rice bowl"></label><label class="fld"><span>Time</span><input name="time" placeholder="30 min"></label></div><label class="fld"><span>Ingredients, one per line</span><textarea name="ing"></textarea></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
           : key === "gifts"
             ? `<label class="fld"><span>For</span><input name="person" required list="people" autocomplete="off"><datalist id="people">${[...new Set(model.giftIdeas.map((g) => g.person))].map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label><label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://"></label>`
-            : key === "books"
-              ? `<label class="fld"><span>Author</span><input name="by"></label>`
-              : "";
+            : listItemFields(defs.find((l) => l.key === key));
   return `<label class="fld"><span>List</span><select name="list" data-act-change="sheet-list">${defs.map((l) => `<option value="${escapeHtml(l.key)}" ${l.key === key ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}</select></label>
       <label class="fld"><span>${key === "gifts" ? "Gift idea" : key === "recipes" ? "Recipe" : "Name"}</span><input name="name" required autocomplete="off" autofocus value="${escapeHtml(c.name || "")}"></label>${extra}`;
 }
@@ -576,9 +583,9 @@ function submitItem(
         {
           list_key: list,
           title: name,
-          author: list === "books" ? fieldText(f, "by").trim() || null : null,
+          author: fieldText(f, "by").trim() || null,
           url,
-          notes: "",
+          notes: fieldText(f, "notes").trim(),
           status: "want",
           sort_order: 9999,
         },

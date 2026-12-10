@@ -15,6 +15,8 @@ import {
   amazonAsin,
   groceryListText,
   guessAisle,
+  pantryMatch,
+  splitByPantry,
   linkCardsHtml,
   notesHtml,
   researchLinks,
@@ -220,6 +222,41 @@ describe("guessAisle", () => {
     expect(guessAisle("Salmon fillets")).toBe("Meat & seafood");
     expect(guessAisle("Dish soap")).toBe("Household");
     expect(guessAisle("Birthday candles")).toBe("Other");
+  });
+});
+
+describe("pantry matching", () => {
+  it("matches the same thing across plurals, amounts and brand names", () => {
+    expect(pantryMatch("2 lemons, juiced", "Lemons")).toBe(true);
+    expect(pantryMatch("glass noodle", "Potato glass noodles")).toBe(true);
+    expect(pantryMatch("chili crisp", "Fly By Jing Sichuan chili crisp")).toBe(
+      true,
+    );
+    expect(
+      pantryMatch("1 can coconut milk", "Half a can of coconut milk"),
+    ).toBe(true);
+    expect(pantryMatch("cookies", "Cookie")).toBe(true);
+  });
+  it("never covers an ingredient with something merely related", () => {
+    expect(pantryMatch("milk", "Half a can of coconut milk")).toBe(false);
+    expect(pantryMatch("butter", "Peanut butter")).toBe(false);
+    expect(pantryMatch("rice vinegar", "Rice")).toBe(false);
+    expect(pantryMatch("chicken stock", "Chicken")).toBe(false);
+    expect(pantryMatch("cream cheese", "Heavy cream")).toBe(false);
+  });
+  it("splits a recipe's ingredients by what the pantry holds", () => {
+    expect(
+      splitByPantry(
+        ["chili crisp", "eggs", "rice blend"],
+        ["Chili crisp", "Seven grain rice blend"],
+      ),
+    ).toEqual({
+      from: [
+        { ingredient: "chili crisp", item: "Chili crisp" },
+        { ingredient: "rice blend", item: "Seven grain rice blend" },
+      ],
+      rest: ["eggs"],
+    });
   });
 });
 

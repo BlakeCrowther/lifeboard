@@ -35,6 +35,7 @@ import {
   pickLessonChoice,
 } from "../game/lessons.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
+import { recipeNeeds } from "../lists/view.ts";
 import { isBuyListTag, isValidException } from "../board-model.ts";
 import {
   dismissBoardTimeNotice,
@@ -678,12 +679,7 @@ function onClick(e: MouseEvent): void {
     case "recipe-add": {
       const r = model.recipes.find((x) => x.id === id);
       if (!r) break;
-      const have = new Set(
-          model.groceries
-            .filter((g) => !g.done)
-            .map((g) => g.name.toLowerCase()),
-        ),
-        missing = r.ingredients.filter((i) => !have.has(i.toLowerCase()));
+      const { missing } = recipeNeeds(r);
       void runWrite(
         (rec) =>
           Promise.all(

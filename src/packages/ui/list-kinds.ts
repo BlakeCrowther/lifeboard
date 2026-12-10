@@ -18,12 +18,27 @@ export interface ListKind {
   done?: string;
   /** the author field's label */
   by?: string;
+  /** placeholder of a notes field on the add sheet; unset = no notes field (list_items lists) */
+  notes?: string;
+  /** a line under the list's tabs saying what it is for */
+  intro?: string;
 }
+/** The list_key of the pantry: ingredients on hand to use up soon. */
+export const PANTRY_KEY = "pantry";
 /* list_items keep the original app's list_key values */
 const BASE_LISTS: readonly ListKind[] = [
   { key: "groceries", title: "Groceries", icon: "cart" },
   { key: "wish", title: "Wish list", icon: "star" },
   { key: "recipes", title: "Recipes", icon: "pot" },
+  {
+    key: PANTRY_KEY,
+    title: "Pantry",
+    icon: "leaf",
+    done: "Used",
+    notes: "Opened, in the fridge",
+    intro:
+      "Special ingredients on hand to use up soon. Recipes show which ones they use, and planning meals starts from these without being limited to them. Tick one when it's used.",
+  },
   { key: "gifts", title: "Gifts", icon: "gift" },
   { key: "books", title: "Books", icon: "book", done: "Read", by: "Author" },
   { key: "movies", title: "Movies", icon: "film", done: "Watched" },
@@ -42,6 +57,55 @@ export const listKindsFor = (listKeys: readonly string[]): ListKind[] => [
       done: "Done",
     })),
 ];
+
+/* amounts, units and filler that say nothing about what the ingredient is */
+const FILLER = new Set(
+  "a an and of the half whole fresh can jar bag box bunch cup tbsp tsp g kg ml l oz lb pinch".split(
+    " ",
+  ),
+);
+const singular = (w: string): string =>
+  w.length < 4
+    ? w
+    : w
+        .replace(/ies$|ie$/, "y")
+        .replace(/oes$/, "o")
+        .replace(/([^s])s$/, "$1");
+/** The words that name an ingredient, singular, without amounts, units or anything after a comma or bracket ("2 lemons, juiced" is [lemon]). */
+const nameWords = (s: string): string[] =>
+  (s.toLowerCase().split(/[,(]/)[0] ?? "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !FILLER.has(w) && !/\d/.test(w))
+    .map(singular);
+const within = (part: string[], whole: string[]): boolean =>
+  part.every((w) => whole.includes(w));
+/**
+ * Whether the recipe's `ingredient` is the pantry `item`. Both must end in the same word (the thing itself), and one's
+ * words must all be in the other's; a one-word ingredient matches only an item named just as broadly, so "milk" is
+ * never "Coconut milk" and "rice vinegar" is never "Rice". Errs toward no match: a miss only adds an item to Groceries.
+ */
+export const pantryMatch = (ingredient: string, item: string): boolean =>
+  wordsMatch(nameWords(ingredient), nameWords(item));
+function wordsMatch(a: string[], b: string[]): boolean {
+  if (!a.length || !b.length || a.at(-1) !== b.at(-1)) return false;
+  return within(b, a) || (a.length > 1 && within(a, b));
+}
+/** A recipe's ingredients split by what the pantry already holds: `from` pairs each covered ingredient with the pantry item it uses. */
+export function splitByPantry(
+  ingredients: readonly string[],
+  pantry: readonly string[],
+): { from: { ingredient: string; item: string }[]; rest: string[] } {
+  const from: { ingredient: string; item: string }[] = [],
+    rest: string[] = [];
+  const items = pantry.map((item) => ({ item, words: nameWords(item) }));
+  for (const ingredient of ingredients) {
+    const words = nameWords(ingredient);
+    const item = items.find((p) => wordsMatch(words, p.words))?.item;
+    if (item) from.push({ ingredient, item });
+    else rest.push(ingredient);
+  }
+  return { from, rest };
+}
 
 const AISLE_GUESSES: readonly (readonly [RegExp, GroceryAisle])[] = [
   [
