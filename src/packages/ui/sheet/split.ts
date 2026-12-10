@@ -128,11 +128,22 @@ export async function proposeSteps(
     },
     "Couldn’t get steps back. Try again, or write them yourself.",
   );
-  if (!asked) {
-    c.offline = true;
-    redraw();
-  }
+  if (!asked) c.offline = true;
+  /* no Claude, or no usable reply: rows to write the steps by hand */
+  if (!c.steps?.length) c.steps = blankSteps(t.deadline);
+  redraw();
 }
+
+/** Empty steps on the days a plan of that many would use, for writing them by hand. */
+export const blankSteps = (
+  deadline: DateString | null,
+  count = 3,
+): StepDraft[] =>
+  daysFor(liveDeadline(deadline), count).map((due) => ({
+    title: "",
+    due,
+    minutes: null,
+  }));
 
 /** Reads the step fields back into the sheet, so an edit survives a redraw. */
 export function readSteps(c: Sheet, form: ParentNode): void {
@@ -175,7 +186,7 @@ export function stepRows(
   const rows = steps
     .map(
       (s, i) => `<li class="step">
-        <label class="fld"><span class="sr">Step ${String(i + 1)}</span><input name="step-title-${String(i)}" value="${escapeHtml(s.title)}" autocomplete="off"></label>
+        <label class="fld"><span class="sr">Step ${String(i + 1)}</span><input name="step-title-${String(i)}" value="${escapeHtml(s.title)}" autocomplete="off" placeholder="${i ? `Step ${String(i + 1)}` : "A small first step"}"></label>
         <div class="step-when"><label class="fld"><span>Day</span><input type="date" name="step-due-${String(i)}" value="${s.due}" min="${clock.today}"${deadline ? ` max="${deadline}"` : ""}></label><label class="fld"><span>Minutes</span><input type="number" name="step-min-${String(i)}" min="1" max="240" inputmode="numeric" placeholder="none" value="${s.minutes ? String(s.minutes) : ""}"></label><button type="button" class="iconbtn" data-act="split-drop" data-val="${String(i)}" aria-label="Remove step ${String(i + 1)}">${icon("x", 18)}</button></div>
       </li>`,
     )
@@ -204,16 +215,20 @@ export function splitFields(c: Sheet): {
       ? stepRows(steps, t.deadline)
       : "";
   const adjust = c.offline
-    ? `<p class="qhint">Claude isn’t in this view. Say how you’d like it split (or leave it blank) and the daily routine will propose steps tonight; they’ll wait here on the task.</p>
-      <label class="fld"><span class="sr">How to split it</span><input name="splitAsk" id="splitAsk" autocomplete="off" placeholder="e.g. 3 steps, finish by Friday"></label>
-      <div class="row-btns"><button type="button" class="btn" data-act="split-later">Save for tonight</button></div>`
+    ? `<p class="qhint">Claude isn’t in this view, so write the steps yourself: each a small thing you can see done, the first one easy to start.</p>`
     : `<label class="fld"><span>Or change it in a sentence</span><span class="inrow"><input name="splitAsk" id="splitAsk" autocomplete="off" placeholder="e.g. skip the weekend, make it 3 steps"${c.busy ? " disabled" : ""}><button type="button" class="btn" data-act="split-adjust"${c.busy ? " disabled" : ""}>${steps.length ? "Adjust" : "Ask"}</button></span></label>`;
+  const named = usableSteps(steps).length;
   return {
     title: "Break into steps",
     fields: `<p class="qhint" style="margin-top:0"><b>${escapeHtml(t.title)}</b><br>${escapeHtml(capitalize(about))}. It becomes a project; each step is a task of its own, with its own day.</p>
-      ${body}${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}${adjust}
+      ${c.offline ? adjust : ""}${body}${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}${c.offline ? "" : adjust}
       <div class="row-btns"><button type="button" class="btn ghost" data-act="split-snooze">Not now</button></div>`,
-    submit: steps.length && !c.busy ? `Add ${String(steps.length)} steps` : "",
+    submit:
+      !steps.length || c.busy
+        ? ""
+        : named
+          ? `Add ${String(named)} steps`
+          : "Add steps",
   };
 }
 
@@ -289,12 +304,7 @@ export function acceptSteps(c: Sheet): boolean {
         store.patch(
           "tasks",
           t.id,
-          {
-            due_date: null,
-            urgent_sort_order: null,
-            split_request: null,
-            split_proposal: null,
-          },
+          { due_date: null, urgent_sort_order: null },
           rec,
         ),
       ]),
@@ -312,38 +322,15 @@ export function snoozeSplit(c: Sheet): void {
       store.patch(
         "tasks",
         t.id,
-        {
-          split_snoozed: addDays(clock.today, RULES.split.snoozeDays),
-          split_proposal: null,
-        },
+        { split_snoozed: addDays(clock.today, RULES.split.snoozeDays) },
         rec,
       ),
     `Okay. It won’t ask to split “${t.title}” for ${String(RULES.split.snoozeDays)} days.`,
   );
 }
 
-/** With no Claude in the page: the ask waits on the task for the daily routine. */
-export function saveSplitRequest(c: Sheet, ask: string): void {
-  const t = taskOf(c);
-  if (!t) return;
-  void runWrite(
-    (rec) =>
-      store.patch(
-        "tasks",
-        t.id,
-        { split_request: ask || "Break it into steps" },
-        rec,
-      ),
-    "Saved. Steps will be waiting on the task tomorrow.",
-  );
-}
-
-/** The sheet for `t`, with the routine's waiting proposal when there is one. */
-export function splitSheet(t: BoardTask): Sheet {
-  const waiting = stepsFrom(t.doc.split_proposal, t.deadline);
-  return {
-    kind: "split",
-    taskId: t.id,
-    steps: waiting.length >= MIN_STEPS ? waiting : undefined,
-  };
-}
+/** The sheet for `t`; its steps come from Claude, or are written by hand. */
+export const splitSheet = (t: BoardTask): Sheet => ({
+  kind: "split",
+  taskId: t.id,
+});

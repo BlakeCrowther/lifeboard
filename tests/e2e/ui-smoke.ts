@@ -201,6 +201,41 @@ async function main(): Promise<void> {
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
 
+    /* Break into steps with no Claude in the page: empty steps to write by hand; a step left blank isn't added */
+    try {
+      await click('[data-act="tab"][data-val="today"]');
+      if (!(await page.locator('#main [data-act="expand"]').count()))
+        await click('[data-act="ring-tasks"]');
+      const parentId = await page
+        .locator("#main li.task:not(.done)")
+        .last()
+        .getAttribute("data-id");
+      await click(
+        `#main li.task[data-id="${parentId ?? ""}"] [data-act="expand"]`,
+      );
+      await click(`#main [data-act="split"][data-id="${parentId ?? ""}"]`);
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill('#sheet [name="step-title-0"]', "Find the form");
+      await page.fill('#sheet [name="step-title-1"]', "Post it");
+      await click("#sheetSubmit");
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 2; t++) {
+        steps = (await docs("tasks")).filter(
+          (d) => d["parent_id"] === parentId,
+        );
+        if (steps.length < 2) await page.waitForTimeout(200);
+      }
+      if (steps.length !== 2)
+        errors.push(
+          `break into steps by hand: expected 2 steps under ${String(parentId)}, got ${String(steps.length)}`,
+        );
+      else console.log("ui-smoke: a task broken into 2 steps by hand");
+    } catch (e) {
+      errors.push(`break into steps by hand: ${message(e)}`);
+    }
+
     /* Break into steps with Claude in the page: the steps become tasks under the task, which loses its do date */
     try {
       await page.evaluate(() => {

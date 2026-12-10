@@ -52,7 +52,7 @@ voice:
     empty: No quests. Area cleared.
     ringOpen: "{done} of {of} cleared. {left} more for a full heart row."
     ringClosed: "{done} of {of} cleared. Full hearts!"
-    addTask: New quest
+    addTask: Add loot
     stamp: Closed
 light:
   bg: "#dfe7ee"

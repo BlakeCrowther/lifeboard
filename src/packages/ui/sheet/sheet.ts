@@ -206,7 +206,7 @@ function taskFields(
     (TASK_GROUPS as readonly string[]).includes(t.group) ? t.group : "Personal",
   )}</fieldset>`;
   const projectField = `<label class="fld"><span>Project <small class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">optional</small></span><input name="project" list="projects" value="${escapeHtml(t.project || "")}" autocomplete="off" placeholder="Job search"><datalist id="projects">${projects.map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label>`;
-  const dateFields = `<div class="two"><label class="fld"><span>Do date</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Deadline</span><input type="date" name="deadline" value="${t.deadline || ""}"></label></div>
+  const dateFields = `<div class="two"><label class="fld"><span>Do date</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Deadline</span><input type="date" name="deadline" id="fDeadline" value="${t.deadline || ""}"></label></div>
       <p class="qhint">Do date: the day you plan to do it. Deadline: the day it’s due.</p>
       <div class="quick">${quickDates.map(([l, v]) => `<button type="button" data-act="quick-date" data-val="${v}"><span>${l}</span></button>`).join("")}</div>`;
   const repeatField = `<label class="fld"><span>Repeats</span><select name="rec">${REPEAT_PRESETS.map(([k, l]) => `<option value="${k}" ${presetOf(t.rule) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -232,7 +232,7 @@ function taskFields(
   const usable = usableSteps(steps).length;
   const stepsBlock = steps.length
     ? `<div class="fld"><span>Steps</span>${stepRows(steps, t.deadline || null)}</div>`
-    : "";
+    : `<button type="button" class="link" data-act="split-more">${icon("plus", 16)} Break into steps</button>`;
   const fields = `<label class="fld qfield"><span>Type it, or describe it and let Claude fill it in</span><span class="inrow"><input name="quick" value="${escapeHtml(c.name || "")}" autocomplete="off" autofocus enterkeyhint="done" placeholder="dentist fri, or plan the trip to Mom’s by the 20th" aria-describedby="pchips"><button type="button" class="btn" data-act="q-fill"${c.busy ? " disabled" : ""}>${icon("spark", 18)}${c.busy ? "Filling in…" : "Fill in"}</button></span></label>
       <div class="pchips" id="pchips" aria-live="polite"></div>
       ${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}

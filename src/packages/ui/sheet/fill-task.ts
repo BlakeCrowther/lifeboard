@@ -93,7 +93,8 @@ export async function fillTask(
   }
 }
 
-/** Reads the new-task form back into the sheet, so a redraw (a step added or removed) keeps the owner's edits. */
+/** Reads the new-task form back into the sheet, so a redraw (a step added or removed) keeps the owner's edits; from
+    then on the sheet shows the title field too. */
 export function keepTaskForm(c: Sheet, form: HTMLFormElement): void {
   const f = new FormData(form);
   const v = (n: string): string => {
@@ -101,11 +102,10 @@ export function keepTaskForm(c: Sheet, form: HTMLFormElement): void {
     return typeof x === "string" ? x : "";
   };
   c.name = v("quick");
-  if (!c.fill) return;
   c.fill = {
     title: v("title"),
     notes: v("notes"),
-    group: v("group") || c.fill.group,
+    group: v("group") || c.fill?.group || c.defaults?.group || "Personal",
     due: v("due"),
     deadline: v("deadline"),
     icon: v("icon") || "auto",

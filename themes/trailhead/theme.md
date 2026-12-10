@@ -53,7 +53,7 @@ voice:
     empty: Trail’s clear. Nothing ahead.
     ringOpen: "{done} of {of} done. {left} more to reach today’s summit."
     ringClosed: "{done} of {of} done. Summit reached."
-    addTask: New task
+    addTask: Add
     stamp: Closed
 light:
   bg: "#eee1c4"

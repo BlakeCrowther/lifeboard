@@ -119,9 +119,9 @@ import {
   themeMakePrompt,
 } from "../sheet/settings.ts";
 import {
+  blankSteps,
   proposeSteps,
   readSteps,
-  saveSplitRequest,
   snoozeSplit,
   splitSheet,
 } from "../sheet/split.ts";
@@ -494,15 +494,13 @@ function onClick(e: MouseEvent): void {
       const t = task();
       if (!t) break;
       viewState.expandedId = null;
-      const opened = openSheet(splitSheet(t));
-      if (!opened.steps) void proposeSteps(opened, "", renderSheet);
+      void proposeSteps(openSheet(splitSheet(t)), "", renderSheet);
       break;
     }
     case "split-adjust":
     case "split-more":
     case "split-drop":
-    case "split-snooze":
-    case "split-later": {
+    case "split-snooze": {
       const c = viewState.sheet;
       const form = document.querySelector<HTMLFormElement>("#sheet form");
       if ((c?.kind !== "split" && c?.kind !== "task") || !form) break;
@@ -510,15 +508,15 @@ function onClick(e: MouseEvent): void {
       if (c.kind === "task") keepTaskForm(c, form);
       const ask = inputValue("splitAsk").trim();
       if (act === "split-adjust") void proposeSteps(c, ask, renderSheet);
-      else if (act === "split-later") {
-        saveSplitRequest(c, ask);
-        closeSheet();
-      } else if (act === "split-snooze") {
+      else if (act === "split-snooze") {
         snoozeSplit(c);
         closeSheet();
       } else {
         const steps = (c.steps ??= []);
         if (act === "split-drop") steps.splice(Number(val), 1);
+        /* a new task's first Break into steps: two empty steps to write */
+        else if (!steps.length)
+          steps.push(...blankSteps(inputValue("fDeadline") || null, 2));
         else
           steps.push({
             title: "",

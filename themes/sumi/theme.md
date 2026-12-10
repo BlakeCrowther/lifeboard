@@ -52,7 +52,7 @@ voice:
     empty: Empty. Rest here.
     ringOpen: "{done} of {of} done. {left} more strokes to close the circle."
     ringClosed: "{done} of {of} done. The circle is closed."
-    addTask: New task
+    addTask: Add
     stamp: Closed
 light:
   bg: "#f3efe4"

@@ -846,7 +846,11 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .tab .pill svg.i{--s:19px!important}
   .tab:hover{color:var(--text)}
   .tab[aria-current="page"]{background:var(--text);color:var(--bg)}
-  .fab{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;right:max(84px,calc(50% - 520px + 56px));height:44px;min-width:0;border-radius:var(--r);padding:0 16px 0 12px;box-shadow:none}
+  /* the tab pill, the add button and the menu share one row: centered on the pill's middle (8px + 26px) */
+  .fab{top:calc(env(safe-area-inset-top) + 12px);bottom:auto;right:max(84px,calc(50% - 520px + 56px));height:44px;min-width:0;border-radius:var(--r);padding:0 16px 0 12px;box-shadow:none}
+  .fab .lbl{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top{align-items:flex-start}
+  #displayBtn{margin-top:2px}
   .toast{bottom:28px;left:50%}
 }
 /* desktop: wider tab pill, tighter inside each tab */

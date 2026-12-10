@@ -33,7 +33,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "All clear. Enjoy the quiet.",
         "ringOpen": "{done} of {of} done. {left} more to close today’s ring.",
         "ringClosed": "{done} of {of} done. Today’s ring is closed.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed"
       }
     },
@@ -91,7 +91,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Blank sheet. Nothing drawn up.",
         "ringOpen": "{done} of {of} built. {left} more to close the arc.",
         "ringClosed": "{done} of {of} built. Arc closed.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Approved"
       }
     },
@@ -149,7 +149,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Nothing to tend. Let it grow.",
         "ringOpen": "{done} of {of} tended. {left} more and today’s ring grows in.",
         "ringClosed": "{done} of {of} tended. Today’s ring has grown in.",
-        "addTask": "Plant a task",
+        "addTask": "Plant something",
         "stamp": "Closed"
       }
     },
@@ -207,7 +207,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "No quests. Area cleared.",
         "ringOpen": "{done} of {of} cleared. {left} more for a full heart row.",
         "ringClosed": "{done} of {of} cleared. Full hearts!",
-        "addTask": "New quest",
+        "addTask": "Add loot",
         "stamp": "Closed"
       }
     },
@@ -264,7 +264,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "0 items. Nothing due.",
         "ringOpen": "{done}/{of} complete. {left} remaining.",
         "ringClosed": "{done}/{of} complete. Day closed.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed {done}/{of}"
       }
     },
@@ -323,7 +323,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Clear skies. Nothing in orbit.",
         "ringOpen": "{done} of {of} done. {left} more to a full moon.",
         "ringClosed": "{done} of {of} done. Full moon.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed"
       }
     },
@@ -381,7 +381,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Blank page. Nothing queued.",
         "ringOpen": "{done} of {of} printed. {left} more to close the run.",
         "ringClosed": "{done} of {of} printed. Run closed.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Printed {done}/{of}"
       }
     },
@@ -498,7 +498,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Empty. Rest here.",
         "ringOpen": "{done} of {of} done. {left} more strokes to close the circle.",
         "ringClosed": "{done} of {of} done. The circle is closed.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed"
       }
     },
@@ -556,7 +556,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Low tide. Nothing washed up.",
         "ringOpen": "{done} of {of} done. {left} more and the tide comes in.",
         "ringClosed": "{done} of {of} done. High tide.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed"
       }
     },
@@ -615,7 +615,7 @@ export const INSTALLED_THEMES: readonly InstalledTheme[] = [
         "empty": "Trail’s clear. Nothing ahead.",
         "ringOpen": "{done} of {of} done. {left} more to reach today’s summit.",
         "ringClosed": "{done} of {of} done. Summit reached.",
-        "addTask": "New task",
+        "addTask": "Add",
         "stamp": "Closed"
       }
     },

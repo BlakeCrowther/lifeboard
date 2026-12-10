@@ -144,11 +144,6 @@ export const COLLECTION_SCHEMAS = {
     time_box: num /* minutes, optional */,
     split_snoozed:
       date /* "Not now" on Break into steps: no Split? chip until after this day */,
-    split_request:
-      str /* Break into steps asked with no Claude in the page: the ask, for the daily routine */,
-    split_proposal: z.nullish(
-      z.array(z.unknown()),
-    ) /* the daily routine's proposed steps, waiting for the owner on the board */,
   }),
   habits: z.looseObject({
     name: z.string(),

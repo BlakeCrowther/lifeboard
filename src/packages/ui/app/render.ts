@@ -20,6 +20,7 @@ import { clock } from "../shared/clock.ts";
 import { recordCommitments } from "../shared/commitments.ts";
 import { escapeHtml, plural } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
+import { boardVoice } from "../shared/voice.ts";
 import { gameOn } from "../shared/prefs.ts";
 import { setRenderer } from "../shared/redraw.ts";
 import { refreshBoard } from "../shared/refresh.ts";
@@ -182,8 +183,11 @@ function renderPage(): void {
     fc = fabConfig();
   if (fab) {
     fab.hidden = !ready;
-    fab.innerHTML = `${icon(viewState.tab === "grow" && viewState.growView === "habits" ? "flame" : "plus", 26)}<span class="lbl">${escapeHtml(fc.label)}</span>`;
+    /* one label on every tab, in the board's voice (the sheet it opens switches kinds); the tab's own action is the
+       accessible name and the hover title */
+    fab.innerHTML = `${icon(viewState.tab === "grow" && viewState.growView === "habits" ? "flame" : "plus", 26)}<span class="lbl" aria-hidden="true">${escapeHtml(boardVoice().strings.addTask)}</span>`;
     fab.setAttribute("aria-label", fc.label);
+    fab.title = fc.label;
   }
   for (const id of ["displayBtn", "barDisplay"]) {
     const b = byId(id);

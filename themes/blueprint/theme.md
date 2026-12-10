@@ -53,7 +53,7 @@ voice:
     empty: Blank sheet. Nothing drawn up.
     ringOpen: "{done} of {of} built. {left} more to close the arc."
     ringClosed: "{done} of {of} built. Arc closed."
-    addTask: New task
+    addTask: Add
     stamp: Approved
 light:
   bg: "#f4f1e8"
