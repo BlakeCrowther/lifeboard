@@ -26,7 +26,7 @@ ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `che
 
 ## 2. Anything to do?
 
-`queue.empty` and not the week-start night → do step 4b (steps asked for), then stop here: no hydrate, no build, no note, no PR, no publish. The report says "nothing queued" and the status's age.
+`queue.empty` and not the week-start night → stop here: no hydrate, no build, no note, no PR, no publish. The report says "nothing queued" and the status's age.
 
 ## 3. Live drift check and hydrate (only when there is work)
 
@@ -50,10 +50,6 @@ One branch for the night (`routine/<board day>`). An earlier run tonight may hav
 5. **Riddle**: `queue.riddle` → **riddle-write** for that target, after the biome step so a riddle for the next biome can hint at the one just designed.
 
 Nothing queued for a step → skip it. A step that fails is reported and the rest still run; the queue asks again tomorrow night.
-
-### 4b. Steps the owner asked for (no build, no queue)
-
-Tasks with `split_request` set (ArtifactData `list` on `tasks`, open ones) were asked to be broken into steps on a board with no Claude in the page. For each, write 3 to 5 steps as SPEC.md "Break into steps" says (a verb first, something you can see at the end, the first 10 minutes or less, the last the finish line; `minutes` 10 to 30; `due` only when the ask names days, never past the task's deadline), following the ask in `split_request`, and `patch` the task with `split_proposal: [{title, minutes, due?}]` and `split_request: null`. Don't create the step tasks: the owner adds them from the board. This runs even when the queue is empty (step 2 doesn't skip it), changes no numbers and needs no PR.
 
 ## 5. Week-start night only
 

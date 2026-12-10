@@ -42,8 +42,18 @@ interface Seed {
     category: string;
     due: number | null;
     done?: boolean;
+    /** day offset it was finished; default yesterday */
+    doneOn?: number;
+    /** day offsets it was committed to before (each move after the first is a push) */
+    committed?: number[];
+    /** the task it is a step of (SPEC.md Task tree) */
+    parent?: string;
+    deadline?: number;
+    minutes?: number;
     repeat?: Record<string, unknown>;
   }[];
+  /** tasks finished on each past day, oldest first, ending yesterday: gives the board a pace (SPEC.md Ring %) */
+  history?: number[];
   habits: { id: string; sessionDays: number[]; [field: string]: unknown }[];
   goals: { id: string; year: number; [field: string]: unknown }[];
   listItems: { id: string; [field: string]: unknown }[];
@@ -85,6 +95,22 @@ export function todayIn(tz: unknown, now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** titles for the history's finished tasks */
+const HISTORY_TITLES = [
+  "Answer the email from the HOA",
+  "Water the plants",
+  "Take out recycling",
+  "Fix the squeaky door",
+  "Reply to Sam",
+  "Return the library books",
+  "Defrost something for dinner",
+  "Back up the laptop",
+  "Mail the birthday card",
+  "Clean the coffee maker",
+  "Pay the water bill",
+  "Book a haircut",
+];
+
 /** `today` shifted by whole days, as YYYY-MM-DD (UTC arithmetic, so no daylight-saving drift). */
 export function addDays(today: string, days: number): string {
   return new Date(Date.parse(`${today}T00:00:00Z`) + days * DAY_MS)
@@ -118,12 +144,38 @@ export function buildDocs(
         due_date: due,
         sort_order: i + 1,
         created_at: now - 7 * DAY_MS,
-        ...(t.done ? { completed_at: now - DAY_MS } : {}),
+        ...(t.done ? { completed_at: now + (t.doneOn ?? -1) * DAY_MS } : {}),
+        ...(t.committed
+          ? { committed_days: t.committed.map((d) => addDays(today, d)) }
+          : {}),
+        ...(t.parent ? { parent_id: t.parent } : {}),
+        ...(t.deadline != null
+          ? { deadline_date: addDays(today, t.deadline) }
+          : {}),
+        ...(t.minutes ? { time_box: t.minutes } : {}),
         ...(t.repeat
           ? { recurrence_rule: { ...t.repeat, basis: "schedule" } }
           : {}),
       }),
     );
+  });
+  /* past days' finished tasks, named by offset so a reseed on another day replaces them */
+  const history = seed.history ?? [];
+  history.forEach((count, i) => {
+    const offset = i - history.length;
+    for (let n = 0; n < count; n++)
+      ops.push(
+        set("tasks", `done-d${String(-offset)}-${String(n + 1)}`, {
+          title: HISTORY_TITLES[(i * 3 + n) % HISTORY_TITLES.length] ?? "",
+          category: "Personal",
+          status: "done",
+          due_date: addDays(today, offset),
+          committed_days: [addDays(today, offset)],
+          sort_order: 100 + n,
+          created_at: now + (offset - 3) * DAY_MS,
+          completed_at: now + offset * DAY_MS,
+        }),
+      );
   });
   seed.habits.forEach(({ id, sessionDays, ...fields }, i) => {
     ops.push(
