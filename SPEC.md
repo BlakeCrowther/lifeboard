@@ -206,7 +206,7 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 
 ## Task tree and Break into steps
 
-**Status:** Built: the tree (`tasks.parent_id`, up to 3 levels), containers left out of the ring and the game, containers closing and reopening with their steps, steps keeping their parent's age, the trail and progress chips, the Split? chip, Break into steps on the board (Claude in the page, edit, adjust in a sentence, Not now), the daily routine's fallback and the nudge's next step. Not built: moving `tasks.project` labels to top-level projects; adding steps by hand from the new-task sheet.
+**Status:** Built: the tree (`tasks.parent_id`, up to 3 levels), containers left out of the ring and the game, containers closing and reopening with their steps, steps keeping their parent's age, the trail and progress chips, the Split? chip, Break into steps on the board (Claude in the page, edit, adjust in a sentence, Not now), the daily routine's fallback, the nudge's next step, and Fill in on the new-task sheet. Not built: moving `tasks.project` labels to top-level projects; adding steps by hand to a new task that Fill in gave none.
 
 **The tree.** Any task can sit under one parent (`tasks.parent_id`), at most 3 levels deep. The UI calls a top-level task with tasks under it a **project**, its children **tasks**, and the pieces a task is broken into **steps**. The data is one tree; "epic", "feature" and "subtask" stay out of the UI.
 
@@ -228,6 +228,8 @@ An egg's rarity is fixed by the days before it, so you can see what today's ring
 | Deadline today or tomorrow             | Stacked today, the last on the deadline                                |
 | No deadline                            | First today, then one every 2 days                                     |
 | A day already holding your pace        | That step moves to the next day under it (never past the deadline)     |
+
+**Fill in.** The new-task sheet has one input. Dates, times and repeats are read as you type and shown as chips; a chip's × gives its words back to the title ("Friday drinks" stays a title). Fill in asks Claude in the page to fill the title, group, do date, deadline and notes from the line, plus 3 to 5 steps when it is more than one sitting of work. The fields and steps show for review and edit; nothing is added until Add, which makes a task with steps a container from the start (no do date of its own, steps spaced as above). With no Claude in the page, Fill in shows the typed line's own reading to edit.
 
 ## Lessons
 

@@ -36,6 +36,15 @@ export interface StepDraft {
   minutes: number | null;
 }
 
+/** New task: the fields Fill in proposes. */
+export interface TaskFill {
+  title: string;
+  notes: string;
+  group: string;
+  due: string;
+  deadline: string;
+}
+
 export interface Sheet {
   kind: SheetKind;
   /** the task, habit or wish list item being edited */
@@ -57,7 +66,11 @@ export interface Sheet {
   messages?: ChatMessage[] | undefined;
   busy?: boolean | undefined;
   error?: string | undefined;
-  /** split: the proposed steps, and whether Claude is missing from the page */
+  /** new task: words the owner gave back to the title from a chip's ×, never read as a date, time or repeat */
+  kept?: string[] | undefined;
+  /** new task: the fields Claude filled in (or the owner's edits of them), shown for review before Add */
+  fill?: TaskFill | undefined;
+  /** split and new task: the proposed steps; split: whether Claude is missing from the page */
   steps?: StepDraft[] | undefined;
   offline?: boolean | undefined;
 }

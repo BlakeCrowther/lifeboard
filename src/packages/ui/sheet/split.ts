@@ -7,6 +7,7 @@ import { firstCommittedDay, pushCount, spaceSteps } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
 import { errorCode, useSample } from "../shared/artifact-runtime.ts";
 import { clock, relativeDay, weekdayName } from "../shared/clock.ts";
+import type { UndoRecord } from "../../db/index.ts";
 import { escapeHtml, isDateString } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { assistantSpeed } from "../shared/prefs.ts";
@@ -32,17 +33,20 @@ const taskOf = (c: Sheet): BoardTask | undefined =>
 const loadOn = (date: DateString): number =>
   model.tasks.filter((t) => !t.done && effectiveDateOf(t) === date).length;
 
-/** The days a plan of `count` steps for `t` would use. */
-function daysFor(t: BoardTask, count: number): DateString[] {
+/** The days a plan of `count` steps due by `deadline` would use. */
+function daysFor(deadline: DateString | null, count: number): DateString[] {
   return spaceSteps(count, clock.today, {
-    deadline: t.deadline,
+    deadline,
     pace: paceOn(boardRingTally(), clock.today),
     load: loadOn,
   });
 }
 
 /** Steps from Claude's (or the routine's) reply: titles kept short, days checked, the rest spaced. */
-export function stepsFrom(raw: unknown, t: BoardTask): StepDraft[] {
+export function stepsFrom(
+  raw: unknown,
+  deadline: DateString | null,
+): StepDraft[] {
   const list = Array.isArray(raw) ? raw : [];
   const parsed = list
     .map((x: unknown) => {
@@ -60,14 +64,14 @@ export function stepsFrom(raw: unknown, t: BoardTask): StepDraft[] {
         due:
           isDateString(due) &&
           due >= clock.today &&
-          (!t.deadline || due <= t.deadline)
+          (!deadline || due <= deadline)
             ? due
             : null,
       };
     })
     .filter((x) => x.title)
     .slice(0, MAX_STEPS);
-  const spaced = daysFor(t, parsed.length);
+  const spaced = daysFor(deadline, parsed.length);
   return parsed.map((x, i) => ({
     title: x.title,
     minutes: x.minutes,
@@ -121,7 +125,7 @@ export async function proposeSteps(
     const reply = (await sample.json(prompt(t, c.steps ?? null, ask), {
       modelTier: assistantSpeed("quick"),
     })) as { steps?: unknown } | null;
-    const steps = stepsFrom(reply?.steps, t);
+    const steps = stepsFrom(reply?.steps, t.deadline);
     if (steps.length < MIN_STEPS) throw new Error("bad reply");
     c.steps = steps;
   } catch (e) {
@@ -154,6 +158,22 @@ export function readSteps(c: Sheet, form: ParentNode): void {
   });
 }
 
+/** The editable list of steps (title, day, minutes, remove), with Add a step while there is room. */
+export function stepRows(
+  steps: readonly StepDraft[],
+  deadline: DateString | null,
+): string {
+  const rows = steps
+    .map(
+      (s, i) => `<li class="step">
+        <label class="fld"><span class="sr">Step ${String(i + 1)}</span><input name="step-title-${String(i)}" value="${escapeHtml(s.title)}" autocomplete="off"></label>
+        <div class="step-when"><label class="fld"><span>Day</span><input type="date" name="step-due-${String(i)}" value="${s.due}" min="${clock.today}"${deadline ? ` max="${deadline}"` : ""}></label><label class="fld"><span>Minutes</span><input type="number" name="step-min-${String(i)}" min="1" max="240" inputmode="numeric" placeholder="none" value="${s.minutes ? String(s.minutes) : ""}"></label><button type="button" class="iconbtn" data-act="split-drop" data-val="${String(i)}" aria-label="Remove step ${String(i + 1)}">${icon("x", 18)}</button></div>
+      </li>`,
+    )
+    .join("");
+  return `<ol class="steps">${rows}</ol>${steps.length < MAX_STEPS ? `<button type="button" class="link" data-act="split-more">${icon("plus", 16)} Add a step</button>` : ""}`;
+}
+
 export function splitFields(c: Sheet): {
   title: string;
   fields: string;
@@ -169,18 +189,10 @@ export function splitFields(c: Sheet): {
     .filter(Boolean)
     .join(", ");
   const steps = c.steps ?? [];
-  const rows = steps
-    .map(
-      (s, i) => `<li class="step">
-        <label class="fld"><span class="sr">Step ${String(i + 1)}</span><input name="step-title-${String(i)}" value="${escapeHtml(s.title)}" autocomplete="off"></label>
-        <div class="step-when"><label class="fld"><span>Day</span><input type="date" name="step-due-${String(i)}" value="${s.due}" min="${clock.today}"${t.deadline ? ` max="${t.deadline}"` : ""}></label><label class="fld"><span>Minutes</span><input type="number" name="step-min-${String(i)}" min="1" max="240" inputmode="numeric" placeholder="none" value="${s.minutes ? String(s.minutes) : ""}"></label><button type="button" class="iconbtn" data-act="split-drop" data-val="${String(i)}" aria-label="Remove step ${String(i + 1)}">${icon("x", 18)}</button></div>
-      </li>`,
-    )
-    .join("");
   const body = c.busy
     ? `<p class="qhint">Claude is writing the steps…</p>`
     : steps.length
-      ? `<ol class="steps">${rows}</ol>${steps.length < MAX_STEPS ? `<button type="button" class="link" data-act="split-more">${icon("plus", 16)} Add a step</button>` : ""}`
+      ? stepRows(steps, t.deadline)
       : "";
   const adjust = c.offline
     ? `<p class="qhint">Claude isn’t in this view. Say how you’d like it split (or leave it blank) and the daily routine will propose steps tonight; they’ll wait here on the task.</p>
@@ -196,38 +208,75 @@ export function splitFields(c: Sheet): {
   };
 }
 
+/** The parent a list of steps goes under. `since`: the day its age counts from, which its steps inherit. */
+export interface StepParent {
+  id: string;
+  group: string;
+  icon: string | null;
+  deadline: DateString | null;
+  since: DateString | null;
+}
+
+/** Creates `steps` as tasks under `parent` (SPEC.md Task tree), in order. */
+export function createSteps(
+  parent: StepParent,
+  steps: readonly StepDraft[],
+  rec: UndoRecord,
+): Promise<string>[] {
+  const ageFrom =
+    parent.since && parent.since < clock.today ? parent.since : null;
+  return steps
+    .filter((s) => s.title)
+    .map((s, i) =>
+      store.create(
+        "tasks",
+        {
+          ...newTaskBody({
+            title: s.title,
+            category: parent.group,
+            due_date: s.due,
+            deadline_date: parent.deadline,
+            icon_key: parent.icon,
+          }),
+          parent_id: parent.id,
+          sort_order: i,
+          time_box: s.minutes,
+          age_from: ageFrom,
+        },
+        rec,
+      ),
+    );
+}
+
+/** At least two named steps, or none. */
+export const usableSteps = (
+  steps: readonly StepDraft[] | undefined,
+): StepDraft[] => {
+  const named = (steps ?? []).filter((s) => s.title);
+  return named.length >= MIN_STEPS ? named : [];
+};
+
 /** Adds the steps as tasks under the task, which becomes a container: no do date of its own (SPEC.md Task tree). */
 export function acceptSteps(c: Sheet): boolean {
   const t = taskOf(c);
-  const steps = (c.steps ?? []).filter((s) => s.title);
-  if (!t || steps.length < MIN_STEPS) return false;
+  const steps = usableSteps(c.steps);
+  if (!t || !steps.length) return false;
   const since = firstCommittedDay({
     eff: effectiveDateOf(t) || null,
     days: t.days,
     since: t.since,
   });
+  const parent = {
+    id: t.id,
+    group: t.group,
+    icon: t.icon,
+    deadline: t.deadline,
+    since,
+  };
   void runWrite(
     (rec) =>
       Promise.all([
-        ...steps.map((s, i) =>
-          store.create(
-            "tasks",
-            {
-              ...newTaskBody({
-                title: s.title,
-                category: t.group,
-                due_date: s.due,
-                deadline_date: t.deadline,
-                icon_key: t.icon,
-              }),
-              parent_id: t.id,
-              sort_order: i,
-              time_box: s.minutes,
-              age_from: since && since < clock.today ? since : null,
-            },
-            rec,
-          ),
-        ),
+        ...createSteps(parent, steps, rec),
         store.patch(
           "tasks",
           t.id,
@@ -282,7 +331,7 @@ export function saveSplitRequest(c: Sheet, ask: string): void {
 
 /** The sheet for `t`, with the routine's waiting proposal when there is one. */
 export function splitSheet(t: BoardTask): Sheet {
-  const waiting = stepsFrom(t.doc.split_proposal, t);
+  const waiting = stepsFrom(t.doc.split_proposal, t.deadline);
   return {
     kind: "split",
     taskId: t.id,

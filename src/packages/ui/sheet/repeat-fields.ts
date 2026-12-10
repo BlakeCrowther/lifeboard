@@ -134,7 +134,7 @@ export function quickSync(fromParse: boolean): void {
   const input = (n: string): HTMLInputElement | HTMLSelectElement | null =>
     sh.querySelector(`[name=${n}]`);
   const touched = (c.touched ??= {});
-  const p = parseQuickAdd(q.value, clock.today);
+  const p = parseQuickAdd(q.value, clock.today, c.kept);
   c.time = p.time;
   const title = input("title"),
     due = input("due"),
@@ -152,14 +152,19 @@ export function quickSync(fromParse: boolean): void {
   const dueValue = due?.value ?? "",
     rule = form ? readRule(form) : null,
     has = q.value.trim() || title?.value.trim();
+  /* a × on a chip read from the quick text gives its words back to the title */
+  const keep = (words: string | undefined): string =>
+    words
+      ? `<button type="button" class="chip-x" data-act="q-keep" data-val="${escapeHtml(words)}" aria-label="Keep “${escapeHtml(words)}” in the title">${icon("x", 12)}</button>`
+      : "";
   const chips = has
     ? [
-        `<span class="chip">${icon("calendar", 14)}${dueValue ? relativeDay(dueValue) : "No date yet"}</span>`,
+        `<span class="chip">${icon("calendar", 14)}${dueValue ? relativeDay(dueValue) : "No date yet"}${touched.due ? "" : keep(p.words.date)}</span>`,
         rule
-          ? `<span class="chip">${icon("repeat", 14)}${escapeHtml(ruleShortLabel(rule))}</span>`
+          ? `<span class="chip">${icon("repeat", 14)}${escapeHtml(ruleShortLabel(rule))}${touched.rec ? "" : keep(p.words.repeat)}</span>`
           : "",
         p.time != null
-          ? `<span class="chip num">${icon("clock", 14)}${clockLabel(p.time)} · goes in notes</span>`
+          ? `<span class="chip num">${icon("clock", 14)}${clockLabel(p.time)} · goes in notes${keep(p.words.time)}</span>`
           : "",
       ].join("")
     : "";

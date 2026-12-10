@@ -305,6 +305,16 @@ describe("parseQuickAdd", () => {
       date: "2026-11-27",
       time: 900,
       repeat: null,
+      words: { date: "fri", time: "3pm" },
+    });
+  });
+
+  it("leaves words a chip gave back in the title, unread", () => {
+    expect(
+      parseQuickAdd("Friday drinks with Sam", TODAY, ["Friday"]),
+    ).toMatchObject({
+      title: "Friday drinks with Sam",
+      date: null,
     });
   });
 
@@ -315,6 +325,7 @@ describe("parseQuickAdd", () => {
       date: null,
       time: null,
       repeat: { n: 3, unit: "day" },
+      words: { repeat: "every 3 days" },
     });
     expect(ruleOfRepeat(parsed.repeat)).toEqual({
       kind: "interval",
@@ -331,6 +342,7 @@ describe("parseQuickAdd", () => {
       date: "2026-11-23",
       time: 420,
       repeat: { n: 1, unit: "week", onWeekday: true },
+      words: { repeat: "every mon", time: "7am" },
     });
     expect(ruleOfRepeat(parsed.repeat)).toEqual({
       kind: "interval",

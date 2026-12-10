@@ -41,7 +41,14 @@ import { boardListKinds } from "../lists/view.ts";
 import { guessAisle, type ListKind } from "../list-kinds.ts";
 import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
-import { acceptSteps, readSteps, splitFields } from "./split.ts";
+import {
+  acceptSteps,
+  createSteps,
+  readSteps,
+  splitFields,
+  stepRows,
+  usableSteps,
+} from "./split.ts";
 import { applySettingsView, settingsFields } from "./settings.ts";
 import { quickSync, readRule, repeatFields } from "./repeat-fields.ts";
 import { REPEAT_PRESETS, presetOf } from "../repeat-presets.ts";
@@ -160,13 +167,14 @@ function taskFields(
   editing: (typeof model.tasks)[number] | null,
 ): { title: string; fields: string; submit: string } {
   const today = clock.today;
+  const fill = c.fill;
   const t = editing ?? {
-    title: "",
-    notes: "",
+    title: fill?.title ?? "",
+    notes: fill?.notes ?? "",
     project: "",
-    group: c.defaults?.group ?? "Personal",
-    due: c.defaults?.due ?? today,
-    deadline: "",
+    group: fill?.group ?? c.defaults?.group ?? "Personal",
+    due: fill ? fill.due : (c.defaults?.due ?? today),
+    deadline: fill?.deadline ?? "",
     rule: null,
   };
   if (!editing) {
@@ -186,39 +194,54 @@ function taskFields(
     ["Next week", addDays(mondayOf(today), 7)],
     ["No date", ""],
   ];
-  const full = `<label class="fld"><span>Title</span><input name="title" required value="${escapeHtml(t.title)}" autocomplete="off" enterkeyhint="done" placeholder="What needs doing?"></label>
-      <fieldset class="fld"><legend>Group</legend>${radios(
-        "group",
-        TASK_GROUPS.map(
-          (g) => [g, icon(TASK_GROUP_ICONS[g] ?? "spark", 18) + g] as const,
-        ),
-        (TASK_GROUPS as readonly string[]).includes(t.group)
-          ? t.group
-          : "Personal",
-      )}</fieldset>
-      <label class="fld"><span>Project <small class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">optional</small></span><input name="project" list="projects" value="${escapeHtml(t.project || "")}" autocomplete="off" placeholder="Job search"><datalist id="projects">${projects.map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label>
-      <div class="two"><label class="fld"><span>Do date</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Deadline</span><input type="date" name="deadline" value="${t.deadline || ""}"></label></div>
-      <div class="quick">${quickDates.map(([l, v]) => `<button type="button" data-act="quick-date" data-val="${v}"><span>${l}</span></button>`).join("")}</div>
-      <label class="fld"><span>Repeats</span><select name="rec">${REPEAT_PRESETS.map(([k, l]) => `<option value="${k}" ${presetOf(t.rule) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      <div id="recx">${repeatFields(t.rule)}</div><p class="qhint" id="rechelp">${t.rule ? escapeHtml(ruleDescription(t.rule)) : ""}</p>
-      <fieldset class="fld"><legend>Icon</legend><div class="radios icons"><label><input type="radio" name="icon" value="auto" ${currentIcon === "auto" ? "checked" : ""} aria-label="Pick for me"><span style="width:auto;padding:0 12px">Auto</span></label>${TASK_ICONS.map((k) => `<label><input type="radio" name="icon" value="${k}" ${currentIcon === k ? "checked" : ""} aria-label="${k}"><span>${icon(k, 24)}</span></label>`).join("")}</div></fieldset>
-      <label class="fld"><span>Notes</span><textarea name="notes" placeholder="Anything future you should know">${escapeHtml(t.notes)}</textarea></label>`;
-  const examples = [
-    "dentist fri",
-    "water plants every 3 days",
-    "pay rent monthly",
-  ];
-  const fields = editing
-    ? full
-    : `<label class="fld qfield"><span>Just type it</span><input name="quick" value="${escapeHtml(c.name || "")}" autocomplete="off" autofocus enterkeyhint="done" placeholder="dentist fri" aria-describedby="pchips qhint"></label>
+  const titleField = `<label class="fld"><span>Title</span><input name="title" required value="${escapeHtml(t.title)}" autocomplete="off" enterkeyhint="done" placeholder="What needs doing?"></label>`;
+  const groupField = `<fieldset class="fld"><legend>Group</legend>${radios(
+    "group",
+    TASK_GROUPS.map(
+      (g) => [g, icon(TASK_GROUP_ICONS[g] ?? "spark", 18) + g] as const,
+    ),
+    (TASK_GROUPS as readonly string[]).includes(t.group) ? t.group : "Personal",
+  )}</fieldset>`;
+  const projectField = `<label class="fld"><span>Project <small class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">optional</small></span><input name="project" list="projects" value="${escapeHtml(t.project || "")}" autocomplete="off" placeholder="Job search"><datalist id="projects">${projects.map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label>`;
+  const dateFields = `<div class="two"><label class="fld"><span>Do date</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Deadline</span><input type="date" name="deadline" value="${t.deadline || ""}"></label></div>
+      <p class="qhint">Do date: the day you plan to do it. Deadline: the day it’s due.</p>
+      <div class="quick">${quickDates.map(([l, v]) => `<button type="button" data-act="quick-date" data-val="${v}"><span>${l}</span></button>`).join("")}</div>`;
+  const repeatField = `<label class="fld"><span>Repeats</span><select name="rec">${REPEAT_PRESETS.map(([k, l]) => `<option value="${k}" ${presetOf(t.rule) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <div id="recx">${repeatFields(t.rule)}</div><p class="qhint" id="rechelp">${t.rule ? escapeHtml(ruleDescription(t.rule)) : ""}</p>`;
+  const iconField = `<fieldset class="fld"><legend>Icon</legend><div class="radios icons"><label><input type="radio" name="icon" value="auto" ${currentIcon === "auto" ? "checked" : ""} aria-label="Pick for me"><span style="width:auto;padding:0 12px">Auto</span></label>${TASK_ICONS.map((k) => `<label><input type="radio" name="icon" value="${k}" ${currentIcon === k ? "checked" : ""} aria-label="${k}"><span>${icon(k, 24)}</span></label>`).join("")}</div></fieldset>`;
+  const notesField = `<label class="fld"><span>Notes</span><textarea name="notes" placeholder="Anything future you should know">${escapeHtml(t.notes)}</textarea></label>`;
+  if (editing)
+    return {
+      title: "Edit task",
+      fields:
+        titleField +
+        groupField +
+        projectField +
+        dateFields +
+        repeatField +
+        iconField +
+        notesField,
+      submit: "Save",
+    };
+  /* new task: one input (dates and repeats read as you type, or Claude fills the fields in); the common fields show,
+     the rest wait behind More options */
+  const steps = c.steps ?? [];
+  const stepsBlock = steps.length
+    ? `<div class="fld"><span>Steps</span>${stepRows(steps, t.deadline || null)}</div>`
+    : "";
+  const fields = `<label class="fld qfield"><span>Type it, or describe it and let Claude fill it in</span><span class="inrow"><input name="quick" value="${escapeHtml(c.name || "")}" autocomplete="off" autofocus enterkeyhint="done" placeholder="dentist fri, or plan the trip to Mom’s by the 20th" aria-describedby="pchips"><button type="button" class="btn" data-act="q-fill"${c.busy ? " disabled" : ""}>${icon("spark", 18)}${c.busy ? "Filling in…" : "Fill in"}</button></span></label>
       <div class="pchips" id="pchips" aria-live="polite"></div>
-      <p class="qhint" id="qhint">Dates and repeats are picked up as you type. More options sets deadlines and monthly or yearly patterns.</p>
-      <div class="quick" role="group" aria-label="Examples">${examples.map((x) => `<button type="button" data-act="q-try" data-val="${x}"><span>${x}</span></button>`).join("")}</div>
-      <details class="more"><summary>${icon("chevR", 18)}More options</summary>${full}</details>`;
+      ${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}
+      ${fill ? titleField : `<input type="hidden" name="title" value="">`}
+      ${stepsBlock}
+      ${dateFields}${iconField}${notesField}
+      <details class="more"><summary>${icon("chevR", 18)}More options</summary>${groupField}${projectField}${repeatField}</details>`;
   return {
-    title: editing ? "Edit task" : "New task",
+    title: "New task",
     fields,
-    submit: editing ? "Save" : "Add task",
+    submit: usableSteps(steps).length
+      ? `Add with ${String(usableSteps(steps).length)} steps`
+      : "Add task",
   };
 }
 
@@ -416,7 +439,9 @@ function submitTask(
 ): boolean {
   const title =
     fieldText(f, "title").trim() ||
-    (f["quick"] ? parseQuickAdd(fieldText(f, "quick"), clock.today).title : "");
+    (f["quick"]
+      ? parseQuickAdd(fieldText(f, "quick"), clock.today, c.kept).title
+      : "");
   if (!title) {
     (
       form.querySelector<HTMLElement>("[name=quick]") ??
@@ -463,26 +488,47 @@ function submitTask(
           )
         : "no date yet";
     const category = patch.category ?? "Personal";
+    const iconKey = chosenIcon || iconForTitle(title, profile.pets);
+    /* with steps it is a project from the start: the steps carry the days, it carries none (SPEC.md Task tree) */
+    const steps = usableSteps(c.steps);
     void runWrite(
-      (rec) =>
-        store.create(
+      async (rec) => {
+        const id = await store.create(
           "tasks",
           newTaskBody({
             title,
             category,
             notes,
-            due_date: patch.due_date,
+            due_date: steps.length ? null : patch.due_date,
             deadline_date: patch.deadline_date,
-            rule,
+            rule: steps.length ? null : rule,
             project: patch.project,
-            icon_key: chosenIcon || iconForTitle(title, profile.pets),
+            icon_key: iconKey,
           }),
           rec,
-        ),
-      `Added “${title}” · ${when}${rule ? " · " + ruleShortLabel(rule).toLowerCase() : ""}`,
+        );
+        await Promise.all(
+          createSteps(
+            {
+              id,
+              group: category,
+              icon: iconKey,
+              deadline: patch.deadline_date ?? null,
+              since: null,
+            },
+            steps,
+            rec,
+          ),
+        );
+        return id;
+      },
+      steps.length
+        ? `Added “${title}” with ${String(steps.length)} steps`
+        : `Added “${title}” · ${when}${rule ? " · " + ruleShortLabel(rule).toLowerCase() : ""}`,
     )?.then(
       (newId) => {
-        if (typeof newId === "string")
+        /* Fill in already wrote the title in the board's voice, and the owner may have edited it since */
+        if (typeof newId === "string" && !c.fill)
           void voiceNewTask(newId, title, category);
       },
       () => undefined,
@@ -708,8 +754,8 @@ export function submitSheet(form: HTMLFormElement): void {
     void sendChat(fieldText(f, "msg").trim(), renderSheet);
     return;
   }
+  readSteps(c, form);
   if (c.kind === "split") {
-    readSteps(c, form);
     if (!acceptSteps(c)) return;
     closeSheet();
     render();

@@ -125,6 +125,7 @@ import {
   snoozeSplit,
   splitSheet,
 } from "../sheet/split.ts";
+import { fillTask, keepTaskForm } from "../sheet/fill-task.ts";
 import { toggleTip } from "../shared/tips.ts";
 import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
@@ -384,13 +385,26 @@ function onClick(e: MouseEvent): void {
       quickSync(false);
       break;
     }
-    case "q-try": {
-      const q = document.querySelector<HTMLInputElement>("#sheet [name=quick]");
-      if (q) {
-        q.value = val;
-        quickSync(true);
-        q.focus();
+    case "q-keep": {
+      const c = viewState.sheet;
+      if (c?.kind !== "task" || !val) break;
+      (c.kept ??= []).push(val);
+      quickSync(true);
+      document.querySelector<HTMLElement>("#sheet [name=quick]")?.focus();
+      break;
+    }
+    case "q-fill": {
+      const c = viewState.sheet;
+      const form = document.querySelector<HTMLFormElement>("#sheet form");
+      if (c?.kind !== "task" || c.id || !form) break;
+      keepTaskForm(c, form);
+      const text = (c.name ?? "").trim();
+      if (!text) {
+        document.querySelector<HTMLElement>("#sheet [name=quick]")?.focus();
+        toast("Type what it is first");
+        break;
       }
+      void fillTask(c, text, renderSheet);
       break;
     }
     case "habit-hide": {
@@ -492,8 +506,9 @@ function onClick(e: MouseEvent): void {
     case "split-later": {
       const c = viewState.sheet;
       const form = document.querySelector<HTMLFormElement>("#sheet form");
-      if (c?.kind !== "split" || !form) break;
+      if ((c?.kind !== "split" && c?.kind !== "task") || !form) break;
       readSteps(c, form);
+      if (c.kind === "task") keepTaskForm(c, form);
       const ask = inputValue("splitAsk").trim();
       if (act === "split-adjust") void proposeSteps(c, ask, renderSheet);
       else if (act === "split-later") {

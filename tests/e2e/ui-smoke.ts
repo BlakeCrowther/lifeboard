@@ -263,6 +263,82 @@ async function main(): Promise<void> {
       errors.push(`break into steps: ${message(e)}`);
     }
 
+    /* New task: a chip's × gives its words back to the title; Fill in proposes fields and steps, edited before Add */
+    try {
+      await click('[data-act="tab"][data-val="plan"]');
+      await click("#fab");
+      await page.fill("#sheet [name=quick]", "friday drinks with sam");
+      await click('#sheet [data-act="q-keep"]');
+      await click("#sheetSubmit");
+      await page.waitForTimeout(300);
+      if (
+        !(await docs("tasks")).some(
+          (t) => t["title"] === "Friday drinks with sam",
+        )
+      )
+        errors.push("quick add: a kept word did not stay in the title");
+      else console.log("ui-smoke: a chip's × kept its word in the title");
+
+      await page.evaluate(() => {
+        const claude = window.claude as unknown as {
+          use: (c: string) => Promise<unknown>;
+        };
+        const use = claude.use.bind(claude);
+        claude.use = (c: string) =>
+          c === "sample"
+            ? Promise.resolve({
+                json: () =>
+                  Promise.resolve({
+                    title: "Plan the lake trip",
+                    group: "Social",
+                    due: "",
+                    deadline: "",
+                    notes: "Ask who can drive",
+                    steps: [
+                      { title: "Pick two weekends", minutes: 10 },
+                      { title: "Book the cabin", minutes: 20 },
+                      { title: "Send the plan", minutes: 10 },
+                    ],
+                  }),
+              })
+            : use(c);
+      });
+      await click("#fab");
+      await page.fill("#sheet [name=quick]", "plan a trip to the lake");
+      await click('#sheet [data-act="q-fill"]');
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill("#sheet [name=title]", "Plan the lake trip in June");
+      await click('#sheet [data-act="split-drop"][data-val="2"]');
+      await click("#sheetSubmit");
+      let parent: Doc | undefined;
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 2; t++) {
+        const all = await page.evaluate(() =>
+          Object.entries(window.MOCK?.["tasks"] ?? {}).map(([id, d]) => ({
+            ...(d as Doc),
+            id,
+          })),
+        );
+        parent = all.find((d) => d["title"] === "Plan the lake trip in June");
+        steps = all.filter((d) => parent && d["parent_id"] === parent["id"]);
+        if (steps.length < 2) await page.waitForTimeout(200);
+      }
+      if (
+        !parent ||
+        parent["due_date"] ||
+        parent["category"] !== "Social" ||
+        steps.length !== 2
+      )
+        errors.push(
+          `fill in: expected "Plan the lake trip in June" (Social, no do date) with 2 steps, got ${parent ? `${String(parent["category"])}, due ${String(parent["due_date"])}, ${String(steps.length)} steps` : "no task"}`,
+        );
+      else console.log("ui-smoke: Fill in added a task with 2 steps, edited");
+    } catch (e) {
+      errors.push(`new task sheet: ${message(e)}`);
+    }
+
     /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
        type, let another device write, then press the form's button with a real pointer */
     await click('[data-act="tab"][data-val="lists"]');
