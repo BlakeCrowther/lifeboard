@@ -22,6 +22,15 @@ import {
 } from "electron";
 import type { BarState } from "./bar-state.ts";
 import {
+  APP_NAME,
+  commandOf,
+  STATUS_EVERY_MS,
+  STATUS_FILE,
+  statusDoc,
+  type Command,
+} from "./control.ts";
+import { loginOn, setLogin } from "./login.ts";
+import {
   escapeAccelerator,
   isEscape,
   plainChromeUserAgent,
@@ -42,14 +51,20 @@ const COVER_RETRIES = 40;
 // Wayland lets no app place windows on a given screen or keep them on top; XWayland does.
 if (process.platform === "linux")
   app.commandLine.appendSwitch("ozone-platform", "x11");
-app.setName("LifeboardBreak");
+app.setName(APP_NAME);
 const home =
   process.env["LIFEBOARD_BREAK_HOME"] ??
-  path.join(app.getPath("appData"), "LifeboardBreak");
+  path.join(app.getPath("appData"), APP_NAME);
 fs.mkdirSync(home, { recursive: true });
 app.setPath("userData", home);
 const settingsFile = path.join(home, "settings.json");
 const logFile = path.join(home, "log.tsv");
+const statusFile = path.join(home, STATUS_FILE);
+/** what starts Break: the board's desktop app reads it from status.json to send commands */
+const launch: [string, string] = [
+  process.execPath,
+  path.join(__dirname, "main.cjs"),
+];
 
 function readSettingsFile(): BreakSettings {
   try {
@@ -186,7 +201,56 @@ function choices(
   };
 }
 
+let login: boolean | null = null;
+let statusWritten = { text: "", at: 0 };
+
+/** Writes status.json when what it says changes, and at least every STATUS_EVERY_MS so a stale file means Break is off. */
+function writeStatus(off = false): void {
+  const at = now();
+  const doc = statusDoc(
+    off ? "off" : timer.status(at),
+    timer.pausedUntil,
+    { workMinutes: settings.workMinutes, breakMinutes: settings.breakMinutes },
+    login,
+    launch,
+    at,
+  );
+  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${String(doc.workMinutes)} ${String(doc.breakMinutes)}`;
+  if (
+    !off &&
+    text === statusWritten.text &&
+    at - statusWritten.at < STATUS_EVERY_MS
+  )
+    return;
+  statusWritten = { text, at };
+  try {
+    fs.writeFileSync(statusFile, `${JSON.stringify(doc)}\n`);
+  } catch {
+    /* the status file never stops Break */
+  }
+}
+
+/** A command from the board's desktop app (or the command line), handed over by a second launch. */
+function run(command: Command): void {
+  log(`command\t${JSON.stringify(command)}`);
+  if (command.kind === "now") apply(timer.startBreak(now()));
+  else if (command.kind === "pause")
+    timer.pause(now(), command.minutes * 60_000);
+  else if (command.kind === "resume") timer.reset(now());
+  else {
+    try {
+      setLogin(command.on, launch);
+    } catch (e) {
+      log(`login-failed\t${String(e)}`);
+    }
+    login = loginOn();
+  }
+  trayLabel = "";
+  refreshTray();
+}
+
 function refreshTray(): void {
+  writeStatus();
   if (!tray) return;
   const label = statusText();
   const s = timer.status(now());
@@ -241,7 +305,7 @@ function refreshTray(): void {
         },
       },
       {
-        label: "Quit",
+        label: "Quit until next login",
         click: () => {
           app.quit();
         },
@@ -512,11 +576,12 @@ ipcMain.on("lifeboard-bar", (event, message: unknown) => {
 // MARK: start
 
 if (!app.requestSingleInstanceLock()) {
-  // Already running: hand over (a second `pnpm break --now` starts a break in the running app) and quit.
+  // Already running: hand over its command (`pnpm break --now`, or the board's Settings → Break) and quit.
   app.quit();
 } else {
   app.on("second-instance", (_event, argv) => {
-    if (argv.includes("--now")) apply(timer.startBreak(now()));
+    const command = commandOf(argv);
+    if (command) run(command);
   });
   // A tray app: closing the overlay windows must not quit it.
   app.on("window-all-closed", () => {
@@ -527,6 +592,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on("will-quit", () => {
     globalShortcut.unregisterAll();
+    writeStatus(true);
   });
   void app.whenReady().then(() => {
     if (process.platform === "darwin") app.dock?.hide();
@@ -538,11 +604,13 @@ if (!app.requestSingleInstanceLock()) {
       trayLabel = "";
       refreshTray();
     });
+    login = loginOn();
     tray = new Tray(trayIcon());
     refreshTray();
     watchPower();
     setInterval(onTick, 1000);
     log("start");
-    if (process.argv.includes("--now")) apply(timer.startBreak(now()));
+    const command = commandOf(process.argv);
+    if (command) run(command);
   });
 }

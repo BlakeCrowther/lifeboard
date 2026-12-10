@@ -66,6 +66,14 @@ Re-run `pnpm break:install` after pulling changes to `break/desktop/`. On a Mac 
 
 Try it without installing: `pnpm break --now` (starts a break at once). With the app already running, a second `pnpm break --now` starts a break in the running app.
 
+Quit in the tray menu ("Quit until next login") keeps Break off until the next login. On macOS the LaunchAgent restarts it after a crash (`KeepAlive` with `SuccessfulExit` false), never after Quit.
+
+### From the board
+
+The board's Settings → Break shows what Break is doing and has Start, Break now, Pause 1 hour, Resume and a Start at login switch. Only the board's desktop app (README "Install as a desktop app") can reach Break: it asks once for full access, reads `status.json` in the settings folder (Break rewrites it every 30 s and on every change; older than 90 s means Break is off) and sends commands as a second launch of Break (`--now`, `--pause=60`, `--resume`, `--login=on|off`; `break/desktop/src/control.ts`). Start goes through the LaunchAgent on macOS (`launchctl kickstart`) and a detached launch elsewhere, so Break outlives the board's window. The board's artifact needs the `desktop` capability declared for this (lifeboard-setup, publishing). In a browser or on a phone the section shows the last break the board logged.
+
+The Start at login switch keeps the login entry and turns it off in place: `RunAtLoad` and `KeepAlive` on macOS, `Hidden=true` on Linux, the Run value removed on Windows. `break:install` turns it back on.
+
 ### Linux notes
 
 - Needs a tray host to show the 🐟 menu (KDE, XFCE, Cinnamon have one; GNOME needs the AppIndicator extension). Without one the app still runs breaks; change settings in the file.

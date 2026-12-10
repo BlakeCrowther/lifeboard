@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { autostartFile, LABEL, launchAgentFile } from "./src/login.ts";
 import { knownSettings } from "./src/settings.ts";
 
 const uninstall = process.argv.includes("--uninstall");
@@ -18,7 +19,6 @@ const main = path.resolve(
   "main.cjs",
 );
 const electron = createRequire(import.meta.url)("electron") as string;
-const LABEL = "com.lifeboard.break";
 
 function stopRunning(): void {
   try {
@@ -70,11 +70,7 @@ function warnIfSandboxBlocked(): void {
 
 function linux(): void {
   if (!uninstall) warnIfSandboxBlocked();
-  const file = path.join(
-    process.env["XDG_CONFIG_HOME"] ?? path.join(os.homedir(), ".config"),
-    "autostart",
-    "lifeboard-break.desktop",
-  );
+  const file = autostartFile();
   if (uninstall) {
     fs.rmSync(file, { force: true });
     return;
@@ -129,12 +125,7 @@ function importSwiftDefaults(): void {
 
 function mac(): void {
   // The retired Swift app used this LaunchAgent label too, so installing replaces it.
-  const file = path.join(
-    os.homedir(),
-    "Library",
-    "LaunchAgents",
-    `${LABEL}.plist`,
-  );
+  const file = launchAgentFile();
   const domain = `gui/${String(process.getuid?.() ?? "")}`;
   try {
     execFileSync("launchctl", ["bootout", domain, file], { stdio: "ignore" });
@@ -158,6 +149,7 @@ function mac(): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const esc = (s: string): string =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  // KeepAlive with SuccessfulExit false: launchd restarts Break after a crash, but Quit (exit 0) keeps it off until login.
   fs.writeFileSync(
     file,
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -166,6 +158,7 @@ function mac(): void {
   <key>Label</key><string>${LABEL}</string>
   <key>ProgramArguments</key><array><string>${esc(electron)}</string><string>${esc(main)}</string></array>
   <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ProcessType</key><string>Interactive</string>
 </dict></plist>
 `,

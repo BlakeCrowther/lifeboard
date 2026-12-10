@@ -5,10 +5,16 @@ import {
   VOICE_MAX,
   VOICE_PRESETS,
 } from "../../themes/index.ts";
-import { cityOfZone, todayDate, zoneHistoryOf } from "../../dates/clock.ts";
+import {
+  cityOfZone,
+  dateOfInstant,
+  todayDate,
+  zoneHistoryOf,
+} from "../../dates/clock.ts";
 import { hardModeChosen, hardModeOn } from "../../game/index.ts";
-import { firstDayOfHabitWeek } from "../shared/clock.ts";
-import { escapeHtml } from "../shared/format.ts";
+import { breakApp, type BreakStatus } from "../shared/break-app.ts";
+import { firstDayOfHabitWeek, relativeDay } from "../shared/clock.ts";
+import { escapeHtml, timeOfDay } from "../shared/format.ts";
 import {
   ASSISTANT_SPEEDS,
   assistantSpeed,
@@ -19,7 +25,7 @@ import {
   taskVoiceOn,
   tipsOn,
 } from "../shared/prefs.ts";
-import { profile, store, viewState } from "../shared/state.ts";
+import { model, profile, store, viewState } from "../shared/state.ts";
 import { currentTheme, darkNow, density, soundOn } from "../shared/theme.ts";
 import { boardVoice } from "../shared/voice.ts";
 
@@ -88,8 +94,199 @@ const ownTheme =
   <label class="fld"><span>Describe the look</span><textarea id="thBrief" maxlength="400" rows="3" placeholder="e.g. a 1970s national park poster: warm, grainy, big type">${escapeHtml(viewState.themeBrief)}</textarea></label>
   <button type="button" class="btn sm" data-act="copy-theme-prompt">Copy prompt for Claude Code</button>
   <p class="qhint">Paste it into Claude Code in your board's copy. The theme-make skill builds the theme (colors, type, icons, marks, sound), checks contrast and shows it to you before it publishes. This changes the look; your assistant's voice is under Assistant.</p></details>`;
-const section = (title: string, body: string): string =>
-  `<section class="set-sec"><h3 class="set-h">${title}</h3>${body}</section>`;
+/* Settings pages: a side menu on wide screens, a dropdown on phones, and a search that shows the
+   matching rows of every page. Every page is in the markup; applySettingsView shows one, or filters them all, without
+   a redraw, so typing in the search box keeps its focus. */
+export const SETTINGS_PAGES = [
+  ["display", "Display"],
+  ["game", "Game"],
+  ["assistant", "Assistant"],
+  ["break", "Break"],
+  ["you", "You"],
+  ["elsewhere", "Set up elsewhere"],
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
+export const isSettingsPage = (v: string): v is SettingsPage =>
+  SETTINGS_PAGES.some(([id]) => id === v);
+
+const section = (id: SettingsPage, body: string): string =>
+  `<section class="set-sec" data-sec="${id}" aria-labelledby="set-h-${id}"><h3 class="set-h" id="set-h-${id}">${SETTINGS_PAGES.find(([k]) => k === id)?.[1] ?? ""}</h3>${body}</section>`;
+
+/* Settings → Break: what Lifeboard Break is doing on this computer and buttons to steer it (shared/break-app.ts).
+   Only the board's desktop app can see it; elsewhere this shows the last break the board logged. */
+function lastBreakLine(): string {
+  let at = 0;
+  for (const l of model.logs)
+    if (l.kind === "break" && (l.label === "done" || l.label === "skip"))
+      at = Math.max(at, l.at ?? 0);
+  if (!at) return "No breaks from Break logged yet.";
+  const day = relativeDay(dateOfInstant(at));
+  return `Last break ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day} at ${timeOfDay(at)}.`;
+}
+const breakWords =
+  'data-words="break timer start pause resume login quit lifeboard break"';
+const breakBtn = (act: string, label: string, primary = false): string =>
+  `<button type="button" class="btn${primary ? " primary" : ""}" data-act="${act}"${breakApp.busy ? " disabled" : ""}>${label}</button>`;
+
+/** What Settings shows for each thing Break can be doing: the card, its dot, the buttons and the menu summary. */
+interface BreakLook {
+  title: string;
+  sub: string;
+  dot: "on" | "off" | "wait";
+  buttons: string;
+  summary: string;
+}
+function breakLook(s: BreakStatus, running: boolean): BreakLook {
+  if (!running)
+    return {
+      title: "Break is off",
+      sub: `${lastBreakLine()} ${s.login === false ? "It doesn’t start at login, so start it here." : "It starts again at your next login, or start it now."}`,
+      dot: "off",
+      buttons: breakBtn("break-start", "Start Break", true),
+      summary: "Off",
+    };
+  if (s.state === "paused")
+    return {
+      title: "Break is paused",
+      sub: s.pausedUntil
+        ? `Back on at ${timeOfDay(s.pausedUntil)}.`
+        : "Paused.",
+      dot: "wait",
+      buttons: breakBtn("break-resume", "Resume", true),
+      summary: "Paused",
+    };
+  if (s.state === "break")
+    return {
+      title: "On a break now",
+      sub: "The board is covering your screens.",
+      dot: "on",
+      buttons: "",
+      summary: "On a break",
+    };
+  if (s.state === "away")
+    return {
+      title: "Break is waiting",
+      sub: "It starts counting again when you’re back at this computer.",
+      dot: "wait",
+      buttons: "",
+      summary: "Waiting for you",
+    };
+  const next =
+    s.minutesLeft == null ? "" : `Next break in ${String(s.minutesLeft)} min.`;
+  return {
+    title: "Break is on",
+    sub: next,
+    dot: "on",
+    buttons:
+      breakBtn("break-now", "Break now") +
+      breakBtn("break-pause", "Pause 1 hour"),
+    summary:
+      s.minutesLeft == null
+        ? "On"
+        : `On · next in ${String(s.minutesLeft)} min`,
+  };
+}
+function breakFields(): string {
+  const v = breakApp.view;
+  const card = (title: string, sub: string, dot: BreakLook["dot"]): string =>
+    `<div class="set-break" ${breakWords}><p class="set-bt"><i class="set-dot ${dot}" aria-hidden="true"></i>${title}</p>${sub ? `<p class="qhint">${sub}</p>` : ""}</div>`;
+  if (v.kind === "loading") return card("Checking Break…", "", "wait");
+  if (v.kind === "elsewhere")
+    return (
+      card("Break runs on your computer", lastBreakLine(), "wait") +
+      `<div class="set-row" ${breakWords}><p class="qhint">Start, pause and set up Lifeboard Break from the board’s desktop app on that computer.</p>${
+        v.install === "available"
+          ? `<div class="row-btns">${breakBtn("break-install", "Install the board as an app", true)}</div>`
+          : v.install === "installed"
+            ? `<div class="row-btns">${breakBtn("break-open", "Open the board’s app", true)}</div>`
+            : ""
+      }</div>`
+    );
+  if (v.kind === "allow")
+    return (
+      card(
+        "Show Break here",
+        v.denied
+          ? "Full access is off for this app, so the board can’t see Break. Turn it on in the app’s permissions."
+          : "To see and steer Break, the board’s app asks once for full access to this computer. It uses it only to read Break’s status and start or pause Break.",
+        "wait",
+      ) +
+      `<div class="row-btns" ${breakWords}>${breakBtn("break-allow", v.denied ? "Open permissions" : "Allow", true)}</div>`
+    );
+  if (v.kind === "missing")
+    return (
+      card(
+        "Break isn’t set up on this computer",
+        "Lifeboard Break covers your screens with the board when it’s time for a break.",
+        "off",
+      ) +
+      `<div class="row-btns" ${breakWords}>${breakBtn("copy-break-prompt", "Copy prompt for Claude Code", true)}</div><p class="qhint" ${breakWords}>Paste it into Claude Code in your board’s copy. The break-setup skill installs Break and starts it.</p>`
+    );
+  const { status: s, running } = v;
+  const look = breakLook(s, running);
+  return (
+    card(look.title, look.sub, look.dot) +
+    (look.buttons
+      ? `<div class="row-btns" ${breakWords}>${look.buttons}</div>`
+      : "") +
+    (running && s.login !== null
+      ? choice("Start at login", "break-login", ON_OFF, s.login ? "on" : "off")
+      : "") +
+    `<p class="qhint" ${breakWords}>Work ${String(s.workMinutes)} min, break ${String(s.breakMinutes)} min. Change the lengths from Break’s icon in the menu bar or tray.${s.login === null ? " Break has no login entry: run break-setup to add one." : ""}</p>`
+  );
+}
+const breakSummary = (): string =>
+  breakApp.view.kind === "status"
+    ? breakLook(breakApp.view.status, breakApp.view.running).summary
+    : lastBreakLine().replace(/\.$/, "");
+
+/** The side menu (wide screens) and dropdown (phones) entries, each with a one-line summary of the page. */
+function settingsNav(summaries: Record<SettingsPage, string>): string {
+  const page = viewState.settingsPage;
+  return `<nav class="set-nav" aria-label="Settings pages">
+    <label class="set-q"><span class="sr">Search settings</span><input type="search" id="setQ" placeholder="Search settings" autocomplete="off" enterkeyhint="search" value="${escapeHtml(viewState.settingsQuery)}"></label>
+    <label class="set-pick"><span class="sr">Settings page</span><select id="setPick">${SETTINGS_PAGES.map(([id, name]) => `<option value="${id}"${id === page ? " selected" : ""}>${name}</option>`).join("")}</select></label>
+    <div class="set-tabs">${SETTINGS_PAGES.map(([id, name]) => `<button type="button" data-act="set-page" data-val="${id}" aria-current="${String(id === page)}">${name}<span>${escapeHtml(summaries[id])}</span></button>`).join("")}</div>
+  </nav>`;
+}
+
+/** Shows the chosen page, or with a search typed, every row (on any page) whose words or page name match it. */
+export function applySettingsView(root: ParentNode): void {
+  const q = viewState.settingsQuery.trim().toLowerCase();
+  let shown = 0;
+  root.querySelectorAll<HTMLElement>(".set-sec").forEach((sec) => {
+    const id = sec.dataset["sec"] ?? "",
+      title = sec.querySelector(".set-h")?.textContent.toLowerCase() ?? "";
+    let any = false;
+    sec
+      .querySelectorAll<HTMLElement>(":scope > :not(.set-h)")
+      .forEach((row) => {
+        const hit =
+          !q ||
+          title.includes(q) ||
+          `${row.textContent} ${row.dataset["words"] ?? ""}`
+            .toLowerCase()
+            .includes(q);
+        row.hidden = !hit;
+        any ||= hit;
+      });
+    sec.hidden = q ? !any : id !== viewState.settingsPage;
+    if (!sec.hidden) shown++;
+  });
+  const none = root.querySelector<HTMLElement>(".set-none");
+  if (none) none.hidden = shown > 0;
+  root.querySelectorAll<HTMLElement>(".set-tabs button").forEach((b) => {
+    b.setAttribute(
+      "aria-current",
+      String(!q && b.dataset["val"] === viewState.settingsPage),
+    );
+  });
+  const pick = root.querySelector<HTMLSelectElement>("#setPick");
+  if (pick) {
+    pick.value = viewState.settingsPage;
+    pick.parentElement?.toggleAttribute("hidden", !!q);
+  }
+}
 
 export function settingsFields(): string {
   const mode = document.documentElement.dataset["theme"] || "auto",
@@ -105,9 +302,19 @@ export function settingsFields(): string {
   const pets = profile.pets.map((p) => escapeHtml(p.name)).join(", ") || "none";
   const zone = zoneHistoryOf(storedProfile()).at(-1)?.tz,
     boardZone = zone ? cityOfZone(zone) : "this device’s zone";
-  return (
+  const summaries: Record<SettingsPage, string> = {
+    display: `${theme.name} · ${mode === "auto" ? "Auto" : mode === "dark" ? "Dark" : "Light"}`,
+    game: `Ecosystem ${onOff(devicePrefs.eco)} · Garden ${onOff(devicePrefs.garden)}`,
+    break: breakSummary(),
+    assistant: `${voice.key === "theme" ? "Theme" : voice.key === "custom" ? "Your own" : (VOICE_PRESETS.find((p) => p.key === voice.key)?.label ?? "")} voice`,
+    you:
+      [profile.name, profile.placeName].filter(Boolean).join(" · ") ||
+      "Name and place",
+    elsewhere: "Week start, routine, publishing",
+  };
+  return `<div class="set-wrap">${settingsNav(summaries)}<div class="set-main">${
     section(
-      "Display",
+      "display",
       themePicker +
         ownTheme() +
         choice(
@@ -133,7 +340,7 @@ export function settingsFields(): string {
         choice("Tips", "set-tips", ON_OFF, onOff(tipsOn())),
     ) +
     section(
-      "Game",
+      "game",
       choice("Ecosystem", "set-eco", ON_OFF, onOff(devicePrefs.eco)) +
         (devicePrefs.eco
           ? choice(
@@ -154,7 +361,7 @@ export function settingsFields(): string {
         ),
     ) +
     section(
-      "Assistant",
+      "assistant",
       choice(
         "Voice",
         "set-voice",
@@ -185,8 +392,9 @@ export function settingsFields(): string {
           "Ask on a task. Deeper is slower and uses more of your plan.",
         ),
     ) +
+    section("break", breakFields()) +
     section(
-      "You",
+      "you",
       textField("First name", "name", profile.name, "For the greeting") +
         textField(
           "Place",
@@ -197,8 +405,8 @@ export function settingsFields(): string {
         `<p class="qhint">Board time: ${escapeHtml(boardZone)}, following the device you open the board on. Pets: ${pets}.</p>`,
     ) +
     section(
-      "Set up elsewhere",
+      "elsewhere",
       `<p class="qhint">Week starts ${escapeHtml(firstDayOfHabitWeek())}. Pets, the week start, lessons a day, the nightly routine and publishing change through <code>lifeboard-setup</code> in your board's copy. To change anything else about your board, tell Claude Code there what you want; the <code>suggest</code> skill turns a wish into ways to build it.</p>`,
     )
-  );
+  }<p class="qhint set-none" hidden>Nothing matches. Try a word like theme, voice or garden.</p></div></div>`;
 }
