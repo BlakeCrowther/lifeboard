@@ -13,8 +13,8 @@ import { board } from "./fixture.ts";
 
 type Doc = Record<string, unknown>;
 
-/* fail loudly instead of hanging verify: a normal run takes ~10s */
-failAfter("ui-smoke", 120);
+/* fail loudly instead of hanging verify: a run takes ~35s here and near 120s on a slow CI runner */
+failAfter("ui-smoke", 240);
 
 const message = (e: unknown): string =>
   e instanceof Error ? e.message : String(e);
