@@ -1,12 +1,11 @@
 /* The days the game scores, from task history and frozen days (SPEC.md Frozen days). A day before today with a frozen
    result is scored from it alone, so editing, deleting, re-dating or late-ticking tasks can't change a past day. Today
    is never frozen. Days are plain integers (days since 1970-01-01). */
-import {
-  firstCommittedDay,
-  ringTally,
-  type RingDay,
-} from "../../tasks/index.ts";
+import { firstCommittedDay } from "../../tasks/index.ts";
 import { blight } from "./reef.ts";
+import { paceOn, pacedRings, type DayResult, type PacedRing } from "./pace.ts";
+
+export type { DayResult } from "./pace.ts";
 
 type DateString = string;
 
@@ -17,16 +16,10 @@ export interface GameTask {
   doneDate?: DateString | null;
   /** committed days */
   days?: DateString[] | undefined;
-}
-
-/** A frozen day (day_results): what it scored when it was over. Missing blight or finishedAge are derived as usual. */
-export interface DayResult {
-  committed: number;
-  done: number;
-  /** blight it ended with, 0..1 */
-  blight?: number | null;
-  /** age in days of the oldest task finished on it; 0 when none */
-  finishedAge?: number | null;
+  /** the board date it was created (quick wins) */
+  created?: DateString | null | undefined;
+  /** tasks.parent_id */
+  parent?: string | null | undefined;
 }
 
 /** One closed day, as it would be frozen now. */
@@ -36,6 +29,8 @@ export interface ClosedDay extends Required<
   date: DateString;
   blight: number;
   finishedAge: number;
+  pace: number;
+  extra: number;
 }
 
 export interface DayHistoryInput {
@@ -78,14 +73,18 @@ export function dayHistory(input: DayHistoryInput) {
         ? { ...task, eff: dateOfDayNumber(start) }
         : task,
     );
-  const tally = ringTally(
+  const frozen = input.dayResults ?? {};
+  const rings = pacedRings(
     input.tasks.map((task) => ({
       eff: task.eff ?? null,
       doneDate: task.done && task.doneDate ? task.doneDate : null,
       days: task.days,
+      created: task.created ?? null,
+      parent: task.parent ?? null,
     })),
+    input.today,
+    frozen,
   );
-  const frozen = input.dayResults ?? {};
   const frozenOn = (day: number): DayResult | null =>
     day < today ? (frozen[dateOfDayNumber(day)] ?? null) : null;
   const sessions = (input.sessions ?? []).filter(
@@ -158,8 +157,8 @@ export function dayHistory(input: DayHistoryInput) {
     const day = dayNumber(task.doneDate);
     finishedAge[day] = Math.max(finishedAge[day] ?? 0, ageAt(task, day));
   }
-  const liveRing = (day: number): RingDay | null =>
-    tally[dateOfDayNumber(day)] ?? null;
+  const ringAt = (day: number): PacedRing | null =>
+    rings[dateOfDayNumber(day)] ?? null;
 
   return {
     today,
@@ -168,13 +167,8 @@ export function dayHistory(input: DayHistoryInput) {
     tasks,
     sessions,
     notBeforeStart,
-    /** the day's ring: frozen for a past day that has one, else from the tasks */
-    ringOn: (day: number): RingDay | null => {
-      const result = frozenOn(day);
-      return result
-        ? { committed: result.committed, done: result.done }
-        : liveRing(day);
-    },
+    /** the day's ring, paced: frozen for a past day that has one, else from the tasks */
+    ringOn: ringAt,
     blightOn: (day: number): number => {
       const frozenBlight = frozenOn(day)?.blight;
       return typeof frozenBlight === "number" ? frozenBlight : liveBlight(day);
@@ -196,11 +190,13 @@ export function dayHistory(input: DayHistoryInput) {
       ) {
         const date = dateOfDayNumber(day);
         if (frozen[date]) continue;
-        const ring = liveRing(day);
+        const ring = ringAt(day);
         days.push({
           date,
           committed: ring?.committed ?? 0,
           done: ring?.done ?? 0,
+          pace: ring?.pace ?? paceOn(rings, date),
+          extra: ring?.extra ?? 0,
           blight: liveBlight(day),
           finishedAge: finishedAge[day] ?? 0,
         });

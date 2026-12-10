@@ -218,6 +218,8 @@ export interface BoardTask {
   created: number;
   /** tasks.committed_days, dates only */
   days: DateString[];
+  /** the task it sits under (tasks.parent_id), null at the top */
+  parent: string | null;
   /** Duet request status, null when never sent */
   duet: string | null;
   doc: Doc<"tasks">;
@@ -489,6 +491,7 @@ export function boardTaskOf(d: Doc<"tasks">, pets: readonly Pet[]): BoardTask {
     days: Array.isArray(d.committed_days)
       ? d.committed_days.filter(isDateString)
       : [],
+    parent: d.parent_id || null,
     duet:
       duet && typeof duet === "object"
         ? textOf(fieldOf(duet, "status")) || "queued"

@@ -18,6 +18,21 @@ export const RULES = {
     wilt: false,
     hemisphere: "north" as "north" | "south",
   },
+  /* the daily ring (SPEC.md Ring %): it closes at the day's pace, the median tasks done on committed days over the last
+     paceDays, kept within paceMin..paceMax; paceDefault until paceMinDays committed days are known. Each task done past a
+     full ring earns overflowPts Growth, up to overflowCap a day. A day counts at most quickWins quick wins and perParent
+     tasks of one parent; the rest count as overflow only. */
+  ring: {
+    paceDays: 28,
+    paceMinDays: 7,
+    paceMin: 3,
+    paceMax: 8,
+    paceDefault: 4,
+    overflowPts: 2,
+    overflowCap: 10,
+    quickWins: 1,
+    perParent: 2,
+  },
   /* murkPerPush: murk weight of each push of a task that isn't overdue (an overdue one weighs 1).
      lossBelow/lossPts: a committed day under this ring % takes Growth back; blightDrainAt/blightDrain: so does a day with
      blight at or above this share (blight x blightDrain); lossCap: the most one day can take.
@@ -60,7 +75,7 @@ export const RULES = {
     growDays: 7,
   },
   /* fedAt: ring share that feeds every resident; sulkAt, leaveAt: hungry days in a row; cap: residents living in one biome */
-  resident: { fedAt: 0.5, sulkAt: 2, leaveAt: 4, cap: 8 },
+  resident: { fedAt: 1, sulkAt: 2, leaveAt: 4, cap: 8 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },
   /* feedings: decks a day, perFeeding cards each; the waking day dayStart..dayEnd (hours) splits evenly between them.
      hideAfter: days without a lesson before creatures hide */

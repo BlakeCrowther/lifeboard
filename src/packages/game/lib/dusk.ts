@@ -1,10 +1,11 @@
 /* The dusk warning (SPEC.md Dusk warning): late in the day, today's ring isn't full yet. Amber from tide.warnAt, red
    from tide.lastChanceAt (the board's local hour), and what closing today as it stands would do to the residents. */
+import { ringTarget, type RingCount } from "../../tasks/index.ts";
 import { RULES } from "./rules.ts";
 
 export interface DuskWarning {
   level: "amber" | "red";
-  /** tasks committed today and not done */
+  /** tasks still to finish today to close the ring */
   left: number;
   /** tasks still to finish today to feed the residents (ring at resident.fedAt); 0 when they are fed or there are none */
   toFeed: number;
@@ -19,12 +20,12 @@ export interface DuskWarning {
 }
 
 /** Tasks still to finish today to feed the residents (ring at resident.fedAt); 0 when today already feeds them. */
-export const tasksToFeed = (
-  ring: { committed: number; done: number },
-  hungerTonight: number,
-): number =>
+export const tasksToFeed = (ring: RingCount, hungerTonight: number): number =>
   hungerTonight > 0
-    ? Math.max(1, Math.ceil(RULES.resident.fedAt * ring.committed - ring.done))
+    ? Math.max(
+        1,
+        Math.ceil(RULES.resident.fedAt * ringTarget(ring) - ring.done),
+      )
     : 0;
 
 /** Whether ending today with this hunger has the residents sulk tomorrow: they start, or (already sulking) they go on.
@@ -43,10 +44,11 @@ export const sulkTonight = (
     its hunger is above 0 only while today's ring is under resident.fedAt, and then counts today as a hungry day. */
 export function duskWarning(
   hour: number,
-  ring: { committed: number; done: number } | null | undefined,
+  ring: RingCount | null | undefined,
   atRisk: { hunger: number; leaves: string | null; dies?: boolean },
 ): DuskWarning | null {
-  if (!ring || ring.committed <= 0 || ring.done >= ring.committed) return null;
+  if (!ring || ring.committed <= 0 || ring.done >= ringTarget(ring))
+    return null;
   const level =
     hour >= RULES.tide.lastChanceAt
       ? "red"
@@ -56,7 +58,7 @@ export function duskWarning(
   if (!level) return null;
   return {
     level,
-    left: ring.committed - ring.done,
+    left: ringTarget(ring) - ring.done,
     toFeed: tasksToFeed(ring, atRisk.hunger),
     hunger: atRisk.hunger,
     leaves: atRisk.leaves,

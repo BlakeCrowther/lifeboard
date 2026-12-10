@@ -83,6 +83,13 @@ export {
 export { biomeHistory, type BiomeHistory } from "./lib/biome-history.ts";
 export { duskWarning, tasksToFeed, type DuskWarning } from "./lib/dusk.ts";
 export {
+  frozenRing,
+  paceOf,
+  paceOn,
+  pacedRings,
+  type PacedRing,
+} from "./lib/pace.ts";
+export {
   boardQueue,
   nextPhase,
   poolNeed,

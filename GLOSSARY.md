@@ -46,7 +46,10 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 
 - **Task** (`tasks`).
 - **Committed**: a task counts toward a day once that day arrives with the task due (or it's put on today). Recorded in `tasks.committed_days`; never before the task was created.
-- **Ring**: a day's done ÷ committed. Drawn as a ring per day on Today.
+- **Ring**: a day's done ÷ the smaller of its pace and committed. Drawn as a ring per day on Today.
+- **Pace**: the median tasks you finished on committed days over the last 28 days (3 to 8; 4 for a new board). Fixed for each day when it starts; the ring closes at it.
+- **River**: everything past the pace: today's extra tasks and the backlog. It never counts against the ring.
+- **Overflow**: tasks finished past a full ring. Each adds a little Growth, drawn as a second arc on the ring.
 - **Commit lock** (`checks/ui_prefs.commitLock`): how long after a task lands on today you can still move it off without it counting as missed.
 - **Age**: days since a task was first committed. Pushing it later never resets it.
 - **Overdue / Slipped / Moved / Done late**: what a missed task became (SPEC.md, Ring %).
@@ -71,7 +74,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Trinket**: what a hatch leaves in the scene when its biome already has eight residents.
 - **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`). **Fresh** species: ones no resident of that biome has yet; the daily routine keeps `pool.*` of them per rarity.
 - **Riddle** (`checks/riddles`): a line the daily routine writes about the next phase (or the next biome) that hints and never names. The Ecosystem shows it as a bottle marker; the board log shows it as a hint line.
-- **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring under half adds one, a ring at half or more clears it (SPEC.md, Residents).
+- **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring short adds one, a full ring clears it (SPEC.md, Residents).
 - **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.
 - **Hard mode** (`checks/ui_prefs.hardMode`): an opt-in switch in Settings. With it on, a resident that would move on **dies** instead. Kept as a history, so a switch counts from the next board day and never changes the past (SPEC.md, Residents).
 - **Died**: a resident that left in Hard mode. Same timing and finality as moving on; it leaves a memorial.

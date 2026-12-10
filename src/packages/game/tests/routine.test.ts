@@ -208,19 +208,19 @@ describe("the nudge block (SPEC.md Nudges)", () => {
     const nudge = boardNudge({
       ...base,
       hour: RULES.tide.warnAt,
-      ring: { committed: 4, done: 1 },
+      ring: { committed: 9, done: 1, target: 4 },
       egg,
       residents,
     });
     expect(nudge).toMatchObject({
       day: date(2),
-      tasks: { committed: 4, done: 1, left: 3 },
+      tasks: { committed: 9, done: 1, target: 4, left: 3 },
       egg: { rarity: "common", outcome: "waiting", atRisk: true },
       residents: {
         living: 1,
         hunger: 1,
         hungerTonight: 2,
-        toFeed: 1,
+        toFeed: 3,
         sulk: "starts",
       },
       dusk: {

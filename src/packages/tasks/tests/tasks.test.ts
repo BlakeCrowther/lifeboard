@@ -35,9 +35,9 @@ describe("ring tally (SPEC.md Ring %)", () => {
         days: ["2026-11-17", "2026-11-19"],
       },
     ]);
-    expect(tally["2026-11-17"]).toEqual({ done: 0, committed: 1 });
-    expect(tally["2026-11-19"]).toEqual({ done: 0, committed: 1 });
-    expect(tally["2026-11-20"]).toEqual({ done: 1, committed: 1 });
+    expect(tally["2026-11-17"]).toMatchObject({ done: 0, committed: 1 });
+    expect(tally["2026-11-19"]).toMatchObject({ done: 0, committed: 1 });
+    expect(tally["2026-11-20"]).toMatchObject({ done: 1, committed: 1 });
     expect(tally["2026-11-25"]).toBeUndefined();
   });
 

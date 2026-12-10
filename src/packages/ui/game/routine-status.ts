@@ -108,9 +108,7 @@ export function statusNudge(
   return boardNudge({
     today: clock.today,
     hour: Math.floor(minute / 60),
-    ring: ring?.committed
-      ? { committed: ring.committed, done: ring.done }
-      : null,
+    ring: ring?.committed ? ring : null,
     egg: ecosystemShown ? g.eggs.today : null,
     residents: ecosystemShown ? g.residents : null,
     biome: g.reef.biome,

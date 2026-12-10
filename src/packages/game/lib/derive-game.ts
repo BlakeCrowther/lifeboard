@@ -1,6 +1,6 @@
 /* Game state derived from db history on every load (SPEC.md "Derived, not stored"). Pure: the page and node share it.
    Choices where the rules leave the mapping open:
-   - Tide day = the Today ring: dayTide(committed, done) from ringTally, or from the day's frozen result (day_results) for a
+   - Tide day = the Today ring: dayTide from the paced ring (pace.ts), or from the day's frozen result (day_results) for a
      day before today. A day with nothing committed is neutral (null). Days run from the first task/session/frozen date
      (max 365 back) to today.
    - Overdue = open tasks whose effective date < today. Murk adds each open task's weight: 1 when overdue, else a share
@@ -15,7 +15,7 @@
    - plotWeek's random rolls are seeded from the habit key, so reloads agree.
    - Board log: one line per notable thing a day did (board-log.ts); a growth line sums the day's losses (low ring,
      blight drain, skipped breaks); "blight rising" is a day whose blight went up; a riddle line sits on the day it was written. */
-import { pushCount } from "../../tasks/index.ts";
+import { pushCount, type RingDay } from "../../tasks/index.ts";
 import { RULES, type Rarity } from "./rules.ts";
 import {
   newPlot,
@@ -228,7 +228,7 @@ const pct = (share: number): string => String(Math.round(share * 100)) + "%";
 /** Board log lines about eggs, hunger and residents moving on or dying. `eggs` and `rings` are by day from `first`. */
 function residentLog(
   eggs: readonly (Egg | null)[],
-  rings: readonly ({ committed: number; done: number } | null)[],
+  rings: readonly (RingDay | null)[],
   residents: Residents,
   first: number,
 ): BoardLogLine[] {
@@ -273,7 +273,7 @@ function residentLog(
         logLine(
           egg.date,
           "eggLost",
-          `${eggName} lost: the ring ended at ${String(ring?.done ?? 0)} of ${String(ring?.committed ?? 0)}`,
+          `${eggName} lost: the ring ended at ${String(ring?.done ?? 0)} of ${String(ring?.target ?? 0)}`,
         ),
       );
     else if (ring)
@@ -281,7 +281,7 @@ function residentLog(
         logLine(
           egg.date,
           "eggAtRisk",
-          `${eggName} at risk tonight: ${String(ring.committed - ring.done)} left to fill the ring`,
+          `${eggName} at risk tonight: ${String(ring.target - ring.done)} left to fill the ring`,
         ),
       );
   });
@@ -376,7 +376,7 @@ export function deriveGame(input: GameInput) {
   const reef = newReef();
   const events: { date: DateString; ev: ReefEvent[] }[] = [];
   const tides: (DayTide | null)[] = [];
-  const rings: ({ committed: number; done: number } | null)[] = [];
+  const rings: (RingDay | null)[] = [];
   const biomeAt: Record<number, number> = {};
   const eggDays: EggDay[] = [];
   const log: BoardLogLine[] = (input.riddles ?? [])
@@ -386,12 +386,21 @@ export function deriveGame(input: GameInput) {
   for (let day = first; day <= today; day++) {
     const date = dateOfDayNumber(day);
     const ring = ringOn(day);
-    const tide = ring?.committed ? dayTide(ring.committed, ring.done) : null;
+    const tide = ring?.committed
+      ? dayTide(ring.committed, ring.done, ring.target, ring.extra)
+      : null;
     const closed = day < today;
     const dayBlight = blightOn(day);
     tides.push(tide);
     rings.push(
-      ring?.committed ? { committed: ring.committed, done: ring.done } : null,
+      ring?.committed
+        ? {
+            committed: ring.committed,
+            done: ring.done,
+            target: ring.target,
+            extra: ring.extra,
+          }
+        : null,
     );
     eggDays.push({
       date,
@@ -420,7 +429,7 @@ export function deriveGame(input: GameInput) {
         logLine(
           date,
           "fullRing",
-          `Full ring: ${String(ring.done)} of ${String(ring.committed)} done`,
+          `Full ring: ${String(ring.done)} of ${String(ring.target)} done${tide.overflow ? `, ${String(tide.overflow)} more` : ""}`,
         ),
       );
     if (dayEvents.includes("biome"))

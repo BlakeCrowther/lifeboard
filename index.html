@@ -1177,6 +1177,7 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 @keyframes pmDraw{from{stroke-dasharray:0 200}}
 .wr.grew .pm-flame{transform-box:fill-box;transform-origin:50% 100%;animation:pmFlame .5s .75s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes pmFlame{from{transform:scale(0);opacity:0}}
+.wr.grew .pm-over:not(.pm-arc):last-of-type{transform-box:fill-box;transform-origin:center;animation:pmFlame .45s .2s cubic-bezier(.3,1.6,.5,1) both}
 }
 /* density: Compact tightens spacing; type sizes and tap targets stay */
 [data-density="compact"] body{line-height:1.38}

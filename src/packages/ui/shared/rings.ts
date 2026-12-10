@@ -10,11 +10,8 @@ import {
   type DayResult,
   type GameTask,
 } from "../../game/derive.ts";
-import {
-  ringTally,
-  type CommittedTask,
-  type RingDay,
-} from "../../tasks/index.ts";
+import { pacedRings, paceOn, type PacedRing } from "../../game/index.ts";
+import type { CommittedTask } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
 import { boardTimeUndecided } from "./board-time.ts";
 import { clock } from "./clock.ts";
@@ -32,6 +29,8 @@ export const gameTasks = (): (GameTask & CommittedTask)[] =>
     done: t.done,
     doneDate: doneDateOf(t),
     days: t.days,
+    created: t.created ? dateOfInstant(t.created) : null,
+    parent: t.parent,
   }));
 
 /** day_results by board day. */
@@ -43,17 +42,18 @@ export function frozenDays(): Record<DateString, DayResult> {
       done: doc.done,
       blight: doc.blight ?? null,
       finishedAge: doc.finished_age ?? null,
+      pace: doc.pace ?? null,
+      extra: doc.extra ?? null,
     };
   return days;
 }
 
-export function boardRingTally(): Record<DateString, RingDay> {
-  const tally = ringTally(gameTasks());
-  for (const [date, result] of Object.entries(frozenDays()))
-    if (date < clock.today)
-      tally[date] = { committed: result.committed, done: result.done };
-  return tally;
-}
+/** Each day's ring with its pace (SPEC.md Ring %): frozen days as frozen, the rest from the tasks. */
+export const boardRingTally = (): Record<DateString, PacedRing> =>
+  pacedRings(gameTasks(), clock.today, frozenDays());
+
+/** Today's pace, from the days before it. */
+export const todayPace = (): number => paceOn(boardRingTally(), clock.today);
 
 /** a re-read from the db at most this often while the loaded data is older than the days to freeze */
 const RESYNC_EVERY_MS = 30000;
@@ -104,6 +104,8 @@ export function freezeClosedDays(): void {
           done: day.done,
           blight: day.blight,
           finished_age: day.finishedAge,
+          pace: day.pace,
+          extra: day.extra,
           created_at: Date.now(),
         });
       } catch (e: unknown) {
