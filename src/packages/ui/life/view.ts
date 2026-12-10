@@ -1,11 +1,16 @@
 /* The Life tab: Health, Money, Home & Pets, Hobbies. */
 import { textOf } from "../shared/format.ts";
 import { daysBetween, longDate, padTwo, shortDate } from "../../dates/index.ts";
-import { dateOfInstant, timeZone } from "../../dates/clock.ts";
+import { dateOfInstant } from "../../dates/clock.ts";
 import { LIFE_AREAS } from "../shared/areas.ts";
 import type { BoardTask } from "../board-model.ts";
 import { clock, mondayOf, relativeDay } from "../shared/clock.ts";
-import { escapeHtml, plural, readingOrDash } from "../shared/format.ts";
+import {
+  escapeHtml,
+  plural,
+  readingOrDash,
+  timeOfDay,
+} from "../shared/format.ts";
 import { statsOf } from "../shared/habit-weeks.ts";
 import { icon } from "../shared/icons.ts";
 import { areaHeader, goLink, sectionHeader } from "../shared/sections.ts";
@@ -36,12 +41,6 @@ function checklist(
       })
       .join("")}</ul></div>`;
 }
-const timeOfDay = (ms: number): string =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: timeZone(),
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(ms));
 const text = textOf;
 const fieldOf = (o: unknown, k: string): unknown =>
   o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined;

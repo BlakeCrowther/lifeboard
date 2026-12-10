@@ -66,7 +66,7 @@ Push the branch to the copy's `origin`, open a PR to `main` there, wait for its 
 
 ## 8. Publish the page
 
-On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff --list`, read those files from the board's artifact, `pnpm live-diff <dir>`; it compares page files only). If live has page changes the copy lacks, stop and report. Then publish the page files only (`index.html`, every file in `dist/`, including `dist/chunks/`) to the board's existing artifact URL. Never send model files here; models ship only through model-ship.
+On the copy's `main`: `pnpm build`, then the live drift check (`pnpm live-diff --list`, read those files from the board's artifact, `pnpm live-diff <dir>`; it compares page files only). If live has page changes the copy lacks, stop and report. Before publishing, compare the board artifact's declared capabilities (read_declaration) with lifeboard-setup's publishing line and declare any it lacks first (a page gaining a capability is declared, then published), such as `desktop` for Settings → Break. Then publish the page files only (`index.html`, every file in `dist/`, including `dist/chunks/`) to the board's existing artifact URL. Never send model files here; models ship only through model-ship.
 
 ## 8b. Scheduled task
 

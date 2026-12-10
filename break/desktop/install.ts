@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { autostartFile, LABEL, launchAgentFile } from "./src/login.ts";
 import { knownSettings } from "./src/settings.ts";
 
 const uninstall = process.argv.includes("--uninstall");
@@ -18,7 +19,6 @@ const main = path.resolve(
   "main.cjs",
 );
 const electron = createRequire(import.meta.url)("electron") as string;
-const LABEL = "com.lifeboard.break";
 
 function stopRunning(): void {
   try {
@@ -70,11 +70,7 @@ function warnIfSandboxBlocked(): void {
 
 function linux(): void {
   if (!uninstall) warnIfSandboxBlocked();
-  const file = path.join(
-    process.env["XDG_CONFIG_HOME"] ?? path.join(os.homedir(), ".config"),
-    "autostart",
-    "lifeboard-break.desktop",
-  );
+  const file = autostartFile();
   if (uninstall) {
     fs.rmSync(file, { force: true });
     return;
@@ -129,12 +125,7 @@ function importSwiftDefaults(): void {
 
 function mac(): void {
   // The retired Swift app used this LaunchAgent label too, so installing replaces it.
-  const file = path.join(
-    os.homedir(),
-    "Library",
-    "LaunchAgents",
-    `${LABEL}.plist`,
-  );
+  const file = launchAgentFile();
   const domain = `gui/${String(process.getuid?.() ?? "")}`;
   try {
     execFileSync("launchctl", ["bootout", domain, file], { stdio: "ignore" });

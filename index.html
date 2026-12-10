@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
@@ -457,11 +458,18 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .set-q input{width:100%;font-size:16px;min-height:44px;padding:10px 16px;border-radius:999px;border:0;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text)}
 .set-q input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
 .set-tabs{display:none}
+.set-break{margin:8px 0 10px;padding:14px 16px;border-radius:var(--r);background:var(--sunk)}
+.set-bt{margin:0;display:flex;align-items:center;gap:9px;font:600 calc(18px*var(--dz))/1.25 var(--display)}
+.set-break .qhint{margin:6px 0 0}
+.set-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;background:var(--faint)}
+.set-dot.on{background:var(--good)}
+.set-dot.wait{background:var(--accent2)}
+.set-sec>.row-btns{margin:4px 0 10px}
 .set-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:8px 12px;border-radius:var(--r-s);text-align:left;font-weight:700;font-size:15px;color:var(--text)}
 .set-tabs button span{font-size:12.5px;font-weight:400;color:var(--muted)}
 .set-tabs button[aria-current="true"]{background:var(--sunk)}
 @media (min-width:700px){
-  .sheet.sh-wide{max-width:900px}
+  .sheet.sh-wide{max-width:900px;min-height:min(640px,86dvh)}
   .set-wrap{display:flex;align-items:flex-start;gap:24px}
   .set-nav{position:sticky;top:0;width:220px;flex-shrink:0}
   .set-pick{display:none}

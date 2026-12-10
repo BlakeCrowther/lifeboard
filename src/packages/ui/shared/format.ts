@@ -1,4 +1,5 @@
 /* Text helpers for HTML built as strings. Anything from the db or the user goes through escapeHtml. */
+import { timeZone } from "../../dates/clock.ts";
 import { padTwo } from "../../dates/index.ts";
 
 const HTML_ENTITIES: Readonly<Record<string, string>> = {
@@ -79,3 +80,11 @@ export const durationText = (minutes: number): string =>
   minutes < 60
     ? `${String(minutes)}m`
     : `${String(Math.floor(minutes / 60))}h${minutes % 60 ? ` ${String(minutes % 60)}m` : ""}`;
+
+/** An instant as a time of day on the board's clock, e.g. "2:10 PM". */
+export const timeOfDay = (ms: number): string =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZone(),
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));

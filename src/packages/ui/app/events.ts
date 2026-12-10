@@ -99,6 +99,14 @@ import {
   submitSheet,
 } from "../sheet/sheet.ts";
 import {
+  allowBreak,
+  BREAK_SETUP_PROMPT,
+  breakCommand,
+  installBoardApp,
+  refreshBreak,
+  type BreakCommand,
+} from "../shared/break-app.ts";
+import {
   applySettingsView,
   isSettingsPage,
   storedProfile,
@@ -192,6 +200,32 @@ function onClick(e: MouseEvent): void {
     }
     case "menu":
       openSheet({ kind: "settings" });
+      void refreshBreak();
+      break;
+    case "break-allow":
+      void allowBreak();
+      break;
+    case "break-start":
+    case "break-now":
+    case "break-pause":
+    case "break-resume":
+      void breakCommand(act.slice("break-".length) as BreakCommand);
+      break;
+    case "break-login":
+      void breakCommand(val === "on" ? "login-on" : "login-off");
+      break;
+    case "break-install":
+    case "break-open":
+      void installBoardApp(act === "break-open");
+      break;
+    case "copy-break-prompt":
+      void copyText(BREAK_SETUP_PROMPT).then((ok) => {
+        toast(
+          ok
+            ? "Copied. Paste it into Claude Code in your board’s copy."
+            : "Couldn’t copy here.",
+        );
+      });
       break;
     case "set-page":
       showSettingsPage(val);
@@ -1064,6 +1098,7 @@ function showSettingsPage(page: string): void {
   if (q) q.value = "";
   applySettingsView(sheet);
   sheet.querySelector(".sh-b")?.scrollTo({ top: 0 });
+  if (page === "break") void refreshBreak();
 }
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
