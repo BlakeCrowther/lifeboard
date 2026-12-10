@@ -12,6 +12,7 @@ import {
   type BoardNudge,
   type BoardQueue,
   type NudgeHabit,
+  type NudgeStep,
 } from "../../game/index.ts";
 import { habitRisk } from "../habit-risk.ts";
 import { clock, habitWeekOf, minutesNow } from "../shared/clock.ts";
@@ -79,6 +80,34 @@ export function statusQueue(
   });
 }
 
+/** The next open step of the oldest open task broken into steps (SPEC.md Nudges): the earliest-dated one. */
+export function nextStep(): NudgeStep | null {
+  const open = model.tasks.filter((t) => !t.done);
+  const parents = open
+    .filter((p) => open.some((t) => t.parent === p.id))
+    .sort(
+      (a, b) =>
+        (a.since ?? a.days[0] ?? "9999").localeCompare(
+          b.since ?? b.days[0] ?? "9999",
+        ) || a.created - b.created,
+    );
+  for (const parent of parents) {
+    const step = open
+      .filter(
+        (t) => t.parent === parent.id && !open.some((x) => x.parent === t.id),
+      )
+      .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))[0];
+    if (step)
+      return {
+        title: step.title,
+        of: parent.title,
+        minutes: step.timeBox,
+        due: step.due,
+      };
+  }
+  return null;
+}
+
 /** The nudge block now: today's ring, the egg and residents (with the Ecosystem on) and the habits the board marks at risk. */
 export function statusNudge(
   g: GameState,
@@ -114,6 +143,7 @@ export function statusNudge(
     biome: g.reef.biome,
     nameOf,
     habits,
+    nextStep: nextStep(),
     now: Date.now(),
   });
 }

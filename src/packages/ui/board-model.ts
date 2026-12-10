@@ -220,6 +220,10 @@ export interface BoardTask {
   days: DateString[];
   /** the task it sits under (tasks.parent_id), null at the top */
   parent: string | null;
+  /** tasks.age_from: a step's age start */
+  since: DateString | null;
+  /** tasks.time_box, minutes */
+  timeBox: number | null;
   /** Duet request status, null when never sent */
   duet: string | null;
   doc: Doc<"tasks">;
@@ -492,6 +496,9 @@ export function boardTaskOf(d: Doc<"tasks">, pets: readonly Pet[]): BoardTask {
       ? d.committed_days.filter(isDateString)
       : [],
     parent: d.parent_id || null,
+    since: d.age_from || null,
+    timeBox:
+      typeof d.time_box === "number" && d.time_box > 0 ? d.time_box : null,
     duet:
       duet && typeof duet === "object"
         ? textOf(fieldOf(duet, "status")) || "queued"

@@ -20,6 +20,8 @@ export interface GameTask {
   created?: DateString | null | undefined;
   /** tasks.parent_id */
   parent?: string | null | undefined;
+  /** tasks.age_from (a step's inherited age start) */
+  since?: DateString | null | undefined;
 }
 
 /** One closed day, as it would be frozen now. */
@@ -81,6 +83,7 @@ export function dayHistory(input: DayHistoryInput) {
       days: task.days,
       created: task.created ?? null,
       parent: task.parent ?? null,
+      since: task.since ?? null,
     })),
     input.today,
     frozen,
@@ -122,6 +125,7 @@ export function dayHistory(input: DayHistoryInput) {
     const firstCommitted = firstCommittedDay({
       eff: task.eff ?? null,
       days: task.days,
+      since: task.since ?? null,
     });
     return firstCommitted && dayNumber(firstCommitted) < day
       ? day - notBeforeStart(dayNumber(firstCommitted))
@@ -132,6 +136,7 @@ export function dayHistory(input: DayHistoryInput) {
     const firstCommitted = firstCommittedDay({
       eff: task.eff ?? null,
       days: task.days,
+      since: task.since ?? null,
     });
     return {
       first: firstCommitted ? notBeforeStart(dayNumber(firstCommitted)) : null,

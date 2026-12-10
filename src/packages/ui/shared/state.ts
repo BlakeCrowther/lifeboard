@@ -19,7 +19,7 @@ export const profile: Profile = { ...DEFAULT_PROFILE };
 export const modelRevision = { count: 0 };
 
 export type SheetKind =
-  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings";
+  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings" | "split";
 export interface ChatMessage {
   role: "user" | "assistant";
   /** what is sent to Claude (the first one carries the task context) */
@@ -28,6 +28,14 @@ export interface ChatMessage {
   shown?: string | undefined;
 }
 /** The open add/edit sheet. Which fields apply depends on kind. */
+/** A proposed step in Break into steps. */
+export interface StepDraft {
+  title: string;
+  due: DateString;
+  /** time box in minutes; null = none */
+  minutes: number | null;
+}
+
 export interface Sheet {
   kind: SheetKind;
   /** the task, habit or wish list item being edited */
@@ -49,6 +57,9 @@ export interface Sheet {
   messages?: ChatMessage[] | undefined;
   busy?: boolean | undefined;
   error?: string | undefined;
+  /** split: the proposed steps, and whether Claude is missing from the page */
+  steps?: StepDraft[] | undefined;
+  offline?: boolean | undefined;
 }
 
 export type Tab = "today" | "plan" | "lists" | "life" | "grow";

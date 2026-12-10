@@ -41,6 +41,7 @@ import { boardListKinds } from "../lists/view.ts";
 import { guessAisle, type ListKind } from "../list-kinds.ts";
 import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
+import { acceptSteps, readSteps, splitFields } from "./split.ts";
 import { applySettingsView, settingsFields } from "./settings.ts";
 import { quickSync, readRule, repeatFields } from "./repeat-fields.ts";
 import { REPEAT_PRESETS, presetOf } from "../repeat-presets.ts";
@@ -354,6 +355,8 @@ export function renderSheet(): void {
     title = "Settings";
     submit = "";
     fields = settingsFields();
+  } else if (c.kind === "split") {
+    ({ title, fields, submit } = splitFields(c));
   } else if (c.kind === "chat") {
     const t = model.tasks.find((x) => x.id === c.taskId),
       started = !!c.messages?.length;
@@ -703,6 +706,13 @@ export function submitSheet(form: HTMLFormElement): void {
   if (!c) return;
   if (c.kind === "chat") {
     void sendChat(fieldText(f, "msg").trim(), renderSheet);
+    return;
+  }
+  if (c.kind === "split") {
+    readSteps(c, form);
+    if (!acceptSteps(c)) return;
+    closeSheet();
+    render();
     return;
   }
   /* Enter in a Settings field saves it (its change event) and keeps Settings open */

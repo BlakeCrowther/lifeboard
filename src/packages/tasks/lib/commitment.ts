@@ -14,6 +14,8 @@ export interface CommittedTask {
   created?: DateString | null | undefined;
   /** the task it was broken out of (tasks.parent_id) */
   parent?: string | null | undefined;
+  /** tasks.age_from: age counts from here when it is earlier than the first commitment (a step keeps its parent's age) */
+  since?: DateString | null | undefined;
 }
 
 export interface RingDay {
@@ -105,20 +107,20 @@ export const ringOverflow = (day: RingCount | null | undefined): number => {
     : 0;
 };
 
-/** The first day a task was committed to: its age counts from here, and rescheduling never resets it. */
+/** The first day a task was committed to: its age counts from here, and rescheduling never resets it. A step broken out
+    of an older task starts at that task's first day (`since`). */
 export function firstCommittedDay(
-  task: Pick<CommittedTask, "eff" | "days">,
+  task: Pick<CommittedTask, "eff" | "days" | "since">,
 ): DateString | null {
-  if (task.days?.length)
-    return task.days.reduce((earliest, date) =>
-      earliest < date ? earliest : date,
-    );
-  return task.eff ?? null;
+  const own = task.days?.length
+    ? task.days.reduce((earliest, date) => (earliest < date ? earliest : date))
+    : (task.eff ?? null);
+  return task.since && (!own || task.since < own) ? task.since : own;
 }
 
 /** Days since the task was first committed (0 when not yet committed or committed in the future). */
 export function taskAge(
-  task: Pick<CommittedTask, "eff" | "days">,
+  task: Pick<CommittedTask, "eff" | "days" | "since">,
   today: DateString,
 ): number {
   const first = firstCommittedDay(task);

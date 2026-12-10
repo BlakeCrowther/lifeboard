@@ -28,3 +28,11 @@ export {
   type RingCount,
   type RingDay,
 } from "./lib/commitment.ts";
+export {
+  TREE_DEPTH,
+  childrenByParent,
+  containerChanges,
+  depthOf,
+  spaceSteps,
+  type TreeTask,
+} from "./lib/tree.ts";

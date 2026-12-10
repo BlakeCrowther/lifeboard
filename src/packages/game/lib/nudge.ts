@@ -48,10 +48,22 @@ export interface BoardNudge {
   /** the dusk warning at the time of writing, and the hours it turns amber and red (recompute it from the clock) */
   dusk: { level: "amber" | "red" | null; warnAt: number; lastChanceAt: number };
   habits: NudgeHabit[];
+  /** the next open step of the oldest task broken into steps; null with none */
+  nextStep: NudgeStep | null;
   /** something above can still be done today */
   actionable: boolean;
   /** when the board wrote these facts (ms) */
   updated_at: number;
+}
+
+export interface NudgeStep {
+  title: string;
+  /** the task it was broken out of */
+  of: string;
+  /** its time box, minutes */
+  minutes: number | null;
+  /** its day; null with none */
+  due: DateString | null;
 }
 
 export interface NudgeInput {
@@ -70,6 +82,7 @@ export interface NudgeInput {
   nameOf: (id: string) => string | null;
   /** habits at risk now (the board's habitRisk) */
   habits: NudgeHabit[];
+  nextStep?: NudgeStep | null;
   now: number;
 }
 
@@ -128,6 +141,7 @@ export function boardNudge(input: NudgeInput): BoardNudge {
       lastChanceAt: RULES.tide.lastChanceAt,
     },
     habits: input.habits,
+    nextStep: input.nextStep ?? null,
     actionable: left > 0 || input.habits.length > 0,
     updated_at: input.now,
   };

@@ -22,16 +22,22 @@ import { effectiveDateOf } from "./tasks.ts";
 export const doneDateOf = (
   t: Pick<BoardTask, "done" | "doneAt">,
 ): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
-/** The board's tasks as the game and the ring tally read them. */
-export const gameTasks = (): (GameTask & CommittedTask)[] =>
-  model.tasks.map((t) => ({
-    eff: effectiveDateOf(t),
-    done: t.done,
-    doneDate: doneDateOf(t),
-    days: t.days,
-    created: t.created ? dateOfInstant(t.created) : null,
-    parent: t.parent,
-  }));
+/** The board's tasks as the game and the ring tally read them: leaves only, since a task with steps under it is a
+    container that never counts (SPEC.md Task tree). */
+export const gameTasks = (): (GameTask & CommittedTask)[] => {
+  const parents = new Set(model.tasks.map((t) => t.parent));
+  return model.tasks
+    .filter((t) => !parents.has(t.id))
+    .map((t) => ({
+      eff: effectiveDateOf(t),
+      done: t.done,
+      doneDate: doneDateOf(t),
+      days: t.days,
+      created: t.created ? dateOfInstant(t.created) : null,
+      parent: t.parent,
+      since: t.since,
+    }));
+};
 
 /** day_results by board day. */
 export function frozenDays(): Record<DateString, DayResult> {

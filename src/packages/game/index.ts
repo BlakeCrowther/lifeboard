@@ -104,4 +104,5 @@ export {
   type BoardNudge,
   type NudgeHabit,
   type NudgeInput,
+  type NudgeStep,
 } from "./lib/nudge.ts";

@@ -14,7 +14,7 @@ import {
 } from "../../recurrence/index.ts";
 import { iconForTitle } from "../../tasks/icons.ts";
 import { errorCode } from "./artifact-runtime.ts";
-import { profile, store } from "./state.ts";
+import { model, profile, store } from "./state.ts";
 import { toast } from "./toast.ts";
 import { playCue } from "./theme.ts";
 
@@ -93,6 +93,25 @@ export const deleteDoc = (
   message: string,
 ): Promise<unknown> | undefined =>
   runWrite((rec) => store.remove(collection, id, rec), message);
+
+/** Deletes a task; the tasks under it move up to its own parent, so deleting a project never deletes its steps. */
+export const deleteTask = (
+  id: string,
+  message: string,
+): Promise<unknown> | undefined => {
+  const parent = model.tasks.find((t) => t.id === id)?.parent ?? null;
+  const children = model.tasks.filter((t) => t.parent === id);
+  return runWrite(
+    (rec) =>
+      Promise.all([
+        ...children.map((t) =>
+          store.patch("tasks", t.id, { parent_id: parent }, rec),
+        ),
+        store.remove("tasks", id, rec),
+      ]),
+    message,
+  );
+};
 
 type TaskBody = CollectionDoc<"tasks">;
 export interface NewTaskFields {

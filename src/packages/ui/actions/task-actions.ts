@@ -1,6 +1,6 @@
 /* What the person does to tasks: complete, move, reorder, hand to Claude or Duet, and handle Claude's suggestions. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
-import { TASK_GROUPS } from "../../tasks/index.ts";
+import { TASK_GROUPS, containerChanges } from "../../tasks/index.ts";
 import { feedEcosystem } from "../game/game.ts";
 import { errorCode, useSample } from "../shared/artifact-runtime.ts";
 import type { BoardTask } from "../board-model.ts";
@@ -32,11 +32,37 @@ export function toggleTask(id: string, button: Element | null): void {
   if (!t) return;
   const d = t.doc;
   playCue(t.done ? "undo" : "task");
+  /* a container closes with its last step and reopens with any (SPEC.md Task tree) */
+  const containers = containerChanges(
+    { ...t, done: !t.done },
+    model.tasks.map((x) => (x.id === id ? { ...x, done: !t.done } : x)),
+  );
+  const patchContainers = (
+    rec: Parameters<Parameters<typeof runWrite>[0]>[0],
+  ) =>
+    containers.map((c) =>
+      store.patch(
+        "tasks",
+        c.id,
+        c.done
+          ? { status: "done", completed_at: Date.now() }
+          : { status: "open", completed_at: null },
+        rec,
+      ),
+    );
   const finish = (): void => {
     if (t.done) {
       void runWrite(
         (rec) =>
-          store.patch("tasks", id, { status: "open", completed_at: null }, rec),
+          Promise.all([
+            store.patch(
+              "tasks",
+              id,
+              { status: "open", completed_at: null },
+              rec,
+            ),
+            ...patchContainers(rec),
+          ]),
         "Marked not done",
       );
       return;
@@ -56,8 +82,13 @@ export function toggleTask(id: string, button: Element | null): void {
             rec,
           ),
           next ? spawnSuccessor(d, clock.today, rec) : null,
+          ...patchContainers(rec),
         ]),
-      next ? `Done. Next one ${relativeDay(next)}` : "Done. Nice.",
+      next
+        ? `Done. Next one ${relativeDay(next)}`
+        : containers.some((c) => c.done)
+          ? `Done, and that finishes “${model.tasks.find((x) => x.id === containers[containers.length - 1]?.id)?.title ?? ""}”.`
+          : "Done. Nice.",
     );
   };
   const row = button?.closest(".task");

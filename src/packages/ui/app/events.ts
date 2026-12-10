@@ -84,7 +84,12 @@ import {
 } from "../shared/state.ts";
 import { taskPrompt } from "../shared/task-row.ts";
 import { toast } from "../shared/toast.ts";
-import { deleteDoc, ruleDescription, runWrite } from "../shared/writes.ts";
+import {
+  deleteDoc,
+  deleteTask,
+  ruleDescription,
+  runWrite,
+} from "../shared/writes.ts";
 import { chatTranscript } from "../sheet/chat.ts";
 import {
   quickSync,
@@ -113,6 +118,13 @@ import {
   storedProfile,
   themeMakePrompt,
 } from "../sheet/settings.ts";
+import {
+  proposeSteps,
+  readSteps,
+  saveSplitRequest,
+  snoozeSplit,
+  splitSheet,
+} from "../sheet/split.ts";
 import { toggleTip } from "../shared/tips.ts";
 import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
@@ -410,7 +422,7 @@ function onClick(e: MouseEvent): void {
     case "sheet-del": {
       const t = task();
       closeSheet();
-      if (t) void deleteDoc("tasks", id, `Deleted “${t.title}”`);
+      if (t) void deleteTask(id, `Deleted “${t.title}”`);
       break;
     }
     case "log-pick": {
@@ -464,6 +476,45 @@ function onClick(e: MouseEvent): void {
     case "edit":
       openSheet({ kind: "task", id });
       break;
+    case "split": {
+      const t = task();
+      if (!t) break;
+      viewState.expandedId = null;
+      const sheet = splitSheet(t);
+      openSheet(sheet);
+      if (!sheet.steps) void proposeSteps(sheet, "", renderSheet);
+      break;
+    }
+    case "split-adjust":
+    case "split-more":
+    case "split-drop":
+    case "split-snooze":
+    case "split-later": {
+      const c = viewState.sheet;
+      const form = document.querySelector<HTMLFormElement>("#sheet form");
+      if (c?.kind !== "split" || !form) break;
+      readSteps(c, form);
+      const ask = inputValue("splitAsk").trim();
+      if (act === "split-adjust") void proposeSteps(c, ask, renderSheet);
+      else if (act === "split-later") {
+        saveSplitRequest(c, ask);
+        closeSheet();
+      } else if (act === "split-snooze") {
+        snoozeSplit(c);
+        closeSheet();
+      } else {
+        const steps = (c.steps ??= []);
+        if (act === "split-drop") steps.splice(Number(val), 1);
+        else
+          steps.push({
+            title: "",
+            due: steps[steps.length - 1]?.due ?? clock.today,
+            minutes: null,
+          });
+        renderSheet();
+      }
+      break;
+    }
     case "duet": {
       const t = task();
       if (t) void sendToDuet(t);
@@ -524,7 +575,7 @@ function onClick(e: MouseEvent): void {
     }
     case "del": {
       const t = task();
-      if (t) void deleteDoc("tasks", id, `Deleted “${t.title}”`);
+      if (t) void deleteTask(id, `Deleted “${t.title}”`);
       break;
     }
     case "tomorrow":

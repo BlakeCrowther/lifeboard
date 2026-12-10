@@ -33,6 +33,8 @@ export const RULES = {
     quickWins: 1,
     perParent: 2,
   },
+  /* Break into steps (SPEC.md): a task pushed `pushes`+ times shows a Split? chip; Not now hides it for snoozeDays */
+  split: { pushes: 3, snoozeDays: 7 },
   /* murkPerPush: murk weight of each push of a task that isn't overdue (an overdue one weighs 1).
      lossBelow/lossPts: a committed day under this ring % takes Growth back; blightDrainAt/blightDrain: so does a day with
      blight at or above this share (blight x blightDrain); lossCap: the most one day can take.

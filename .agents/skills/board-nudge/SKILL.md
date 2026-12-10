@@ -12,11 +12,12 @@ A **nudge** is one line, sent off the board, about something the owner can still
 ArtifactData `get` `checks/game_status` on the board's lifeboard artifact; the block is `value.nudge` (SPEC.md "Nudges"):
 
 - `day`: the board day the facts are for. `updated_at`: when the board wrote them (ms).
-- `tasks`: `{committed, done, left}` for today's ring.
+- `tasks`: `{committed, done, target, left}` for today's ring: `target` is what closes it (the day's pace, or committed when fewer), `left` what is still to finish to close it. Tasks past the target are the river: never nudge about them.
 - `egg`: today's egg `{rarity, outcome, atRisk}`; `atRisk` = still waiting on a full ring, lost if today ends as it stands. Null with none today or the Ecosystem off.
 - `residents`: `{living, hunger, hungerTonight, toFeed, leavesTonight: {id, name, dies} | null, sulk}`; `toFeed` = tasks still to finish to feed them; `dies` = that resident dies rather than moves on (Hard mode); `sulk` = `starts` (they sulk tomorrow), `goesOn` (they keep sulking) or null. Null with the Ecosystem off.
 - `dusk`: `{level, warnAt, lastChanceAt}` (the board's local hours the ring card turns amber and red).
 - `habits`: `[{name, daily, need, last}]`, habits whose floor is still open in their warning window; `last` = this is the final chance.
+- `nextStep`: `{title, of, minutes, due}`, the next open step of the oldest task broken into steps; null with none.
 - `actionable`: something above can still be done today.
 
 ## 2. Check it is fresh
@@ -29,7 +30,7 @@ The board writes the block only while it is open, when something changed, so it 
 
 ## 3. Is there a nudge?
 
-Only when something is still actionable today **and** finishing it changes something: the egg hatches instead of being lost, a resident stays, the residents are fed, a habit's week or day is kept, the ring closes. `actionable` false, or nothing at stake → no nudge; say so and stop. Pick the one thing that matters most, in this order: someone moving on tonight, the egg at risk, residents about to sulk (or to stop sulking), hungry residents, a habit on its last chance, the ring itself. One nudge, one thing.
+Only when something is still actionable today **and** finishing it changes something: the egg hatches instead of being lost, a resident stays, the residents are fed, a habit's week or day is kept, the ring closes. `actionable` false, or nothing at stake → no nudge; say so and stop. Pick the one thing that matters most, in this order: someone moving on tonight, the egg at risk, residents about to sulk (or to stop sulking), hungry residents, a habit on its last chance, the ring itself. With the ring still open and a `nextStep` due today or earlier, name that step as the way to close it ("Your scrapbook's next step is 25 minutes: pull the photos into one album."). One nudge, one thing.
 
 ## 4. Write it
 

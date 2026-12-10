@@ -394,6 +394,13 @@ textarea{min-height:72px;resize:vertical;line-height:1.4}
 input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two .fld{min-width:0}
+.steps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.step{padding:10px 12px 12px;border-radius:var(--r-s);background:var(--sunk)}
+.step>.fld{margin-top:0}
+.step-when{display:grid;grid-template-columns:1fr 96px 44px;gap:8px;align-items:end}
+.step-when .fld{margin-top:8px;min-width:0}
+.inrow{display:flex;gap:8px}.inrow input{flex:1;min-width:0}.inrow .btn{flex:none}
+.chip.trail{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .radios{display:flex;flex-wrap:wrap;gap:0 6px}
 .radios label{position:relative;display:inline-flex;align-items:center;min-height:44px}
 .radios input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
