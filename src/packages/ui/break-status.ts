@@ -3,16 +3,21 @@
 import {
   APP_NAME,
   LABEL,
+  STATUS_EVERY_MS,
   STATUS_FILE,
   STATUS_STALE_MS,
   type StatusDoc,
 } from "../../../break/desktop/src/control.ts";
 
-export { LABEL as BREAK_LABEL };
+export { LABEL as BREAK_LABEL, STATUS_EVERY_MS as BREAK_STATUS_EVERY_MS };
 
-/** Where Break keeps status.json on each OS (app.getPath("appData") in Electron), from the home folder. */
-export const breakStatusPath = (platform: string): string =>
-  `~/${platform === "darwin" ? "Library/Application Support" : platform === "win32" ? "AppData/Roaming" : ".config"}/${APP_NAME}/${STATUS_FILE}`;
+/** Where Break keeps status.json: Electron's app-data folder, which on Linux is $XDG_CONFIG_HOME or ~/.config
+    (`linuxConfig`, as the shell reports it). */
+export const breakStatusPath = (
+  platform: string,
+  linuxConfig = "~/.config",
+): string =>
+  `${platform === "darwin" ? "~/Library/Application Support" : platform === "win32" ? "~/AppData/Roaming" : linuxConfig}/${APP_NAME}/${STATUS_FILE}`;
 
 export type BreakStatus = Omit<StatusDoc, "v">;
 

@@ -209,10 +209,14 @@ function onClick(e: MouseEvent): void {
     case "break-now":
     case "break-pause":
     case "break-resume":
-      void breakCommand(act.slice("break-".length) as BreakCommand);
+      void breakCommand(act.slice("break-".length) as BreakCommand).then(
+        breakProblem,
+      );
       break;
     case "break-login":
-      void breakCommand(val === "on" ? "login-on" : "login-off");
+      void breakCommand(val === "on" ? "login-on" : "login-off").then(
+        breakProblem,
+      );
       break;
     case "break-install":
     case "break-open":
@@ -1087,6 +1091,9 @@ function saveProfile(key: ProfileTextKey, raw: string): void {
     "Saved.",
   );
 }
+const breakProblem = (problem: string | null): void => {
+  if (problem) toast(problem);
+};
 /** Opens a Settings page from the side menu or the phone dropdown; it clears the search and starts at the top. */
 function showSettingsPage(page: string): void {
   if (!isSettingsPage(page)) return;
