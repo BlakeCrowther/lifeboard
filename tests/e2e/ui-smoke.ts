@@ -263,6 +263,40 @@ async function main(): Promise<void> {
       errors.push(`break into steps: ${message(e)}`);
     }
 
+    /* Settings keeps one height on every page, on a phone and on a desktop, so its menu never moves */
+    try {
+      const before = errors.length;
+      const restore = page.viewportSize();
+      for (const [size, pick] of [
+        [{ width: 400, height: 844 }, true],
+        [{ width: 1280, height: 800 }, false],
+      ] as const) {
+        await page.setViewportSize(size);
+        await click("#displayBtn");
+        const heights: number[] = [];
+        for (const id of ["display", "you", "elsewhere"]) {
+          if (pick) await page.selectOption("#setPick", id);
+          else await click(`#sheet [data-act="set-page"][data-val="${id}"]`);
+          await page.waitForTimeout(250);
+          heights.push(
+            await page.evaluate(
+              () => document.getElementById("sheet")?.offsetHeight ?? 0,
+            ),
+          );
+        }
+        await click('#sheet [data-act="sheet-close"]');
+        if (new Set(heights).size !== 1)
+          errors.push(
+            `settings: the sheet changes height between pages at ${String(size.width)}px (${heights.join(", ")})`,
+          );
+      }
+      if (restore) await page.setViewportSize(restore);
+      if (errors.length === before)
+        console.log("ui-smoke: settings keeps one height on every page");
+    } catch (e) {
+      errors.push(`settings height: ${message(e)}`);
+    }
+
     /* New task: a chip's × gives its words back to the title; Fill in proposes fields and steps, edited before Add */
     try {
       await click('[data-act="tab"][data-val="plan"]');
