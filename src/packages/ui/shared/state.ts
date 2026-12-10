@@ -69,6 +69,9 @@ export const viewState = {
   expanded: {} as Record<string, boolean>,
   /** the description typed into Settings' "Make your own theme" */
   themeBrief: "",
+  /** the Settings page shown, and the words typed in Settings' search */
+  settingsPage: "display",
+  settingsQuery: "",
   showTomorrow: false,
   wishFilter: "all",
   petFilter: "all",

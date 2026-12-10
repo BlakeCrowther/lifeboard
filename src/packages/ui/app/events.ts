@@ -98,7 +98,12 @@ import {
   renderSheet,
   submitSheet,
 } from "../sheet/sheet.ts";
-import { storedProfile, themeMakePrompt } from "../sheet/settings.ts";
+import {
+  applySettingsView,
+  isSettingsPage,
+  storedProfile,
+  themeMakePrompt,
+} from "../sheet/settings.ts";
 import { toggleTip } from "../shared/tips.ts";
 import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
@@ -187,6 +192,9 @@ function onClick(e: MouseEvent): void {
     }
     case "menu":
       openSheet({ kind: "settings" });
+      break;
+    case "set-page":
+      showSettingsPage(val);
       break;
     case "set-mode":
       setMode(val);
@@ -939,6 +947,11 @@ function onInput(e: Event): void {
     viewState.themeBrief = target.value;
     return;
   }
+  if (target.id === "setQ") {
+    viewState.settingsQuery = target.value;
+    applySettingsView(target.closest("#sheet") ?? document);
+    return;
+  }
   const n = target.name;
   if (n === "quick") quickSync(true);
   else if (n === "title" || n === "due" || n.startsWith("r_")) {
@@ -1040,8 +1053,24 @@ function saveProfile(key: ProfileTextKey, raw: string): void {
     "Saved.",
   );
 }
+/** Opens a Settings page from the side menu or the phone dropdown; it clears the search and starts at the top. */
+function showSettingsPage(page: string): void {
+  if (!isSettingsPage(page)) return;
+  viewState.settingsPage = page;
+  viewState.settingsQuery = "";
+  const sheet = document.getElementById("sheet");
+  if (!sheet) return;
+  const q = sheet.querySelector<HTMLInputElement>("#setQ");
+  if (q) q.value = "";
+  applySettingsView(sheet);
+  sheet.querySelector(".sh-b")?.scrollTo({ top: 0 });
+}
 function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
+  if (target.id === "setPick") {
+    showSettingsPage(target.value);
+    return;
+  }
   if (target.matches("#sheet [data-profile]")) {
     const k = target.dataset["profile"] ?? "";
     if (k === "voice") saveVoice(target.value);

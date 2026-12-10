@@ -41,7 +41,7 @@ import { boardListKinds } from "../lists/view.ts";
 import { guessAisle } from "../list-kinds.ts";
 import { voiceNewTask } from "../actions/task-voice.ts";
 import { chatLogHtml, sendChat } from "./chat.ts";
-import { settingsFields } from "./settings.ts";
+import { applySettingsView, settingsFields } from "./settings.ts";
 import { quickSync, readRule, repeatFields } from "./repeat-fields.ts";
 import { REPEAT_PRESETS, presetOf } from "../repeat-presets.ts";
 import { boardVoice } from "../shared/voice.ts";
@@ -379,6 +379,8 @@ export function renderSheet(): void {
     <div class="sh-b">${kinds}${fields}</div>
     ${submit ? `<div class="sh-f">${editing ? `<button type="button" class="btn" data-act="sheet-del" data-id="${editing.id}" aria-label="Delete task">${icon("trash", 18)}</button>` : ""}${eh ? `<button type="button" class="btn" data-act="habit-del" data-id="${eh.id}" aria-label="Remove habit ${escapeHtml(eh.name)}">${icon("trash", 18)}Remove</button><button type="button" class="btn" data-act="habit-hide" data-id="${eh.id}" aria-label="Hide habit ${escapeHtml(eh.name)}">Hide</button>` : ""}<button type="submit" class="btn primary" id="sheetSubmit">${submit}</button></div>` : ""}
   </form>`;
+  sh.classList.toggle("sh-wide", c.kind === "settings");
+  if (c.kind === "settings") applySettingsView(sh);
   if (scroll) {
     const body = sh.querySelector(".sh-b");
     if (body) body.scrollTop = scroll;

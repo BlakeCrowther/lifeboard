@@ -173,6 +173,7 @@ async function main(): Promise<void> {
           "settings: set the commit lock",
           async () => {
             await click("#displayBtn");
+            await click('#sheet [data-act="set-page"][data-val="game"]');
             await click('#sheet [data-act="set-commit-lock"][data-val="180"]');
             await click('#sheet [data-act="sheet-close"]');
           },
@@ -801,6 +802,9 @@ async function main(): Promise<void> {
     await idle.clock.fastForward("48:00:00");
     await left.locator("#displayBtn").dispatchEvent("click");
     await left.waitForTimeout(200);
+    await left
+      .locator('[data-act="set-page"][data-val="game"]')
+      .dispatchEvent("click");
     await left
       .locator('[data-act="set-hard"][data-val="on"]')
       .dispatchEvent("click", undefined, { timeout: 5000 })

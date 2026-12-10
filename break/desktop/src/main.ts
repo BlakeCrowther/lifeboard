@@ -241,7 +241,7 @@ function refreshTray(): void {
         },
       },
       {
-        label: "Quit",
+        label: "Quit until next login",
         click: () => {
           app.quit();
         },

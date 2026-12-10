@@ -88,8 +88,70 @@ const ownTheme =
   <label class="fld"><span>Describe the look</span><textarea id="thBrief" maxlength="400" rows="3" placeholder="e.g. a 1970s national park poster: warm, grainy, big type">${escapeHtml(viewState.themeBrief)}</textarea></label>
   <button type="button" class="btn sm" data-act="copy-theme-prompt">Copy prompt for Claude Code</button>
   <p class="qhint">Paste it into Claude Code in your board's copy. The theme-make skill builds the theme (colors, type, icons, marks, sound), checks contrast and shows it to you before it publishes. This changes the look; your assistant's voice is under Assistant.</p></details>`;
-const section = (title: string, body: string): string =>
-  `<section class="set-sec"><h3 class="set-h">${title}</h3>${body}</section>`;
+/* Settings pages (SPEC.md Settings): a side menu on wide screens, a dropdown on phones, and a search that shows the
+   matching rows of every page. Every page is in the markup; applySettingsView shows one, or filters them all, without
+   a redraw, so typing in the search box keeps its focus. */
+export const SETTINGS_PAGES = [
+  ["display", "Display"],
+  ["game", "Game"],
+  ["assistant", "Assistant"],
+  ["you", "You"],
+  ["elsewhere", "Set up elsewhere"],
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
+export const isSettingsPage = (v: string): v is SettingsPage =>
+  SETTINGS_PAGES.some(([id]) => id === v);
+
+const section = (id: SettingsPage, body: string): string =>
+  `<section class="set-sec" data-sec="${id}" aria-labelledby="set-h-${id}"><h3 class="set-h" id="set-h-${id}">${SETTINGS_PAGES.find(([k]) => k === id)?.[1] ?? ""}</h3>${body}</section>`;
+
+/** The side menu (wide screens) and dropdown (phones) entries, each with a one-line summary of the page. */
+function settingsNav(summaries: Record<SettingsPage, string>): string {
+  const page = viewState.settingsPage;
+  return `<nav class="set-nav" aria-label="Settings pages">
+    <label class="set-q"><span class="sr">Search settings</span><input type="search" id="setQ" placeholder="Search settings" autocomplete="off" enterkeyhint="search" value="${escapeHtml(viewState.settingsQuery)}"></label>
+    <label class="set-pick"><span class="sr">Settings page</span><select id="setPick">${SETTINGS_PAGES.map(([id, name]) => `<option value="${id}"${id === page ? " selected" : ""}>${name}</option>`).join("")}</select></label>
+    <div class="set-tabs">${SETTINGS_PAGES.map(([id, name]) => `<button type="button" data-act="set-page" data-val="${id}" aria-current="${String(id === page)}">${name}<span>${escapeHtml(summaries[id])}</span></button>`).join("")}</div>
+  </nav>`;
+}
+
+/** Shows the chosen page, or with a search typed, every row (on any page) whose words or page name match it. */
+export function applySettingsView(root: ParentNode): void {
+  const q = viewState.settingsQuery.trim().toLowerCase();
+  let shown = 0;
+  root.querySelectorAll<HTMLElement>(".set-sec").forEach((sec) => {
+    const id = sec.dataset["sec"] ?? "",
+      title = sec.querySelector(".set-h")?.textContent.toLowerCase() ?? "";
+    let any = false;
+    sec
+      .querySelectorAll<HTMLElement>(":scope > :not(.set-h)")
+      .forEach((row) => {
+        const hit =
+          !q ||
+          title.includes(q) ||
+          `${row.textContent} ${row.dataset["words"] ?? ""}`
+            .toLowerCase()
+            .includes(q);
+        row.hidden = !hit;
+        any ||= hit;
+      });
+    sec.hidden = q ? !any : id !== viewState.settingsPage;
+    if (!sec.hidden) shown++;
+  });
+  const none = root.querySelector<HTMLElement>(".set-none");
+  if (none) none.hidden = shown > 0;
+  root.querySelectorAll<HTMLElement>(".set-tabs button").forEach((b) => {
+    b.setAttribute(
+      "aria-current",
+      String(!q && b.dataset["val"] === viewState.settingsPage),
+    );
+  });
+  const pick = root.querySelector<HTMLSelectElement>("#setPick");
+  if (pick) {
+    pick.value = viewState.settingsPage;
+    pick.parentElement?.toggleAttribute("hidden", !!q);
+  }
+}
 
 export function settingsFields(): string {
   const mode = document.documentElement.dataset["theme"] || "auto",
@@ -105,9 +167,18 @@ export function settingsFields(): string {
   const pets = profile.pets.map((p) => escapeHtml(p.name)).join(", ") || "none";
   const zone = zoneHistoryOf(storedProfile()).at(-1)?.tz,
     boardZone = zone ? cityOfZone(zone) : "this device’s zone";
-  return (
+  const summaries: Record<SettingsPage, string> = {
+    display: `${theme.name} · ${mode === "auto" ? "Auto" : mode === "dark" ? "Dark" : "Light"}`,
+    game: `Ecosystem ${onOff(devicePrefs.eco)} · Garden ${onOff(devicePrefs.garden)}`,
+    assistant: `${voice.key === "theme" ? "Theme" : voice.key === "custom" ? "Your own" : (VOICE_PRESETS.find((p) => p.key === voice.key)?.label ?? "")} voice`,
+    you:
+      [profile.name, profile.placeName].filter(Boolean).join(" · ") ||
+      "Name and place",
+    elsewhere: "Week start, routine, publishing",
+  };
+  return `<div class="set-wrap">${settingsNav(summaries)}<div class="set-main">${
     section(
-      "Display",
+      "display",
       themePicker +
         ownTheme() +
         choice(
@@ -133,7 +204,7 @@ export function settingsFields(): string {
         choice("Tips", "set-tips", ON_OFF, onOff(tipsOn())),
     ) +
     section(
-      "Game",
+      "game",
       choice("Ecosystem", "set-eco", ON_OFF, onOff(devicePrefs.eco)) +
         (devicePrefs.eco
           ? choice(
@@ -154,7 +225,7 @@ export function settingsFields(): string {
         ),
     ) +
     section(
-      "Assistant",
+      "assistant",
       choice(
         "Voice",
         "set-voice",
@@ -186,7 +257,7 @@ export function settingsFields(): string {
         ),
     ) +
     section(
-      "You",
+      "you",
       textField("First name", "name", profile.name, "For the greeting") +
         textField(
           "Place",
@@ -197,8 +268,8 @@ export function settingsFields(): string {
         `<p class="qhint">Board time: ${escapeHtml(boardZone)}, following the device you open the board on. Pets: ${pets}.</p>`,
     ) +
     section(
-      "Set up elsewhere",
+      "elsewhere",
       `<p class="qhint">Week starts ${escapeHtml(firstDayOfHabitWeek())}. Pets, the week start, lessons a day, the nightly routine and publishing change through <code>lifeboard-setup</code> in your board's copy. To change anything else about your board, tell Claude Code there what you want; the <code>suggest</code> skill turns a wish into ways to build it.</p>`,
     )
-  );
+  }<p class="qhint set-none" hidden>Nothing matches. Try a word like theme, voice or garden.</p></div></div>`;
 }
