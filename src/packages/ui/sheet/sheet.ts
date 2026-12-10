@@ -333,6 +333,7 @@ export function renderSheet(): void {
     !editingHabit &&
     !editingWish &&
     c.kind !== "chat" &&
+    c.kind !== "split" &&
     c.kind !== "settings"
       ? `<div class="kinds" role="group" aria-label="What to add">${kindButtons.map(([k, l]) => `<button type="button" data-act="sheet-kind" data-val="${k}" aria-pressed="${String(c.kind === k || (l === "Habit" && (c.kind === "log" || c.kind === "habit")))}">${l}</button>`).join("")}</div>`
       : "";

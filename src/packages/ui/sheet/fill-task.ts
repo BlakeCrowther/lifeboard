@@ -80,9 +80,10 @@ export async function fillTask(
       );
       if (!reply) throw new Error("bad reply");
       const fill = fillFrom(reply, base);
-      c.fill = fill;
-      c.titleByClaude = true;
       c.steps = usableSteps(stepsFrom(reply["steps"], fill.deadline || null));
+      /* with steps it is a project: the steps carry the days, so it shows none of its own */
+      c.fill = c.steps.length ? { ...fill, due: "" } : fill;
+      c.titleByClaude = true;
     },
     "Couldn’t fill it in. Check the fields below, or try again.",
   );

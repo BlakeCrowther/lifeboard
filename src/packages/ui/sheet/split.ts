@@ -12,7 +12,12 @@ import {
 import type { BoardTask } from "../board-model.ts";
 import { clock, relativeDay, weekdayName } from "../shared/clock.ts";
 import type { UndoRecord } from "../../db/index.ts";
-import { escapeHtml, isDateString, objectOf } from "../shared/format.ts";
+import {
+  capitalize,
+  escapeHtml,
+  isDateString,
+  objectOf,
+} from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { assistantSpeed } from "../shared/prefs.ts";
 import { todayPace } from "../shared/rings.ts";
@@ -205,7 +210,7 @@ export function splitFields(c: Sheet): {
     : `<label class="fld"><span>Or change it in a sentence</span><span class="inrow"><input name="splitAsk" id="splitAsk" autocomplete="off" placeholder="e.g. skip the weekend, make it 3 steps"${c.busy ? " disabled" : ""}><button type="button" class="btn" data-act="split-adjust"${c.busy ? " disabled" : ""}>${steps.length ? "Adjust" : "Ask"}</button></span></label>`;
   return {
     title: "Break into steps",
-    fields: `<p class="qhint" style="margin-top:0"><b>${escapeHtml(t.title)}</b><br>${escapeHtml(about)}. It becomes a project; each step is a task of its own, with its own day.</p>
+    fields: `<p class="qhint" style="margin-top:0"><b>${escapeHtml(t.title)}</b><br>${escapeHtml(capitalize(about))}. It becomes a project; each step is a task of its own, with its own day.</p>
       ${body}${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}${adjust}
       <div class="row-btns"><button type="button" class="btn ghost" data-act="split-snooze">Not now</button></div>`,
     submit: steps.length && !c.busy ? `Add ${String(steps.length)} steps` : "",
