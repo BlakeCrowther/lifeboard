@@ -11,11 +11,11 @@ import {
   type GameTask,
 } from "../../game/derive.ts";
 import { pacedRings, paceOn, type PacedRing } from "../../game/index.ts";
-import type { CommittedTask } from "../../tasks/index.ts";
+import { leavesOf, type CommittedTask } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
 import { boardTimeUndecided } from "./board-time.ts";
 import { clock } from "./clock.ts";
-import { model, store } from "./state.ts";
+import { model, modelRevision, store } from "./state.ts";
 import { effectiveDateOf } from "./tasks.ts";
 
 /** The board day a task was finished; null while open. */
@@ -24,20 +24,20 @@ export const doneDateOf = (
 ): DateString | null => (t.done && t.doneAt ? dateOfInstant(t.doneAt) : null);
 /** The board's tasks as the game and the ring tally read them: leaves only, since a task with steps under it is a
     container that never counts (SPEC.md Task tree). */
-export const gameTasks = (): (GameTask & CommittedTask)[] => {
-  const parents = new Set(model.tasks.map((t) => t.parent));
-  return model.tasks
-    .filter((t) => !parents.has(t.id))
-    .map((t) => ({
+export const gameTasks = (): (GameTask & CommittedTask)[] =>
+  leavesOf(model.tasks).map((t) => {
+    const doneDate = doneDateOf(t);
+    return {
       eff: effectiveDateOf(t),
       done: t.done,
-      doneDate: doneDateOf(t),
+      doneDate,
       days: t.days,
-      created: t.created ? dateOfInstant(t.created) : null,
+      /* only a finished task can be a quick win, so only it needs its board day of creation */
+      created: doneDate && t.created ? dateOfInstant(t.created) : null,
       parent: t.parent,
       since: t.since,
-    }));
-};
+    };
+  });
 
 /** day_results by board day. */
 export function frozenDays(): Record<DateString, DayResult> {
@@ -54,12 +54,30 @@ export function frozenDays(): Record<DateString, DayResult> {
   return days;
 }
 
-/** Each day's ring with its pace (SPEC.md Ring %): frozen days as frozen, the rest from the tasks. */
-export const boardRingTally = (): Record<DateString, PacedRing> =>
-  pacedRings(gameTasks(), clock.today, frozenDays());
+let tallyFor: { revision: number; today: DateString; frozen: number } | null =
+  null;
+let tallyCache: Record<DateString, PacedRing> = {};
 
-/** Today's pace, from the days before it. */
-export const todayPace = (): number => paceOn(boardRingTally(), clock.today);
+/** Each day's ring with its pace (SPEC.md Ring %): frozen days as frozen, the rest from the tasks. One tally per data
+    change and board day, shared by every view that draws a ring. */
+export function boardRingTally(): Record<DateString, PacedRing> {
+  const frozen = store.all("day_results").length;
+  if (
+    !tallyFor ||
+    tallyFor.revision !== modelRevision.count ||
+    tallyFor.today !== clock.today ||
+    tallyFor.frozen !== frozen
+  ) {
+    tallyCache = pacedRings(gameTasks(), clock.today, frozenDays());
+    tallyFor = { revision: modelRevision.count, today: clock.today, frozen };
+  }
+  return tallyCache;
+}
+
+/** Today's pace, from the days before it (fixed for the day). */
+export const todayPace = (
+  tally: Readonly<Record<DateString, PacedRing>> = boardRingTally(),
+): number => tally[clock.today]?.pace ?? paceOn(tally, clock.today);
 
 /** a re-read from the db at most this often while the loaded data is older than the days to freeze */
 const RESYNC_EVERY_MS = 30000;

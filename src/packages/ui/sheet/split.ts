@@ -2,26 +2,20 @@
    adjusts suggestions. The owner edits any step, asks for changes in a sentence, then adds them as tasks under it, or
    says Not now. With no Claude in the page the ask is saved for the daily routine, whose proposal waits on the task. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
-import { RULES, paceOn } from "../../game/index.ts";
+import { RULES } from "../../game/index.ts";
 import { firstCommittedDay, pushCount, spaceSteps } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
-import { errorCode, useSample } from "../shared/artifact-runtime.ts";
 import { clock, relativeDay, weekdayName } from "../shared/clock.ts";
 import type { UndoRecord } from "../../db/index.ts";
-import { escapeHtml, isDateString } from "../shared/format.ts";
+import { escapeHtml, isDateString, objectOf } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { assistantSpeed } from "../shared/prefs.ts";
-import { boardRingTally } from "../shared/rings.ts";
-import {
-  model,
-  store,
-  viewState,
-  type Sheet,
-  type StepDraft,
-} from "../shared/state.ts";
+import { todayPace } from "../shared/rings.ts";
+import { model, store, type Sheet, type StepDraft } from "../shared/state.ts";
 import { effectiveDateOf } from "../shared/tasks.ts";
 import { voiceSuffix } from "../shared/voice.ts";
 import { newTaskBody, runWrite } from "../shared/writes.ts";
+import { askForSheet } from "./sheet-ask.ts";
 
 const MIN_STEPS = 2;
 const MAX_STEPS = 6;
@@ -35,9 +29,10 @@ const loadOn = (date: DateString): number =>
 
 /** The days a plan of `count` steps due by `deadline` would use. */
 function daysFor(deadline: DateString | null, count: number): DateString[] {
+  if (!count) return [];
   return spaceSteps(count, clock.today, {
     deadline,
-    pace: paceOn(boardRingTally(), clock.today),
+    pace: todayPace(),
     load: loadOn,
   });
 }
@@ -50,10 +45,7 @@ export function stepsFrom(
   const list = Array.isArray(raw) ? raw : [];
   const parsed = list
     .map((x: unknown) => {
-      const o = (x && typeof x === "object" ? x : {}) as Record<
-        string,
-        unknown
-      >;
+      const o = objectOf(x) ?? {};
       const title = typeof o["title"] === "string" ? o["title"].trim() : "";
       const minutes = Number(o["minutes"]);
       const due = o["due"];
@@ -107,38 +99,25 @@ export async function proposeSteps(
 ): Promise<void> {
   const t = taskOf(c);
   if (!t || c.busy) return;
-  let sample;
-  try {
-    sample = await useSample();
-  } catch {
-    sample = null;
-  }
-  if (!sample) {
+  const asked = await askForSheet(
+    c,
+    redraw,
+    async (sample) => {
+      const reply = objectOf(
+        await sample.json(prompt(t, c.steps ?? null, ask), {
+          modelTier: assistantSpeed("quick"),
+        }),
+      );
+      const steps = stepsFrom(reply?.["steps"], t.deadline);
+      if (steps.length < MIN_STEPS) throw new Error("bad reply");
+      c.steps = steps;
+    },
+    "Couldn’t get steps back. Try again, or write them yourself.",
+  );
+  if (!asked) {
     c.offline = true;
     redraw();
-    return;
   }
-  c.busy = true;
-  c.error = "";
-  redraw();
-  try {
-    const reply = (await sample.json(prompt(t, c.steps ?? null, ask), {
-      modelTier: assistantSpeed("quick"),
-    })) as { steps?: unknown } | null;
-    const steps = stepsFrom(reply?.steps, t.deadline);
-    if (steps.length < MIN_STEPS) throw new Error("bad reply");
-    c.steps = steps;
-  } catch (e) {
-    const code = errorCode(e);
-    c.error =
-      code === "rate_limited"
-        ? "Claude is busy right now. Try again in a minute."
-        : code === "not_granted"
-          ? "Claude isn’t available in this view."
-          : "Couldn’t get steps back. Try again, or write them yourself.";
-  }
-  c.busy = false;
-  if (viewState.sheet === c) redraw();
 }
 
 /** Reads the step fields back into the sheet, so an edit survives a redraw. */
@@ -209,7 +188,7 @@ export function splitFields(c: Sheet): {
 }
 
 /** The parent a list of steps goes under. `since`: the day its age counts from, which its steps inherit. */
-export interface StepParent {
+interface StepParent {
   id: string;
   group: string;
   icon: string | null;

@@ -32,6 +32,7 @@ export {
   TREE_DEPTH,
   childrenByParent,
   containerChanges,
+  leavesOf,
   depthOf,
   spaceSteps,
   type TreeTask,

@@ -34,8 +34,7 @@ import { ruleShortLabel } from "../shared/writes.ts";
 import { gardenHabits, habitRings, type HabitTile } from "./habit-cards.ts";
 import { boardVoice } from "../shared/voice.ts";
 import { weekRings } from "./week-rings.ts";
-import { boardRingTally } from "../shared/rings.ts";
-import { paceOn } from "../../game/index.ts";
+import { boardRingTally, todayPace } from "../shared/rings.ts";
 
 const text = textOf;
 function greeting(): string {
@@ -97,7 +96,7 @@ export function viewToday(): string {
     dueToday = b.urgent.filter((t) => eff(t) >= today);
   /* today's list holds what is left of the pace; the rest of today is the river (SPEC.md Ring %) */
   const tally = boardRingTally(),
-    pace = tally[today]?.pace ?? paceOn(tally, today),
+    pace = todayPace(tally),
     slots = Math.max(0, pace - (tally[today]?.done ?? 0)),
     todayNow = dueToday.slice(0, slots),
     river = dueToday.slice(slots);

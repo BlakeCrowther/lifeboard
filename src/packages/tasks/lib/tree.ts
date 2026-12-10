@@ -26,6 +26,12 @@ export function childrenByParent<T extends TreeTask>(
   return byParent;
 }
 
+/** The tasks that are not containers: the only ones that count toward a ring, the game or age. */
+export function leavesOf<T extends TreeTask>(tasks: readonly T[]): T[] {
+  const parents = new Set(tasks.map((task) => task.parent));
+  return tasks.filter((task) => !parents.has(task.id));
+}
+
 /** 1 for a top-level task; a parent missing from `tasks` ends the walk. */
 export function depthOf<T extends TreeTask>(
   task: T,

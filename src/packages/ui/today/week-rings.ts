@@ -8,6 +8,7 @@ import {
   missedTaskStatus,
   ringOverflow,
   ringPercent,
+  type RingDay,
 } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
 import { currentDusk, currentGame, residentNameOf } from "../game/game.ts";
@@ -43,6 +44,8 @@ import { weekdayOf } from "../../dates/index.ts";
 let lastDoneToday: number | null = null;
 /** the day whose ring close left a stamp on the card (kept across redraws until the ring reopens or the day ends) */
 let stampedDay: DateString | null = null;
+/** a day with nothing on it */
+const NO_RING: RingDay = { done: 0, committed: 0, target: 0, extra: 0 };
 /* tasks a past day committed to (committed_days, else its current date for tasks never tracked) */
 const committedOn = (t: BoardTask, d: DateString): boolean =>
   t.days.length ? t.days.includes(d) : effectiveDateOf(t) === d;
@@ -176,16 +179,11 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
     .reverse()
     .find((d) => (ringPercent(tally[d]) ?? 0) >= 1);
   const voice = boardVoice().strings;
-  const t0 = tally[clock.today] ?? {
-      done: 0,
-      committed: 0,
-      target: 0,
-      extra: 0,
-    },
+  const t0 = tally[clock.today] ?? NO_RING,
     n0 = t0.done,
     left = t0.target - t0.done,
     over = ringOverflow(t0),
-    river = Math.max(0, t0.committed - t0.done - Math.max(0, left));
+    river = Math.max(0, t0.committed - Math.max(t0.done, t0.target));
   const grew = lastDoneToday != null && n0 > lastDoneToday;
   lastDoneToday = n0;
   const msg = !t0.committed
@@ -212,7 +210,7 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
       const egg = showEggs
         ? eggMark(eggs.find((entry) => entry.date === d))
         : { html: "", words: "" };
-      const x = tally[d] ?? { done: 0, committed: 0, target: 0, extra: 0 },
+      const x = tally[d] ?? NO_RING,
         n = x.done,
         f = ringPercent(x) || 0,
         dayOver = ringOverflow(x),

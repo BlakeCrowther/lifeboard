@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "../../dates/index.ts";
 import {
   RULES,
   blight,
@@ -28,6 +29,7 @@ import {
   type BoardLogLine,
   type DayTide,
   paceOf,
+  paceOn,
   pacedRings,
   type EggDay,
   type FinishedPlant,
@@ -1651,6 +1653,22 @@ describe("pace ring (SPEC.md Ring %)", () => {
     });
     expect(ringPercent(rings[date(1)])).toBeCloseTo(4 / 9);
     expect(ringPercent(rings[date(2)])).toBe(1);
+  });
+
+  it("paces every day from only the paceDays days before it, across gaps", () => {
+    /* 60 days with gaps, done 3..8: each day's pace must match paceOn over exactly its own window */
+    const tasks = Array.from({ length: 60 }, (_, d) => d)
+      .filter((d) => d % 7 !== 3)
+      .flatMap((d) =>
+        Array.from({ length: 9 }, (_, i) => ({
+          eff: addDays("2026-09-01", d),
+          doneDate: i < 3 + (d % 6) ? addDays("2026-09-01", d) : null,
+          days: [addDays("2026-09-01", d)],
+        })),
+      );
+    const rings = pacedRings(tasks, "2026-11-15");
+    for (const [day, r] of Object.entries(rings))
+      expect([day, r.pace]).toEqual([day, paceOn(rings, day)]);
   });
 
   it("fixes today's pace from the days before, so finishing more today doesn't raise it", () => {

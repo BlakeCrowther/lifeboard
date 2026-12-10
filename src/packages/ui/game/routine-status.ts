@@ -19,6 +19,9 @@ import { clock, habitWeekOf, minutesNow } from "../shared/clock.ts";
 import { statsOf } from "../shared/habit-weeks.ts";
 import { boardRingTally } from "../shared/rings.ts";
 import { model, store } from "../shared/state.ts";
+import { effectiveDateOf } from "../shared/tasks.ts";
+import { childrenByParent, firstCommittedDay } from "../../tasks/index.ts";
+import type { BoardTask } from "../board-model.ts";
 
 /** The well-formed riddles in checks/riddles, oldest first; a bad entry is skipped, never the whole list. */
 export function storedRiddles(): Riddle[] {
@@ -82,20 +85,21 @@ export function statusQueue(
 
 /** The next open step of the oldest open task broken into steps (SPEC.md Nudges): the earliest-dated one. */
 export function nextStep(): NudgeStep | null {
-  const open = model.tasks.filter((t) => !t.done);
-  const parents = open
-    .filter((p) => open.some((t) => t.parent === p.id))
-    .sort(
-      (a, b) =>
-        (a.since ?? a.days[0] ?? "9999").localeCompare(
-          b.since ?? b.days[0] ?? "9999",
-        ) || a.created - b.created,
-    );
+  const byParent = childrenByParent(model.tasks);
+  const openUnder = (id: string): BoardTask[] =>
+    (byParent.get(id) ?? []).filter((t) => !t.done);
+  const since = (t: BoardTask): string =>
+    firstCommittedDay({
+      eff: effectiveDateOf(t) || null,
+      days: t.days,
+      since: t.since,
+    }) ?? "9999";
+  const parents = model.tasks
+    .filter((p) => !p.done && openUnder(p.id).length)
+    .sort((a, b) => since(a).localeCompare(since(b)) || a.created - b.created);
   for (const parent of parents) {
-    const step = open
-      .filter(
-        (t) => t.parent === parent.id && !open.some((x) => x.parent === t.id),
-      )
+    const step = openUnder(parent.id)
+      .filter((t) => !openUnder(t.id).length)
       .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))[0];
     if (step)
       return {

@@ -316,6 +316,14 @@ describe("parseQuickAdd", () => {
       title: "Friday drinks with Sam",
       date: null,
     });
+    /* a word is cut where it was read, and kept as a whole word, never from inside another */
+    expect(parseQuickAdd("buy fries fri", TODAY)).toMatchObject({
+      title: "Buy fries",
+    });
+    expect(parseQuickAdd("buy fries fri", TODAY, ["fri"])).toMatchObject({
+      title: "Buy fries fri",
+      date: null,
+    });
   });
 
   it("reads an interval repeat", () => {

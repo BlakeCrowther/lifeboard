@@ -1,7 +1,7 @@
 /* The pace ring (SPEC.md Ring %): each day closes at its pace, worked out from the days before it, so nothing done today
    moves today's bar. A frozen day keeps the pace it was frozen with; one frozen before paces existed keeps its old ring
    (target = committed). */
-import { addDays, type DateString } from "../../dates/index.ts";
+import { addDays, daysBetween, type DateString } from "../../dates/index.ts";
 import {
   ringTally,
   type CommittedTask,
@@ -48,7 +48,7 @@ export function paceOf(
 }
 
 /** A frozen day as a ring: its stored pace, else its old ring. */
-export const frozenRing = (result: DayResult): RingDay => ({
+const frozenRing = (result: DayResult): RingDay => ({
   committed: result.committed,
   done: result.done,
   extra: result.extra ?? 0,
@@ -74,11 +74,19 @@ export function pacedRings(
   for (const [date, result] of Object.entries(frozen))
     if (date < today)
       rings[date] = { ...frozenRing(result), pace: result.pace ?? null };
-  for (const date of Object.keys(rings).sort()) {
+  /* one pass in date order, with the committed days of the last ring.paceDays days as a sliding window */
+  const dates = Object.keys(rings).sort();
+  const first = dates[0];
+  const window: { day: number; ring: RingDay }[] = [];
+  for (const date of dates) {
     const ring = rings[date] as PacedRing;
-    if (date < today && frozen[date]) continue;
-    ring.pace = paceOn(rings, date);
-    ring.target = Math.min(ring.pace, ring.committed);
+    const day = first ? daysBetween(first, date) : 0;
+    while ((window[0]?.day ?? day) < day - RULES.ring.paceDays) window.shift();
+    if (!(date < today && frozen[date])) {
+      ring.pace = paceOf(window.map((w) => w.ring));
+      ring.target = Math.min(ring.pace, ring.committed);
+    }
+    if (ring.committed) window.push({ day, ring });
   }
   return rings;
 }

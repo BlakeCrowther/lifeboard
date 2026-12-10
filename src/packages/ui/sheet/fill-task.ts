@@ -3,13 +3,14 @@
    the owner reviews the fields and presses Add; with no Claude in the page the quick text's own reading fills them. */
 import { weekdayOf } from "../../dates/index.ts";
 import { TASK_GROUPS } from "../../tasks/index.ts";
-import { errorCode, useSample } from "../shared/artifact-runtime.ts";
 import { clock, weekdayName } from "../shared/clock.ts";
-import { isDateString } from "../shared/format.ts";
+import { isDateString, objectOf } from "../shared/format.ts";
 import { assistantSpeed } from "../shared/prefs.ts";
-import { viewState, type Sheet, type TaskFill } from "../shared/state.ts";
+import type { Sheet, TaskFill } from "../shared/state.ts";
 import { voiceSuffix } from "../shared/voice.ts";
 import { parseQuickAdd } from "../quick-add.ts";
+import { readRule } from "./repeat-fields.ts";
+import { askForSheet } from "./sheet-ask.ts";
 import { stepsFrom, usableSteps } from "./split.ts";
 
 function prompt(text: string): string {
@@ -28,11 +29,8 @@ const dateOr = (v: unknown, fallback: string): string =>
   isDateString(v) && v >= clock.today ? v : fallback;
 
 /** Claude's reply as fields, each checked; anything unusable falls back to the quick text's own reading. */
-export function fillFrom(raw: unknown, base: TaskFill): TaskFill {
-  const o = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
+function fillFrom(raw: unknown, base: TaskFill): TaskFill {
+  const o = objectOf(raw) ?? {};
   const text = (k: string): string =>
     typeof o[k] === "string" ? o[k].trim() : "";
   const group = text("group");
@@ -56,6 +54,7 @@ export async function fillTask(
   if (c.busy) return;
   const p = parseQuickAdd(text, clock.today, c.kept);
   const base: TaskFill = {
+    ...c.fill,
     title: p.title,
     notes: c.fill?.notes ?? "",
     group: c.fill?.group ?? c.defaults?.group ?? "Personal",
@@ -63,57 +62,49 @@ export async function fillTask(
     deadline: c.fill?.deadline ?? "",
   };
   c.touched = { ...c.touched, title: true, due: true };
-  let sample;
-  try {
-    sample = await useSample();
-  } catch {
-    sample = null;
-  }
-  if (!sample) {
-    c.fill = base;
+  c.fill = base;
+  c.titleByClaude = false;
+  const asked = await askForSheet(
+    c,
+    redraw,
+    async (sample) => {
+      const reply = objectOf(
+        await sample.json(prompt(text), {
+          modelTier: assistantSpeed("quick"),
+        }),
+      );
+      if (!reply) throw new Error("bad reply");
+      const fill = fillFrom(reply, base);
+      c.fill = fill;
+      c.titleByClaude = true;
+      c.steps = usableSteps(stepsFrom(reply["steps"], fill.deadline || null));
+    },
+    "Couldn’t fill it in. Check the fields below, or try again.",
+  );
+  if (!asked) {
     c.error = "Claude isn’t in this view, so check the fields below yourself.";
     redraw();
-    return;
   }
-  c.busy = true;
-  c.error = "";
-  redraw();
-  try {
-    const reply = (await sample.json(prompt(text), {
-      modelTier: assistantSpeed("quick"),
-    })) as { steps?: unknown } | null;
-    if (!reply || typeof reply !== "object") throw new Error("bad reply");
-    const fill = fillFrom(reply, base);
-    c.fill = fill;
-    c.steps = usableSteps(stepsFrom(reply.steps, fill.deadline || null));
-  } catch (e) {
-    const code = errorCode(e);
-    c.fill = base;
-    c.error =
-      code === "rate_limited"
-        ? "Claude is busy right now. Check the fields below, or try again in a minute."
-        : "Couldn’t fill it in. Check the fields below, or try again.";
-  }
-  c.busy = false;
-  if (viewState.sheet === c) redraw();
 }
 
 /** Reads the new-task form back into the sheet, so a redraw (a step added or removed) keeps the owner's edits. */
 export function keepTaskForm(c: Sheet, form: HTMLFormElement): void {
+  const f = new FormData(form);
   const v = (n: string): string => {
-    const x = form.elements.namedItem(n);
-    if (x instanceof RadioNodeList) return x.value;
-    return x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement
-      ? x.value
-      : "";
+    const x = f.get(n);
+    return typeof x === "string" ? x : "";
   };
   c.name = v("quick");
-  if (c.fill)
-    c.fill = {
-      title: v("title"),
-      notes: v("notes"),
-      group: v("group") || c.fill.group,
-      due: v("due"),
-      deadline: v("deadline"),
-    };
+  if (!c.fill) return;
+  c.fill = {
+    title: v("title"),
+    notes: v("notes"),
+    group: v("group") || c.fill.group,
+    due: v("due"),
+    deadline: v("deadline"),
+    icon: v("icon") || "auto",
+    project: v("project"),
+    rule: readRule(form),
+  };
+  if (c.fill.rule) c.touched = { ...c.touched, rec: true };
 }

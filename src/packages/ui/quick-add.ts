@@ -91,8 +91,16 @@ export function parseQuickAdd(
   let s = " " + raw.trim() + " ";
   const keptAs: string[] = [];
   for (const words of kept) {
-    const at = s.toLowerCase().indexOf(words.toLowerCase());
-    if (!words || at < 0) continue;
+    /* whole words only, so keeping "fri" leaves "fries" alone */
+    const at = words
+      ? s.search(
+          new RegExp(
+            `(?<![\\p{L}\\d])${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`,
+            "iu",
+          ),
+        )
+      : -1;
+    if (at < 0) continue;
     keptAs.push(s.slice(at, at + words.length));
     s =
       s.slice(0, at) +
@@ -107,7 +115,8 @@ export function parseQuickAdd(
   let part: keyof QuickAdd["words"] = "repeat";
   const cut = (match: RegExpMatchArray): void => {
     words[part] = match[0].trim();
-    s = s.replace(match[0], " ");
+    const at = match.index ?? s.indexOf(match[0]);
+    s = s.slice(0, at) + " " + s.slice(at + match[0].length);
   };
   const nextWeekday = (k: number): DateString => {
     let n = (k - weekdayOf(today) + 7) % 7;

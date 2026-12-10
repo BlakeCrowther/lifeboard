@@ -390,7 +390,7 @@ function onClick(e: MouseEvent): void {
       if (c?.kind !== "task" || !val) break;
       (c.kept ??= []).push(val);
       quickSync(true);
-      document.querySelector<HTMLElement>("#sheet [name=quick]")?.focus();
+      focusFirst("#sheet [name=quick]");
       break;
     }
     case "q-fill": {
@@ -400,7 +400,7 @@ function onClick(e: MouseEvent): void {
       keepTaskForm(c, form);
       const text = (c.name ?? "").trim();
       if (!text) {
-        document.querySelector<HTMLElement>("#sheet [name=quick]")?.focus();
+        focusFirst("#sheet [name=quick]");
         toast("Type what it is first");
         break;
       }
@@ -494,9 +494,8 @@ function onClick(e: MouseEvent): void {
       const t = task();
       if (!t) break;
       viewState.expandedId = null;
-      openSheet(splitSheet(t));
-      const opened = viewState.sheet;
-      if (opened && !opened.steps) void proposeSteps(opened, "", renderSheet);
+      const opened = openSheet(splitSheet(t));
+      if (!opened.steps) void proposeSteps(opened, "", renderSheet);
       break;
     }
     case "split-adjust":

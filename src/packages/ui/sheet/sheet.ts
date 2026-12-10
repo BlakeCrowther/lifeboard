@@ -119,13 +119,15 @@ export function fabConfig(): { label: string; sheet: Sheet } {
 
 const sheetEl = (): HTMLElement | null => document.getElementById("sheet");
 let lastFocus: Element | null = null;
-export function openSheet(config: Sheet): void {
+/** Opens the sheet on a copy of `config` and returns that copy, the one later redraws read. */
+export function openSheet(config: Sheet): Sheet {
   lastFocus = document.activeElement;
-  viewState.sheet = { ...config };
+  const opened = { ...config };
+  viewState.sheet = opened;
   delete sheetEl()?.dataset["sheetKey"];
   renderSheet();
   const sh = sheetEl();
-  if (!sh) return;
+  if (!sh) return opened;
   sh.hidden = false;
   sh.getBoundingClientRect();
   requestAnimationFrame(() => {
@@ -136,6 +138,7 @@ export function openSheet(config: Sheet): void {
       sh.querySelector<HTMLElement>("input,button")
     )?.focus({ preventScroll: true });
   });
+  return opened;
 }
 export function closeSheet(): void {
   const sh = sheetEl();
@@ -171,11 +174,11 @@ function taskFields(
   const t = editing ?? {
     title: fill?.title ?? "",
     notes: fill?.notes ?? "",
-    project: "",
+    project: fill?.project ?? "",
     group: fill?.group ?? c.defaults?.group ?? "Personal",
     due: fill ? fill.due : (c.defaults?.due ?? today),
     deadline: fill?.deadline ?? "",
-    rule: null,
+    rule: fill?.rule ?? null,
   };
   if (!editing) {
     c.baseDue = t.due || "";
@@ -183,7 +186,7 @@ function taskFields(
   }
   const currentIcon = editing?.doc.icon_key
     ? iconKeyOf(editing.doc.icon_key)
-    : "auto";
+    : (fill?.icon ?? "auto");
   const projects = [
     ...new Set(model.tasks.map((x) => x.project).filter(Boolean)),
   ].sort();
@@ -226,6 +229,7 @@ function taskFields(
   /* new task: one input (dates and repeats read as you type, or Claude fills the fields in); the common fields show,
      the rest wait behind More options */
   const steps = c.steps ?? [];
+  const usable = usableSteps(steps).length;
   const stepsBlock = steps.length
     ? `<div class="fld"><span>Steps</span>${stepRows(steps, t.deadline || null)}</div>`
     : "";
@@ -239,9 +243,7 @@ function taskFields(
   return {
     title: "New task",
     fields,
-    submit: usableSteps(steps).length
-      ? `Add with ${String(usableSteps(steps).length)} steps`
-      : "Add task",
+    submit: usable ? `Add with ${String(usable)} steps` : "Add task",
   };
 }
 
@@ -528,7 +530,7 @@ function submitTask(
     )?.then(
       (newId) => {
         /* Fill in already wrote the title in the board's voice, and the owner may have edited it since */
-        if (typeof newId === "string" && !c.fill)
+        if (typeof newId === "string" && !c.titleByClaude)
           void voiceNewTask(newId, title, category);
       },
       () => undefined,

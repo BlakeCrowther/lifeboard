@@ -3,6 +3,7 @@ import {
   containerChanges,
   depthOf,
   firstCommittedDay,
+  leavesOf,
   spaceSteps,
 } from "../index.ts";
 
@@ -17,6 +18,11 @@ describe("task tree (SPEC.md Task tree)", () => {
     const tasks = [task("p"), task("t", "p"), task("s", "t")];
     const byId = new Map(tasks.map((t) => [t.id, t]));
     expect(tasks.map((t) => depthOf(t, byId))).toEqual([1, 2, 3]);
+  });
+
+  it("counts only leaves: a container never reaches the ring or the game", () => {
+    const tasks = [task("p"), task("t", "p"), task("s", "t"), task("x")];
+    expect(leavesOf(tasks).map((t) => t.id)).toEqual(["s", "x"]);
   });
 
   it("closes each container whose last open child was just done, and reopens it when one is unticked", () => {

@@ -46,8 +46,13 @@ export function ringTally(
   const tally: Record<DateString, RingDay> = {};
   const dayOf = (date: DateString): RingDay =>
     (tally[date] ??= { done: 0, committed: 0, target: 0, extra: 0 });
-  const quickWins: Record<DateString, number> = {};
-  const children: Record<string, number> = {};
+  const counts = new Map<string, number>();
+  /** the next count under `key` (quick wins of a day, steps of one parent on a day) */
+  const bump = (key: string): number => {
+    const n = (counts.get(key) ?? 0) + 1;
+    counts.set(key, n);
+    return n;
+  };
   for (const task of tasks) {
     if (task.doneDate) {
       const date = task.doneDate;
@@ -55,12 +60,9 @@ export function ringTally(
       const first = firstCommittedDay(task);
       const quick =
         task.created === date && (first == null || first >= date)
-          ? (quickWins[date] = (quickWins[date] ?? 0) + 1)
+          ? bump(date)
           : 0;
-      const sibling = task.parent
-        ? (children[`${date} ${task.parent}`] =
-            (children[`${date} ${task.parent}`] ?? 0) + 1)
-        : 0;
+      const sibling = task.parent ? bump(`${date} ${task.parent}`) : 0;
       if (
         quick > (caps.quickWins ?? Infinity) ||
         sibling > (caps.perParent ?? Infinity)
@@ -100,12 +102,10 @@ export const ringPercent = (
 };
 
 /** Tasks finished past a full ring that day (SPEC.md Overflow); 0 until the ring is full. */
-export const ringOverflow = (day: RingCount | null | undefined): number => {
-  const target = day ? ringTarget(day) : 0;
-  return day && target && day.done >= target
-    ? day.done - target + (day.extra ?? 0)
+export const ringOverflow = (day: RingCount | null | undefined): number =>
+  day && ringPercent(day) === 1
+    ? day.done - ringTarget(day) + (day.extra ?? 0)
     : 0;
-};
 
 /** The first day a task was committed to: its age counts from here, and rescheduling never resets it. A step broken out
     of an older task starts at that task's first day (`since`). */

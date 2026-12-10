@@ -50,7 +50,7 @@ let treeOf: {
   byId: Map<string, BoardTask>;
   byParent: Map<string, BoardTask[]>;
 } | null = null;
-export function taskTree(): NonNullable<typeof treeOf> {
+function taskTree(): NonNullable<typeof treeOf> {
   if (treeOf?.tasks !== model.tasks)
     treeOf = {
       tasks: model.tasks,
@@ -60,7 +60,7 @@ export function taskTree(): NonNullable<typeof treeOf> {
   return treeOf;
 }
 /** Break into steps is offered on an open, one-off leaf above the last level (SPEC.md Break into steps). */
-export function canBreakDown(t: BoardTask): boolean {
+function canBreakDown(t: BoardTask): boolean {
   const tree = taskTree();
   return (
     !t.done &&
@@ -70,7 +70,7 @@ export function canBreakDown(t: BoardTask): boolean {
   );
 }
 /** "Split?" shows on a task pushed RULES.split.pushes+ times that can be broken down and isn't snoozed. */
-export function splitDue(t: BoardTask): boolean {
+function splitDue(t: BoardTask): boolean {
   const snoozed = t.doc.split_snoozed;
   return (
     canBreakDown(t) &&

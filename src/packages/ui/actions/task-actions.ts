@@ -1,5 +1,6 @@
 /* What the person does to tasks: complete, move, reorder, hand to Claude or Duet, and handle Claude's suggestions. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
+import type { UndoRecord } from "../../db/index.ts";
 import { TASK_GROUPS, containerChanges } from "../../tasks/index.ts";
 import { feedEcosystem } from "../game/game.ts";
 import { errorCode, useSample } from "../shared/artifact-runtime.ts";
@@ -37,9 +38,10 @@ export function toggleTask(id: string, button: Element | null): void {
     { ...t, done: !t.done },
     model.tasks.map((x) => (x.id === id ? { ...x, done: !t.done } : x)),
   );
-  const patchContainers = (
-    rec: Parameters<Parameters<typeof runWrite>[0]>[0],
-  ) =>
+  const closedTop = containers.at(-1)?.done
+    ? taskById(containers.at(-1)?.id ?? "")
+    : undefined;
+  const patchContainers = (rec: UndoRecord) =>
     containers.map((c) =>
       store.patch(
         "tasks",
@@ -86,8 +88,8 @@ export function toggleTask(id: string, button: Element | null): void {
         ]),
       next
         ? `Done. Next one ${relativeDay(next)}`
-        : containers.some((c) => c.done)
-          ? `Done, and that finishes “${model.tasks.find((x) => x.id === containers[containers.length - 1]?.id)?.title ?? ""}”.`
+        : closedTop
+          ? `Done, and that finishes “${closedTop.title}”.`
           : "Done. Nice.",
     );
   };

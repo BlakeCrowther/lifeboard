@@ -315,7 +315,7 @@ async function main(): Promise<void> {
       let parent: Doc | undefined;
       let steps: Doc[] = [];
       for (let t = 0; t < 25 && steps.length < 2; t++) {
-        const all = await page.evaluate(() =>
+        const all: Doc[] = await page.evaluate(() =>
           Object.entries(window.MOCK?.["tasks"] ?? {}).map(([id, d]) => ({
             ...(d as Doc),
             id,
