@@ -61,6 +61,15 @@ pnpm app-icon --theme ember --mode light   # your theme's id; dark for the dark-
 
 On a Mac it sets the icon on every installed board app in `~/Applications` (Claude's and the browser's) without touching the app's signed files. On Windows or Linux, add `--png-only` and set `.artifacts/app-icon/<theme>-<mode>.png` as the app's icon in its shortcut. Claude and the browser rebuild the app when they update it, which brings back the generic icon: run `pnpm app-icon` again. `pnpm app-icon --reset` removes the custom icon.
 
+To have the board open when you log in to your Mac (setup does this for you):
+
+```bash
+pnpm app-login          # adds it to System Settings → General → Login Items
+pnpm app-login --off    # stops it
+```
+
+With both a Claude and a browser install, it opens the Claude one. On Windows or Linux, add the app to your startup apps by hand.
+
 ## Themes
 
 Pick the board's look at setup, or later from the display menu: colors, type, shapes, the day's progress mark, habit marks and the board's voice. Each is shown below on a small board with made-up data, in your GitHub light or dark mode ([themes/gallery.html](themes/gallery.html) has them all with a light/dark switch, once cloned). [themes/README.md](themes/README.md) says how to make your own.

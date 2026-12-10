@@ -182,7 +182,7 @@ A brand-new board seeds a few starter tasks on first open that teach how points 
 
 How to install the board as its own app, and why it starts with claude.ai's generic icon: README "Install as a desktop app".
 
-At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, give them the README's two ways to install and wait for them to say it's installed. Then run `pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <dark when checks/ui_prefs.theme is dark, else light>`; outside a local session on a Mac add `--png-only` and tell them where the PNG is. After a theme change, run it again with the new theme. At "do it all", skip the question and end the final message with one line pointing to the README section.
+At few and all, after the first publish, ask once (AskUserQuestion when available): "Install it as a desktop app? (Recommended on a computer you use every day)" or "Not now". On a yes, give them the README's two ways to install and wait for them to say it's installed. Then run `pnpm app-icon --theme <checks/ui_prefs.themeId> --mode <dark when checks/ui_prefs.theme is dark, else light>`; outside a local session on a Mac add `--png-only` and tell them where the PNG is. Then, in a local session on a Mac, run `pnpm app-login` so the board opens at login and pass on what it prints; elsewhere, point to the README section. After a theme change, run `pnpm app-icon` again with the new theme. At "do it all", skip the question and end the final message with one line pointing to the README section.
 
 ## Repo hygiene
 
