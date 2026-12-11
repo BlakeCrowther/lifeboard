@@ -10,7 +10,7 @@ import {
   type BoardReader,
 } from "../board-model.ts";
 import { VOICE_MAX } from "../../themes/index.ts";
-import { dropDates } from "../drop-target.ts";
+import { dropDates, placeBeside } from "../drop-target.ts";
 import {
   amazonAsin,
   groceryListText,
@@ -558,6 +558,27 @@ describe("dropping a task into another Today section", () => {
       due_date: null,
       deadline_date: null,
     });
+  });
+});
+
+describe("placing a dropped task in its bucket's whole order", () => {
+  /* Today shows a, b; the River (folded) holds c, d: the saved order keeps every row, not only the list dropped in */
+  const order = ["a", "b", "c", "d"];
+  it("goes before the row it landed above, hidden rows kept", () => {
+    expect(placeBeside(order, "d", "a", null)).toEqual(["d", "a", "b", "c"]);
+  });
+  it("goes after the row above when it landed last in its list", () => {
+    expect(placeBeside(order, "a", null, "b")).toEqual(["b", "a", "c", "d"]);
+  });
+  it("takes a task from another bucket, and goes last with no neighbours", () => {
+    expect(placeBeside(order, "x", "c", "b")).toEqual([
+      "a",
+      "b",
+      "x",
+      "c",
+      "d",
+    ]);
+    expect(placeBeside(order, "x", null, null)).toEqual([...order, "x"]);
   });
 });
 

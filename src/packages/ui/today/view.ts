@@ -152,7 +152,7 @@ export function viewToday(): string {
           count: river.length,
           summary: firstOf(river),
           openByDefault: false,
-          body: `<div class="card"><p class="hint">Past your pace of ${String(pace)}. Take one if you have room; none of it counts against today.</p><ul class="list" data-bucket="urgent">${rows(river)}</ul></div>`,
+          body: `<div class="card" data-drop="today"><p class="hint">Past your pace of ${String(pace)}. Take one if you have room; none of it counts against today.</p><ul class="list" data-bucket="urgent">${rows(river)}</ul></div>`,
         })
       : "");
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit

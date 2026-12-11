@@ -53,3 +53,18 @@ export function dropDates(
     deadline_date: task.deadline && task.deadline < due ? null : task.deadline,
   };
 }
+
+/** `order` with `id` moved to just before `before`, or else just after `after`, or else to the end. Pure. */
+export function placeBeside(
+  order: readonly string[],
+  id: string,
+  before: string | null,
+  after: string | null,
+): string[] {
+  const rest = order.filter((x) => x !== id),
+    b = before ? rest.indexOf(before) : -1,
+    a = after ? rest.indexOf(after) : -1,
+    at = b >= 0 ? b : a >= 0 ? a + 1 : rest.length;
+  rest.splice(at, 0, id);
+  return rest;
+}
