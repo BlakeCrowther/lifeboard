@@ -5,7 +5,7 @@ description: Decide whether the board has something worth a nudge right now, and
 
 # Board nudge
 
-A **nudge** is one line, sent off the board, about something the owner can still do today that would make a difference they care about. It says what, how much, and what it saves, in the board's words. It is never a report, a summary or a scolding. This skill decides whether there is one and writes it; where it goes and when is the caller's business.
+A **nudge** is one line, sent off the board, about something the owner can still do today that would make a difference they care about. It says what, how much, and what it saves, in the board's words. It is never a report, a summary or a scolding. This skill decides whether there is one and writes it; where it goes and when is the caller's business. The `check-in` skill runs it as its last step.
 
 ## 1. Read the block
 

@@ -241,6 +241,44 @@ describe("validateCheckValue: checks/riddles", () => {
   });
 });
 
+describe("validateCheckValue: checks/connections", () => {
+  const mail = {
+    kind: "mail",
+    name: "Work mail",
+    status: "active",
+    added_by: "setup",
+    added_at: 1796785719159,
+  };
+
+  it("accepts active, proposed and switched-off connections of any known kind", () => {
+    expect(
+      validateCheckValue("connections", [
+        mail,
+        { ...mail, kind: "calendar", status: "proposed", added_by: "check-in" },
+        { ...mail, kind: "messages", status: "off", added_by: "owner" },
+      ]),
+    ).toBeNull();
+  });
+
+  it("rejects an unknown kind, a blank or overlong name and a missing status, naming the field", () => {
+    expect(
+      validateCheckValue("connections", [{ ...mail, kind: "inbox" }]),
+    ).toMatch(/^bad connections\.0\.kind/);
+    expect(validateCheckValue("connections", [{ ...mail, name: " " }])).toMatch(
+      /^bad connections\.0\.name/,
+    );
+    expect(
+      validateCheckValue("connections", [
+        mail,
+        { ...mail, name: "x".repeat(61) },
+      ]),
+    ).toMatch(/^bad connections\.1\.name/);
+    expect(
+      validateCheckValue("connections", [{ ...mail, status: undefined }]),
+    ).toMatch(/^bad connections\.0\.status/);
+  });
+});
+
 describe("validate: lessons and the edges", () => {
   it("needs an answer on a recall rung only", () => {
     const base = {

@@ -40,7 +40,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Groceries** (`groceries`), **Recipes** (`recipes`), **Goals** (`goals`), **Logs** (`logs`): same name in code and UI.
 - **Snapshot** (`snapshots`): fetched outside data (calendar, conditions) the page shows.
 - **Conditions card**: the weather and surf for the profile's place, from `snapshots/conditions`, on Today under "At a glance"; titled with the place, or "Local conditions" without one.
-- **Duet**: an owner's own scheduled Claude agent. Tasks show "Send to Duet" only when the profile has a `duet_trigger`.
+- **Duet**: an owner's own scheduled Claude agent. Tasks show "Send to Duet" only when the profile has a `duet_trigger`. Usually the agent that runs the check-in.
 
 ## Tasks and the ring
 
@@ -108,7 +108,10 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Skill**: an agent instruction set in `.agents/skills/`, named for its job (`lifeboard-setup`, `lesson-make`, …). Claude Code finds them through `.claude/skills`.
 - **Daily routine**: the nightly scheduled task (template `.agents/skills/daily-routine/schedule.md`, registered by `lifeboard-setup`) that runs the `daily-routine` skill in a board copy. It reads the board's queue and builds only what is queued (biome, scenery, species for the pool, plants, the riddle); on the night before the week starts it also makes the week's arrival and writes the week's summary. It publishes the models when the board's settings pre-approve it (AGENTS.md "This board's settings"). Rules: SPEC.md, "Daily routine".
 - **Queue** (`checks/game_status.queue`): what the board needs the daily routine to build, worked out by the board on every load (`boardQueue`). `empty` means the routine stops after one read.
-- **Nudge** (`checks/game_status.nudge`): what can still be done today (ring, egg, hunger, habits on their last chance), for a Claude session that nudges the owner off the board (skill `board-nudge`).
+- **Nudge** (`checks/game_status.nudge`): what can still be done today (ring, egg, hunger, habits on their last chance), for a Claude session that nudges the owner off the board (skill `board-nudge`, the last step of a check-in).
+- **Check-in** (skill `check-in`): an agent's regular pass over the board and the owner's connections: carries out the owner's taps on suggestions, adds suggested tasks, keeps any list of its own in step with the board, and ends with a nudge. The board is the only task list.
+- **Connection** (`checks/connections`): a service a check-in may read besides the board, by kind (`mail`, `calendar`, `messages`, `tasks`, `notes`, `other`) with the owner's label for it. `proposed` = a check-in noticed it and asked; only `active` ones are read; `off` = never ask again.
+- **Origin key** (`tasks.origin_key`): where a check-in suggestion came from, `<connection kind>:<stable id>`; one task per key. Tapping a suggestion done or dismissing it leaves a `suggestion_done` / `suggestion_dropped` log with the key, so it isn't suggested again.
 - **Weekly run**: retired name of the daily routine (skill `weekly-visitor`, once a week). A task registered under it still runs, as a week-start night, until `lifeboard-setup` re-registers it.
 - **Creature make** (`creature-make`): the pipeline run that makes one new species (brief → build → animate → verify → ship). Called by the daily routine.
 - **Pipeline**: the chain of skills that turns a spec into a shipped 3D model (brief → build → animate or grow → verify → ship). Map: [models/pipeline.html](models/pipeline.html); stages: [models/README.md](models/README.md).

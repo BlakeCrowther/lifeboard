@@ -362,9 +362,29 @@ const riddleSchema = z.object({
   written_at: z.number(),
 });
 export type Riddle = z.infer<typeof riddleSchema>;
+/** Kinds of connection the check-in skill knows what to look for in (GLOSSARY "Connection"). */
+export const CONNECTION_KINDS = [
+  "mail",
+  "calendar",
+  "messages",
+  "tasks",
+  "notes",
+  "other",
+] as const;
+/* a service the check-in reads besides the board: kind says what to look for, name is the owner's label for it
+   (the provider, never an address or account id). proposed = a check-in saw it in use; the owner hasn't said yes yet. */
+const connectionSchema = z.object({
+  kind: z.enum(CONNECTION_KINDS),
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(60)),
+  status: z.enum(["active", "proposed", "off"]),
+  added_by: z.enum(["setup", "owner", "check-in"]),
+  added_at: z.number(),
+});
+export type Connection = z.infer<typeof connectionSchema>;
 /* the `value` of a checks doc, by doc id, for the docs whose value has a fixed shape */
 export const CHECK_VALUE_SCHEMAS = {
   riddles: z.array(riddleSchema),
+  connections: z.array(connectionSchema),
 };
 export type CheckValueId = keyof typeof CHECK_VALUE_SCHEMAS;
 

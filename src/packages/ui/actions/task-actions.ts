@@ -444,7 +444,12 @@ Reply with JSON only: {"intent": "edit" | "dismiss", "title": string, "notes": s
           {
             kind: "dismissal",
             label: d.title,
-            value: { reason, rule, said: ask.slice(0, 300) },
+            value: {
+              reason,
+              rule,
+              said: ask.slice(0, 300),
+              origin_key: d.origin_key || null,
+            },
             date: clock.today,
           },
           rec,
