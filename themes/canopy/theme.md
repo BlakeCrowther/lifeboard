@@ -52,7 +52,7 @@ voice:
     empty: Nothing to tend. Let it grow.
     ringOpen: "{done} of {of} tended. {left} more and today’s ring grows in."
     ringClosed: "{done} of {of} tended. Today’s ring has grown in."
-    addTask: Plant a task
+    addTask: Plant something
     stamp: Closed
 light:
   bg: "#edf0e2"

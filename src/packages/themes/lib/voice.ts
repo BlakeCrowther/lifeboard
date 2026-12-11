@@ -50,7 +50,7 @@ export const VOICE_PRESETS: readonly VoicePreset[] = [
       empty: "Nothing due.",
       ringOpen: "{done} of {of} done. {left} to go.",
       ringClosed: "{done} of {of} done. Ring closed.",
-      addTask: "New task",
+      addTask: "Add",
       stamp: "Closed",
     },
   },
@@ -62,7 +62,7 @@ export const VOICE_PRESETS: readonly VoicePreset[] = [
       empty: "Nothing here. Suspicious.",
       ringOpen: "{done} of {of}. {left} left, not that anyone is counting.",
       ringClosed: "{done} of {of}. Ring closed. Try to stay calm.",
-      addTask: "Another task",
+      addTask: "Add stuff",
       stamp: "Fine",
     },
   },
@@ -74,7 +74,7 @@ export const VOICE_PRESETS: readonly VoicePreset[] = [
       empty: "All clear. Nice work getting here.",
       ringOpen: "{done} of {of} done. {left} more and today is yours.",
       ringClosed: "{done} of {of} done. Ring closed. Well earned.",
-      addTask: "Add a task",
+      addTask: "Add something",
       stamp: "Well done",
     },
   },
@@ -86,7 +86,7 @@ export const VOICE_PRESETS: readonly VoicePreset[] = [
       empty: "Nothing due.",
       ringOpen: "{done}/{of}. {left} left.",
       ringClosed: "{done}/{of}. Done.",
-      addTask: "Task",
+      addTask: "Add",
       stamp: "Done",
     },
   },
@@ -194,5 +194,5 @@ export function voiceStringsPrompt(tone: string): string {
   const max = VOICE_STRING_MAX;
   return `Write the five short labels a personal to-do board shows, in this voice: ${tone.trim().slice(0, VOICE_MAX)}
 Keep each one clear at a glance; the voice is wording only.
-Reply with JSON only: {"empty": shown when nothing is due today (max ${String(max.empty)} characters), "ringOpen": today's progress, must contain {done}, {of} and {left} (max ${String(max.ringOpen)}), "ringClosed": shown when everything is done, must contain {done} and {of} (max ${String(max.ringClosed)}), "addTask": the add button, one to three words (max ${String(max.addTask)}), "stamp": a one or two word stamp on a finished day (max ${String(max.stamp)})}`;
+Reply with JSON only: {"empty": shown when nothing is due today (max ${String(max.empty)} characters), "ringOpen": today's progress, must contain {done}, {of} and {left} (max ${String(max.ringOpen)}), "ringClosed": shown when everything is done, must contain {done} and {of} (max ${String(max.ringClosed)}), "addTask": the add button on every tab (it adds a task, list item, goal or habit), one to three words (max ${String(max.addTask)}), "stamp": a one or two word stamp on a finished day (max ${String(max.stamp)})}`;
 }

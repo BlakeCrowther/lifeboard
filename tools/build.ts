@@ -41,8 +41,8 @@ if (process.argv.includes("--watch")) {
   // The board's first load: a library that drags in its locales or a second copy of itself shows up here first.
   // The game chunks load later, only with the game on, and are not counted. Raise the budget on purpose, never to get past it.
   // Themes and the game's first-load pieces (board time, frozen days, eggs, resident cards) are spread over many
-  // modules, with no one library to drop.
-  const BUDGET_BYTES = 330_000;
+  // modules, with no one library to drop; so are the task tree, Break into steps and Fill in.
+  const BUDGET_BYTES = 350_000;
   const size = statSync("dist/app.js").size;
   if (size > BUDGET_BYTES) {
     console.error(

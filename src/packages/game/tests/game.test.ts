@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "../../dates/index.ts";
 import {
   RULES,
   blight,
@@ -26,6 +27,10 @@ import {
   switchHardMode,
   weekResult,
   type BoardLogLine,
+  type DayTide,
+  paceOf,
+  paceOn,
+  pacedRings,
   type EggDay,
   type FinishedPlant,
   type ResidentDay,
@@ -119,8 +124,13 @@ describe('garden seeds (SPEC.md "When a plant finishes")', () => {
 describe("ecosystem growth", () => {
   it("earns ring % x 10 plus 5 for a full ring", () => {
     expect(ringPercent({ done: 3, committed: 4 })).toBe(0.75);
-    expect(dayTide(4, 3)).toEqual({ pct: 0.75, full: false, pts: 7.5 });
-    expect(dayTide(4, 4)).toEqual({ pct: 1, full: true, pts: 15 });
+    expect(dayTide(4, 3)).toEqual({
+      pct: 0.75,
+      full: false,
+      pts: 7.5,
+      overflow: 0,
+    });
+    expect(dayTide(4, 4)).toEqual({ pct: 1, full: true, pts: 15, overflow: 0 });
     expect(dayTide(0, 2)).toBeNull();
   });
 
@@ -149,9 +159,9 @@ describe("ecosystem growth", () => {
   it("reaches one phase a day and carries the rest", () => {
     const reef = newReef();
     reef.th = [10, 20, 30, 40, 50];
-    expect(reefDay(reef, 0, { pct: 1, full: true, pts: 25 })).toEqual([
-      "phase",
-    ]);
+    expect(
+      reefDay(reef, 0, { pct: 1, full: true, pts: 25, overflow: 0 }),
+    ).toEqual(["phase"]);
     expect(reef).toMatchObject({ phase: 1, pts: 25 });
     expect(reefDay(reef, 1, null)).toEqual(["phase"]);
     expect(reef.phase).toBe(2);
@@ -160,7 +170,7 @@ describe("ecosystem growth", () => {
   it("loses a phase when Growth falls under it, never the biome start, and nothing while the day is open", () => {
     const reef = newReef();
     reef.th = [10, 20, 30, 40, 50];
-    reefDay(reef, 0, { pct: 1, full: true, pts: 12 });
+    reefDay(reef, 0, { pct: 1, full: true, pts: 12, overflow: 0 });
     expect(reefDay(reef, 1, dayTide(5, 0), 0, false)).toEqual([]);
     expect(reef.pts).toBe(12);
     expect(reefDay(reef, 2, dayTide(5, 0))).toEqual(["phaseLost"]);
@@ -170,11 +180,7 @@ describe("ecosystem growth", () => {
   });
 
   it("lets an open day reach a phase or finish a biome only on the Growth it would keep at close", () => {
-    const today = (
-      pts: number,
-      tide: { pct: number; full: boolean; pts: number },
-      blightShare: number,
-    ) => {
+    const today = (pts: number, tide: DayTide, blightShare: number) => {
       const reef = newReef();
       reef.th = [10, 20, 30, 40, 50];
       reef.pts = pts;
@@ -182,21 +188,22 @@ describe("ecosystem growth", () => {
       return { events: reefDay(reef, 1, tide, blightShare, false), reef };
     };
     // 18 + 2 reaches 20, but a ring under 25% takes 5 back tonight
-    expect(today(18, { pct: 0.2, full: false, pts: 2 }, 0).events).toEqual([]);
+    expect(
+      today(18, { pct: 0.2, full: false, pts: 2, overflow: 0 }, 0).events,
+    ).toEqual([]);
     // with heavy blight, 46 + 8 would finish the biome now and lose the diorama tomorrow
     expect(
-      today(46, { pct: 0.8, full: false, pts: 8 }, 1).reef.dioramas,
+      today(46, { pct: 0.8, full: false, pts: 8, overflow: 0 }, 1).reef
+        .dioramas,
     ).toEqual([]);
     // closing the ring makes the phase safe
-    expect(today(18, { pct: 1, full: true, pts: 15 }, 0).events).toEqual([
-      "phase",
-    ]);
+    expect(
+      today(18, { pct: 1, full: true, pts: 15, overflow: 0 }, 0).events,
+    ).toEqual(["phase"]);
   });
 
   it("sizes the next biome from committed days only, never under the pace floor", () => {
-    const finish = (
-      tides: ({ pct: number; full: boolean; pts: number } | null)[],
-    ): number[] => {
+    const finish = (tides: (DayTide | null)[]): number[] => {
       const reef = newReef();
       reef.th = [1, 2, 3, 4, 5];
       tides.forEach((tide, day) => reefDay(reef, day, tide));
@@ -209,7 +216,7 @@ describe("ecosystem growth", () => {
       finish([full, null, full, null, full, null, full, null, full]),
     ).toEqual(phaseThresholds(15));
     // a slack run after a strong start is held at the floor: the lower of minDaily and 75% of the best pace
-    const slack = { pct: 0.3, full: false, pts: 3 };
+    const slack = { pct: 0.3, full: false, pts: 3, overflow: 0 };
     const th = finish([full, ...Array.from({ length: 30 }, () => slack)]);
     expect(th).toEqual(phaseThresholds(RULES.tide.minDaily));
   });
@@ -408,7 +415,7 @@ describe("residents (SPEC.md Residents)", () => {
     biome = 0,
   ): ResidentRecord => ({ id, species: id, biome, arrived: date(arrived) });
 
-  it("counts finished days under half a ring, skips days with nothing committed, and clears on a fed ring", () => {
+  it("counts finished days under a full ring, skips days with nothing committed, and clears on a fed ring", () => {
     expect(
       residentFates([resident("a", 1)], daysOf([starved, null, starved, null]))
         .hunger,
@@ -428,10 +435,10 @@ describe("residents (SPEC.md Residents)", () => {
         [resident("a", 1)],
         daysOf([starved, starved, dayTide(2, 1), null]),
       ).hunger,
-    ).toBe(0);
+    ).toBe(3);
   });
 
-  it("today feeds as soon as the ring reaches half, and never starves before it ends", () => {
+  it("today feeds as soon as the ring is full, and never starves before it ends", () => {
     expect(
       residentFates([resident("a", 1)], daysOf([starved, starved, fed])).hunger,
     ).toBe(0);
@@ -567,10 +574,9 @@ describe("residents (SPEC.md Residents)", () => {
   });
 
   it("a hatch lives from its day on, before and after the board stores it, and starts as a juvenile", () => {
-    const half = dayTide(2, 1);
     const days = daysOf([
       fed,
-      ...Array.from({ length: RULES.egg.growDays - 2 }, () => half),
+      ...Array.from({ length: RULES.egg.growDays - 2 }, () => fed),
       null,
     ]);
     (days[0] as ResidentDay).hatched = { rarity: "rare", biome: 0 };
@@ -605,7 +611,7 @@ describe("residents (SPEC.md Residents)", () => {
       [],
       [
         ...days.slice(0, -1),
-        { date: date(days.length), tide: half, biome: 0 },
+        { date: date(days.length), tide: fed, biome: 0 },
         { date: date(days.length + 1), tide: null, biome: 0 },
       ],
     );
@@ -1157,7 +1163,12 @@ describe("frozen days (SPEC.md Frozen days)", () => {
       tasks: [today],
       dayResults: { [date(22)]: { committed: 5, done: 0 } },
     });
-    expect(game.todayRing).toEqual({ committed: 1, done: 1 });
+    expect(game.todayRing).toEqual({
+      committed: 1,
+      done: 1,
+      target: 1,
+      extra: 0,
+    });
     expect(game.todayTide?.full).toBe(true);
   });
 });
@@ -1496,7 +1507,7 @@ describe("dusk warning (SPEC.md Dusk warning)", () => {
     ).toEqual({
       level: "red",
       left: 3,
-      toFeed: 1,
+      toFeed: 3,
       hunger: RULES.resident.leaveAt,
       leaves: "r1",
       dies: false,
@@ -1519,7 +1530,14 @@ describe("dusk warning (SPEC.md Dusk warning)", () => {
     expect(
       duskWarning(19, { committed: 5, done: 0 }, { hunger: 1, leaves: null })
         ?.toFeed,
-    ).toBe(3);
+    ).toBe(5);
+    expect(
+      duskWarning(
+        19,
+        { committed: 9, done: 1, target: 4 },
+        { hunger: 1, leaves: null },
+      ),
+    ).toMatchObject({ left: 3, toFeed: 3 });
   });
 
   it("says whether a short ring starts the sulk tomorrow or the residents are already sulking", () => {
@@ -1545,5 +1563,127 @@ describe("dusk warning (SPEC.md Dusk warning)", () => {
     expect(tonight(RULES.resident.sulkAt - 2)).toBeNull();
     expect(tonight(RULES.resident.sulkAt - 1)).toBe("starts");
     expect(tonight(RULES.resident.sulkAt)).toBe("goesOn");
+  });
+});
+
+describe("pace ring (SPEC.md Ring %)", () => {
+  const ring = (committed: number, done: number) => ({
+    committed,
+    done,
+    target: committed,
+    extra: 0,
+  });
+
+  it("is the median done on committed days, within paceMin..paceMax, and paceDefault before paceMinDays", () => {
+    expect(paceOf([ring(9, 4), ring(9, 5), null])).toBe(RULES.ring.paceDefault);
+    expect(paceOf(Array.from({ length: 7 }, (_, i) => ring(9, i)))).toBe(3);
+    expect(paceOf(Array.from({ length: 7 }, () => ring(20, 15)))).toBe(
+      RULES.ring.paceMax,
+    );
+    expect(paceOf(Array.from({ length: 7 }, () => ring(1, 0)))).toBe(
+      RULES.ring.paceMin,
+    );
+    expect(
+      paceOf([...Array.from({ length: 7 }, () => ring(9, 5)), ring(0, 0)]),
+    ).toBe(5);
+  });
+
+  it("closes an over-committed day at its pace and counts the rest as overflow", () => {
+    const tasks = Array.from({ length: 9 }, (_, i) => ({
+      eff: date(1),
+      doneDate: i < 6 ? date(1) : null,
+      days: [date(1)],
+    }));
+    const day = pacedRings(tasks, date(2))[date(1)];
+    expect(day).toMatchObject({ committed: 9, done: 6, target: 4, pace: 4 });
+    const tide = dayTide(9, 6, 4);
+    expect(tide).toMatchObject({ pct: 1, full: true, overflow: 2 });
+    expect(tide?.pts).toBe(
+      RULES.tide.perPct + RULES.tide.fullBonus + 2 * RULES.ring.overflowPts,
+    );
+    expect(dayTide(20, 20, 4)?.pts).toBe(
+      RULES.tide.perPct + RULES.tide.fullBonus + RULES.ring.overflowCap,
+    );
+    expect(dayTide(9, 3, 4)).toMatchObject({ full: false, overflow: 0 });
+  });
+
+  it("counts one quick win and two steps of one parent a day; the rest only as overflow", () => {
+    const quick = (n: number) =>
+      Array.from({ length: n }, () => ({
+        eff: date(1),
+        doneDate: date(1),
+        created: date(1),
+      }));
+    expect(pacedRings(quick(3), date(2))[date(1)]).toMatchObject({
+      done: 1,
+      committed: 1,
+      extra: 2,
+    });
+    const steps = Array.from({ length: 3 }, () => ({
+      eff: date(1),
+      doneDate: date(1),
+      days: [date(1)],
+      parent: "cap",
+    }));
+    expect(pacedRings(steps, date(2))[date(1)]).toMatchObject({
+      done: 2,
+      extra: 1,
+    });
+    /* a step broken out of an older task keeps its commitments, so it is no quick win */
+    expect(
+      pacedRings(
+        [
+          ...quick(1),
+          {
+            eff: date(1),
+            doneDate: date(1),
+            created: date(1),
+            days: ["2026-10-31"],
+          },
+        ],
+        date(2),
+      )[date(1)],
+    ).toMatchObject({ done: 2, extra: 0 });
+  });
+
+  it("keeps a frozen day's stored pace, and a day frozen before paces keeps its old ring", () => {
+    const rings = pacedRings([], date(5), {
+      [date(1)]: { committed: 9, done: 4 },
+      [date(2)]: { committed: 9, done: 4, pace: 4 },
+    });
+    expect(ringPercent(rings[date(1)])).toBeCloseTo(4 / 9);
+    expect(ringPercent(rings[date(2)])).toBe(1);
+  });
+
+  it("paces every day from only the paceDays days before it, across gaps", () => {
+    /* 60 days with gaps, done 3..8: each day's pace must match paceOn over exactly its own window */
+    const tasks = Array.from({ length: 60 }, (_, d) => d)
+      .filter((d) => d % 7 !== 3)
+      .flatMap((d) =>
+        Array.from({ length: 9 }, (_, i) => ({
+          eff: addDays("2026-09-01", d),
+          doneDate: i < 3 + (d % 6) ? addDays("2026-09-01", d) : null,
+          days: [addDays("2026-09-01", d)],
+        })),
+      );
+    const rings = pacedRings(tasks, "2026-11-15");
+    for (const [day, r] of Object.entries(rings))
+      expect([day, r.pace]).toEqual([day, paceOn(rings, day)]);
+  });
+
+  it("fixes today's pace from the days before, so finishing more today doesn't raise it", () => {
+    const history = Array.from({ length: 10 }, (_, i) => ({
+      eff: date(i + 1),
+      doneDate: date(i + 1),
+      days: [date(i + 1)],
+    }));
+    const busyToday = Array.from({ length: 8 }, () => ({
+      eff: date(11),
+      doneDate: date(11),
+      days: [date(11)],
+    }));
+    expect(
+      pacedRings([...history, ...busyToday], date(11))[date(11)],
+    ).toMatchObject({ pace: RULES.ring.paceMin, target: RULES.ring.paceMin });
   });
 });

@@ -1,6 +1,7 @@
 /* What the person does to tasks: complete, move, reorder, hand to Claude or Duet, and handle Claude's suggestions. */
 import { addDays, weekdayOf, type DateString } from "../../dates/index.ts";
-import { TASK_GROUPS } from "../../tasks/index.ts";
+import type { UndoRecord } from "../../db/index.ts";
+import { TASK_GROUPS, containerChanges } from "../../tasks/index.ts";
 import { feedEcosystem } from "../game/game.ts";
 import { errorCode, useSample } from "../shared/artifact-runtime.ts";
 import type { BoardTask } from "../board-model.ts";
@@ -32,11 +33,47 @@ export function toggleTask(id: string, button: Element | null): void {
   if (!t) return;
   const d = t.doc;
   playCue(t.done ? "undo" : "task");
+  /* a container closes with its last step and reopens with any (SPEC.md Task tree). Read when the write runs, from the
+     store (optimistic), so a sibling ticked a moment before, still animating or not yet in the model, is seen done */
+  let containers: { id: string; done: boolean }[] = [];
+  const containersNow = (): { id: string; done: boolean }[] =>
+    containerChanges(
+      { ...t, done: !t.done },
+      model.tasks.map((x) => {
+        const doc = x.id === id ? null : store.get("tasks", x.id);
+        return {
+          ...x,
+          done: x.id === id ? !t.done : doc ? doc.status === "done" : x.done,
+        };
+      }),
+    );
+  const closedTop = (): BoardTask | undefined =>
+    containers.at(-1)?.done ? taskById(containers.at(-1)?.id ?? "") : undefined;
+  const patchContainers = (rec: UndoRecord) =>
+    containers.map((c) =>
+      store.patch(
+        "tasks",
+        c.id,
+        c.done
+          ? { status: "done", completed_at: Date.now() }
+          : { status: "open", completed_at: null },
+        rec,
+      ),
+    );
   const finish = (): void => {
+    containers = containersNow();
     if (t.done) {
       void runWrite(
         (rec) =>
-          store.patch("tasks", id, { status: "open", completed_at: null }, rec),
+          Promise.all([
+            store.patch(
+              "tasks",
+              id,
+              { status: "open", completed_at: null },
+              rec,
+            ),
+            ...patchContainers(rec),
+          ]),
         "Marked not done",
       );
       return;
@@ -46,6 +83,7 @@ export function toggleTask(id: string, button: Element | null): void {
         ? nextDueAfter(d.recurrence_rule, d, clock.today)
         : null;
     feedEcosystem();
+    const top = closedTop();
     void runWrite(
       (rec) =>
         Promise.all([
@@ -56,8 +94,13 @@ export function toggleTask(id: string, button: Element | null): void {
             rec,
           ),
           next ? spawnSuccessor(d, clock.today, rec) : null,
+          ...patchContainers(rec),
         ]),
-      next ? `Done. Next one ${relativeDay(next)}` : "Done. Nice.",
+      next
+        ? `Done. Next one ${relativeDay(next)}`
+        : top
+          ? `Done, and that finishes “${top.title}”.`
+          : "Done. Nice.",
     );
   };
   const row = button?.closest(".task");

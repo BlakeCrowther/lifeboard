@@ -27,6 +27,32 @@ describe("ring tally (SPEC.md Ring %)", () => {
     ).toBe(0.8);
   });
 
+  it("lets a task past one cap use none of the other cap's room", () => {
+    const step = { eff: TODAY, doneDate: TODAY, created: TODAY, parent: "p" };
+    const tally = ringTally(
+      [
+        step,
+        step,
+        step,
+        { eff: TODAY, doneDate: TODAY, created: "2026-11-01" },
+      ],
+      { quickWins: 1, perParent: 2 },
+    );
+    /* the first step is the day's quick win; the next two are past it, and leave the parent's room for nothing else */
+    expect(tally[TODAY]).toMatchObject({ done: 2, committed: 2, extra: 2 });
+    const mixed = ringTally(
+      [
+        { eff: "2026-11-01", doneDate: TODAY, parent: "p" },
+        { eff: "2026-11-01", doneDate: TODAY, parent: "p" },
+        { eff: TODAY, doneDate: TODAY, created: TODAY, parent: "p" },
+        { eff: TODAY, doneDate: TODAY, created: TODAY },
+      ],
+      { quickWins: 1, perParent: 2 },
+    );
+    /* the third step is past the parent cap, so the plain quick win after it still counts */
+    expect(mixed[TODAY]).toMatchObject({ done: 3, committed: 3, extra: 1 });
+  });
+
   it("counts a task on every day it was committed to until it is done, not the days after", () => {
     const tally = ringTally([
       {
@@ -35,9 +61,9 @@ describe("ring tally (SPEC.md Ring %)", () => {
         days: ["2026-11-17", "2026-11-19"],
       },
     ]);
-    expect(tally["2026-11-17"]).toEqual({ done: 0, committed: 1 });
-    expect(tally["2026-11-19"]).toEqual({ done: 0, committed: 1 });
-    expect(tally["2026-11-20"]).toEqual({ done: 1, committed: 1 });
+    expect(tally["2026-11-17"]).toMatchObject({ done: 0, committed: 1 });
+    expect(tally["2026-11-19"]).toMatchObject({ done: 0, committed: 1 });
+    expect(tally["2026-11-20"]).toMatchObject({ done: 1, committed: 1 });
     expect(tally["2026-11-25"]).toBeUndefined();
   });
 

@@ -1,5 +1,6 @@
 /* Ecosystem growth from the daily ring: Growth points, adaptive phases, biomes, bleaching, murk and blight.
    Days are plain integers. SPEC.md (the Ecosystem growth section). */
+import { ringOverflow, ringPercent } from "../../tasks/index.ts";
 import { RULES } from "./rules.ts";
 
 export interface DayTide {
@@ -8,6 +9,8 @@ export interface DayTide {
   full: boolean;
   /** Growth (life) points the day earns */
   pts: number;
+  /** tasks finished past the full ring (ring.overflowPts Growth each, up to ring.overflowCap) */
+  overflow: number;
 }
 
 export interface Diorama {
@@ -44,15 +47,27 @@ export type ReefEvent =
   | "residentLeft"
   | "residentDied";
 
-/** null = nothing committed: a neutral day, no points, ignored by bleaching. */
-export function dayTide(committed: number, done: number): DayTide | null {
+/** null = nothing committed: a neutral day, no points, ignored by bleaching. The ring closes at `target` (the day's pace,
+    when smaller than committed); `extra` = tasks finished past a cap, overflow only. */
+export function dayTide(
+  committed: number,
+  done: number,
+  target = committed,
+  extra = 0,
+): DayTide | null {
   if (!committed) return null;
-  const pct = Math.min(1, done / committed);
+  const ring = { committed, done, target: target || committed, extra };
+  const pct = ringPercent(ring) ?? 0;
   const full = pct >= 1;
+  const overflow = ringOverflow(ring);
   return {
     pct,
     full,
-    pts: pct * RULES.tide.perPct + (full ? RULES.tide.fullBonus : 0),
+    pts:
+      pct * RULES.tide.perPct +
+      (full ? RULES.tide.fullBonus : 0) +
+      Math.min(RULES.ring.overflowCap, overflow * RULES.ring.overflowPts),
+    overflow,
   };
 }
 

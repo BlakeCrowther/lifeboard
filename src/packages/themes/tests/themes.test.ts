@@ -5,6 +5,7 @@ import {
   INSTALLED_THEMES,
   VOICE_PRESETS,
   fillVoiceString,
+  OVERFLOW_SHOWN,
   progressMark,
   resolveVoice,
   sessionMarkBonus,
@@ -103,6 +104,20 @@ describe("slot renderers", () => {
     expect(new Set(SESSION_MARKS.map(sessionMarkBonus)).size).toBe(
       SESSION_MARKS.length,
     );
+  });
+
+  it("draws overflow only past a full ring, in each mark's own look, up to OVERFLOW_SHOWN", () => {
+    const noIds = (svg: string): string => svg.replace(/\bpm\d+\b/g, "pm");
+    for (const k of PROGRESS_MARKS) {
+      expect(progressMark(k, 0.8, 4, 3), k).not.toContain("pm-over");
+      expect(progressMark(k, 1, 4, 2), k).toContain("pm-over");
+      expect(noIds(progressMark(k, 1, 4, 99)), k).toBe(
+        noIds(progressMark(k, 1, 4, OVERFLOW_SHOWN)),
+      );
+    }
+    expect(
+      new Set(PROGRESS_MARKS.map((k) => noIds(progressMark(k, 1, 4, 3)))).size,
+    ).toBe(PROGRESS_MARKS.length);
   });
 
   it("draws a closed ring in the done color, and an open one in the accent", () => {

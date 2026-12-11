@@ -52,7 +52,7 @@ voice:
     empty: Low tide. Nothing washed up.
     ringOpen: "{done} of {of} done. {left} more and the tide comes in."
     ringClosed: "{done} of {of} done. High tide."
-    addTask: New task
+    addTask: Add
     stamp: Closed
 light:
   bg: "#e8f2f0"

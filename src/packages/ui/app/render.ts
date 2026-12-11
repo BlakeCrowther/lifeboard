@@ -25,6 +25,7 @@ import { setRenderer } from "../shared/redraw.ts";
 import { refreshBoard } from "../shared/refresh.ts";
 import { freezeClosedDays } from "../shared/rings.ts";
 import { model, store, viewState, type Tab } from "../shared/state.ts";
+import { boardVoice } from "../shared/voice.ts";
 import { fabConfig, renderSheet } from "../sheet/sheet.ts";
 import { daySummaryHtml, viewToday } from "../today/view.ts";
 import { isDragging } from "./drag.ts";
@@ -182,8 +183,11 @@ function renderPage(): void {
     fc = fabConfig();
   if (fab) {
     fab.hidden = !ready;
-    fab.innerHTML = `${icon(viewState.tab === "grow" && viewState.growView === "habits" ? "flame" : "plus", 26)}<span class="lbl">${escapeHtml(fc.label)}</span>`;
+    /* one label on every tab, in the board's voice (the sheet it opens switches kinds); the tab's own action is the
+       accessible name and the hover title */
+    fab.innerHTML = `${icon(viewState.tab === "grow" && viewState.growView === "habits" ? "flame" : "plus", 26)}<span class="lbl" aria-hidden="true">${escapeHtml(boardVoice().strings.addTask)}</span>`;
     fab.setAttribute("aria-label", fc.label);
+    fab.title = fc.label;
   }
   for (const id of ["displayBtn", "barDisplay"]) {
     const b = byId(id);

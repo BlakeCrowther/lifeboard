@@ -58,7 +58,8 @@
       "id": "task-shelf",
       "title": "Assemble the bookshelf. Two spare screws is fine.",
       "category": "Home",
-      "due": 6
+      "due": 0,
+      "committed": [-6, -4, -2]
     },
     {
       "id": "task-budget",
@@ -77,6 +78,76 @@
       "title": "Sketch the garden layout, but smaller this time",
       "category": "Personal",
       "due": 12
+    },
+    {
+      "id": "task-ink",
+      "title": "Order printer ink before it's an emergency",
+      "category": "Home",
+      "due": 0
+    },
+    {
+      "id": "task-permit",
+      "title": "Renew the parking permit",
+      "category": "Money",
+      "due": 0
+    },
+    {
+      "id": "task-photos",
+      "title": "Sort the photo backups. Most are of soup.",
+      "category": "Personal",
+      "due": 0
+    },
+    {
+      "id": "task-plants",
+      "title": "Water the plants",
+      "category": "Home",
+      "due": 0,
+      "done": true,
+      "doneOn": 0
+    },
+    {
+      "id": "task-sam",
+      "title": "Reply to Sam about Saturday",
+      "category": "Social",
+      "due": 0,
+      "done": true,
+      "doneOn": 0
+    },
+    {
+      "id": "task-lake",
+      "title": "Plan the lake trip",
+      "category": "Social",
+      "due": null,
+      "deadline": 8
+    },
+    {
+      "id": "task-lake-1",
+      "title": "Pick two weekends that work",
+      "category": "Social",
+      "due": -1,
+      "deadline": 8,
+      "parent": "task-lake",
+      "minutes": 10,
+      "done": true,
+      "doneOn": -1
+    },
+    {
+      "id": "task-lake-2",
+      "title": "Book the cabin",
+      "category": "Social",
+      "due": 0,
+      "deadline": 8,
+      "parent": "task-lake",
+      "minutes": 20
+    },
+    {
+      "id": "task-lake-3",
+      "title": "Send everyone the plan",
+      "category": "Social",
+      "due": 2,
+      "deadline": 8,
+      "parent": "task-lake",
+      "minutes": 10
     },
     {
       "id": "task-trail",
@@ -392,5 +463,6 @@
         }
       ]
     }
-  ]
+  ],
+  "history": [3, 5, 4, 6, 2, 5, 4, 3, 5, 6, 4, 5, 3, 4]
 }

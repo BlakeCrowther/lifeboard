@@ -1,6 +1,7 @@
 /* The page's state: the store (the artifact db), the board model and profile rebuilt from it, and what the person is
    looking at (viewState). Model and profile are replaced in place by refreshBoard, so importers always see the latest. */
 import { createStore } from "../../db/index.ts";
+import type { RecurrenceRule } from "../../db/schema.ts";
 import { daysBetween, type DateString } from "../../dates/index.ts";
 import {
   DEFAULT_PROFILE,
@@ -19,7 +20,7 @@ export const profile: Profile = { ...DEFAULT_PROFILE };
 export const modelRevision = { count: 0 };
 
 export type SheetKind =
-  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings";
+  "task" | "item" | "goal" | "habit" | "log" | "chat" | "settings" | "split";
 export interface ChatMessage {
   role: "user" | "assistant";
   /** what is sent to Claude (the first one carries the task context) */
@@ -27,6 +28,27 @@ export interface ChatMessage {
   /** what the log shows instead of content, when set */
   shown?: string | undefined;
 }
+/** A proposed step in Break into steps. */
+export interface StepDraft {
+  title: string;
+  due: DateString;
+  /** time box in minutes; null = none */
+  minutes: number | null;
+}
+
+/** New task: the fields Fill in proposes. */
+export interface TaskFill {
+  title: string;
+  notes: string;
+  group: string;
+  due: string;
+  deadline: string;
+  /** the owner's picks under the fields, kept across a redraw */
+  icon?: string | undefined;
+  project?: string | undefined;
+  rule?: RecurrenceRule | null | undefined;
+}
+
 /** The open add/edit sheet. Which fields apply depends on kind. */
 export interface Sheet {
   kind: SheetKind;
@@ -49,6 +71,16 @@ export interface Sheet {
   messages?: ChatMessage[] | undefined;
   busy?: boolean | undefined;
   error?: string | undefined;
+  /** new task: words the owner gave back to the title from a chip's ×, never read as a date, time or repeat */
+  kept?: string[] | undefined;
+  /** new task: the fields Claude filled in (or the owner's edits of them), shown for review before Add */
+  fill?: TaskFill | undefined;
+  /** new task: Claude filled the fields (its title already in the board's voice), so Add doesn't reword the title */
+  titleByClaude?: boolean | undefined;
+  /** split and new task: the proposed steps */
+  steps?: StepDraft[] | undefined;
+  /** split: Claude is missing from the page, so the ask can be saved for the daily routine */
+  offline?: boolean | undefined;
 }
 
 export type Tab = "today" | "plan" | "lists" | "life" | "grow";

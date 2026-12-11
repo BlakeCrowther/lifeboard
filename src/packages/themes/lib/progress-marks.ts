@@ -1,6 +1,7 @@
-/* A day's progress mark: what the week row draws for tasks done ÷ tasks committed, one renderer per PROGRESS_MARKS
-   value. Each returns inner SVG for a 40×40 viewBox, colored only by theme tokens. `.pm-arc` marks a stroke that sweeps
-   in when the day's count grows; `.pm-tip` and `.pm-flame` are animated by the stylesheet. */
+/* A day's progress mark: what the week row draws for tasks done ÷ the day's pace (SPEC.md Ring %), one renderer per
+   PROGRESS_MARKS value, plus each mark's own overflow look for tasks done past a full ring. Each returns inner SVG for a
+   40×40 viewBox, colored only by theme tokens. `.pm-arc` marks a stroke that sweeps in when the day's count grows;
+   `.pm-tip`, `.pm-flame` and `.pm-over` are animated by the stylesheet. */
 import type { ProgressMark } from "./slots.ts";
 
 let uid = 0;
@@ -120,11 +121,108 @@ const RENDERERS: Readonly<Record<ProgressMark, Renderer>> = {
   },
 };
 
-/** Inner SVG (viewBox 0 0 40 40) for a day at `fraction` done of `of` tasks. */
+/** Overflow drawn at most this many tasks deep: ring.overflowCap ÷ ring.overflowPts. */
+export const OVERFLOW_SHOWN = 5;
+/* n small marks spaced around the mark at radius r from angle `from`, each drawn by `one(x, y, i)` */
+const around = (
+  n: number,
+  r: number,
+  one: (x: string, y: string, i: number) => string,
+  from = -90,
+  step = 360 / OVERFLOW_SHOWN,
+): string =>
+  Array.from({ length: n }, (_, i) => {
+    const [x = "0", y = "0"] = at(r, from + i * step).split(" ");
+    return one(x, y, i);
+  }).join("");
+
+/* each mark's overflow: n = tasks past the full ring, 1..OVERFLOW_SHOWN */
+type OverflowRenderer = (n: number) => string;
+const OVERFLOW: Readonly<Record<ProgressMark, OverflowRenderer>> = {
+  ring: (n) =>
+    `<circle class="pm-arc pm-over" cx="20" cy="20" r="19" fill="none" stroke="var(--accent2)" stroke-width="1.8" stroke-linecap="round" ${arc(19, n / OVERFLOW_SHOWN)}/>`,
+  ember: (n) =>
+    around(
+      n,
+      18.5,
+      (x, y) =>
+        `<circle class="pm-over" cx="${x}" cy="${y}" r="1.4" fill="var(--accent2)" style="filter:drop-shadow(0 0 2px var(--accent))"/>`,
+      -150,
+      30,
+    ),
+  treering: (n) =>
+    `<circle class="pm-over" cx="20" cy="20" r="18.8" fill="none" stroke="var(--accent2)" stroke-width="1.4" stroke-dasharray="${(n * 3).toFixed(1)} 2.4"/>`,
+  summit: (n) =>
+    around(
+      n,
+      0,
+      (_x, _y, i) =>
+        `<path class="pm-over" d="M${String(25 + i * 3)} ${String(4 + (i % 2) * 3)}l.8 1.6 1.7.2-1.3 1.1.4 1.7-1.6-.9-1.6.9.4-1.7-1.3-1.1 1.7-.2z" fill="var(--accent2)"/>`,
+    ),
+  tide: (n) =>
+    around(
+      n,
+      0,
+      (_x, _y, i) =>
+        `<path class="pm-over" d="M${String(8 + i * 6)} ${String(3 + (i % 2) * 2)}q1.6 2.4 0 3.6q-1.6-1.2 0-3.6z" fill="var(--accent2)"/>`,
+    ),
+  moon: (n) =>
+    around(
+      n,
+      18.4,
+      (x, y) =>
+        `<circle class="pm-over" cx="${x}" cy="${y}" r="1.1" fill="var(--accent2)"/>`,
+      -60,
+      30,
+    ),
+  stamp: (n) =>
+    `<path class="pm-over" d="M36 ${String(34 - n * 5.6)}V36H${String(36 - n * 5.6)}" fill="none" stroke="var(--accent2)" stroke-width="2.4"/>`,
+  bar: (n) =>
+    around(
+      n,
+      0,
+      (_x, _y, i) =>
+        `<rect class="pm-over" x="${String(3 + i * 7)}" y="32" width="5" height="2" fill="var(--accent2)"/>`,
+    ),
+  petals: (n) =>
+    around(
+      n,
+      18.6,
+      (x, y) =>
+        `<circle class="pm-over" cx="${x}" cy="${y}" r="1.6" fill="var(--accent2)"/>`,
+      -60,
+      60,
+    ),
+  hearts: (n) =>
+    `<g class="pm-over" shape-rendering="crispEdges" fill="var(--accent2)">${around(
+      n,
+      0,
+      (_x, _y, i) =>
+        `<rect x="${String(9 + i * 5)}" y="27" width="3" height="1"/><rect x="${String(10 + i * 5)}" y="26" width="1" height="3"/>`,
+    )}</g>`,
+  enso: (n) =>
+    `<circle class="pm-arc pm-over" cx="20" cy="20" r="18.5" fill="none" stroke="var(--accent2)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="${((2 * Math.PI * 18.5 * n) / OVERFLOW_SHOWN / 2).toFixed(1)} 200" transform="rotate(-60 20 20)" opacity=".8"/>`,
+  compass: (n) =>
+    around(
+      n,
+      18.2,
+      (x, y) =>
+        `<circle class="pm-over" cx="${x}" cy="${y}" r="1.3" fill="var(--accent2)" stroke="var(--text)" stroke-width=".4"/>`,
+      -90,
+      30,
+    ),
+};
+
+/** Inner SVG (viewBox 0 0 40 40) for a day at `fraction` done of `of` tasks (the ring's target), and `over` tasks
+    finished past a full ring, drawn in the mark's own overflow look. */
 export function progressMark(
   kind: ProgressMark,
   fraction: number,
   of = 0,
+  over = 0,
 ): string {
-  return RENDERERS[kind](Math.min(1, Math.max(0, fraction || 0)), of);
+  const p = Math.min(1, Math.max(0, fraction || 0));
+  const n =
+    p >= 1 ? Math.min(OVERFLOW_SHOWN, Math.max(0, Math.floor(over))) : 0;
+  return RENDERERS[kind](p, of) + (n ? OVERFLOW[kind](n) : "");
 }

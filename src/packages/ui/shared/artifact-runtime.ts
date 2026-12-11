@@ -106,3 +106,11 @@ export const useDesktop = (): Promise<DesktopCapability | null> | null =>
   use("desktop") as Promise<DesktopCapability | null> | null;
 export const useSample = (): Promise<SampleCapability | null> | null =>
   use("sample") as Promise<SampleCapability | null> | null;
+/** Claude in the page, or null when this view has none (or asking for it failed). */
+export async function sampleOrNull(): Promise<SampleCapability | null> {
+  try {
+    return (await useSample()) ?? null;
+  } catch {
+    return null;
+  }
+}

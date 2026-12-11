@@ -1,7 +1,13 @@
 /* A task as a list row (tick, title, meta chips, and its tray of actions when expanded), and a group's task list. */
 import { daysBetween } from "../../dates/index.ts";
 import { RULES } from "../../game/index.ts";
-import { pushCount } from "../../tasks/index.ts";
+import {
+  TREE_DEPTH,
+  childrenByParent,
+  depthOf,
+  firstCommittedDay,
+  pushCount,
+} from "../../tasks/index.ts";
 import { gameRun } from "../game/game.ts";
 import type { BoardTask } from "../board-model.ts";
 import { voiceSuffix } from "./voice.ts";
@@ -38,6 +44,63 @@ export interface TaskRowOptions {
   grip?: boolean;
 }
 
+/* the tree as of the current task list, rebuilt when the list changes */
+let treeOf: {
+  tasks: readonly BoardTask[];
+  byId: Map<string, BoardTask>;
+  byParent: Map<string, BoardTask[]>;
+} | null = null;
+function taskTree(): NonNullable<typeof treeOf> {
+  if (treeOf?.tasks !== model.tasks)
+    treeOf = {
+      tasks: model.tasks,
+      byId: new Map(model.tasks.map((t) => [t.id, t])),
+      byParent: childrenByParent(model.tasks),
+    };
+  return treeOf;
+}
+/** Break into steps is offered on an open, one-off leaf above the last level (SPEC.md Break into steps). */
+function canBreakDown(t: BoardTask): boolean {
+  const tree = taskTree();
+  return (
+    !t.done &&
+    !t.rule &&
+    !tree.byParent.has(t.id) &&
+    depthOf(t, tree.byId) < TREE_DEPTH
+  );
+}
+/** "Split?" shows on a task pushed RULES.split.pushes+ times that can be broken down and isn't snoozed. */
+function splitDue(t: BoardTask): boolean {
+  const snoozed = t.doc.split_snoozed;
+  return (
+    canBreakDown(t) &&
+    !t.parent &&
+    pushCount({ eff: effectiveDateOf(t) || null, days: t.days }) >=
+      RULES.split.pushes &&
+    !(snoozed && snoozed >= clock.today)
+  );
+}
+/** "El Cap scrapbook › 2 of 5" for a step; "3 of 5 done" for a container. */
+function treeChips(t: BoardTask): string {
+  const tree = taskTree(),
+    kids = tree.byParent.get(t.id),
+    parent = t.parent ? tree.byId.get(t.parent) : undefined,
+    bits: string[] = [];
+  if (parent) {
+    const siblings = tree.byParent.get(parent.id) ?? [];
+    bits.push(
+      `<span class="chip trail" title="Part of ${escapeHtml(parent.title)}">${escapeHtml(parent.title)} › ${String(siblings.indexOf(t) + 1)} of ${String(siblings.length)}</span>`,
+    );
+  }
+  if (kids?.length)
+    bits.push(
+      `<span class="chip" title="Steps done">${icon("check", 13)}${String(kids.filter((k) => k.done).length)} of ${String(kids.length)} done</span>`,
+    );
+  if (t.timeBox)
+    bits.push(`<span class="chip">${String(t.timeBox)} min</span>`);
+  return bits.join("");
+}
+
 function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
   const st = stateOf(t),
     e = effectiveDateOf(t),
@@ -68,7 +131,12 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
     );
   /* missed: days since first committed, whether it sat overdue or kept getting pushed (SPEC.md aged tasks) */
   if (!t.done) {
-    const first = t.days[0] || (e && e < clock.today ? e : null),
+    const committed = firstCommittedDay({
+        eff: e || null,
+        days: t.days,
+        since: t.since,
+      }),
+      first = committed && committed < clock.today ? committed : null,
       age = first ? daysBetween(first, clock.today) : 0,
       pushes = pushCount({ eff: e || null, days: t.days });
     /* red = this task grows blight; blight counts age from the game start at the earliest (the game package's ageAt) */
@@ -80,12 +148,17 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       bits.push(
         `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="First committed ${relativeDay(first)}; it hasn't been done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
       );
+    if (splitDue(t))
+      bits.push(
+        `<span class="chip hot" title="Pushed ${String(pushes)} times. Open it to break it into steps">Split?</span>`,
+      );
     const left = e === clock.today ? lockMinutesLeft(t) : 0;
     if (left > 0 && left !== Infinity)
       bits.push(
         `<span class="chip" title="Moving it off today before then won't count as missed">${icon("snooze", 13)}Locks in ${lockLabel(left)}</span>`,
       );
   }
+  bits.push(treeChips(t));
   if (!opts.hideGroup)
     bits.push(
       `<span class="chip gm" title="Group">${icon(TASK_GROUP_ICONS[t.group] || "spark", 15)}${escapeHtml(t.group)}</span>`,
@@ -147,6 +220,7 @@ export function taskRow(t: BoardTask, opts: TaskRowOptions = {}): string {
       ${t.done ? "" : `${e && e < clock.today ? `<button class="btn sm" data-act="resched" data-val="today" data-id="${t.id}">Today</button>` : ""}<button class="btn sm" data-act="resched" data-val="tomorrow" data-id="${t.id}">Tomorrow</button><button class="btn sm" data-act="resched" data-val="weekend" data-id="${t.id}">This weekend</button><button class="btn sm" data-act="snooze-week" data-id="${t.id}">${icon("snooze", 18)}Next week</button>`}
       ${grip ? `<button class="btn sm" data-act="move" data-dir="-1" data-id="${t.id}" aria-label="Move up">${icon("up", 18)}</button><button class="btn sm" data-act="move" data-dir="1" data-id="${t.id}" aria-label="Move down">${icon("down", 18)}</button>` : ""}
       ${t.done ? "" : `${IN_DESKTOP_APP ? `<button class="btn sm" data-act="claudecopy" data-id="${t.id}" title="Copies this task as a prompt for a new chat">${icon("spark", 18)}Copy for Claude</button>` : `<a class="btn sm" href="${escapeHtml(newChatUrl(t))}" target="_blank" rel="noopener noreferrer" title="Opens a new Claude chat with this task filled in">${icon("spark", 18)}New Claude chat</a>`}${profile.duetTrigger ? `<button class="btn sm" data-act="duet" data-id="${t.id}" title="Starts Duet now with this task as its focus">${icon("chat", 18)}${t.duet ? "Send to Duet again" : "Send to Duet"}</button>` : ""}`}
+      ${canBreakDown(t) ? `<button class="btn sm" data-act="split" data-id="${t.id}">${icon("list", 18)}Break into steps</button>` : ""}
       <button class="btn sm" data-act="edit" data-id="${t.id}">${icon("edit", 18)}Edit</button>
       <button class="btn sm ghost" data-act="del" data-id="${t.id}">${icon("trash", 18)}Delete</button>
     </div>`

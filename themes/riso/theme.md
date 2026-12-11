@@ -52,7 +52,7 @@ voice:
     empty: Blank page. Nothing queued.
     ringOpen: "{done} of {of} printed. {left} more to close the run."
     ringClosed: "{done} of {of} printed. Run closed."
-    addTask: New task
+    addTask: Add
     stamp: Printed {done}/{of}
 light:
   bg: "#f4f0e4"

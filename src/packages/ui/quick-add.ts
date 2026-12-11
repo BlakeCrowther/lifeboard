@@ -23,6 +23,8 @@ export interface QuickAdd {
   /** minutes after midnight */
   time: number | null;
   repeat: ParsedRepeat | null;
+  /** the words each part was read from, as typed, so a chip can give them back to the title */
+  words: { date?: string; time?: string; repeat?: string };
 }
 
 const WEEKDAY_NUMBERS: Readonly<Record<string, number>> = {
@@ -80,14 +82,41 @@ const localDate = (
   return ymd(d.getFullYear(), d.getMonth() + 1, d.getDate());
 };
 
-export function parseQuickAdd(raw: string, today: DateString): QuickAdd {
+/** `kept`: words the owner gave back to the title (a chip's ×); they are never read as a date, time or repeat. */
+export function parseQuickAdd(
+  raw: string,
+  today: DateString,
+  kept: readonly string[] = [],
+): QuickAdd {
   let s = " " + raw.trim() + " ";
+  const keptAs: string[] = [];
+  for (const words of kept) {
+    /* whole words only, so keeping "fri" leaves "fries" alone */
+    const at = words
+      ? s.search(
+          new RegExp(
+            `(?<![\\p{L}\\d])${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`,
+            "iu",
+          ),
+        )
+      : -1;
+    if (at < 0) continue;
+    keptAs.push(s.slice(at, at + words.length));
+    s =
+      s.slice(0, at) +
+      `\uE000${String(keptAs.length - 1)}\uE000` +
+      s.slice(at + words.length);
+  }
   let date: DateString | null = null,
     time: number | null = null,
     repeat: ParsedRepeat | null = null,
     m: RegExpMatchArray | null;
+  const words: QuickAdd["words"] = {};
+  let part: keyof QuickAdd["words"] = "repeat";
   const cut = (match: RegExpMatchArray): void => {
-    s = s.replace(match[0], " ");
+    words[part] = match[0].trim();
+    const at = match.index ?? s.indexOf(match[0]);
+    s = s.slice(0, at) + " " + s.slice(at + match[0].length);
   };
   const nextWeekday = (k: number): DateString => {
     let n = (k - weekdayOf(today) + 7) % 7;
@@ -118,6 +147,7 @@ export function parseQuickAdd(raw: string, today: DateString): QuickAdd {
     repeat = WORD_REPEATS[(m[1] ?? "").toLowerCase()] ?? null;
     cut(m);
   }
+  part = "time";
   if (
     (m = s.match(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)\b/i)) &&
     Number(m[1]) >= 1 &&
@@ -147,6 +177,7 @@ export function parseQuickAdd(raw: string, today: DateString): QuickAdd {
     time = 720;
     cut(m);
   }
+  part = "date";
   if (!date) {
     const year = Number(today.slice(0, 4));
     const nextOccurrence = (monthIndex: number, day: number): DateString => {
@@ -214,8 +245,10 @@ export function parseQuickAdd(raw: string, today: DateString): QuickAdd {
     .replace(/\s+(at|on|by|for|every)\s*$/i, " ")
     .replace(/\s+/g, " ")
     .trim();
-  title = title.replace(/^(at|on|by)\s+/i, "");
-  return { title: capitalize(title), date, time, repeat };
+  title = title
+    .replace(/^(at|on|by)\s+/i, "")
+    .replace(/\uE000(\d+)\uE000/g, (_, i: string) => keptAs[Number(i)] ?? "");
+  return { title: capitalize(title), date, time, repeat, words };
 }
 
 /** A parsed repeat as an interval rule; "every mon" keeps to its weekday (schedule basis), 12 months = a year. */

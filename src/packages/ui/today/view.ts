@@ -34,6 +34,7 @@ import { ruleShortLabel } from "../shared/writes.ts";
 import { gardenHabits, habitRings, type HabitTile } from "./habit-cards.ts";
 import { boardVoice } from "../shared/voice.ts";
 import { weekRings } from "./week-rings.ts";
+import { boardRingTally, todayPace } from "../shared/rings.ts";
 
 const text = textOf;
 function greeting(): string {
@@ -91,8 +92,18 @@ export function viewToday(): string {
   const eff = (t: BoardTask): string => effectiveDateOf(t) ?? "";
   /* tier 1: needs me now. Past their day: Overdue (deadline, or due date with no deadline, passed) and Slipped (due date
      passed, deadline still ahead); then Today. Neither past list counts against today's ring until pulled into today. */
-  const carried = b.urgent.filter((t) => eff(t) < today),
-    dueToday = b.urgent.filter((t) => eff(t) >= today);
+  /* a container (a task with steps under it) is never done itself and its deadline is its steps' too, so Today lists
+     only its steps, each with the trail back to it (SPEC.md Task tree) */
+  const parents = new Set(model.tasks.map((t) => t.parent)),
+    urgent = b.urgent.filter((t) => !parents.has(t.id));
+  const carried = urgent.filter((t) => eff(t) < today),
+    dueToday = urgent.filter((t) => eff(t) >= today);
+  /* today's list holds what is left of the pace; the rest of today is the river (SPEC.md Ring %) */
+  const tally = boardRingTally(),
+    pace = todayPace(tally),
+    slots = Math.max(0, pace - (tally[today]?.done ?? 0)),
+    todayNow = dueToday.slice(0, slots),
+    river = dueToday.slice(slots);
   const late = carried.filter((t) => stateOf(t).overdue),
     slipped = carried.filter((t) => !stateOf(t).overdue);
   const moveAll = carried.length
@@ -129,10 +140,21 @@ export function viewToday(): string {
       tier: 1,
       zone: "z-due",
       id: "tasks",
-      count: dueToday.length,
-      summary: firstOf(dueToday),
-      body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${rows(dueToday)}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
-    });
+      count: todayNow.length,
+      summary: firstOf(todayNow),
+      body: `<div class="card" data-drop="today">${todayNow.length ? `<ul class="list" data-bucket="urgent">${rows(todayNow)}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : river.length ? "Ring closed. Anything from the river now is overflow." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
+    }) +
+    (river.length
+      ? fold("river", "River", {
+          tier: 2,
+          zone: "z-due river",
+          id: "sec-river",
+          count: river.length,
+          summary: firstOf(river),
+          openByDefault: false,
+          body: `<div class="card"><p class="hint">Past your pace of ${String(pace)}. Take one if you have room; none of it counts against today.</p><ul class="list" data-bucket="urgent">${rows(river)}</ul></div>`,
+        })
+      : "");
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
   const sortKey = (t: BoardTask): string => effectiveDateOf(t) || "9999";

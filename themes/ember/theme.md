@@ -53,7 +53,7 @@ voice:
     empty: All clear. Enjoy the quiet.
     ringOpen: "{done} of {of} done. {left} more to close today’s ring."
     ringClosed: "{done} of {of} done. Today’s ring is closed."
-    addTask: New task
+    addTask: Add
     stamp: Closed
 light:
   bg: "#faf6ec"

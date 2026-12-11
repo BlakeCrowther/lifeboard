@@ -12,12 +12,16 @@ import {
   type BoardNudge,
   type BoardQueue,
   type NudgeHabit,
+  type NudgeStep,
 } from "../../game/index.ts";
 import { habitRisk } from "../habit-risk.ts";
 import { clock, habitWeekOf, minutesNow } from "../shared/clock.ts";
 import { statsOf } from "../shared/habit-weeks.ts";
 import { boardRingTally } from "../shared/rings.ts";
 import { model, store } from "../shared/state.ts";
+import { effectiveDateOf } from "../shared/tasks.ts";
+import { childrenByParent, firstCommittedDay } from "../../tasks/index.ts";
+import type { BoardTask } from "../board-model.ts";
 
 /** The well-formed riddles in checks/riddles, oldest first; a bad entry is skipped, never the whole list. */
 export function storedRiddles(): Riddle[] {
@@ -79,6 +83,35 @@ export function statusQueue(
   });
 }
 
+/** The next open step of the oldest open task broken into steps (SPEC.md Nudges): the earliest-dated one. */
+export function nextStep(): NudgeStep | null {
+  const byParent = childrenByParent(model.tasks);
+  const openUnder = (id: string): BoardTask[] =>
+    (byParent.get(id) ?? []).filter((t) => !t.done);
+  const since = (t: BoardTask): string =>
+    firstCommittedDay({
+      eff: effectiveDateOf(t) || null,
+      days: t.days,
+      since: t.since,
+    }) ?? "9999";
+  const parents = model.tasks
+    .filter((p) => !p.done && openUnder(p.id).length)
+    .sort((a, b) => since(a).localeCompare(since(b)) || a.created - b.created);
+  for (const parent of parents) {
+    const step = openUnder(parent.id)
+      .filter((t) => !openUnder(t.id).length)
+      .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))[0];
+    if (step)
+      return {
+        title: step.title,
+        of: parent.title,
+        minutes: step.timeBox,
+        due: step.due,
+      };
+  }
+  return null;
+}
+
 /** The nudge block now: today's ring, the egg and residents (with the Ecosystem on) and the habits the board marks at risk. */
 export function statusNudge(
   g: GameState,
@@ -108,14 +141,13 @@ export function statusNudge(
   return boardNudge({
     today: clock.today,
     hour: Math.floor(minute / 60),
-    ring: ring?.committed
-      ? { committed: ring.committed, done: ring.done }
-      : null,
+    ring: ring?.committed ? ring : null,
     egg: ecosystemShown ? g.eggs.today : null,
     residents: ecosystemShown ? g.residents : null,
     biome: g.reef.biome,
     nameOf,
     habits,
+    nextStep: nextStep(),
     now: Date.now(),
   });
 }

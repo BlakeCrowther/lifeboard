@@ -13,8 +13,8 @@ import { board } from "./fixture.ts";
 
 type Doc = Record<string, unknown>;
 
-/* fail loudly instead of hanging verify: a normal run takes ~10s */
-failAfter("ui-smoke", 120);
+/* fail loudly instead of hanging verify: a run takes ~35s here and near 120s on a slow CI runner */
+failAfter("ui-smoke", 240);
 
 const message = (e: unknown): string =>
   e instanceof Error ? e.message : String(e);
@@ -200,6 +200,213 @@ async function main(): Promise<void> {
       }
     }
     console.log(`ui-smoke: ${String(tabActions.length)} tab actions run`);
+
+    /* Break into steps with no Claude in the page: empty steps to write by hand; a step left blank isn't added */
+    try {
+      await click('[data-act="tab"][data-val="today"]');
+      if (!(await page.locator('#main [data-act="expand"]').count()))
+        await click('[data-act="ring-tasks"]');
+      const parentId = await page
+        .locator("#main li.task:not(.done)")
+        .last()
+        .getAttribute("data-id");
+      await click(
+        `#main li.task[data-id="${parentId ?? ""}"] [data-act="expand"]`,
+      );
+      await click(`#main [data-act="split"][data-id="${parentId ?? ""}"]`);
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill('#sheet [name="step-title-0"]', "Find the form");
+      await page.fill('#sheet [name="step-title-1"]', "Post it");
+      await click("#sheetSubmit");
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 2; t++) {
+        steps = (await docs("tasks")).filter(
+          (d) => d["parent_id"] === parentId,
+        );
+        if (steps.length < 2) await page.waitForTimeout(200);
+      }
+      if (steps.length !== 2)
+        errors.push(
+          `break into steps by hand: expected 2 steps under ${String(parentId)}, got ${String(steps.length)}`,
+        );
+      else console.log("ui-smoke: a task broken into 2 steps by hand");
+    } catch (e) {
+      errors.push(`break into steps by hand: ${message(e)}`);
+    }
+
+    /* Break into steps with Claude in the page: the steps become tasks under the task, which loses its do date */
+    try {
+      await page.evaluate(() => {
+        const claude = window.claude as unknown as {
+          use: (c: string) => Promise<unknown>;
+        };
+        const use = claude.use.bind(claude);
+        claude.use = (c: string) =>
+          c === "sample"
+            ? Promise.resolve({
+                json: () =>
+                  Promise.resolve({
+                    steps: [
+                      { title: "Open the file", minutes: 10 },
+                      { title: "Draft the middle", minutes: 25 },
+                      { title: "Send it", minutes: 10 },
+                    ],
+                  }),
+              })
+            : use(c);
+      });
+      await click('[data-act="tab"][data-val="today"]');
+      if (!(await page.locator('#main [data-act="expand"]').count()))
+        await click('[data-act="ring-tasks"]');
+      const parentId = await page
+        .locator("#main li.task:not(.done)")
+        .first()
+        .getAttribute("data-id");
+      await click(
+        `#main li.task[data-id="${parentId ?? ""}"] [data-act="expand"]`,
+      );
+      await click(`#main [data-act="split"][data-id="${parentId ?? ""}"]`);
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill('#sheet [name="step-title-1"]', "Draft the middle part");
+      await click("#sheetSubmit");
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 3; t++) {
+        steps = (await docs("tasks")).filter(
+          (d) => d["parent_id"] === parentId,
+        );
+        if (steps.length < 3) await page.waitForTimeout(200);
+      }
+      const parent =
+        (await page.evaluate(
+          (id) => window.MOCK?.["tasks"]?.[id ?? ""] as Doc | undefined,
+          parentId,
+        )) ?? {};
+      if (
+        steps.length !== 3 ||
+        !steps.some((d) => d["title"] === "Draft the middle part") ||
+        parent["due_date"]
+      )
+        errors.push(
+          `break into steps: expected 3 steps (one edited) under ${String(parentId)} and no do date on it, got ${String(steps.length)} steps, due ${String(parent["due_date"])}`,
+        );
+      else console.log("ui-smoke: a task broken into 3 steps, one edited");
+    } catch (e) {
+      errors.push(`break into steps: ${message(e)}`);
+    }
+
+    /* Settings keeps one height on every page, on a phone and on a desktop, so its menu never moves */
+    try {
+      const before = errors.length;
+      const restore = page.viewportSize();
+      for (const [size, pick] of [
+        [{ width: 400, height: 844 }, true],
+        [{ width: 1280, height: 800 }, false],
+      ] as const) {
+        await page.setViewportSize(size);
+        await click("#displayBtn");
+        const heights: number[] = [];
+        for (const id of ["display", "you", "elsewhere"]) {
+          if (pick) await page.selectOption("#setPick", id);
+          else await click(`#sheet [data-act="set-page"][data-val="${id}"]`);
+          await page.waitForTimeout(250);
+          heights.push(
+            await page.evaluate(
+              () => document.getElementById("sheet")?.offsetHeight ?? 0,
+            ),
+          );
+        }
+        await click('#sheet [data-act="sheet-close"]');
+        if (new Set(heights).size !== 1)
+          errors.push(
+            `settings: the sheet changes height between pages at ${String(size.width)}px (${heights.join(", ")})`,
+          );
+      }
+      if (restore) await page.setViewportSize(restore);
+      if (errors.length === before)
+        console.log("ui-smoke: settings keeps one height on every page");
+    } catch (e) {
+      errors.push(`settings height: ${message(e)}`);
+    }
+
+    /* New task: a chip's × gives its words back to the title; Fill in proposes fields and steps, edited before Add */
+    try {
+      await click('[data-act="tab"][data-val="plan"]');
+      await click("#fab");
+      await page.fill("#sheet [name=quick]", "friday drinks with sam");
+      await click('#sheet [data-act="q-keep"]');
+      await click("#sheetSubmit");
+      await page.waitForTimeout(300);
+      if (
+        !(await docs("tasks")).some(
+          (t) => t["title"] === "Friday drinks with sam",
+        )
+      )
+        errors.push("quick add: a kept word did not stay in the title");
+      else console.log("ui-smoke: a chip's × kept its word in the title");
+
+      await page.evaluate(() => {
+        const claude = window.claude as unknown as {
+          use: (c: string) => Promise<unknown>;
+        };
+        const use = claude.use.bind(claude);
+        claude.use = (c: string) =>
+          c === "sample"
+            ? Promise.resolve({
+                json: () =>
+                  Promise.resolve({
+                    title: "Plan the lake trip",
+                    group: "Social",
+                    due: "",
+                    deadline: "",
+                    notes: "Ask who can drive",
+                    steps: [
+                      { title: "Pick two weekends", minutes: 10 },
+                      { title: "Book the cabin", minutes: 20 },
+                      { title: "Send the plan", minutes: 10 },
+                    ],
+                  }),
+              })
+            : use(c);
+      });
+      await click("#fab");
+      await page.fill("#sheet [name=quick]", "plan a trip to the lake");
+      await click('#sheet [data-act="q-fill"]');
+      await page.waitForSelector('#sheet [name="step-title-2"]', {
+        timeout: 5000,
+      });
+      await page.fill("#sheet [name=title]", "Plan the lake trip in June");
+      await click('#sheet [data-act="split-drop"][data-val="2"]');
+      await click("#sheetSubmit");
+      let parent: Doc | undefined;
+      let steps: Doc[] = [];
+      for (let t = 0; t < 25 && steps.length < 2; t++) {
+        const all: Doc[] = await page.evaluate(() =>
+          Object.entries(window.MOCK?.["tasks"] ?? {}).map(([id, d]) => ({
+            ...(d as Doc),
+            id,
+          })),
+        );
+        parent = all.find((d) => d["title"] === "Plan the lake trip in June");
+        steps = all.filter((d) => parent && d["parent_id"] === parent["id"]);
+        if (steps.length < 2) await page.waitForTimeout(200);
+      }
+      if (
+        !parent ||
+        parent["due_date"] ||
+        parent["category"] !== "Social" ||
+        steps.length !== 2
+      )
+        errors.push(
+          `fill in: expected "Plan the lake trip in June" (Social, no do date) with 2 steps, got ${parent ? `${String(parent["category"])}, due ${String(parent["due_date"])}, ${String(steps.length)} steps` : "no task"}`,
+        );
+      else console.log("ui-smoke: Fill in added a task with 2 steps, edited");
+    } catch (e) {
+      errors.push(`new task sheet: ${message(e)}`);
+    }
 
     /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
        type, let another device write, then press the form's button with a real pointer */

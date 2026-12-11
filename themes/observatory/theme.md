@@ -53,7 +53,7 @@ voice:
     empty: Clear skies. Nothing in orbit.
     ringOpen: "{done} of {of} done. {left} more to a full moon."
     ringClosed: "{done} of {of} done. Full moon."
-    addTask: New task
+    addTask: Add
     stamp: Closed
 light:
   bg: "#eeedf6"

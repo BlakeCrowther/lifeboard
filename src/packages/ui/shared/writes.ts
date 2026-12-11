@@ -12,9 +12,10 @@ import {
   shortRuleLabel,
   type RecurrenceRule,
 } from "../../recurrence/index.ts";
+import { containerChanges, type TreeTask } from "../../tasks/index.ts";
 import { iconForTitle } from "../../tasks/icons.ts";
 import { errorCode } from "./artifact-runtime.ts";
-import { profile, store } from "./state.ts";
+import { model, profile, store } from "./state.ts";
 import { toast } from "./toast.ts";
 import { playCue } from "./theme.ts";
 
@@ -93,6 +94,44 @@ export const deleteDoc = (
   message: string,
 ): Promise<unknown> | undefined =>
   runWrite((rec) => store.remove(collection, id, rec), message);
+
+/** Deletes a task; the tasks under it move up to its own parent, so deleting a project never deletes its steps. A
+    container left with only done tasks under it closes, and one left with an open one reopens (SPEC.md Task tree). */
+export const deleteTask = (
+  id: string,
+  message: string,
+): Promise<unknown> | undefined => {
+  const parent = model.tasks.find((t) => t.id === id)?.parent ?? null;
+  const children = model.tasks.filter((t) => t.parent === id);
+  const after: TreeTask[] = model.tasks
+    .filter((t) => t.id !== id)
+    .map((t) => (t.parent === id ? { ...t, parent } : t));
+  /* a parent left with nothing under it is a plain task again, so it keeps its state */
+  const containers =
+    parent && after.some((t) => t.parent === parent)
+      ? containerChanges({ id, parent, done: true }, after)
+      : [];
+  return runWrite(
+    (rec) =>
+      Promise.all([
+        ...children.map((t) =>
+          store.patch("tasks", t.id, { parent_id: parent }, rec),
+        ),
+        store.remove("tasks", id, rec),
+        ...containers.map((c) =>
+          store.patch(
+            "tasks",
+            c.id,
+            c.done
+              ? { status: "done", completed_at: Date.now() }
+              : { status: "open", completed_at: null },
+            rec,
+          ),
+        ),
+      ]),
+    message,
+  );
+};
 
 type TaskBody = CollectionDoc<"tasks">;
 export interface NewTaskFields {

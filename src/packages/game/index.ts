@@ -82,6 +82,7 @@ export {
 } from "./lib/board-log.ts";
 export { biomeHistory, type BiomeHistory } from "./lib/biome-history.ts";
 export { duskWarning, tasksToFeed, type DuskWarning } from "./lib/dusk.ts";
+export { paceOf, paceOn, pacedRings, type PacedRing } from "./lib/pace.ts";
 export {
   boardQueue,
   nextPhase,
@@ -97,4 +98,5 @@ export {
   type BoardNudge,
   type NudgeHabit,
   type NudgeInput,
+  type NudgeStep,
 } from "./lib/nudge.ts";

@@ -1,6 +1,7 @@
 /* The nudge block (SPEC.md Nudges): what can still be done today and what it would save, for a Claude session that nudges
    the owner off the board (the board-nudge skill). The board writes it to checks/game_status.nudge when it changes; a reader
    checks `day` and `updated_at` before trusting it. Pure. */
+import { ringTarget, type RingCount } from "../../tasks/index.ts";
 import { RULES, type Rarity } from "./rules.ts";
 import {
   duskWarning,
@@ -26,7 +27,8 @@ export interface NudgeHabit {
 export interface BoardNudge {
   /** the board day these facts are for */
   day: DateString;
-  tasks: { committed: number; done: number; left: number };
+  /** today's ring: target = what closes it (the pace, or committed when smaller); left = still to finish to close it */
+  tasks: { committed: number; done: number; target: number; left: number };
   /** today's egg; null with none today or the Ecosystem off. atRisk: still waiting, so it is lost if today ends as it stands */
   egg: { rarity: Rarity; outcome: EggOutcome; atRisk: boolean } | null;
   /** null with the Ecosystem off */
@@ -46,10 +48,22 @@ export interface BoardNudge {
   /** the dusk warning at the time of writing, and the hours it turns amber and red (recompute it from the clock) */
   dusk: { level: "amber" | "red" | null; warnAt: number; lastChanceAt: number };
   habits: NudgeHabit[];
+  /** the next open step of the oldest task broken into steps; null with none */
+  nextStep: NudgeStep | null;
   /** something above can still be done today */
   actionable: boolean;
   /** when the board wrote these facts (ms) */
   updated_at: number;
+}
+
+export interface NudgeStep {
+  title: string;
+  /** the task it was broken out of */
+  of: string;
+  /** its time box, minutes */
+  minutes: number | null;
+  /** its day; null with none */
+  due: DateString | null;
 }
 
 export interface NudgeInput {
@@ -57,7 +71,7 @@ export interface NudgeInput {
   /** the board's local hour now */
   hour: number;
   /** today's ring; null with nothing committed */
-  ring: { committed: number; done: number } | null;
+  ring: RingCount | null;
   /** today's egg; null with none or the Ecosystem off */
   egg: Egg | null;
   /** null with the Ecosystem off */
@@ -68,12 +82,14 @@ export interface NudgeInput {
   nameOf: (id: string) => string | null;
   /** habits at risk now (the board's habitRisk) */
   habits: NudgeHabit[];
+  nextStep?: NudgeStep | null;
   now: number;
 }
 
 export function boardNudge(input: NudgeInput): BoardNudge {
   const ring = input.ring ?? { committed: 0, done: 0 };
-  const left = Math.max(0, ring.committed - ring.done);
+  const target = ringTarget(ring);
+  const left = Math.max(0, target - ring.done);
   const residents = input.residents;
   const atRisk = residents?.atRisk ?? { hunger: 0, leaves: null, dies: false };
   const living = residents
@@ -111,7 +127,12 @@ export function boardNudge(input: NudgeInput): BoardNudge {
   const dusk = duskWarning(input.hour, input.ring, atRisk);
   return {
     day: input.today,
-    tasks: { committed: ring.committed, done: ring.done, left },
+    tasks: {
+      committed: ring.committed,
+      done: ring.done,
+      target,
+      left,
+    },
     egg,
     residents: nudgeResidents,
     dusk: {
@@ -120,6 +141,7 @@ export function boardNudge(input: NudgeInput): BoardNudge {
       lastChanceAt: RULES.tide.lastChanceAt,
     },
     habits: input.habits,
+    nextStep: input.nextStep ?? null,
     actionable: left > 0 || input.habits.length > 0,
     updated_at: input.now,
   };

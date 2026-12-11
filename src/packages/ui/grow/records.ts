@@ -1,5 +1,5 @@
 /* Grow → Habits: one stats band, one Records card (habits | rings), and with the game on the logbook.
-   Rings: done ÷ committed per day (shared/rings.ts: a frozen day as it closed, else from the tasks; days from before
+   Rings: done ÷ the day's target (its pace, or committed when smaller) per day (shared/rings.ts: a frozen day as it closed, else from the tasks; days from before
    commitments were recorded use a task's latest date, so they are approximate). */
 import { addDays, datePartsOf, type DateString } from "../../dates/index.ts";
 import type { GameState } from "../../game/derive.ts";
@@ -47,7 +47,7 @@ function ringHistory(weeks: number): RingHistoryWeek[] {
       days.push({
         d,
         n: x?.done || 0,
-        due: x?.committed || 0,
+        due: x?.target || 0,
         future: d > clock.today,
         today: d === clock.today,
       });
@@ -102,7 +102,7 @@ export function growBand(g: GameState | null): string {
     },
     {
       n: `${String(cur?.done ?? 0)}<small>/${String(cur?.due ?? 0)}</small>`,
-      l: "Done / committed",
+      l: "Done / pace",
       s: `this week · avg ${avg((r) => r.done)} done`,
     },
     {
@@ -173,11 +173,11 @@ function ringRecords(): string {
               ? " l1"
               : " l3";
   return `<div class="tg rg" role="table" aria-label="Tasks finished per day, last 12 weeks">
-      <span></span>${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="h">${d}</span>`).join("")}<span class="h">rings</span><span class="h">done/due</span>
+      <span></span>${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="h">${d}</span>`).join("")}<span class="h">rings</span><span class="h">done/pace</span>
       ${rows.map((r) => `<span class="nm">${r.cur ? "This week" : weekLabel(r.m)}</span>${r.days.map((x) => `<span class="c${level(x)}${x.today ? " cur" : ""}" title="${x.d}: ${String(x.n)} of ${String(x.due)} done">${x.future || !x.n ? "" : String(x.n)}</span>`).join("")}<span class="s">${String(r.closed)}</span><span class="s${r.done >= r.due ? " good" : ""}">${String(r.done)}/${String(r.due)}</span>`).join("")}
     </div>
     <div class="legend" style="margin-top:10px"><span><i></i>None</span><span><i class="l1"></i>Part done</span><span><i class="hit"></i>Ring closed</span></div>
-    <p class="wcnote">A ring closes when everything committed that day is done: tasks due that day, plus anything you finish. Overdue tasks count once you move them to a day. Older weeks are approximate (a rescheduled task only keeps its latest date).</p>`;
+    <p class="wcnote">A ring closes when you finish your pace that day (your usual number of tasks done), or everything committed if that is fewer. Days from before paces close at everything committed. Overdue tasks count once you move them to a day.</p>`;
 }
 export function recordsCard(): string {
   const mode = viewState.recordsView === "rings" ? "rings" : "habits";

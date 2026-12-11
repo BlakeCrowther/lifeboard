@@ -84,7 +84,12 @@ import {
 } from "../shared/state.ts";
 import { taskPrompt } from "../shared/task-row.ts";
 import { toast } from "../shared/toast.ts";
-import { deleteDoc, ruleDescription, runWrite } from "../shared/writes.ts";
+import {
+  deleteDoc,
+  deleteTask,
+  ruleDescription,
+  runWrite,
+} from "../shared/writes.ts";
 import { chatTranscript } from "../sheet/chat.ts";
 import {
   quickSync,
@@ -113,6 +118,14 @@ import {
   storedProfile,
   themeMakePrompt,
 } from "../sheet/settings.ts";
+import {
+  blankSteps,
+  proposeSteps,
+  readSteps,
+  snoozeSplit,
+  splitSheet,
+} from "../sheet/split.ts";
+import { fillTask, keepTaskForm } from "../sheet/fill-task.ts";
 import { toggleTip } from "../shared/tips.ts";
 import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
@@ -372,13 +385,26 @@ function onClick(e: MouseEvent): void {
       quickSync(false);
       break;
     }
-    case "q-try": {
-      const q = document.querySelector<HTMLInputElement>("#sheet [name=quick]");
-      if (q) {
-        q.value = val;
-        quickSync(true);
-        q.focus();
+    case "q-keep": {
+      const c = viewState.sheet;
+      if (c?.kind !== "task" || !val) break;
+      (c.kept ??= []).push(val);
+      quickSync(true);
+      focusFirst("#sheet [name=quick]");
+      break;
+    }
+    case "q-fill": {
+      const c = viewState.sheet;
+      const form = document.querySelector<HTMLFormElement>("#sheet form");
+      if (c?.kind !== "task" || c.id || !form) break;
+      keepTaskForm(c, form);
+      const text = (c.name ?? "").trim();
+      if (!text) {
+        focusFirst("#sheet [name=quick]");
+        toast("Type what it is first");
+        break;
       }
+      void fillTask(c, text, renderSheet);
       break;
     }
     case "habit-hide": {
@@ -410,7 +436,7 @@ function onClick(e: MouseEvent): void {
     case "sheet-del": {
       const t = task();
       closeSheet();
-      if (t) void deleteDoc("tasks", id, `Deleted “${t.title}”`);
+      if (t) void deleteTask(id, `Deleted “${t.title}”`);
       break;
     }
     case "log-pick": {
@@ -464,6 +490,43 @@ function onClick(e: MouseEvent): void {
     case "edit":
       openSheet({ kind: "task", id });
       break;
+    case "split": {
+      const t = task();
+      if (!t) break;
+      viewState.expandedId = null;
+      void proposeSteps(openSheet(splitSheet(t)), "", renderSheet);
+      break;
+    }
+    case "split-adjust":
+    case "split-more":
+    case "split-drop":
+    case "split-snooze": {
+      const c = viewState.sheet;
+      const form = document.querySelector<HTMLFormElement>("#sheet form");
+      if ((c?.kind !== "split" && c?.kind !== "task") || !form) break;
+      readSteps(c, form);
+      if (c.kind === "task") keepTaskForm(c, form);
+      const ask = inputValue("splitAsk").trim();
+      if (act === "split-adjust") void proposeSteps(c, ask, renderSheet);
+      else if (act === "split-snooze") {
+        snoozeSplit(c);
+        closeSheet();
+      } else {
+        const steps = (c.steps ??= []);
+        if (act === "split-drop") steps.splice(Number(val), 1);
+        /* a new task's first Break into steps: two empty steps to write */
+        else if (!steps.length)
+          steps.push(...blankSteps(inputValue("fDeadline") || null, 2));
+        else
+          steps.push({
+            title: "",
+            due: steps[steps.length - 1]?.due ?? clock.today,
+            minutes: null,
+          });
+        renderSheet();
+      }
+      break;
+    }
     case "duet": {
       const t = task();
       if (t) void sendToDuet(t);
@@ -524,7 +587,7 @@ function onClick(e: MouseEvent): void {
     }
     case "del": {
       const t = task();
-      if (t) void deleteDoc("tasks", id, `Deleted “${t.title}”`);
+      if (t) void deleteTask(id, `Deleted “${t.title}”`);
       break;
     }
     case "tomorrow":

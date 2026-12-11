@@ -54,7 +54,7 @@ voice:
     empty: 0 items. Nothing due.
     ringOpen: "{done}/{of} complete. {left} remaining."
     ringClosed: "{done}/{of} complete. Day closed."
-    addTask: New task
+    addTask: Add
     stamp: Closed {done}/{of}
 light:
   bg: "#f2f2ee"

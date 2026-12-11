@@ -143,6 +143,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .group-l .ct{font-weight:600;color:var(--muted);letter-spacing:0;font-size:12.5px}
 .group-l.hot{color:var(--ink)}
 .empty{color:var(--muted);padding:10px 0;margin:0}
+.river .hint{color:var(--muted);font-size:.92em;margin:8px 0 2px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--sunk);color:var(--soft);white-space:nowrap}
 .chip.hot{background:var(--hot);color:var(--ink)}
 .btn{min-height:44px;padding:0 15px;border-radius:var(--r-s);background:var(--sunk);color:var(--text);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
@@ -299,6 +300,8 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:26px}
 .pchips .chip svg.i{--s:14px}
 .pchips .chip.kind{background:var(--hot);color:var(--ink)}
+.pchips .chip-x{display:inline-grid;place-items:center;width:24px;height:24px;margin:-5px -8px -5px 0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.pchips .chip-x:hover{background:var(--line)}
 .qhint{margin:8px 2px 0;font-size:13.5px;color:var(--muted)}
 details.more{margin-top:14px;border-top:1px solid var(--line)}
 details.more>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
@@ -393,6 +396,14 @@ textarea{min-height:72px;resize:vertical;line-height:1.4}
 input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two .fld{min-width:0}
+.steps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.step{padding:10px 12px 12px;border-radius:var(--r-s);background:var(--sunk)}
+.step>.fld{margin-top:0}
+.step-when{display:grid;grid-template-columns:1fr 96px 44px;gap:8px;align-items:end}
+.step-when .fld{margin-top:8px;min-width:0}
+.inrow{display:flex;gap:8px}.inrow input{flex:1;min-width:0}.inrow .btn{flex:none}
+.fld>.inrow{display:flex;font-size:inherit;font-weight:inherit;letter-spacing:0;text-transform:none;color:inherit;margin:0}
+.chip.trail{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .radios{display:flex;flex-wrap:wrap;gap:0 6px}
 .radios label{position:relative;display:inline-flex;align-items:center;min-height:44px}
 .radios input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
@@ -468,8 +479,9 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .set-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:8px 12px;border-radius:var(--r-s);text-align:left;font-weight:700;font-size:15px;color:var(--text)}
 .set-tabs button span{font-size:12.5px;font-weight:400;color:var(--muted)}
 .set-tabs button[aria-current="true"]{background:var(--sunk)}
+.sheet.sh-wide{height:88dvh}
 @media (min-width:700px){
-  .sheet.sh-wide{max-width:900px;min-height:min(640px,86dvh)}
+  .sheet.sh-wide{max-width:900px;height:min(720px,86dvh)}
   .set-wrap{display:flex;align-items:flex-start;gap:24px}
   .set-nav{position:sticky;top:0;width:220px;flex-shrink:0}
   .set-pick{display:none}
@@ -834,7 +846,11 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .tab .pill svg.i{--s:19px!important}
   .tab:hover{color:var(--text)}
   .tab[aria-current="page"]{background:var(--text);color:var(--bg)}
-  .fab{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;right:max(84px,calc(50% - 520px + 56px));height:44px;min-width:0;border-radius:var(--r);padding:0 16px 0 12px;box-shadow:none}
+  /* the tab pill, the add button and the menu share one row: centered on the pill's middle (8px + 26px) */
+  .fab{top:calc(env(safe-area-inset-top) + 12px);bottom:auto;right:max(84px,calc(50% - 520px + 56px));height:44px;min-width:0;border-radius:var(--r);padding:0 16px 0 12px;box-shadow:none}
+  .fab .lbl{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top{align-items:flex-start}
+  #displayBtn{margin-top:2px}
   .toast{bottom:28px;left:50%}
 }
 /* desktop: wider tab pill, tighter inside each tab */
@@ -1177,6 +1193,7 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 @keyframes pmDraw{from{stroke-dasharray:0 200}}
 .wr.grew .pm-flame{transform-box:fill-box;transform-origin:50% 100%;animation:pmFlame .5s .75s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes pmFlame{from{transform:scale(0);opacity:0}}
+.wr.grew .pm-over:not(.pm-arc):last-of-type{transform-box:fill-box;transform-origin:center;animation:pmFlame .45s .2s cubic-bezier(.3,1.6,.5,1) both}
 }
 /* density: Compact tightens spacing; type sizes and tap targets stay */
 [data-density="compact"] body{line-height:1.38}

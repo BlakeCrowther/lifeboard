@@ -15,6 +15,7 @@ import {
   newLesson,
   newPlot,
   newReef,
+  paceOf,
   plotWeek,
   reefDay,
   residentFates,
@@ -27,6 +28,7 @@ import {
   type LessonAction,
   type Rarity,
 } from "../src/packages/game/index.ts";
+import type { RingDay } from "../src/packages/tasks/index.ts";
 
 const cliArgs = process.argv.slice(2);
 const arrivalsArg = cliArgs.find((arg) => arg.startsWith("--arrivals"));
@@ -181,6 +183,16 @@ const PERSONAS: Record<string, Persona> = {
     tidy: 0.03,
     mode: () => ({ good: 0.5, meh: 0.3, gap: 0.2 }),
   },
+  /* plans far more than gets done: about 9 committed and 4 finished a day (the pace ring's case) */
+  overcommit: {
+    habits: HABITS,
+    tasksPerDay: 8,
+    finishChance: { great: 0.7, good: 0.5, meh: 0.35, gap: 0.15 },
+    pull: 0.6,
+    deck: 0.8,
+    tidy: 0.3,
+    mode: () => STEADY_WEIGHTS,
+  },
   gamer: {
     habits: HABITS,
     tasksPerDay: 3,
@@ -300,6 +312,8 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
   const bleachedWeeks: boolean[] = [];
   /* hungry days in a row, as if a resident were always there */
   let hungry = 0;
+  /* each day's ring so far, for the pace */
+  const ringHistory: RingDay[] = [];
   for (let week = 0; week < WEEKS; week++) {
     const weekWeights = persona.mode(week, moodState, random);
     const weekMood = pick(random, weekWeights);
@@ -349,11 +363,18 @@ function runOne(persona: Persona, seed: number, options: RunOptions = {}) {
           finishedAge = Math.max(finishedAge, day - pulled.since);
         }
       }
-      if (persona.tiny) {
-        committed += persona.tiny;
-        done += persona.tiny;
-      }
-      const tide = dayTide(committed, done);
+      /* tiny tasks are quick wins: ring.quickWins count, the rest are overflow only */
+      const quick = Math.min(persona.tiny ?? 0, RULES.ring.quickWins);
+      committed += quick;
+      done += quick;
+      const pace = paceOf(ringHistory.slice(-RULES.ring.paceDays));
+      const tide = dayTide(
+        committed,
+        done,
+        Math.min(pace, committed),
+        (persona.tiny ?? 0) - quick,
+      );
+      ringHistory.push({ committed, done, target: committed, extra: 0 });
       if (!tide) metrics.neutral++;
       else {
         metrics.ringSum += tide.pct;
