@@ -11,7 +11,7 @@ import {
 import { gameRun } from "../game/game.ts";
 import type { BoardTask } from "../board-model.ts";
 import { voiceSuffix } from "./voice.ts";
-import { clock, relativeDay } from "./clock.ts";
+import { clock, inSentence, relativeDay } from "./clock.ts";
 import { lockLabel, lockMinutesLeft } from "./commitments.ts";
 import { escapeHtml } from "./format.ts";
 import { icon } from "./icons.ts";
@@ -146,7 +146,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
         : age;
     if (age > 0 && first)
       bits.push(
-        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="Planned for ${relativeDay(first)} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
+        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="Planned for ${inSentence(relativeDay(first))} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
       );
     if (splitDue(t))
       bits.push(
@@ -177,8 +177,8 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
 /** A task as a prompt for Claude: a fresh chat, or (duet) the owner's Duet agent. */
 export function taskPrompt(t: BoardTask, duet: boolean): string {
   const when: string[] = [];
-  if (t.due) when.push(`do date ${t.due}`);
-  if (t.deadline) when.push(`deadline ${t.deadline}`);
+  if (t.due) when.push(`do on ${t.due}`);
+  if (t.deadline) when.push(`due by ${t.deadline}`);
   const lines = [
     duet
       ? `Lifeboard task: “${t.title}”. Help me work on this one now.`

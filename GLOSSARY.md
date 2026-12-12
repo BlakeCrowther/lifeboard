@@ -25,6 +25,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Progress mark**: the shape that fills as a day's tasks get done, one per day in the week card (a ring in Ember, a moon in Observatory, a row of hearts in Cartridge).
 - **Session mark**: the small shape on a habit card for one logged session; a theme picks one for daily habits and a different one for weekly habits.
 - **Density**: roomy or compact spacing, a Settings choice separate from the theme (`checks/ui_prefs.density`).
+- **Do on / Due by**: the two dates on a task in the UI. Do on (`due_date`) is the day you plan to work on it; Due by (`deadline_date`) is when it has to be done.
 - **Tips**: short "how does this work" notes behind an info button, shown only while the board's Tips setting (`checks/ui_prefs.tips`, in Settings next to Mode, on by default) is on. Numbers in them come from `RULES`.
 - **Starter tasks**: the few tasks a brand-new, empty board gets once, explaining how lifeboard scores things.
 

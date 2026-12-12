@@ -46,6 +46,11 @@ export function relativeDay(date: DateString): string {
   const d = datePartsOf(date);
   return `${monthShortName(d.month)} ${String(d.day)}${d.year !== datePartsOf(clock.today).year ? ", " + String(d.year) : ""}`;
 }
+/** relativeDay's word as it reads mid-sentence ('today', but 'Friday' and 'Dec 3' keep their capitals). */
+export const inSentence = (day: string): string =>
+  day === "Today" || day === "Tomorrow" || day === "Yesterday"
+    ? day.toLowerCase()
+    : day;
 /** 'Sat, Nov 21' */
 export function dayLabel(date: DateString): string {
   const d = datePartsOf(date);
