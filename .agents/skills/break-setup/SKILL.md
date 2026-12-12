@@ -66,7 +66,7 @@ Re-run `pnpm break:install` after pulling changes to `break/desktop/`. On a Mac 
 
 Try it without installing: `pnpm break --now` (starts a break at once). With the app already running, a second `pnpm break --now` starts a break in the running app.
 
-Quit in the tray menu ("Quit until next login") keeps Break off until the next login. On macOS the LaunchAgent restarts it after a crash (`KeepAlive` with `SuccessfulExit` false), never after Quit.
+The tray has no Quit, so the icon stays up. Stop holds all breaks (⏹ beside the icon on macOS) until Start, the next login or a restart of Break; `pnpm break:install --uninstall` removes it. On macOS the LaunchAgent restarts Break after a crash (`KeepAlive` with `SuccessfulExit` false), never after a clean exit.
 
 ### From the board
 

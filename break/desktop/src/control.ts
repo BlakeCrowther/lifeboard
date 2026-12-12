@@ -49,7 +49,7 @@ export function commandOf(argv: readonly string[]): Command | null {
   return null;
 }
 
-/** status.json. `launch` is the program and script that start Break, so the board can send it commands;
+/** status.json. A stopped Break is `paused` with a null `pausedUntil`. `launch` is the program and script that start Break, so the board can send it commands;
     `login` is whether Break starts at login (null: no login entry, run break-setup). */
 export interface StatusDoc {
   v: 1;
@@ -82,7 +82,11 @@ export function statusDoc(
     minutesLeft:
       status !== "off" && status.kind === "work" ? status.minutesLeft : null,
     pausedUntil:
-      status !== "off" && status.kind === "paused" ? pausedUntil : null,
+      status !== "off" &&
+      status.kind === "paused" &&
+      Number.isFinite(pausedUntil)
+        ? pausedUntil
+        : null,
     ...lengths,
     login,
     launch,

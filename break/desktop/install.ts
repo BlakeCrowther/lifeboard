@@ -149,7 +149,7 @@ function mac(): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const esc = (s: string): string =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  // KeepAlive with SuccessfulExit false: launchd restarts Break after a crash, but Quit (exit 0) keeps it off until login.
+  // KeepAlive with SuccessfulExit false: launchd restarts Break after a crash, but not after a clean exit.
   fs.writeFileSync(
     file,
     `<?xml version="1.0" encoding="UTF-8"?>

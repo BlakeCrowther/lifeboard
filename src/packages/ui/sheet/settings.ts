@@ -124,7 +124,7 @@ function lastBreakLine(): string {
   return `Last break ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day} at ${timeOfDay(at)}.`;
 }
 const breakWords =
-  'data-words="break timer start pause resume login quit lifeboard break"';
+  'data-words="break timer start stop pause resume login lifeboard break"';
 const breakBtn = (act: string, label: string, primary = false): string =>
   `<button type="button" class="btn${primary ? " primary" : ""}" data-act="${act}"${breakApp.busy ? " disabled" : ""}>${label}</button>`;
 
@@ -145,12 +145,18 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
       buttons: breakBtn("break-start", "Start Break", true),
       summary: "Off",
     };
+  if (s.state === "paused" && s.pausedUntil === null)
+    return {
+      title: "Break is stopped",
+      sub: `No breaks until you start it${s.login ? ", or your next login" : ""}.`,
+      dot: "wait",
+      buttons: breakBtn("break-resume", "Start", true),
+      summary: "Stopped",
+    };
   if (s.state === "paused")
     return {
       title: "Break is paused",
-      sub: s.pausedUntil
-        ? `Back on at ${timeOfDay(s.pausedUntil)}.`
-        : "Paused.",
+      sub: `Back on at ${timeOfDay(s.pausedUntil ?? 0)}.`,
       dot: "wait",
       buttons: breakBtn("break-resume", "Resume", true),
       summary: "Paused",

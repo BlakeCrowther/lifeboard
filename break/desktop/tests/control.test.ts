@@ -69,6 +69,11 @@ describe("statusDoc", () => {
       pausedUntil: 99,
     });
   });
+  it("writes a stopped Break as paused with no end", () => {
+    expect(
+      statusDoc({ kind: "paused" }, Infinity, lengths, true, launch, 1),
+    ).toMatchObject({ state: "paused", pausedUntil: null });
+  });
   it("writes off when Break quits", () => {
     expect(statusDoc("off", 99, lengths, null, launch, 1)).toMatchObject({
       state: "off",

@@ -175,7 +175,7 @@ function trayIcon(): Electron.NativeImage {
 function statusText(): string {
   const s = timer.status(now());
   if (s.kind === "break") return "On a break";
-  if (s.kind === "paused") return "Paused";
+  if (s.kind === "paused") return timer.stopped ? "Stopped" : "Paused";
   if (s.kind === "away") return "Away";
   return `Next break in ${String(s.minutesLeft)} min`;
 }
@@ -273,7 +273,9 @@ function refreshTray(): void {
         ? ` ${String(s.minutesLeft)}m`
         : s.kind === "break"
           ? " break"
-          : " ⏸",
+          : timer.stopped
+            ? " ⏹"
+            : " ⏸",
     );
   if (label === trayLabel) return;
   trayLabel = label;
@@ -291,6 +293,7 @@ function refreshTray(): void {
       },
       {
         label: "Reset timer",
+        visible: !timer.stopped,
         click: () => {
           timer.reset(now());
           trayLabel = "";
@@ -299,6 +302,7 @@ function refreshTray(): void {
       },
       {
         label: "Pause 1 hour",
+        visible: !timer.stopped,
         click: () => {
           timer.pause(now(), 3_600_000);
           trayLabel = "";
@@ -309,10 +313,14 @@ function refreshTray(): void {
       choices("Work", "workMinutes", [25, 30, 45, 50, 60, 90]),
       choices("Break", "breakMinutes", [2, 3, 5, 10, 15]),
       { type: "separator" },
+      // No Quit: the icon stays up so a stopped Break is visible. `break:install --uninstall` removes it.
       {
-        label: "Quit until next login",
+        label: timer.stopped ? "Start" : "Stop",
         click: () => {
-          app.quit();
+          if (timer.stopped) timer.reset(now());
+          else timer.stop();
+          trayLabel = "";
+          refreshTray();
         },
       },
     ]),
@@ -525,7 +533,7 @@ function showTick(secondsLeft: number, skipInSeconds: number): void {
     secondsLeft,
     skipInSeconds,
     postponeMinutes: settings.postponeMinutes,
-    postponesLeft: timer.postponesLeft,
+    postponesLeft: timer.stopped ? 0 : timer.postponesLeft,
   };
   if (!overlay.bar.isDestroyed())
     overlay.bar.webContents.send("bar-state", barState);
@@ -601,6 +609,12 @@ if (!app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(() => {
     if (process.platform === "darwin") app.dock?.hide();
+    // Electron's default menu has a Quit shortcut; macOS still needs Close and Edit for the sign-in popups.
+    Menu.setApplicationMenu(
+      process.platform === "darwin"
+        ? Menu.buildFromTemplate([{ role: "fileMenu" }, { role: "editMenu" }])
+        : null,
+    );
     session
       .fromPartition(PARTITION)
       .setUserAgent(plainChromeUserAgent(app.userAgentFallback));
