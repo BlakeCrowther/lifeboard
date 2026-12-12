@@ -321,7 +321,13 @@ export function buildDocs(
                 ...e,
                 color,
                 start: zonedInstant(date, start ?? "09:00", tz),
-                end: zonedInstant(date, end ?? start ?? "10:00", tz),
+                /* no end: an hour */
+                end: end
+                  ? zonedInstant(date, end, tz)
+                  : new Date(
+                      Date.parse(zonedInstant(date, start ?? "09:00", tz)) +
+                        3_600_000,
+                    ).toISOString(),
               };
         }),
       }),

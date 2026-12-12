@@ -138,20 +138,36 @@ function columnCardAt(x: number, y: number): HTMLElement | undefined {
 function place(d: Drag): void {
   const { li, x, y } = d,
     under = document.elementsFromPoint(x, y),
+    /* a chip takes a drop only when its column has somewhere to put it (Now shows no Today list while folded or
+       showing a past day) */
     chip =
-      under.map((el) => el.closest<HTMLElement>(".bchip")).find(Boolean) ??
-      null;
+      under
+        .map((el) => el.closest<HTMLElement>(".bchip"))
+        .find(
+          (c) =>
+            c &&
+            document.querySelector(`#bc-${c.dataset["val"] ?? ""} [data-drop]`),
+        ) ?? null;
   let ul: HTMLElement | null = null,
     before: Element | null = null;
   if (!chip) {
-    const card =
-      under.map((el) => el.closest<HTMLElement>("[data-drop]")).find(Boolean) ??
-      columnCardAt(x, y);
+    const card = under
+        .map((el) => el.closest<HTMLElement>("[data-drop]"))
+        .find(Boolean),
+      own = d.ul.getBoundingClientRect();
     if (card) ul = listOf(card);
+    else if (
+      /* over its own list off any drop section (Overdue, Slipped): the row moves within that list */
+      x >= own.left &&
+      x <= own.right &&
+      y >= own.top - 24 &&
+      y <= own.bottom + 24
+    )
+      ul = d.ul;
     else {
-      /* off any drop section (Overdue): the row can still move within its own list */
-      const r = d.ul.getBoundingClientRect();
-      if (x >= r.left && x <= r.right) ul = d.ul;
+      /* in a gap between or below a column's cards */
+      const gap = columnCardAt(x, y);
+      if (gap) ul = listOf(gap);
     }
     if (ul)
       before =
@@ -191,12 +207,13 @@ function tick(now: number): void {
       left = Math.max(r.left, 0),
       right = Math.min(r.right, innerWidth),
       side = Math.max(36, (right - left) * 0.12),
+      /* a side counts once the row has been carried toward it, so a grip that starts near a side doesn't swipe */
       dir =
         d.y < r.top || d.y > r.bottom
           ? 0
-          : d.x < left + side
+          : d.x < left + side && d.startX - d.x > 24
             ? -1
-            : d.x > right - side
+            : d.x > right - side && d.x - d.startX > 24
               ? 1
               : 0;
     target = dir ? columnBeside(board, dir) : null;

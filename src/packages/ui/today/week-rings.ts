@@ -90,11 +90,12 @@ export function pastDayTasks(d: DateString): string {
   );
 }
 /** The day the board's Now column shows: today, or a past day picked on the rings. */
-export const shownDay = (): DateString =>
-  viewState.ringDay < clock.today &&
-  daysBetween(viewState.ringDay, clock.today) < 7
-    ? viewState.ringDay
+export const shownDay = (): DateString => {
+  const day = viewState.ringDay;
+  return day && day < clock.today && daysBetween(day, clock.today) < 7
+    ? day
     : clock.today;
+};
 /** What ending today as it stands would cost, in plain words ('' when nothing). */
 function duskConsequence(dusk: DuskWarning, eggWaiting: boolean): string {
   const more = `finish ${String(dusk.toFeed)} more to feed them`;

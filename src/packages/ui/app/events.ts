@@ -620,7 +620,8 @@ function onClick(e: MouseEvent): void {
       break;
     /* a past day's ring shows that day in the Now column; its ring again, or today's, goes back to today */
     case "ring-day":
-      viewState.ringDay = val === shownDay() ? clock.today : val;
+      viewState.ringDay =
+        val === shownDay() || val === clock.today ? null : val;
       render();
       goToColumn("now");
       break;
@@ -1256,7 +1257,7 @@ function onKeydown(e: KeyboardEvent): void {
     shownDay() !== clock.today &&
     !target?.closest("input, textarea, select")
   ) {
-    viewState.ringDay = clock.today;
+    viewState.ringDay = null;
     render();
     return;
   }
