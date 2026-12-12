@@ -287,7 +287,7 @@ export function collectionHTML(
     ? `<ul class="dio">${plants.map((plant) => plantTile(plant, notes)).join("")}</ul>`
     : `<div class="card pad"><p class="empty" style="padding:0 4px">No pressed plants yet. When a habit's plant blooms or withers it is pressed the week after and lands here, for you to name and caption.</p></div>`;
   const segments: [string, string, number][] = [
-    ["dioramas", "Dioramas", dioramas.length - 1],
+    ["dioramas", "Dioramas", dioramas.length],
     ["plants", "Plants", plants.length],
   ];
   const tabs = `<div class="segc" role="tablist" aria-label="Collection">${segments.map(([value, label, count]) => `<button role="tab" data-act="coll" data-val="${value}" aria-selected="${String(view === value)}"${view === value ? "" : ' tabindex="-1"'}>${label} <span class="num">${String(count)}</span></button>`).join("")}</div>`;
