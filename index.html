@@ -229,6 +229,11 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .today{display:flex;flex-direction:column}
 .today>.col{display:contents}
 .z-now,.today .les-wrap,.tboard{order:1}.z-sug{order:2}.z-sched{order:3}.z-amb{order:6}.z-hab{order:7}
+/* phone order: rings, habits, the scene (short, so a long task list does not push it away), then the task board */
+.today .habitsec{order:1}.today .les-wrap{order:2}.today>.tboard{order:3}.today .logwrap{order:4}
+.today .habitsec .gtiles{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px}
+.today .habitsec .gtiles>*{flex:0 0 150px;scroll-snap-align:start}
+.today .les-wrap .hab:not(.open){aspect-ratio:16/9}
 .cond{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;text-align:left;padding:9px 10px 8px}
 .cond .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 .cond .v{font:600 calc(18px*var(--dz))/1.2 var(--display);display:block;margin-top:1px;white-space:nowrap}
@@ -884,14 +889,21 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   #main>.today>.col{display:block;min-width:0}
   .z-now,.z-sched,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
-  /* rings beside habits, the board across both columns under them, the Ecosystem below */
-  #main>.today{grid-template-areas:"a h" "g h" "board board" "eco eco"}
+  /* rings with the habits under them, the Ecosystem beside both, the board across the full width below */
+  #main>.today{grid-template-areas:"a eco" "h eco" "g eco" "board board" "log log";grid-template-rows:auto auto 1fr auto auto}
   #main>.today>.col.a{grid-area:a}
   #main>.today>.col.b{display:contents}
-  #main>.today>.col.b>.habitsec{grid-area:h}
+  #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
   #main>.today>.col.b>.z-amb{grid-area:g}
   #main>.today>.col.b>.les-wrap{grid-area:eco}
   #main>.today>.tboard{grid-area:board}
+  #main>.today>.col.b>.logwrap{grid-area:log}
+  .today .habitsec .gtiles{display:grid;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .today .habitsec .gtiles>*{flex:none}
+  /* the scene takes the height the rings and habits make, so the right column has no blank under it */
+  #main>.today>.col.b>.les-wrap{align-self:stretch;display:flex;flex-direction:column}
+  .today .les-wrap .eco-slot,.today .les-wrap .eco-card{flex:1;display:flex;flex-direction:column;min-height:0}
+  .today .les-wrap .eco-card .hab:not(.open){flex:1;aspect-ratio:auto;max-height:none;min-height:300px}
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .goals2,.cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .goals2 .goal+.goal,.cards2 .hcard+.hcard{margin-top:0}
