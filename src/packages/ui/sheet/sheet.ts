@@ -206,8 +206,8 @@ function taskFields(
     (TASK_GROUPS as readonly string[]).includes(t.group) ? t.group : "Personal",
   )}</fieldset>`;
   const projectField = `<label class="fld"><span>Project <small class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">optional</small></span><input name="project" list="projects" value="${escapeHtml(t.project || "")}" autocomplete="off" placeholder="Job search"><datalist id="projects">${projects.map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label>`;
-  const dateFields = `<div class="two"><label class="fld"><span>Do date</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Deadline</span><input type="date" name="deadline" id="fDeadline" value="${t.deadline || ""}"></label></div>
-      <p class="qhint">Do date: the day you plan to do it. Deadline: the day it’s due.</p>
+  const dateFields = `<div class="two"><label class="fld"><span>Do on</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label><label class="fld"><span>Due by</span><input type="date" name="deadline" id="fDeadline" value="${t.deadline || ""}"></label></div>
+      <p class="qhint">Do on: the day you’ll work on it. Due by: when it has to be done.</p>
       <div class="quick">${quickDates.map(([l, v]) => `<button type="button" data-act="quick-date" data-val="${v}"><span>${l}</span></button>`).join("")}</div>`;
   const repeatField = `<label class="fld"><span>Repeats</span><select name="rec">${REPEAT_PRESETS.map(([k, l]) => `<option value="${k}" ${presetOf(t.rule) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <div id="recx">${repeatFields(t.rule)}</div><p class="qhint" id="rechelp">${t.rule ? escapeHtml(ruleDescription(t.rule)) : ""}</p>`;

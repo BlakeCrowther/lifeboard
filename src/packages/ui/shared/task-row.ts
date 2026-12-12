@@ -123,7 +123,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       !st.slipped &&
       e !== t.deadline
     )
-      bits.push(`<span class="m">Deadline ${relativeDay(t.deadline)}</span>`);
+      bits.push(`<span class="m">Due by ${relativeDay(t.deadline)}</span>`);
   }
   if (t.rule)
     bits.push(
@@ -146,16 +146,16 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
         : age;
     if (age > 0 && first)
       bits.push(
-        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="First committed ${relativeDay(first)}; it hasn't been done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
+        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="Planned for ${relativeDay(first)} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
       );
     if (splitDue(t))
       bits.push(
-        `<span class="chip hot" title="Pushed ${String(pushes)} times. Open it to break it into steps">Split?</span>`,
+        `<span class="chip hot" title="Pushed ${String(pushes)} times. Open it to break it into steps.">Split?</span>`,
       );
     const left = e === clock.today ? lockMinutesLeft(t) : 0;
     if (left > 0 && left !== Infinity)
       bits.push(
-        `<span class="chip" title="Moving it off today before then won't count as missed">${icon("snooze", 13)}Locks in ${lockLabel(left)}</span>`,
+        `<span class="chip" title="Until then you can move it off today without it counting as missed">${icon("snooze", 13)}Locks in ${lockLabel(left)}</span>`,
       );
   }
   bits.push(treeChips(t));
