@@ -228,7 +228,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- today ---------- */
 .today{display:flex;flex-direction:column}
 .today>.col{display:contents}
-.z-now,.today .les-wrap,.tboard{order:1}.z-due,.z-sug{order:2}.z-sched{order:3}.z-week{order:4}.z-more{order:5}.z-amb{order:6}.z-hab{order:7}
+.z-now,.today .les-wrap,.tboard{order:1}.z-sug{order:2}.z-sched{order:3}.z-amb{order:6}.z-hab{order:7}
 .cond{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;text-align:left;padding:9px 10px 8px}
 .cond .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 .cond .v{font:600 calc(18px*var(--dz))/1.2 var(--display);display:block;margin-top:1px;white-space:nowrap}
@@ -879,7 +879,7 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .bar-in{max-width:1040px}
   #main>.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   #main>.today>.col{display:block;min-width:0}
-  .z-now,.z-due,.z-sched,.z-week,.z-more,.z-amb{order:0}
+  .z-now,.z-sched,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
   /* rings beside habits, the board across both columns under them, the Ecosystem below */
   #main>.today{grid-template-areas:"a h" "g h" "board board" "eco eco"}
@@ -1270,13 +1270,10 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 [data-density="compact"] .sec{margin-top:15px}
 [data-density="compact"] .sec-h{min-height:32px;margin-bottom:3px}
 [data-density="compact"] .card{--card-x:12px;padding-block:2px}
-[data-density="compact"] .rt-body .card{--card-x:10px}
 [data-density="compact"] .card.pad{padding:9px 8px}
 [data-density="compact"] .card.rings{padding:9px 4px 8px}
 [data-density="compact"] .wb{gap:3px;padding:2px 0}
 [data-density="compact"] .wmsg{margin-top:6px}
-[data-density="compact"] .rt-tiles{margin-top:7px;padding-top:7px}
-[data-density="compact"] .rt-tile{min-height:44px}
 </style>
 </head>
 <body>

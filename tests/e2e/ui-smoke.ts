@@ -417,7 +417,11 @@ async function main(): Promise<void> {
         );
       const pick = async (): Promise<{ x: number; y: number }> => {
         const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
-        await grip.scrollIntoViewIfNeeded();
+        /* mid-screen, clear of the bottom bar and the page's edge scrolling */
+        await grip.evaluate((el) => {
+          el.scrollIntoView({ block: "center" });
+        });
+        await page.waitForTimeout(300);
         const r = await grip.boundingBox();
         if (!r) throw new Error("no grip on a Now task");
         await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
@@ -427,36 +431,42 @@ async function main(): Promise<void> {
       };
       const at = await pick();
       await page.mouse.move(392, at.y + 20, { steps: 6 });
+      /* held at the side, the board swipes one column at a time; the task lands in whichever column is in view
+         when it is let go (on a slow runner that can be past Tomorrow) */
       await page.waitForFunction(
         () =>
           document
             .querySelector(".bchip[aria-current]")
-            ?.getAttribute("data-val") === "tomorrow",
+            ?.getAttribute("data-val") !== "now",
         undefined,
         { timeout: 5000 },
       );
       await page.mouse.move(200, at.y + 20);
       await page.mouse.up();
       await page.waitForTimeout(400);
-      if (!(await inColumn("tomorrow")))
+      const shown = await page.$eval(
+        ".bchip[aria-current]",
+        (c) => c.getAttribute("data-val") ?? "",
+      );
+      if (!(await inColumn(shown)))
         errors.push(
-          "drag: held at the board's side, the task should land in Tomorrow",
+          `drag: held at the board's side, the task should land in the column swiped to (${shown})`,
         );
-      await click('.bchip[data-val="tomorrow"]');
-      const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
-      const r = await grip.boundingBox(),
-        chip = await page.locator('.bchip[data-val="week"]').boundingBox();
-      if (!r || !chip) throw new Error("no grip or chip");
-      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-      await page.mouse.down();
+      const to = shown === "week" ? "tomorrow" : "week";
+      await click(`.bchip[data-val="${shown}"]`);
+      await page.waitForTimeout(600);
+      /* the chip is measured after the pick, which scrolls the page */
+      await pick();
+      const chip = await page.locator(`.bchip[data-val="${to}"]`).boundingBox();
+      if (!chip) throw new Error(`no ${to} chip`);
       await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2, {
         steps: 8,
       });
       await page.mouse.up();
       await page.waitForTimeout(400);
-      if (!(await inColumn("week")))
+      if (!(await inColumn(to)))
         errors.push(
-          "drag: dropped on the This week chip, the task should land in This week",
+          `drag: dropped on the ${to} chip, the task should land in that column`,
         );
       if (restore) await page.setViewportSize(restore);
     } catch (e) {

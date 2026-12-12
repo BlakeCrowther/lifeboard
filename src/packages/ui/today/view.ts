@@ -132,7 +132,7 @@ export function viewToday(): string {
       ? fold(key, title, {
           tier: 1,
           level: 4,
-          zone: "z-due carried",
+          zone: "carried",
           id: "sec-" + key,
           count: a.length,
           summary: firstOf(a),
@@ -148,7 +148,6 @@ export function viewToday(): string {
     fold("today", "Today", {
       tier: 1,
       level: 4,
-      zone: "z-due",
       id: "tasks",
       count: todayNow.length,
       summary: firstOf(todayNow),
@@ -158,7 +157,7 @@ export function viewToday(): string {
       ? fold("river", "River", {
           tier: 2,
           level: 4,
-          zone: "z-due river",
+          zone: "river",
           id: "sec-river",
           count: river.length,
           summary: firstOf(river),
@@ -226,12 +225,19 @@ export function viewToday(): string {
     bucket: string,
     a: BoardTask[],
     empty: string,
+    cap = CAP,
   ): string => {
     const open = !!viewState.expanded[key],
-      show = open ? a : a.slice(0, CAP);
-    return `<div class="card" data-drop="${key}">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > CAP ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? "chevD" : "chevR", 16)}${open ? "Show fewer" : "Show " + String(a.length - CAP) + " more"}</button>` : ""}` : `<p class="empty">${empty}</p>`}</div>`;
+      show = open ? a : a.slice(0, cap);
+    return `<div class="card" data-drop="${key}">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > cap ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? "chevD" : "chevR", 16)}${open ? "Show fewer" : "Show " + String(a.length - cap) + " more"}</button>` : ""}` : `<p class="empty">${empty}</p>`}</div>`;
   };
-  const tomorrow = `<div class="card" data-drop="tomorrow">${tomorrowTasks.length ? `<ul class="list" data-bucket="week">${rows(tomorrowTasks)}</ul>` : '<p class="empty">Nothing due tomorrow.</p>'}</div>`;
+  const tomorrow = capped(
+    "tomorrow",
+    "week",
+    tomorrowTasks,
+    "Nothing due tomorrow.",
+    Infinity,
+  );
   const week = capped("week", "week", weekTasks, "Nothing else this week.");
   const plainList = (key: string, a: BoardTask[], o?: TaskRowOptions): string =>
     `<div class="card"${key === "none" ? ' data-drop="none"' : ""}>${a.length ? `<ul class="list" data-bucket="${key}">${rows(a, o)}</ul>` : '<p class="empty">Nothing here.</p>'}</div>`;
@@ -239,7 +245,6 @@ export function viewToday(): string {
   const later =
     capped("later", "later", b.later, "Nothing later.") +
     fold("none", "No date yet", {
-      zone: "z-more",
       level: 4,
       openByDefault: false,
       count: b.none.length,
@@ -249,7 +254,6 @@ export function viewToday(): string {
       body: plainList("none", b.none),
     }) +
     fold("done", "Done today", {
-      zone: "z-more",
       level: 4,
       openByDefault: false,
       count: doneToday.length,

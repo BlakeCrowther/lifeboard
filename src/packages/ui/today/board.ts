@@ -29,7 +29,7 @@ export function taskBoard(cols: BoardColumn[]): string {
   const columns = cols
     .map(
       (c) =>
-        `<section class="bcol ${c.tier}" id="bc-${c.key}" aria-labelledby="bc-${c.key}-h"><div class="bcol-h"><h3 id="bc-${c.key}-h"><span class="bt">${escapeHtml(c.title)}</span> <span class="ct num">${String(c.count)}</span>${c.late ? ` <span class="lt">${c.late}</span>` : ""}</h3>${c.sub ? `<p class="bs">${c.sub}</p>` : ""}${c.action ?? ""}</div>${c.body}</section>`,
+        `<section class="bcol ${c.tier}" id="bc-${c.key}" data-key="${c.key}" aria-labelledby="bc-${c.key}-h"><div class="bcol-h"><h3 id="bc-${c.key}-h"><span class="bt">${escapeHtml(c.title)}</span> <span class="ct num">${String(c.count)}</span>${c.late ? ` <span class="lt">${c.late}</span>` : ""}</h3>${c.sub ? `<p class="bs">${c.sub}</p>` : ""}${c.action ?? ""}</div>${c.body}</section>`,
     )
     .join("");
   return `<section class="tboard" aria-label="Tasks by when"><div class="bchips" role="group" aria-label="Jump to a column">${chips}</div><div class="board">${columns}</div></section>`;
@@ -37,7 +37,7 @@ export function taskBoard(cols: BoardColumn[]): string {
 
 /* the swipe position survives redraws (ticking a task in Tomorrow must not jump back to Now) */
 let boardLeft = 0;
-const boardEl = (): HTMLElement | null =>
+export const boardEl = (): HTMLElement | null =>
   document.querySelector<HTMLElement>("#main .board");
 /** The index of the column in view (the leftmost one more than half in). */
 function columnInView(board: HTMLElement, cols: HTMLElement[]): number {
@@ -48,11 +48,15 @@ function columnInView(board: HTMLElement, cols: HTMLElement[]): number {
   });
   return at;
 }
+/* the chip last marked, so a scroll that stays on one column touches no chips */
+let marked = -1;
 /** Marks the chip of the column in view; on a wide screen every column is in view and no chip shows. */
-function markChip(board: HTMLElement): void {
+function markChip(board: HTMLElement, force = false): void {
   const at = columnInView(board, [
     ...board.querySelectorAll<HTMLElement>(".bcol"),
   ]);
+  if (at === marked && !force) return;
+  marked = at;
   board.parentElement?.querySelectorAll(".bchip").forEach((b, i) => {
     if (i === at) b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
@@ -63,14 +67,15 @@ export function restoreBoard(): void {
   const board = boardEl();
   if (!board) return;
   board.scrollLeft = boardLeft;
-  markChip(board);
+  /* a redraw made new chips */
+  markChip(board, true);
 }
 /** The key of the column beside the one in view (dir -1 or 1), when the board is swiped sideways; null at either end. */
 export function columnBeside(board: HTMLElement, dir: -1 | 1): string | null {
   if (board.scrollWidth <= board.clientWidth) return null;
   const cols = [...board.querySelectorAll<HTMLElement>(".bcol")],
     next = cols[columnInView(board, cols) + dir];
-  return next ? next.id.replace(/^bc-/, "") : null;
+  return next?.dataset["key"] ?? null;
 }
 /** Brings a column into view (on a wide screen it already is, so the page doesn't move). With page false only the board
     swipes, so a drag in progress keeps its place on the page. */

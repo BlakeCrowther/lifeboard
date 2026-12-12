@@ -11,6 +11,7 @@ import {
 import { clock } from "../shared/clock.ts";
 import { escapeHtml, externalLink, plural, safeUrl } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
+import { canShare } from "../shared/media.ts";
 import {
   areaHeader,
   fold,
@@ -29,9 +30,6 @@ import {
   wishTimer,
   type ListKind,
 } from "../list-kinds.ts";
-
-/** The device has a share sheet (phones, Safari, Edge): Share opens it and Copy shrinks to an icon. */
-const canShare = (): boolean => typeof navigator.share === "function";
 
 export const boardListKinds = (): ListKind[] =>
   listKindsFor(Object.keys(model.listItemsByKey));

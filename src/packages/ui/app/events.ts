@@ -54,7 +54,7 @@ import { useSample } from "../shared/artifact-runtime.ts";
 import { allowCalendar } from "../shared/calendar-watch.ts";
 import { clock, habitWeekOf } from "../shared/clock.ts";
 import { isDateString, plural } from "../shared/format.ts";
-import { phoneLayout, reducedMotion } from "../shared/media.ts";
+import { canShare, phoneLayout, reducedMotion } from "../shared/media.ts";
 import {
   applyTheme,
   currentTheme,
@@ -693,7 +693,7 @@ function onClick(e: MouseEvent): void {
     case "groc-share": {
       const text = groceryListText(model.groceries);
       /* the share sheet (Messages, Notes, Reminders…) where the page may open one; else copy */
-      if (typeof navigator.share === "function")
+      if (canShare())
         void navigator
           .share({ title: "Groceries", text })
           .catch((e: unknown) => {

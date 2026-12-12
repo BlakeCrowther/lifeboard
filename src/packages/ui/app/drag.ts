@@ -12,7 +12,7 @@ import {
 import { catchUp } from "../shared/redraw.ts";
 import { model } from "../shared/state.ts";
 import { bucketsOf, type Bucket } from "../shared/tasks.ts";
-import { columnBeside, goToColumn } from "../today/board.ts";
+import { boardEl, columnBeside, goToColumn } from "../today/board.ts";
 
 interface Drag {
   li: HTMLElement;
@@ -27,11 +27,11 @@ interface Drag {
   /** where in the row it was picked up */
   dx: number;
   dy: number;
-  /** the column chip under the pointer, and since when */
+  /** the column chip under the pointer */
   chip: HTMLElement | null;
-  chipSince: number;
-  /** held at a side of the board since, and when it last swiped */
-  sideSince: number;
+  /** the column the board swipes to after a dwell (the chip's, or the next one at a side), since when, and the last swipe */
+  target: string | null;
+  since: number;
   swiped: number;
   frame: number;
 }
@@ -56,6 +56,8 @@ const DWELL = 300,
 
 function endDrag(): void {
   if (!drag) return;
+  /* the last move may not have had its frame yet */
+  if (drag.ghost) place(drag);
   const { li, ghost, chip, from, frame } = drag;
   cancelAnimationFrame(frame);
   ghost?.remove();
@@ -65,14 +67,9 @@ function endDrag(): void {
   document.documentElement.classList.remove("dragging-task");
   const moved = !!ghost;
   /* let go on a chip: the task goes to the top of that column */
-  if (chip) {
-    const ul = columnList(chip.dataset["val"] ?? "");
-    if (ul) {
-      ul.prepend(li);
-      drag.ul = ul;
-    }
-  }
-  const { ul } = drag;
+  const onChip = chip ? columnList(chip.dataset["val"] ?? "") : null;
+  onChip?.prepend(li);
+  const ul = onChip ?? drag.ul;
   drag = null;
   if (!moved) return;
   const bucket = ul.dataset["bucket"];
@@ -124,7 +121,7 @@ function columnList(key: string): HTMLElement | null {
 /** On the board but off its cards (below a short column's last card, in the gap between cards): that column's nearest
     drop section above the pointer, so a column takes a drop anywhere along its height. */
 function columnCardAt(x: number, y: number): HTMLElement | undefined {
-  const board = document.querySelector<HTMLElement>("#main .board"),
+  const board = boardEl(),
     b = board?.getBoundingClientRect();
   if (!board || !b || y < b.top || y > b.bottom) return undefined;
   const col = [...board.querySelectorAll<HTMLElement>(".bcol")].find((c) => {
@@ -136,38 +133,43 @@ function columnCardAt(x: number, y: number): HTMLElement | undefined {
     cards.filter((c) => c.getBoundingClientRect().top <= y).pop() ?? cards[0]
   );
 }
-/** Where the row should sit for the pointer at x, y: the list under it, before the row whose middle is below y. */
+/** Where the row should sit for the pointer at x, y: the list under it, before the row whose middle is below y. All
+    layout reads come before the writes, so a frame lays out once. */
 function place(d: Drag): void {
-  const { li, x, y } = d;
+  const { li, x, y } = d,
+    under = document.elementsFromPoint(x, y),
+    chip =
+      under.map((el) => el.closest<HTMLElement>(".bchip")).find(Boolean) ??
+      null;
+  let ul: HTMLElement | null = null,
+    before: Element | null = null;
+  if (!chip) {
+    const card =
+      under.map((el) => el.closest<HTMLElement>("[data-drop]")).find(Boolean) ??
+      columnCardAt(x, y);
+    if (card) ul = listOf(card);
+    else {
+      /* off any drop section (Overdue): the row can still move within its own list */
+      const r = d.ul.getBoundingClientRect();
+      if (x >= r.left && x <= r.right) ul = d.ul;
+    }
+    if (ul)
+      before =
+        [...ul.children].find((c) => {
+          if (c === li) return false;
+          const r = c.getBoundingClientRect();
+          return y < r.top + r.height / 2;
+        }) ?? null;
+  }
   if (d.ghost)
     d.ghost.style.transform = `translate3d(${String(x - d.dx)}px,${String(y - d.dy)}px,0)`;
-  const under = document.elementsFromPoint(x, y),
-    chip = under.map((el) => el.closest<HTMLElement>(".bchip")).find(Boolean);
   if (chip !== d.chip) {
     d.chip?.classList.remove("over");
     chip?.classList.add("over");
-    d.chip = chip ?? null;
-    d.chipSince = performance.now();
+    d.chip = chip;
   }
-  if (chip) return;
-  const card =
-    under.map((el) => el.closest<HTMLElement>("[data-drop]")).find(Boolean) ??
-    columnCardAt(x, y);
-  let ul: HTMLElement;
-  if (card) ul = listOf(card);
-  else {
-    /* off any drop section (Overdue, Later): the row can still move within its own list */
-    const r = d.ul.getBoundingClientRect();
-    if (x < r.left || x > r.right) return;
-    ul = d.ul;
-  }
-  const before =
-    [...ul.children].find((c) => {
-      if (c === li) return false;
-      const r = c.getBoundingClientRect();
-      return y < r.top + r.height / 2;
-    }) ?? null;
-  if (li.parentElement === ul && li.nextElementSibling === before) return;
+  if (!ul || (li.parentElement === ul && li.nextElementSibling === before))
+    return;
   ul.insertBefore(li, before);
   d.ul = ul;
 }
@@ -182,11 +184,8 @@ function tick(now: number): void {
   else if (d.y > innerHeight - zone)
     dy = Math.ceil(18 * (1 - (innerHeight - d.y) / zone));
   if (dy) scrollBy(0, dy);
-  const board = document.querySelector<HTMLElement>("#main .board");
-  if (board && d.chip && now - d.chipSince > DWELL) {
-    goToColumn(d.chip.dataset["val"] ?? "", false);
-    d.chipSince = Infinity;
-  }
+  const board = boardEl();
+  let target: string | null = d.chip?.dataset["val"] ?? null;
   if (board && !d.chip) {
     const r = board.getBoundingClientRect(),
       left = Math.max(r.left, 0),
@@ -200,13 +199,14 @@ function tick(now: number): void {
             : d.x > right - side
               ? 1
               : 0;
-    if (!dir) d.sideSince = 0;
-    else if (!d.sideSince) d.sideSince = now;
-    else if (now - d.sideSince > DWELL && now - d.swiped > SWIPE_GAP) {
-      const key = columnBeside(board, dir);
-      if (key) goToColumn(key, false);
-      d.swiped = now;
-    }
+    target = dir ? columnBeside(board, dir) : null;
+  }
+  if (target !== d.target) {
+    d.target = target;
+    d.since = now;
+  } else if (target && now - d.since > DWELL && now - d.swiped > SWIPE_GAP) {
+    goToColumn(target, false);
+    d.swiped = now;
   }
   place(d);
   d.frame = requestAnimationFrame(tick);
@@ -262,8 +262,8 @@ export function listenForDrags(): void {
       dx: 0,
       dy: 0,
       chip: null,
-      chipSince: 0,
-      sideSince: 0,
+      target: null,
+      since: 0,
       swiped: 0,
       frame: 0,
     };
@@ -276,7 +276,7 @@ export function listenForDrags(): void {
       if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 4) return;
       lift(drag);
     }
-    place(drag);
+    /* the next frame places the row (tick), so a burst of moves lays out once */
   });
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);

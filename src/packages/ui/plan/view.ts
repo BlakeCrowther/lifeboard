@@ -26,8 +26,13 @@ export function viewPlan(): string {
   const sixth = cells[35];
   const weeks = sixth && datePartsOf(sixth).month - 1 !== month ? 35 : 42;
   const sel = viewState.calendarDay;
-  const dueOn = (d: string): number =>
-    model.tasks.filter((t) => !t.done && effectiveDateOf(t) === d).length;
+  const dueCounts = new Map<string, number>();
+  for (const t of model.tasks)
+    if (!t.done) {
+      const d = effectiveDateOf(t);
+      if (d) dueCounts.set(d, (dueCounts.get(d) ?? 0) + 1);
+    }
+  const dueOn = (d: string): number => dueCounts.get(d) ?? 0;
   const dayTasks = model.tasks.filter(
     (t) => !t.done && effectiveDateOf(t) === sel,
   );
