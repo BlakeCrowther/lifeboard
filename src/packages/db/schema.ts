@@ -2,6 +2,7 @@
 export {
   CHECK_VALUE_SCHEMAS,
   COLLECTION_SCHEMAS,
+  CONNECTION_KINDS,
   LESSON_FORMATS,
   OPTIONAL_COLLECTIONS,
   RIDDLE_MAX_CHARS,
@@ -12,6 +13,7 @@ export {
   type CheckValueId,
   type CollectionDoc,
   type CollectionName,
+  type Connection,
   type RecurrenceRule,
   type Riddle,
   type RuleKind,

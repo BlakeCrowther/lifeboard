@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { validate } from "../../db/schema.ts";
+import { suggestionTapLog } from "../suggestion-logs.ts";
 import { DAILY_LAST_CALL_HOUR, habitRisk } from "../habit-risk.ts";
 import {
   TASK_TITLE_MAX,
@@ -594,5 +596,34 @@ describe("groceryListText", () => {
     expect(
       groceryListText([{ name: "Bread", aisle: "Bakery", done: true }]),
     ).toBe("");
+  });
+});
+
+describe("suggestionTapLog", () => {
+  const task = {
+    id: "t1",
+    title: "Vote in the league round",
+    origin_key: "mail:thread-42",
+  };
+
+  it("keeps the origin key when a suggestion is dropped, so the next check-in can tell it was dismissed", () => {
+    const log = suggestionTapLog("dropped", task, "2026-12-09", "Sam");
+    expect(log.kind).toBe("suggestion_dropped");
+    expect(log.value).toMatchObject({
+      task_id: "t1",
+      origin_key: "mail:thread-42",
+    });
+    expect(validate("logs", log)).toBeNull();
+  });
+
+  it("logs a done tap as suggestion_done, with no key for a suggestion that has none", () => {
+    const log = suggestionTapLog(
+      "done",
+      { id: "t2", title: "Water plants" },
+      "2026-12-09",
+      "Sam",
+    );
+    expect(log.kind).toBe("suggestion_done");
+    expect(log.value).toMatchObject({ origin_key: null });
   });
 });

@@ -37,6 +37,7 @@ import {
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
 import { isBuyListTag, isValidException } from "../board-model.ts";
+import { suggestionTapLog } from "../suggestion-logs.ts";
 import {
   dismissBoardTimeNotice,
   switchBoardTimeBack,
@@ -564,15 +565,12 @@ function onClick(e: MouseEvent): void {
               .then(() =>
                 store.create(
                   "logs",
-                  {
-                    kind: "suggestion_done",
-                    label: t.title,
-                    value: {
-                      task_id: id,
-                      note: `${profile.name || "The owner"} marked this suggestion done (already done)`,
-                    },
-                    date: clock.today,
-                  },
+                  suggestionTapLog(
+                    "done",
+                    { id, title: t.title, origin_key: t.doc.origin_key },
+                    clock.today,
+                    profile.name || "The owner",
+                  ),
                   rec,
                 ),
               ),
@@ -582,7 +580,25 @@ function onClick(e: MouseEvent): void {
     }
     case "sug-drop": {
       const t = suggestion();
-      if (t) void deleteDoc("tasks", id, `Dismissed “${t.title}”`);
+      if (t)
+        void runWrite(
+          (rec) =>
+            store
+              .remove("tasks", id, rec)
+              .then(() =>
+                store.create(
+                  "logs",
+                  suggestionTapLog(
+                    "dropped",
+                    { id, title: t.title, origin_key: t.doc.origin_key },
+                    clock.today,
+                    profile.name || "The owner",
+                  ),
+                  rec,
+                ),
+              ),
+          `Dismissed “${t.title}”`,
+        );
       break;
     }
     case "del": {
