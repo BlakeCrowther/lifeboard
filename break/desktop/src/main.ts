@@ -175,7 +175,8 @@ function trayIcon(): Electron.NativeImage {
 function statusText(): string {
   const s = timer.status(now());
   if (s.kind === "break") return "On a break";
-  if (s.kind === "paused") return "Paused";
+  if (s.kind === "paused")
+    return timer.pausedUntil === Infinity ? "Stopped" : "Paused";
   if (s.kind === "away") return "Away";
   return `Next break in ${String(s.minutesLeft)} min`;
 }
@@ -309,12 +310,24 @@ function refreshTray(): void {
       choices("Work", "workMinutes", [25, 30, 45, 50, 60, 90]),
       choices("Break", "breakMinutes", [2, 3, 5, 10, 15]),
       { type: "separator" },
-      {
-        label: "Quit until next login",
-        click: () => {
-          app.quit();
-        },
-      },
+      // No Quit: the icon stays in the menu bar so a stopped Break is easy to see and restart. Uninstall removes it.
+      timer.pausedUntil === Infinity
+        ? {
+            label: "Start",
+            click: () => {
+              timer.reset(now());
+              trayLabel = "";
+              refreshTray();
+            },
+          }
+        : {
+            label: "Stop until I start it",
+            click: () => {
+              timer.pause(now(), Infinity);
+              trayLabel = "";
+              refreshTray();
+            },
+          },
     ]),
   );
 }
