@@ -165,6 +165,16 @@ const radios = (
 ): string =>
   `<div class="radios">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${escapeHtml(v)}" ${v === value ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>`;
 
+/** A new-task add-on: a chip that opens its field in place, open from the start when the field has a value. The field
+   keeps its own label for screen readers; CSS hides it under the chip. */
+const addon = (
+  ic: string,
+  label: string,
+  open: unknown,
+  body: string,
+): string =>
+  `<details class="addon"${open ? " open" : ""}><summary>${icon(ic, 16)}${label}</summary><div class="addon-b">${body}</div></details>`;
+
 function taskFields(
   c: Sheet,
   editing: (typeof model.tasks)[number] | null,
@@ -206,14 +216,10 @@ function taskFields(
     (TASK_GROUPS as readonly string[]).includes(t.group) ? t.group : "Personal",
   )}</fieldset>`;
   const projectField = `<label class="fld"><span>Project <small class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">optional</small></span><input name="project" list="projects" value="${escapeHtml(t.project || "")}" autocomplete="off" placeholder="Job search"><datalist id="projects">${projects.map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></label>`;
-  const dueInput = (label: boolean) =>
-    `<input type="date" name="due" id="fDue" value="${t.due || ""}"${label ? "" : ` aria-label="Do on"`}>`;
-  const deadlineInput = (label: boolean) =>
-    `<input type="date" name="deadline" id="fDeadline" value="${t.deadline || ""}"${label ? "" : ` aria-label="Due by"`}>`;
+  const dueField = `<label class="fld"><span>Do on</span><input type="date" name="due" id="fDue" value="${t.due || ""}"></label>`;
+  const deadlineField = `<label class="fld"><span>Due by</span><input type="date" name="deadline" id="fDeadline" value="${t.deadline || ""}"></label>`;
+  const dateHint = `<p class="qhint">Do on: the day you’ll work on it. Due by: when it has to be done.</p>`;
   const quickRow = `<div class="quick">${quickDates.map(([l, v]) => `<button type="button" data-act="quick-date" data-val="${v}"><span>${l}</span></button>`).join("")}</div>`;
-  const dateFields = `<div class="two"><label class="fld"><span>Do on</span>${dueInput(true)}</label><label class="fld"><span>Due by</span>${deadlineInput(true)}</label></div>
-      <p class="qhint">Do on: the day you’ll work on it. Due by: when it has to be done.</p>
-      ${quickRow}`;
   const repeatField = `<label class="fld"><span>Repeats</span><select name="rec">${REPEAT_PRESETS.map(([k, l]) => `<option value="${k}" ${presetOf(t.rule) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <div id="recx">${repeatFields(t.rule)}</div><p class="qhint" id="rechelp">${t.rule ? escapeHtml(ruleDescription(t.rule)) : ""}</p>`;
   const iconField = `<fieldset class="fld"><legend>Icon</legend><div class="radios icons"><label><input type="radio" name="icon" value="auto" ${currentIcon === "auto" ? "checked" : ""} aria-label="Pick for me"><span style="width:auto;padding:0 12px">Auto</span></label>${TASK_ICONS.map((k) => `<label><input type="radio" name="icon" value="${k}" ${currentIcon === k ? "checked" : ""} aria-label="${k}"><span>${icon(k, 24)}</span></label>`).join("")}</div></fieldset>`;
@@ -225,14 +231,15 @@ function taskFields(
         titleField +
         groupField +
         projectField +
-        dateFields +
+        `<div class="two">${dueField}${deadlineField}</div>${dateHint}${quickRow}` +
         repeatField +
         iconField +
         notesField,
       submit: "Save",
     };
   /* new task: one input (dates and repeats read as you type, or Claude fills the fields in). Everything else is an
-     add-on chip that opens in place; a chip starts open when its field already has a value. The icon picks itself. */
+     add-on chip that opens in place; a chip starts open when its field already has a value. Left shut, the icon is
+     picked for you. */
   const steps = c.steps ?? [];
   const usable = usableSteps(steps).length;
   const stepsBlock = steps.length
@@ -242,13 +249,14 @@ function taskFields(
       <div class="pchips" id="pchips" aria-live="polite"></div><p class="pch-hint">Days, times and repeats you type show up here.</p>
       ${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}
       ${fill ? titleField : `<input type="hidden" name="title" value="">`}
-      <div class="addons">
-        <details class="addon"${t.due ? " open" : ""}><summary>${icon("calendar", 16)}Do on</summary><div class="addon-b">${dueInput(false)}${quickRow}</div></details>
-        <details class="addon"${t.deadline ? " open" : ""}><summary>${icon("target", 16)}Due by</summary><div class="addon-b">${deadlineInput(false)}<p class="qhint">When it has to be done. Do on is the day you’ll work on it.</p></div></details>
-        <details class="addon"${t.rule ? " open" : ""}><summary>${icon("repeat", 16)}Repeats</summary><div class="addon-b">${repeatField}</div></details>
-        <details class="addon"${t.notes ? " open" : ""}><summary>${icon("edit", 16)}Notes</summary><div class="addon-b">${notesField}</div></details>
-        <details class="addon"><summary>${icon("list", 16)}Group</summary><div class="addon-b">${groupField}${projectField}</div></details>
-        <details class="addon"${currentIcon !== "auto" ? " open" : ""}><summary>${icon("spark", 16)}Icon</summary><div class="addon-b">${iconField}</div></details>
+      <div class="addons">${[
+        addon("calendar", "Do on", t.due, dueField + quickRow),
+        addon("target", "Due by", t.deadline, deadlineField + dateHint),
+        addon("repeat", "Repeats", t.rule, repeatField),
+        addon("edit", "Notes", t.notes, notesField),
+        addon("list", "Group", t.project, groupField + projectField),
+        addon("spark", "Icon", currentIcon !== "auto", iconField),
+      ].join("")}
       </div>
       ${stepsBlock}`;
   return {
