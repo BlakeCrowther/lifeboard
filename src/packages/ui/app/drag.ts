@@ -34,7 +34,13 @@ interface Drag {
   since: number;
   swiped: number;
   frame: number;
+  /** a finger must rest on the grip for HOLD_MS before the row lifts (a swipe that starts there scrolls the page); a mouse lifts at once */
+  armed: boolean;
+  hold: number;
 }
+const HOLD_MS = 250;
+/** how far a finger may drift while it waits for the hold, in pixels */
+const HOLD_SLOP = 10;
 let drag: Drag | null = null;
 export const isDragging = (): boolean => !!drag;
 const BUCKETS: readonly string[] = ["urgent", "week", "later", "none"];
@@ -58,7 +64,8 @@ function endDrag(): void {
   if (!drag) return;
   /* the last move may not have had its frame yet */
   if (drag.ghost) place(drag);
-  const { li, ghost, chip, from, frame } = drag;
+  const { li, ghost, chip, from, frame, hold } = drag;
+  clearTimeout(hold);
   cancelAnimationFrame(frame);
   ghost?.remove();
   chip?.classList.remove("over");
@@ -261,12 +268,16 @@ export function listenForDrags(): void {
     const li = handle.closest<HTMLElement>(".task"),
       ul = li?.parentElement;
     if (!li || !ul) return;
-    e.preventDefault();
-    try {
-      handle.setPointerCapture(e.pointerId);
-    } catch {
-      /* synthetic or ended pointer */
-    }
+    const touch = e.pointerType === "touch";
+    if (!touch) e.preventDefault();
+    const capture = (): void => {
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic or ended pointer */
+      }
+    };
+    if (!touch) capture();
     drag = {
       li,
       ul,
@@ -283,12 +294,43 @@ export function listenForDrags(): void {
       since: 0,
       swiped: 0,
       frame: 0,
+      armed: !touch,
+      hold: 0,
     };
+    if (touch) {
+      const d = drag;
+      d.hold = window.setTimeout(() => {
+        if (drag !== d) return;
+        d.armed = true;
+        capture();
+        if ("vibrate" in navigator) navigator.vibrate(8);
+      }, HOLD_MS);
+    }
+  });
+  /* once the hold has lifted the row, the page must not scroll under the finger */
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (drag?.armed && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener("contextmenu", (e) => {
+    if ((e.target as Element | null)?.closest("[data-drag]"))
+      e.preventDefault();
   });
   document.addEventListener("pointermove", (e) => {
     if (!drag) return;
     drag.x = e.clientX;
     drag.y = e.clientY;
+    if (!drag.armed) {
+      /* the finger moved before the hold: it is scrolling, not dragging */
+      if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > HOLD_SLOP) {
+        clearTimeout(drag.hold);
+        drag = null;
+      }
+      return;
+    }
     if (!drag.ghost) {
       if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 4) return;
       lift(drag);
