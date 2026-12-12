@@ -1422,9 +1422,18 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     viewCamera.fov = camera.fov;
     viewCamera.aspect = camera.aspect;
     const rect = zoomRect(look.zoom);
-    /* a view offset is read as fractions of the full size, so the full view is 1 by 1 */
+    /* three takes the aspect from the full size of the view offset, so the full view is `aspect` by 1 (not 1 by 1, which
+       squares the picture), and the rectangle's x and width are scaled to match */
+    const a = camera.aspect;
     if (rect)
-      viewCamera.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
+      viewCamera.setViewOffset(
+        a,
+        1,
+        rect.x * a,
+        rect.y,
+        rect.width * a,
+        rect.height,
+      );
     else viewCamera.clearViewOffset();
     viewCamera.updateProjectionMatrix();
   }
