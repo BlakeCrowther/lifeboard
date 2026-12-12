@@ -8,6 +8,7 @@ import {
   isRealDate,
   reconcile,
   todayIn,
+  zonedInstant,
 } from "./demo-seed.ts";
 
 const seed = JSON.parse(
@@ -109,5 +110,27 @@ describe("demo seed dates", () => {
     const instant = new Date("2026-11-25T02:00:00Z");
     expect(todayIn("America/New_York", instant)).toBe("2026-11-24");
     expect(todayIn("UTC", instant)).toBe("2026-11-25");
+  });
+});
+
+describe("demo calendar", () => {
+  it("places a wall-clock time in the profile's zone, across daylight saving", () => {
+    expect(zonedInstant("2026-12-11", "09:30", "America/New_York")).toBe(
+      "2026-12-11T14:30:00.000Z",
+    );
+    expect(zonedInstant("2026-07-01", "09:30", "America/New_York")).toBe(
+      "2026-07-01T13:30:00.000Z",
+    );
+  });
+  it("saves the seed's events as a calendar snapshot", () => {
+    const seed = JSON.parse(
+      readFileSync(new URL("../demo/seed.json", import.meta.url), "utf8"),
+    ) as Parameters<typeof buildDocs>[0];
+    const cal = buildDocs(seed, "2026-12-11").find(
+      (o) => o.collection === "snapshots" && o.doc_id === "calendar",
+    );
+    const events = cal?.data["events"] as { all_day?: boolean }[] | undefined;
+    expect(events?.length).toBeGreaterThan(3);
+    expect(events?.some((e) => e.all_day)).toBe(true);
   });
 });

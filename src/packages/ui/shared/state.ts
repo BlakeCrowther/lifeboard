@@ -92,8 +92,9 @@ export const viewState = {
   listKey: "groceries",
   /** the expanded task or wish list row */
   expandedId: null as string | null,
-  /** the day whose tasks the ring card shows */
-  ringDay: clock.today,
+  /** a past day picked on the rings, whose tasks the Now column shows; null is today, so a page left open past
+      midnight moves on with the day */
+  ringDay: null as DateString | null,
   /** the suggestion whose Adjust box is open, and the one Claude is rewriting */
   adjustingId: null as string | null,
   adjustBusyId: null as string | null,

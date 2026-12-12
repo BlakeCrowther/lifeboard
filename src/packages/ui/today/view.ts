@@ -1,7 +1,12 @@
-/* The Today tab: day strip, Up next, the week of rings with today's task lists, suggestions, and (right column) the
+/* The Today tab: day strip, Up next, the week of rings, the task board (Now, Tomorrow, This week, Later), and the
    Ecosystem with its lessons, habits (garden or rings) and At a glance. */
 import { textOf } from "../shared/format.ts";
-import { addDays, daysBetween, longDate } from "../../dates/index.ts";
+import {
+  addDays,
+  daysBetween,
+  longDate,
+  weekdayOf,
+} from "../../dates/index.ts";
 import { dateOfInstant } from "../../dates/clock.ts";
 import { boardLogFeed } from "../game/board-log.ts";
 import { lessonCard } from "../game/lessons.ts";
@@ -13,6 +18,8 @@ import {
   habitWeekOf,
   minutesNow,
   relativeDay,
+  weekdayName,
+  weekdayShortName,
 } from "../shared/clock.ts";
 import { habitRisk } from "../habit-risk.ts";
 import {
@@ -33,7 +40,8 @@ import { bucketsOf, effectiveDateOf, stateOf } from "../shared/tasks.ts";
 import { ruleShortLabel } from "../shared/writes.ts";
 import { gardenHabits, habitRings, type HabitTile } from "./habit-cards.ts";
 import { boardVoice } from "../shared/voice.ts";
-import { weekRings } from "./week-rings.ts";
+import { taskBoard } from "./board.ts";
+import { pastDayTasks, shownDay, weekRings } from "./week-rings.ts";
 import { boardRingTally, todayPace } from "../shared/rings.ts";
 
 const text = textOf;
@@ -123,7 +131,8 @@ export function viewToday(): string {
     a.length
       ? fold(key, title, {
           tier: 1,
-          zone: "z-due carried",
+          level: 4,
+          zone: "carried",
           id: "sec-" + key,
           count: a.length,
           summary: firstOf(a),
@@ -138,7 +147,7 @@ export function viewToday(): string {
     carriedSections +
     fold("today", "Today", {
       tier: 1,
-      zone: "z-due",
+      level: 4,
       id: "tasks",
       count: todayNow.length,
       summary: firstOf(todayNow),
@@ -147,7 +156,8 @@ export function viewToday(): string {
     (river.length
       ? fold("river", "River", {
           tier: 2,
-          zone: "z-due river",
+          level: 4,
+          zone: "river",
           id: "sec-river",
           count: river.length,
           summary: firstOf(river),
@@ -198,6 +208,7 @@ export function viewToday(): string {
   const suggestions = suggested.length
     ? fold("sug", "Suggested", {
         tier: 1,
+        level: 4,
         zone: "z-sug",
         id: "suggested",
         count: suggested.length,
@@ -205,52 +216,36 @@ export function viewToday(): string {
         body: `<div class="card"><ul class="list sugl">${shown.map(suggestionRow).join("")}</ul>${suggested.length > 1 ? `<button class="disc" data-act="exp" data-val="sug" aria-expanded="${String(showAll)}">${icon(showAll ? "chevD" : "chevR", 16)}${showAll ? "Show less" : `${String(suggested.length - 1)} more suggestion${suggested.length > 2 ? "s" : ""}`}</button>` : ""}</div>`,
       })
     : "";
-  /* tier 2: working through. Today and Tomorrow show every task; This week and Later show CAP, the rest behind "Show N more" */
+  /* tier 2: working through (the board's other columns). Today and Tomorrow show every task; This week and Later show CAP, the rest behind "Show N more" */
   const tomorrowDate = addDays(today, 1);
   const tomorrowTasks = b.week.filter((t) => eff(t) === tomorrowDate),
     weekTasks = b.week.filter((t) => eff(t) !== tomorrowDate);
-  const nextOf = (a: BoardTask[]): string => {
-    const first = a[0],
-      e = first ? effectiveDateOf(first) : null;
-    return first
-      ? `next <b>${escapeHtml(first.title)}</b>${e ? ", " + relativeDay(e) : ""}`
-      : "nothing here";
-  };
   const capped = (
     key: string,
     bucket: string,
     a: BoardTask[],
     empty: string,
+    cap = CAP,
   ): string => {
     const open = !!viewState.expanded[key],
-      show = open ? a : a.slice(0, CAP);
-    return `<div class="card" data-drop="${key}">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > CAP ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? "chevD" : "chevR", 16)}${open ? "Show fewer" : "Show " + String(a.length - CAP) + " more"}</button>` : ""}` : `<p class="empty">${empty}</p>`}</div>`;
+      show = open ? a : a.slice(0, cap);
+    return `<div class="card" data-drop="${key}">${a.length ? `<ul class="list" data-bucket="${bucket}">${rows(show)}</ul>${a.length > cap ? `<button class="disc" data-act="exp" data-val="${key}" aria-expanded="${String(open)}">${icon(open ? "chevD" : "chevR", 16)}${open ? "Show fewer" : "Show " + String(a.length - cap) + " more"}</button>` : ""}` : `<p class="empty">${empty}</p>`}</div>`;
   };
-  const tomorrow = fold("tomorrow", "Tomorrow", {
-    zone: "z-week",
-    id: "tomorrow",
-    count: tomorrowTasks.length,
-    summary: firstOf(tomorrowTasks),
-    body: `<div class="card" data-drop="tomorrow">${tomorrowTasks.length ? `<ul class="list" data-bucket="week">${rows(tomorrowTasks)}</ul>` : '<p class="empty">Nothing due tomorrow.</p>'}</div>`,
-  });
-  const week = fold("week", "This week", {
-    zone: "z-week",
-    count: weekTasks.length,
-    summary: nextOf(weekTasks),
-    body: capped("week", "week", weekTasks, "Nothing else this week."),
-  });
+  const tomorrow = capped(
+    "tomorrow",
+    "week",
+    tomorrowTasks,
+    "Nothing due tomorrow.",
+    Infinity,
+  );
+  const week = capped("week", "week", weekTasks, "Nothing else this week.");
   const plainList = (key: string, a: BoardTask[], o?: TaskRowOptions): string =>
     `<div class="card"${key === "none" ? ' data-drop="none"' : ""}>${a.length ? `<ul class="list" data-bucket="${key}">${rows(a, o)}</ul>` : '<p class="empty">Nothing here.</p>'}</div>`;
   const lastDone = doneToday[doneToday.length - 1];
-  const more =
-    fold("later", "Later", {
-      zone: "z-more",
-      count: b.later.length,
-      summary: nextOf(b.later),
-      body: capped("later", "later", b.later, "Nothing later."),
-    }) +
+  const later =
+    capped("later", "later", b.later, "Nothing later.") +
     fold("none", "No date yet", {
-      zone: "z-more",
+      level: 4,
       openByDefault: false,
       count: b.none.length,
       summary: b.none[0]
@@ -259,7 +254,7 @@ export function viewToday(): string {
       body: plainList("none", b.none),
     }) +
     fold("done", "Done today", {
-      zone: "z-more",
+      level: 4,
       openByDefault: false,
       count: doneToday.length,
       summary: lastDone
@@ -267,6 +262,53 @@ export function viewToday(): string {
         : "nothing finished yet",
       body: plainList("done", doneToday, {}),
     });
+  /* a past day picked on the rings takes the Now column's place until its ring, or Esc, brings today back */
+  const picked = shownDay(),
+    past = picked !== today;
+  const board = taskBoard([
+    past
+      ? {
+          key: "now",
+          title: weekdayName(weekdayOf(picked)),
+          sub: `${escapeHtml(dayLabel(picked))} · done that day`,
+          count: tally[picked]?.done ?? 0,
+          tier: "now",
+          action: `<button class="link" data-act="ring-day" data-val="${today}">Back to today</button>`,
+          body: pastDayTasks(picked),
+        }
+      : {
+          key: "now",
+          title: "Now",
+          count: carried.length + dueToday.length,
+          late: late.length ? `${String(late.length)} late` : "",
+          tier: "now",
+          body: due + suggestions,
+        },
+    {
+      key: "tomorrow",
+      title: "Tomorrow",
+      sub: escapeHtml(weekdayName(weekdayOf(tomorrowDate))),
+      count: tomorrowTasks.length,
+      tier: "soon",
+      body: tomorrow,
+    },
+    {
+      key: "week",
+      title: "This week",
+      sub: `${weekdayShortName(weekdayOf(addDays(today, 2)))} to ${weekdayShortName(weekdayOf(addDays(today, 7)))}`,
+      count: weekTasks.length,
+      tier: "soon",
+      body: week,
+    },
+    {
+      key: "later",
+      title: "Later",
+      sub: `from ${escapeHtml(dayLabel(addDays(today, 8)))}`,
+      count: b.later.length + b.none.length,
+      tier: "later",
+      body: later,
+    },
+  ]);
   const upNext = upNextCard();
   /* tier 3: at a glance. Each part shows only when its data exists; with none, the row is gone */
   const daysLeft = 7 - daysBetween(habitWeekOf(today), today);
@@ -341,42 +383,6 @@ export function viewToday(): string {
           body: conditionsGrid + bigRow + glanceRows,
         })
       : "";
-  const tiles = [
-    {
-      key: "overdue",
-      count: late.length,
-      label: "overdue",
-      tone: "bad",
-      target: "sec-overdue",
-    },
-    {
-      key: "slipped",
-      count: slipped.length,
-      label: "slipped",
-      tone: "hot",
-      target: "sec-slipped",
-    },
-    {
-      key: "today",
-      count: dueToday.length,
-      label: "today",
-      target: "tasks",
-      always: true,
-    },
-    {
-      key: "tomorrow",
-      count: tomorrowTasks.length,
-      label: "tomorrow",
-      target: "tomorrow",
-      always: true,
-    },
-    {
-      key: "sug",
-      count: suggested.length,
-      label: "suggested",
-      target: "suggested",
-    },
-  ];
   return `<div class="daystrip"><h2 class="sr" id="ltitle">${greeting()}${hiName}. ${longDate(today)}</h2><span class="greet" aria-hidden="true">${greeting()}${hiName}.</span><span class="d">${dayLabel(today)}</span><span class="sep">·</span>${daySummaryHtml()}</div>
-    <div class="today"><div class="col a">${upNext}${weekRings(due + suggestions + tomorrow + week + more, tiles)}</div><div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}${boardLogFeed()}</div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
+    <div class="today"><div class="col a">${upNext}${weekRings()}</div>${board}<div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}${boardLogFeed()}</div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
 }

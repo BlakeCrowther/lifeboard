@@ -31,7 +31,7 @@ function checklist(
     return !!(c?.value && (!weekKey || c.week === weekKey));
   };
   const n = keys.filter(on).length;
-  return `<div class="card pad"><h4 style="margin:0;font-size:17px">${title}</h4><p class="small muted" style="margin:4px 0 12px">${intro}</p>
+  return `<div class="card pad"><h3 style="margin:0;font-size:17px">${title}</h3><p class="small muted" style="margin:4px 0 12px">${intro}</p>
     <div style="display:flex;align-items:center;gap:10px"><div class="bar-meter" style="flex:1" role="progressbar" aria-valuemin="0" aria-valuemax="${String(steps.length)}" aria-valuenow="${String(n)}" aria-label="${title} progress"><i style="width:${String((n / steps.length) * 100)}%"></i></div><span class="small num">${String(n)}/${String(steps.length)}</span></div>
     <ul class="list steps" style="margin-top:6px">${steps
       .map((s, i) => {
@@ -221,6 +221,6 @@ export function viewLife(): string {
           : hobbies();
   const current = LIFE_AREAS.find((x) => x.id === area) ?? LIFE_AREAS[0];
   return `${areaHeader(area, current?.icon ?? "", "Life", "Health, money, home, pets and the fun stuff.")}
-    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Life areas">${LIFE_AREAS.map(({ id, label, icon: i }) => `<button class="seg sub k-${id}" role="tab" data-act="life" data-val="${id}" aria-selected="${String(area === id)}">${icon(i, 17)}${label}</button>`).join("")}</div>
-    <div class="flow" style="margin-top:6px" role="tabpanel" aria-label="${current?.label ?? ""}">${body}</div></div>`;
+    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Life areas">${LIFE_AREAS.map(({ id, label, icon: i }) => `<button class="seg sub k-${id}" role="tab" data-act="life" data-val="${id}" aria-selected="${String(area === id)}"${area === id ? "" : ' tabindex="-1"'}>${icon(i, 17)}${label}</button>`).join("")}</div>
+    <div class="flow" role="tabpanel" aria-label="${current?.label ?? ""}">${body}</div></div>`;
 }

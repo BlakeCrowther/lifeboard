@@ -27,6 +27,7 @@ import { freezeClosedDays } from "../shared/rings.ts";
 import { model, store, viewState, type Tab } from "../shared/state.ts";
 import { boardVoice } from "../shared/voice.ts";
 import { fabConfig, renderSheet } from "../sheet/sheet.ts";
+import { restoreBoard } from "../today/board.ts";
 import { daySummaryHtml, viewToday } from "../today/view.ts";
 import { isDragging } from "./drag.ts";
 import { writeHash } from "./navigation.ts";
@@ -178,6 +179,7 @@ function renderPage(): void {
           )}">${plural(skipped.n, "item")} skipped because the saved data didn't match the expected shape.</p>`
         : ""
     }</footer>`;
+  restoreBoard();
   document.body.classList.toggle("km-open", !!main.querySelector(".kmodal"));
   const fab = byId("fab"),
     fc = fabConfig();

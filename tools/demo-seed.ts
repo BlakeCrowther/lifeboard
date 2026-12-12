@@ -63,6 +63,19 @@ interface Seed {
   wishItems?: { id: string; added: number; [field: string]: unknown }[];
   recipes?: { id: string; [field: string]: unknown }[];
   giftIdeas?: { id: string; [field: string]: unknown }[];
+  /** calendar events for Plan and Up next; `day` is a day offset, `start`/`end` are HH:MM in the profile's zone, and
+      `days` makes an all-day event (that many days long) */
+  events?: {
+    id: string;
+    title: string;
+    day: number;
+    start?: string;
+    end?: string;
+    days?: number;
+    calendar: string;
+    color: string;
+    location?: string;
+  }[];
 }
 
 const DAY_MS = 86_400_000;
@@ -116,6 +129,34 @@ export function addDays(today: string, days: number): string {
   return new Date(Date.parse(`${today}T00:00:00Z`) + days * DAY_MS)
     .toISOString()
     .slice(0, 10);
+}
+
+/** The instant (ISO, UTC) of wall-clock `hhmm` on `date` in time zone `tz`. */
+export function zonedInstant(date: string, hhmm: string, tz: string): string {
+  const guess = Date.parse(`${date}T${hhmm}:00Z`),
+    offset = (at: number): number => {
+      const p = Object.fromEntries(
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          hourCycle: "h23",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+          .formatToParts(at)
+          .map((x) => [x.type, x.value]),
+      );
+      return (
+        Date.parse(
+          `${String(p["year"])}-${String(p["month"])}-${String(p["day"])}T${String(p["hour"])}:${String(p["minute"])}:00Z`,
+        ) - at
+      );
+    };
+  /* twice, so an instant on the far side of a daylight-saving change gets that side's offset */
+  const first = guess - offset(guess);
+  return new Date(guess - offset(first)).toISOString();
 }
 
 /** Every demo document with its dates resolved against `today`. `now` stamps created_at/updated_at. */
@@ -259,6 +300,39 @@ export function buildDocs(
       }),
     ),
   );
+  /* a saved calendar snapshot, as the check-in leaves one, so Plan and Up next show a schedule */
+  if (seed.events?.length) {
+    const tz =
+      typeof seed.profile["tz"] === "string" ? seed.profile["tz"] : "UTC";
+    ops.push(
+      set("snapshots", "calendar", {
+        fetched_at: now,
+        events: seed.events.map(({ day, start, end, days, color, ...e }) => {
+          const date = addDays(today, day);
+          return days
+            ? {
+                ...e,
+                color,
+                all_day: true,
+                start: date,
+                end: addDays(date, days),
+              }
+            : {
+                ...e,
+                color,
+                start: zonedInstant(date, start ?? "09:00", tz),
+                /* no end: an hour */
+                end: end
+                  ? zonedInstant(date, end, tz)
+                  : new Date(
+                      Date.parse(zonedInstant(date, start ?? "09:00", tz)) +
+                        3_600_000,
+                    ).toISOString(),
+              };
+        }),
+      }),
+    );
+  }
   return ops;
 }
 

@@ -11,6 +11,7 @@ import {
 import { clock } from "../shared/clock.ts";
 import { escapeHtml, externalLink, plural, safeUrl } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
+import { canShare } from "../shared/media.ts";
 import {
   areaHeader,
   fold,
@@ -97,7 +98,7 @@ function groceriesBody(): string {
             .join("")}</ul></div>`
         : "";
   return `<form class="qa" data-form="groc"><label class="sr" for="qaG">Add to groceries</label><input id="qaG" name="name" placeholder="Add an item, e.g. limes" autocomplete="off" enterkeyhint="done"><button class="btn primary" type="submit" aria-label="Add to groceries">${icon("plus", 20)}</button></form>
-      ${model.groceries.length ? `<div class="listbar">${open.length ? `<button class="btn sm ghost" data-act="groc-share">${icon("arrow", 16)}Share list</button><button class="btn sm ghost" data-act="groc-copy">Copy</button>` : ""}${sortControl("groceries", "groceries")}</div>` : ""}
+      ${model.groceries.length ? `<div class="listbar">${open.length ? (canShare() ? `<button class="btn sm ghost" data-act="groc-share">${icon("share", 16)}Share list</button><button class="btn sm ghost icon-only" data-act="groc-copy" aria-label="Copy list" title="Copy list">${icon("copy", 18)}</button>` : `<button class="btn sm ghost" data-act="groc-copy">${icon("copy", 16)}Copy list</button>`) : ""}${sortControl("groceries", "groceries")}</div>` : ""}
       ${groups || `<div class="card"><p class="empty">${got.length ? "Everything is in the cart." : "The list is empty. Add what you need above."}</p></div>`}
       ${got.length ? `<div class="group-l" style="justify-content:space-between">In the cart · ${String(got.length)}<button class="link" data-act="groc-clear">Clear</button></div><div class="card"><ul class="list">${got.map((g) => itemRow(g, "groc")).join("")}</ul></div>` : ""}`;
 }
@@ -337,6 +338,6 @@ export function viewLists(): string {
             ? giftsBody()
             : listItemsBody(def);
   return `${areaHeader("lists", def.icon, "Lists", "Shopping, wants, food, gifts and everything to read or watch.")}
-    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Lists">${defs.map((l) => `<button class="seg sub k-lists" role="tab" data-act="list" data-val="${escapeHtml(l.key)}" aria-selected="${String(viewState.listKey === l.key)}">${icon(l.icon, 17)}${escapeHtml(l.title)} <span class="ct num">${String(openCount(l.key))}</span></button>`).join("")}</div>
-    <section class="sec flow" style="margin-top:8px" role="tabpanel" aria-label="${escapeHtml(def.title)}">${body}</section></div>`;
+    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Lists">${defs.map((l) => `<button class="seg sub k-lists" role="tab" data-act="list" data-val="${escapeHtml(l.key)}" aria-selected="${String(viewState.listKey === l.key)}"${viewState.listKey === l.key ? "" : ' tabindex="-1"'}>${icon(l.icon, 17)}${escapeHtml(l.title)} <span class="ct num">${String(openCount(l.key))}</span></button>`).join("")}</div>
+    <section class="sec flow" role="tabpanel" aria-label="${escapeHtml(def.title)}">${body}</section></div>`;
 }

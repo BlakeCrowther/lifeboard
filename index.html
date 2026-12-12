@@ -64,6 +64,7 @@
 .k-hobbies{--t:var(--t-hobbies);--a:var(--a-hobbies)}
 .k-habits{--t:var(--t-habits);--a:var(--a-habits)}
 .k-goals{--t:var(--t-goals);--a:var(--a-goals)}
+.k-collection{--t:var(--t-today);--a:var(--a-today)}
 *,*::before,*::after{box-sizing:border-box}
 /* NOTE: the artifact host's wrapper pads :root by the safe-area insets; .app, .bar and the tab bar already clear them, so drop the wrapper's copy or phones get the inset twice */
 :root{padding:0}
@@ -151,9 +152,10 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .btn.ghost{background:none;color:var(--ink);padding:0 10px}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:var(--r-s)}
 .btn.sm::after{content:"";position:absolute;inset:-4px -2px}
+.btn.sm.icon-only{width:44px;padding:0;justify-content:center}
 .btn[disabled]{opacity:.45;cursor:default}
 .row-btns{display:flex;flex-wrap:wrap;gap:8px}
-.scroller{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1);padding:2px var(--gut) 4px;scroll-snap-type:x proximity}
+.scroller{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1);padding:2px var(--gut) 4px;scroll-padding-inline:var(--gut);scroll-snap-type:x proximity}
 .scroller::-webkit-scrollbar{display:none}
 .seg{min-height:44px;padding:0 14px;border-radius:var(--r);background:var(--sunk);color:var(--soft);font-weight:600;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none;scroll-snap-align:start}
 .seg[aria-pressed="true"],.seg[aria-selected="true"]{background:var(--text);color:var(--bg)}
@@ -192,7 +194,11 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .listbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.listbar .sortc{margin:0 0 0 auto}
 .sortc{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sortc select{width:auto;min-height:44px;font-size:14.5px;font-weight:600;padding:0 30px 0 12px;border-radius:var(--r);background-color:var(--sunk);box-shadow:none;color:var(--soft)}
-.task.dragging{z-index:5;box-shadow:var(--lift);border-radius:var(--r-s);transition:none;opacity:.97;background:var(--raise)}
+.task.dragging{transition:none;border-radius:var(--r-s);background:var(--sunk);outline:2px dashed var(--line2);outline-offset:-2px}
+.task.dragging>*{visibility:hidden}
+.drag-ghost{position:fixed;left:0;top:0;z-index:60;margin:0;list-style:none;pointer-events:none;background:var(--raise);border-radius:var(--r-s);box-shadow:var(--lift);opacity:.96;will-change:transform}
+.dragging-task,.dragging-task *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.bchip.over{background:var(--tabon);color:var(--tabtext);outline:2px solid var(--fill);outline-offset:2px}
 .tray{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
 .research{width:100%}
 .research summary,.th-own summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
@@ -222,7 +228,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- today ---------- */
 .today{display:flex;flex-direction:column}
 .today>.col{display:contents}
-.z-now,.today .les-wrap{order:1}.z-due,.z-sug{order:2}.z-sched{order:3}.z-week{order:4}.z-more{order:5}.z-amb{order:6}.z-hab{order:7}
+.z-now,.today .les-wrap,.tboard{order:1}.z-sug{order:2}.z-sched{order:3}.z-amb{order:6}.z-hab{order:7}
 .cond{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;text-align:left;padding:9px 10px 8px}
 .cond .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 .cond .v{font:600 calc(18px*var(--dz))/1.2 var(--display);display:block;margin-top:1px;white-space:nowrap}
@@ -298,6 +304,8 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- quick add (inside the add sheet) ---------- */
 .qfield input{font-size:17px;min-height:54px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:26px}
+.pch-hint{margin:-26px 0 0;min-height:26px;display:flex;align-items:center;font-size:13px;color:var(--muted);pointer-events:none}
+.pchips:not(:empty)+.pch-hint{display:none}
 .pchips .chip svg.i{--s:14px}
 .pchips .chip.kind{background:var(--hot);color:var(--ink)}
 .pchips .chip-x{display:inline-grid;place-items:center;width:24px;height:24px;margin:-5px -8px -5px 0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
@@ -315,11 +323,33 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:0;text-align:center}
 .wdh{font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0;letter-spacing:.04em}
 .day{min-height:46px;border-radius:var(--r-s);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:15px}
-.day.out{color:var(--muted);font-weight:400;opacity:.75}
+.day.out{color:var(--muted);font-weight:400}
 .day.today{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .day[aria-pressed="true"]{background:var(--text);color:var(--bg);box-shadow:none}
 .day .dd{display:flex;gap:2px;height:5px}
 .day .dd i{width:5px;height:5px;border-radius:50%;background:var(--c,var(--faint))}
+/* busy days: a warmer fill the more tasks land there (2, 3-4, 5+); the selected day keeps its solid fill */
+.day.load1:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.day.load2:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 17%,transparent)}
+.day.load3:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 27%,transparent)}
+.day.out .dd{opacity:.5}
+.cal-lg{margin-top:12px}
+.legend i.busy{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+/* phone and tablet: a short month so the chosen day's schedule and tasks start on the first screen */
+@media (max-width:899.98px){
+  .cal-c.card.pad{padding:2px 8px 8px}
+  .cal-h{min-height:40px}
+  .cal-h h3{font-size:calc(17px*var(--dz))}
+  .wdh{font-size:10.5px;padding:0 0 2px}
+  .grid7{row-gap:2px}
+  .day{min-height:36px;font-size:13.5px;gap:1px}
+  .day.out{color:var(--faint)}
+  .day .dd{height:4px}
+  .day .dd i{width:4px;height:4px}
+  .cal-lg{margin:6px 4px 0;font-size:11.5px;gap:10px}
+  .cal-lg i{width:8px;height:8px}
+  .plan-day>.sec-h{margin-bottom:2px}
+}
 
 /* ---------- lists ---------- */
 .item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;column-gap:2px;min-height:48px;padding:0}
@@ -333,6 +363,7 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .recipe+.recipe{border-top:1px solid var(--line)}
 .recipe h4{margin:0;font-size:16px}
 .lsplit{display:block}
+.lsplit>[role="tabpanel"]{margin-top:6px}
 
 /* ---------- life ---------- */
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -370,7 +401,8 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .goal.complete h3{color:var(--muted)}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .qcell{background:var(--sunk);border-radius:var(--r-s);padding:8px 10px;text-align:left;min-height:68px;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.35;color:var(--text)}
-.qcell .q{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between}
+.qcell .q{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px}
+.qcell .q>span{white-space:nowrap}
 .qcell.now{background:var(--hot);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .qcell.now .q{color:var(--ink)}
 .qcell .ph{color:var(--muted);font-style:italic}
@@ -415,7 +447,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .radios.icons label{min-width:44px;justify-content:center}
 .kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:var(--r-s);padding:4px;margin:6px 0 4px}
 .kinds button{min-height:44px;border-radius:var(--r-s);font-weight:600;font-size:14.5px;color:var(--soft);text-align:center}
-.kinds button[aria-pressed="true"]{background:var(--raise);color:var(--text);box-shadow:var(--shadow)}
+.kinds button[aria-pressed="true"],.kinds button[aria-selected="true"]{background:var(--raise);color:var(--text);box-shadow:var(--shadow)}
 .quick{display:flex;gap:2px 6px;margin-top:4px;flex-wrap:wrap}
 .quick button{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--ink);position:relative}
 .quick button span{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:17px;background:var(--sunk);color:var(--soft)}
@@ -628,7 +660,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .hr.p2 .ha{stroke:var(--r2)}
 .hr.p3 .ha{stroke:var(--r3)}
 .hr.p4 .ha{stroke:var(--r4)}
-.wn{font:600 clamp(13px,3.8vw,17px)/1 var(--num);color:var(--soft)}.wn small{font-size:.72em;font-weight:500;opacity:.75}
+.wn{font:600 clamp(13px,3.8vw,17px)/1 var(--num);color:var(--soft)}.wn small{font-size:.72em;font-weight:500}
 .wr.now .wn,.wr.full .wn{color:var(--text)}
 .wmsg{margin:10px 4px 0;text-align:center;font-size:14.5px;color:var(--muted)}
 /* dusk warning: an amber chip from tide.warnAt; red with a pulsing dot from tide.lastChanceAt */
@@ -642,7 +674,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .tznote>span{flex:1}.tzx{min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--muted)}
 @keyframes ringin{from{stroke-dashoffset:100.5}}
 .carried .sec-t{color:var(--bad)}
-/* ring card: each day is a button; the task panel opens inside the card (today: the task lists; past days: done and missed) */
+/* ring card: each day is a button; a past day shows its done and missed tasks in the board's Now column */
 .wb{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:44px;padding:4px 0;border-radius:var(--r-s);color:inherit}
 .wr.sel .wb{background:var(--sunk)}
 .wr.sel .wl{color:var(--ink)}
@@ -651,25 +683,55 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .we.hatched path{fill:currentColor}.we.hatched{color:var(--r4)}
 .we.lost{opacity:.55}.we.lost .x{stroke-width:1.8}
 /* theme-colors: allow, an egg wears its resident rarity colors, the same on every theme */ .we.r-rare{color:#c9452e}.we.r-exotic{color:#7a4fd0}
-.rt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:10px 4px 0;padding-top:10px;border-top:1px solid var(--line)}
-.rt-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;border-radius:var(--r-s);background:var(--sunk);color:var(--soft);font-size:12.5px;text-align:center}
-.rt-tile b{font:600 20px/1.1 var(--num);color:var(--text)}
-.rt-tile.zero b{color:var(--muted)}
-.rt-tile.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}.rt-tile.bad b{color:var(--bad)}
-.rt-tile.hot{background:var(--hot);color:var(--ink)}.rt-tile.hot b{color:var(--ink)}
-.rt-tile:hover{filter:brightness(.97)}
-.rt-b{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:40px;margin-top:4px;font-size:13.5px;font-weight:600;color:var(--soft)}
-.rt-body{padding:0 4px 4px}
-.rt-body .sec{scroll-margin-top:120px}
-/* open panel: the Hide bar sticks under the top bar while you scroll the lists; each list header sticks just below it */
-.card.rings.open{overflow:visible}
-.rings.open .rt-b{position:sticky;top:var(--stick);z-index:7;background:var(--surface);border-radius:var(--r-s);box-shadow:0 1px 0 var(--line),0 6px 12px -10px color-mix(in srgb,var(--text) 35%,transparent)}
-.rt-body .sec-h{top:calc(var(--stick) + 44px);background:var(--surface)}
-.rt-k{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--sunk);font:600 11px/1.4 inherit;color:var(--muted)}
-@media (hover:none){.rt-k{display:none}}
-.rt-body>.sec:first-child{margin-top:4px}
-.rt-body .card{box-shadow:none;border:0;background:var(--sunk);--card-x:10px;padding-block:2px}
-.rt-body .sec.fold:not(.shut),.rt-body .sec.fold .fold-body{box-shadow:none;background:none}
+/* task board: Now, Tomorrow, This week, Later. Narrow: a sideways row of cards that snap, the next one peeking in, with
+   chips to jump; from 1000px the four sit side by side. Now is raised and marked, Later sinks into the page. */
+.tboard{margin-top:16px;scroll-margin-top:calc(var(--stick) + 8px)}
+.bchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1) 6px;padding:2px var(--gut)}
+.bchips::-webkit-scrollbar{display:none}
+.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-pill);background:var(--sunk);color:var(--soft);font-weight:600;font-size:14px}
+.bchip b{font:600 14px/1 var(--num);color:var(--muted)}
+.bchip[aria-current]{background:var(--tabon);color:var(--tabtext)}.bchip[aria-current] b{color:inherit;opacity:.8}
+.bdot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.board{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut);overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(var(--gut) * -1) -20px;padding:4px var(--gut) 38px}
+.board::-webkit-scrollbar{display:none}
+.board.dragging{scroll-snap-type:none}
+.bcol{flex:none;width:86%;min-width:0;scroll-snap-align:start;padding:12px 8px 6px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.bcol-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 6px 6px}
+.bcol-h h3{display:flex;align-items:baseline;gap:8px;margin:0;min-width:0;font:600 calc(19px*var(--dz))/1.15 var(--display);color:var(--text)}
+.bcol-h .ct{font:600 14px/1 var(--num);color:var(--muted)}
+.bcol-h .lt{align-self:center;font:700 12px/1 var(--sans);color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent);padding:4px 8px;border-radius:var(--r-pill)}
+.bcol-h .bs{grid-column:1;margin:3px 0 0;font-size:13px;color:var(--muted)}
+.bcol-h .link{grid-column:2;grid-row:1 / 3}
+.bcol.now{background:var(--raise);border-color:transparent;box-shadow:inset 0 4px 0 var(--fill),var(--lift)}
+.bcol.now .bcol-h h3{font-size:calc(24px*var(--dz))}
+.bcol.now .bt{color:var(--ink)}
+.bcol.later{background:color-mix(in srgb,var(--sunk) 55%,transparent);border-color:transparent;box-shadow:none}
+.bcol.later .bcol-h h3{color:var(--soft)}
+.bcol .card{background:none;border:0;box-shadow:none;--card-x:4px;padding:0 var(--card-x)}
+.bcol .sec{margin-top:4px}
+.bcol .sec-h{position:static;background:none;margin:0}
+.bcol .fold.shut>.sec-h{box-shadow:inset 0 1px 0 var(--line)}
+.bcol .fold-s{font-size:13px}
+.bcol .hint{margin:4px 0}
+@media (min-width:700px){.board,.bchips{margin-inline:-14px;padding-inline:14px;scroll-padding-inline:14px}.bcol{width:calc(50% - 30px)}}
+@media (min-width:1000px){
+  .bchips{display:none}
+  .board{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  /* equal heights: the side columns' lists fill down, so the whole column is somewhere to drop a task */
+  .bcol{width:auto;display:flex;flex-direction:column}
+  .bcol:not(.now)>.card{flex:1}
+  .bcol.later .fold-s{display:none}
+}
+/* side columns are narrow: a smaller tick, and snooze and the grip show on hover or focus instead of taking columns */
+@media (min-width:1000px) and (hover:hover){
+  .bcol:not(.now) .task,.bcol:not(.now) .task:not(.nogrip){grid-template-columns:36px minmax(0,1fr)}
+  .bcol:not(.now) .task .tick{width:36px;min-width:36px}
+  .bcol:not(.now) .list>li+li.task::before{left:38px}
+  .bcol:not(.now) .task>.act{position:absolute;top:0;right:0;width:36px;opacity:0;background:var(--surface)}
+  .bcol:not(.now) .task>.act[data-act="snooze"]:not(:last-of-type){right:36px}
+  .bcol.later .task>.act{background:color-mix(in srgb,var(--sunk) 55%,var(--bg))}
+  .bcol:not(.now) .task:hover>.act,.bcol:not(.now) .task:focus-within>.act,.bcol:not(.now) .task.dragging>.act{opacity:1}
+}
 
 /* habit rings: fill toward the weekly target; dot = floor; flame badge = streak in weeks */
 .habitsec{margin-top:18px}
@@ -780,6 +842,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .tgc{padding:12px 12px 12px}
 .tg{display:grid;grid-template-columns:minmax(64px,108px) repeat(12,minmax(0,1fr)) 38px 30px;gap:3px;align-items:center;font-size:13px}
 .tg .h{font-size:10px;font-weight:700;color:var(--muted);text-align:center;white-space:nowrap;overflow:visible}
+.tgr,.tgh{display:contents}
 .tg .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer;min-width:0}button.nm:hover{text-decoration:underline;text-underline-offset:3px}
 .tg .c{aspect-ratio:1;max-height:28px;border-radius:5px;background:var(--sunk);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -816,8 +879,16 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .bar-in{max-width:1040px}
   #main>.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   #main>.today>.col{display:block;min-width:0}
-  .z-now,.z-due,.z-sched,.z-week,.z-more,.z-amb{order:0}
+  .z-now,.z-sched,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
+  /* rings beside habits, the board across both columns under them, the Ecosystem below */
+  #main>.today{grid-template-areas:"a h" "g h" "board board" "eco eco"}
+  #main>.today>.col.a{grid-area:a}
+  #main>.today>.col.b{display:contents}
+  #main>.today>.col.b>.habitsec{grid-area:h}
+  #main>.today>.col.b>.z-amb{grid-area:g}
+  #main>.today>.col.b>.les-wrap{grid-area:eco}
+  #main>.today>.tboard{grid-area:board}
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .goals2,.cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .goals2 .goal+.goal,.cards2 .hcard+.hcard{margin-top:0}
@@ -828,6 +899,7 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .lsplit>.scroller .seg{justify-content:flex-start;border-radius:var(--r-s);width:100%}
   .lsplit>.scroller .seg .ct{margin-left:auto}
   .lsplit .flow{column-count:1}
+  .lsplit>[role="tabpanel"],.lsplit>[role="tabpanel"]>.sec:first-child{margin-top:0}
 }
 @media (min-width:1080px){
   .app{max-width:none;padding-left:calc(88px + 28px);padding-right:28px;padding-bottom:64px}
@@ -979,9 +1051,6 @@ html.hab-lock,html.hab-lock body{overflow:hidden}
 .aico{width:34px;height:34px;border-radius:var(--r-s);background:var(--t);color:var(--a);display:grid;place-items:center;flex:none}
 .wcnote{margin:6px 0 0;font-size:13px;color:var(--muted)}
 /* Grow → Garden: records toggle, rings grid, suggestions */
-.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:var(--sunk)}
-.seg button{font:inherit;font-size:13px;font-weight:600;padding:4px 12px;border-radius:var(--r-pill);color:var(--muted)}
-.seg button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .tg.rg{grid-template-columns:minmax(58px,76px) repeat(7,minmax(0,1fr)) 40px 58px;max-width:560px}
 .tg.rg .c{aspect-ratio:auto;height:24px;max-height:none;font-size:11px}.tg.rg .c.fut{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .gst b small{font-size:.6em;color:var(--muted);margin-left:1px}
@@ -1002,10 +1071,11 @@ html.hab-lock,html.hab-lock body{overflow:hidden}
 .dio-note{font-size:12.5px;line-height:1.35;color:var(--muted);font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;max-width:100%}
 body.km-open{overflow:hidden}
 .seg-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 12px}
-.seg{display:inline-flex;background:var(--sunk);border-radius:var(--r-pill);padding:3px;gap:2px}
-.seg button{border:0;background:none;color:var(--muted);font:600 calc(14px*var(--dz))/1 var(--display);padding:9px 16px;border-radius:var(--r-pill);cursor:pointer;min-height:38px;transition:background .15s,color .15s}
-.seg button .num{font-weight:500;opacity:.7;margin-left:3px}
-.seg button[aria-selected=true]{background:var(--surface);color:inherit;box-shadow:var(--shadow)}
+/* a segmented control (a tablist of a few buttons); .seg is one chip-like button */
+.segc{display:inline-flex;align-items:center;flex:none;min-height:44px;white-space:nowrap;background:var(--sunk);border-radius:var(--r-pill);padding:3px;gap:2px}
+.segc button{border:0;background:none;color:var(--muted);font:600 calc(14px*var(--dz))/1 var(--display);padding:9px 16px;border-radius:var(--r-pill);cursor:pointer;min-height:38px;transition:background .15s,color .15s}
+.segc button .num{font-weight:500;opacity:.7;margin-left:3px}
+.segc button[aria-selected=true]{background:var(--surface);color:inherit;box-shadow:var(--shadow)}
 .kmodal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));}
 .kmodal.in{animation:kmIn .18s ease-out}.kmodal.in .km-card{animation:kmUp .22s cubic-bezier(.2,.8,.3,1)}
 .km-bg{position:absolute;inset:0;border:0;background:var(--scrim);backdrop-filter:blur(3px);cursor:pointer}
@@ -1200,13 +1270,10 @@ body{background:var(--tex),var(--bg);background-attachment:fixed}
 [data-density="compact"] .sec{margin-top:15px}
 [data-density="compact"] .sec-h{min-height:32px;margin-bottom:3px}
 [data-density="compact"] .card{--card-x:12px;padding-block:2px}
-[data-density="compact"] .rt-body .card{--card-x:10px}
 [data-density="compact"] .card.pad{padding:9px 8px}
 [data-density="compact"] .card.rings{padding:9px 4px 8px}
 [data-density="compact"] .wb{gap:3px;padding:2px 0}
 [data-density="compact"] .wmsg{margin-top:6px}
-[data-density="compact"] .rt-tiles{margin-top:7px;padding-top:7px}
-[data-density="compact"] .rt-tile{min-height:44px}
 </style>
 </head>
 <body>
