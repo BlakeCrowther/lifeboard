@@ -315,7 +315,7 @@ Random, decorative, and never change numbers. Eggs and their rarity are earned, 
 
 **Status:** Partly built. Built: the `daily-routine` skill and its nightly scheduled-task template (`.agents/skills/daily-routine/schedule.md`; `lifeboard-setup` registers it and moves a board off the retired weekly run), the board's queue and the nudge block in `checks/game_status`, riddles (the `riddle-write` skill, `checks/riddles`, the marker in the scene and the board log line), `creature-make`, `season-seeds` and the `board-nudge` skill. Not yet run end to end: the routine itself (it needs Blender and a live board) and the week's summary in `checks/routine`. Planned: the board showing `checks/routine`, and the weekly items marked below.
 
-One Claude routine runs every night at 22:43 board time. It reads `checks/game_status` and stops right there when the board's queue is empty and tomorrow is not the week's first day (`checks/week_start`), so most nights cost one read. Otherwise it builds only what is queued and leaves a short note in `checks/routine` (what it made, or why it made less).
+One Claude routine runs every night at midnight (00:00) board time, so a long build never runs out of night; a run that starts before 06:00 counts as the board day that just ended. It reads `checks/game_status` and stops right there when the board's queue is empty and tomorrow is not the week's first day (`checks/week_start`), so most nights cost one read. Otherwise it builds only what is queued and leaves a short note in `checks/routine` (what it made, or why it made less).
 
 **Any night, when queued:**
 
