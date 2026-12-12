@@ -222,5 +222,5 @@ export function viewLife(): string {
   const current = LIFE_AREAS.find((x) => x.id === area) ?? LIFE_AREAS[0];
   return `${areaHeader(area, current?.icon ?? "", "Life", "Health, money, home, pets and the fun stuff.")}
     <div class="lsplit"><div class="scroller" role="tablist" aria-label="Life areas">${LIFE_AREAS.map(({ id, label, icon: i }) => `<button class="seg sub k-${id}" role="tab" data-act="life" data-val="${id}" aria-selected="${String(area === id)}">${icon(i, 17)}${label}</button>`).join("")}</div>
-    <div class="flow" style="margin-top:6px" role="tabpanel" aria-label="${current?.label ?? ""}">${body}</div></div>`;
+    <div class="flow" role="tabpanel" aria-label="${current?.label ?? ""}">${body}</div></div>`;
 }

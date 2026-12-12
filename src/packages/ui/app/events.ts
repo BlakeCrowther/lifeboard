@@ -1,5 +1,6 @@
 /* Page events: every control carries data-act (clicks), data-form (submits) or a name the sheet watches. One listener
    per event type dispatches them. */
+import { moveAlongTabs } from "./tab-keys.ts";
 import { addMonths } from "../../dates/index.ts";
 import type { LessonAction } from "../../game/index.ts";
 import { BUY_LIST_TAGS } from "../../tasks/icons.ts";
@@ -1291,46 +1292,12 @@ function onKeydown(e: KeyboardEvent): void {
       first.focus();
     }
   }
-  if (target?.closest('[role="tab"]')) moveAlongTabs(e);
+  moveAlongTabs(e);
   const grip = target?.closest<HTMLElement>("[data-drag]");
   if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
     e.preventDefault();
     moveTask(grip.dataset["drag"] ?? "", e.key === "ArrowUp" ? -1 : 1);
   }
-}
-const TAB_STEPS: Readonly<Record<string, number>> = {
-  ArrowLeft: -1,
-  ArrowUp: -1,
-  ArrowRight: 1,
-  ArrowDown: 1,
-};
-/* ARIA tabs: arrows (either axis, since the side menus stand vertical on wide screens), Home and End pick the
-   neighbouring tab; the re-render replaces the list, so focus goes to the newly selected tab by its list's label. */
-function moveAlongTabs(e: KeyboardEvent): void {
-  const tab = (e.target as HTMLElement).closest<HTMLElement>('[role="tab"]'),
-    list = tab?.closest<HTMLElement>('[role="tablist"]');
-  if (!tab || !list || e.altKey || e.ctrlKey || e.metaKey) return;
-  const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')],
-    at = tabs.indexOf(tab),
-    step = TAB_STEPS[e.key];
-  const next =
-    e.key === "Home"
-      ? tabs[0]
-      : e.key === "End"
-        ? tabs[tabs.length - 1]
-        : step
-          ? tabs[(at + step + tabs.length) % tabs.length]
-          : undefined;
-  if (!next || next === tab) return;
-  e.preventDefault();
-  const label = list.getAttribute("aria-label");
-  next.click();
-  const again = label
-    ? document.querySelector<HTMLElement>(
-        `[role="tablist"][aria-label="${CSS.escape(label)}"] [role="tab"][aria-selected="true"]`,
-      )
-    : null;
-  (again ?? next).focus();
 }
 /* Escape also closes the lessons deck, then the keepsake inspector. */
 function onEscapeGame(e: KeyboardEvent): void {
