@@ -298,7 +298,8 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- quick add (inside the add sheet) ---------- */
 .qfield input{font-size:17px;min-height:54px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:26px}
-.pchips .pch-hint{align-self:center;font-size:13px;color:var(--muted)}
+.pch-hint{margin:-26px 0 0;min-height:26px;display:flex;align-items:center;font-size:13px;color:var(--muted);pointer-events:none}
+.pchips:not(:empty)+.pch-hint{display:none}
 .pchips .chip svg.i{--s:14px}
 .pchips .chip.kind{background:var(--hot);color:var(--ink)}
 .pchips .chip-x{display:inline-grid;place-items:center;width:24px;height:24px;margin:-5px -8px -5px 0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}

@@ -290,7 +290,7 @@ export function collectionHTML(
     ["dioramas", "Dioramas", dioramas.length - 1],
     ["plants", "Plants", plants.length],
   ];
-  const tabs = `<div class="segc" role="tablist" aria-label="Collection">${segments.map(([value, label, count]) => `<button role="tab" data-act="coll" data-val="${value}" aria-selected="${String(view === value)}">${label} <span class="num">${String(count)}</span></button>`).join("")}</div>`;
+  const tabs = `<div class="segc" role="tablist" aria-label="Collection">${segments.map(([value, label, count]) => `<button role="tab" data-act="coll" data-val="${value}" aria-selected="${String(view === value)}"${view === value ? "" : ' tabindex="-1"'}>${label} <span class="num">${String(count)}</span></button>`).join("")}</div>`;
   const subtitle =
     view === "plants"
       ? escapeHtml(

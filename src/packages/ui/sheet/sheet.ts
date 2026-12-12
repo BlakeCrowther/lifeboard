@@ -50,12 +50,7 @@ import {
   usableSteps,
 } from "./split.ts";
 import { applySettingsView, settingsFields } from "./settings.ts";
-import {
-  PCHIPS_HINT,
-  quickSync,
-  readRule,
-  repeatFields,
-} from "./repeat-fields.ts";
+import { quickSync, readRule, repeatFields } from "./repeat-fields.ts";
 import { REPEAT_PRESETS, presetOf } from "../repeat-presets.ts";
 import { boardVoice } from "../shared/voice.ts";
 import { parseQuickAdd } from "../quick-add.ts";
@@ -239,7 +234,7 @@ function taskFields(
     ? `<div class="fld"><span>Steps</span>${stepRows(steps, t.deadline || null)}</div>`
     : `<button type="button" class="link" data-act="split-more">${icon("plus", 16)} Break into steps</button>`;
   const fields = `<label class="fld qfield"><span>Type it, or describe it and let Claude fill it in</span><span class="inrow"><input name="quick" value="${escapeHtml(c.name || "")}" autocomplete="off" autofocus enterkeyhint="done" placeholder="dentist fri, or plan the trip to Mom’s by the 20th" aria-describedby="pchips"><button type="button" class="btn" data-act="q-fill"${c.busy ? " disabled" : ""}>${icon("spark", 18)}${c.busy ? "Filling in…" : "Fill in"}</button></span></label>
-      <div class="pchips" id="pchips" aria-live="polite">${PCHIPS_HINT}</div>
+      <div class="pchips" id="pchips" aria-live="polite"></div><p class="pch-hint">Days, times and repeats you type show up here.</p>
       ${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}
       ${fill ? titleField : `<input type="hidden" name="title" value="">`}
       ${stepsBlock}

@@ -187,7 +187,7 @@ export function recordsCard(): string {
   ]
     .map(
       ([k, l]) =>
-        `<button role="tab" data-act="rec" data-val="${k ?? ""}" aria-selected="${String(mode === k)}">${l ?? ""}</button>`,
+        `<button role="tab" data-act="rec" data-val="${k ?? ""}" aria-selected="${String(mode === k)}"${mode === k ? "" : ' tabindex="-1"'}>${l ?? ""}</button>`,
     )
     .join("")}</div>`;
   return `<section class="sec"><div class="sec-h"><h3 class="sec-t">Records <span class="ct">12 weeks</span></h3>${seg}</div><div class="card tgc">${mode === "habits" ? habitRecords() : ringRecords()}</div></section>`;

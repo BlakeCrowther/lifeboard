@@ -24,9 +24,6 @@ const MONTHS: readonly Option[] = MONTH_NAMES.map(
   (m, i) => [i + 1, m] as const,
 );
 
-/** What the quick-add chip row says before the typed text names a day, time or repeat. */
-export const PCHIPS_HINT =
-  '<span class="pch-hint">Days, times and repeats you type show up here.</span>';
 export function repeatFields(r: RecurrenceRule | null): string {
   if (!r) return "";
   const field = (k: string): unknown => (r as Record<string, unknown>)[k];
@@ -170,7 +167,7 @@ export function quickSync(fromParse: boolean): void {
           ? `<span class="chip num">${icon("clock", 14)}${clockLabel(p.time)} · goes in notes${keep(p.words.time)}</span>`
           : "",
       ].join("")
-    : PCHIPS_HINT;
+    : "";
   const box = sh.querySelector("#pchips");
   if (box) box.innerHTML = chips;
 }

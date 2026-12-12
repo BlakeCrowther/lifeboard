@@ -89,6 +89,6 @@ export function viewGrow(): string {
   } else body = goalsBody();
   const current = GROW_VIEWS.find((x) => x.id === view);
   return `${areaHeader(view, current?.icon ?? "", "Grow", "Habits you keep and goals you're chasing.")}
-    <div class="kinds" style="grid-template-columns:repeat(${String(GROW_VIEWS.length)},1fr);margin-top:4px;max-width:${String(GROW_VIEWS.length * 180)}px" role="tablist" aria-label="Grow">${GROW_VIEWS.map(({ id, label, icon: i }) => `<button class="sub k-${id}" role="tab" data-act="grow" data-val="${id}" aria-selected="${String(view === id)}" style="display:flex;align-items:center;justify-content:center;gap:6px">${icon(i, 18)}${label}</button>`).join("")}</div>
+    <div class="kinds" style="grid-template-columns:repeat(${String(GROW_VIEWS.length)},1fr);margin-top:4px;max-width:${String(GROW_VIEWS.length * 180)}px" role="tablist" aria-label="Grow">${GROW_VIEWS.map(({ id, label, icon: i }) => `<button class="sub k-${id}" role="tab" data-act="grow" data-val="${id}" aria-selected="${String(view === id)}"${view === id ? "" : ' tabindex="-1"'} style="display:flex;align-items:center;justify-content:center;gap:6px">${icon(i, 18)}${label}</button>`).join("")}</div>
     <div role="tabpanel">${body}</div>`;
 }

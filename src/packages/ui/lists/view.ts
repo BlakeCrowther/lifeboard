@@ -337,6 +337,6 @@ export function viewLists(): string {
             ? giftsBody()
             : listItemsBody(def);
   return `${areaHeader("lists", def.icon, "Lists", "Shopping, wants, food, gifts and everything to read or watch.")}
-    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Lists">${defs.map((l) => `<button class="seg sub k-lists" role="tab" data-act="list" data-val="${escapeHtml(l.key)}" aria-selected="${String(viewState.listKey === l.key)}">${icon(l.icon, 17)}${escapeHtml(l.title)} <span class="ct num">${String(openCount(l.key))}</span></button>`).join("")}</div>
+    <div class="lsplit"><div class="scroller" role="tablist" aria-label="Lists">${defs.map((l) => `<button class="seg sub k-lists" role="tab" data-act="list" data-val="${escapeHtml(l.key)}" aria-selected="${String(viewState.listKey === l.key)}"${viewState.listKey === l.key ? "" : ' tabindex="-1"'}>${icon(l.icon, 17)}${escapeHtml(l.title)} <span class="ct num">${String(openCount(l.key))}</span></button>`).join("")}</div>
     <section class="sec flow" role="tabpanel" aria-label="${escapeHtml(def.title)}">${body}</section></div>`;
 }
