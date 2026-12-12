@@ -238,7 +238,7 @@ function taskFields(
       submit: "Save",
     };
   /* new task: one input (dates and repeats read as you type, or Claude fills the fields in). Everything else is an
-     add-on chip that opens in place; a chip starts open when its field already has a value. Left shut, the icon is
+     add-on chip that opens in place; a chip starts open when its field has a value (Do on only when Claude set it, since it defaults to today). Left shut, the icon is
      picked for you. */
   const steps = c.steps ?? [];
   const usable = usableSteps(steps).length;
@@ -250,11 +250,28 @@ function taskFields(
       ${c.error ? `<p class="qhint" style="color:var(--bad)">${escapeHtml(c.error)}</p>` : ""}
       ${fill ? titleField : `<input type="hidden" name="title" value="">`}
       <div class="addons">${[
-        addon("calendar", "Do on", t.due, dueField + quickRow),
-        addon("target", "Due by", t.deadline, deadlineField + dateHint),
+        addon(
+          "calendar",
+          "Do on",
+          fill?.due,
+          dueField +
+            `<p class="qhint">The day you’ll work on it.</p>` +
+            quickRow,
+        ),
+        addon(
+          "target",
+          "Due by",
+          t.deadline,
+          deadlineField + `<p class="qhint">When it has to be done.</p>`,
+        ),
         addon("repeat", "Repeats", t.rule, repeatField),
         addon("edit", "Notes", t.notes, notesField),
-        addon("list", "Group", t.project, groupField + projectField),
+        addon(
+          "list",
+          "Group",
+          t.project || t.group !== "Personal",
+          groupField + projectField,
+        ),
         addon("spark", "Icon", currentIcon !== "auto", iconField),
       ].join("")}
       </div>
