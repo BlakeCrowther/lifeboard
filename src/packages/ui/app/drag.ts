@@ -1,5 +1,5 @@
 /* Drag to reorder (pointer): a task's grip moves its row within its list, or into another Today section (a card marked
-   data-drop). Dropping saves the order, and in another section the task takes that section's date. */
+   data-drop), across the board's columns too. Dropping saves the order, and in another section the task takes that section's date. */
 import { applyOrder, moveToSection } from "../actions/task-actions.ts";
 import {
   isDropSection,
@@ -39,6 +39,7 @@ function endDrag(): void {
   const { li, ul, from, moved } = drag;
   drag = null;
   li.classList.remove("dragging");
+  li.closest(".board")?.classList.remove("dragging");
   li.style.transform = "";
   if (!moved) return;
   const bucket = ul.dataset["bucket"];
@@ -104,6 +105,7 @@ export function listenForDrags(): void {
     }
     drag = { li, ul, from: sectionOf(ul), startY: e.clientY, moved: false };
     li.classList.add("dragging");
+    li.closest(".board")?.classList.add("dragging");
   });
   document.addEventListener("pointermove", (e) => {
     if (!drag) return;
@@ -113,6 +115,12 @@ export function listenForDrags(): void {
     /* the page scrolls under a drag held near the top or bottom edge, so far sections can be reached */
     if (y < EDGE) scrollBy(0, -12);
     else if (y > innerHeight - EDGE) scrollBy(0, 12);
+    /* on a narrow screen the board's columns sit side by side off screen: held near a side edge, the board swipes */
+    const board = li.closest<HTMLElement>(".board");
+    if (board && board.scrollWidth > board.clientWidth) {
+      if (e.clientX < EDGE / 2) board.scrollBy(-12, 0);
+      else if (e.clientX > innerWidth - EDGE / 2) board.scrollBy(12, 0);
+    }
     const other = drag.moved ? listUnder(e.clientX, y, li) : null;
     if (other && other !== drag.ul) {
       const before =

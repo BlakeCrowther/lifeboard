@@ -112,13 +112,6 @@ async function main(): Promise<void> {
           "today: complete a task",
           async () => {
             await click('[data-act="tab"][data-val="today"]');
-            /* the ring's task list can start folded (phone width, or folded earlier) */
-            if (
-              !(await page
-                .locator('[data-act="toggle"][aria-pressed="false"]')
-                .count())
-            )
-              await click('[data-act="ring-tasks"]');
             await click('[data-act="toggle"][aria-pressed="false"]');
           },
           async () =>
@@ -204,8 +197,6 @@ async function main(): Promise<void> {
     /* Break into steps with no Claude in the page: empty steps to write by hand; a step left blank isn't added */
     try {
       await click('[data-act="tab"][data-val="today"]');
-      if (!(await page.locator('#main [data-act="expand"]').count()))
-        await click('[data-act="ring-tasks"]');
       const parentId = await page
         .locator("#main li.task:not(.done)")
         .last()
@@ -258,8 +249,6 @@ async function main(): Promise<void> {
             : use(c);
       });
       await click('[data-act="tab"][data-val="today"]');
-      if (!(await page.locator('#main [data-act="expand"]').count()))
-        await click('[data-act="ring-tasks"]');
       const parentId = await page
         .locator("#main li.task:not(.done)")
         .first()

@@ -223,7 +223,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- today ---------- */
 .today{display:flex;flex-direction:column}
 .today>.col{display:contents}
-.z-now,.today .les-wrap{order:1}.z-due,.z-sug{order:2}.z-sched{order:3}.z-week{order:4}.z-more{order:5}.z-amb{order:6}.z-hab{order:7}
+.z-now,.today .les-wrap,.tboard{order:1}.z-due,.z-sug{order:2}.z-sched{order:3}.z-week{order:4}.z-more{order:5}.z-amb{order:6}.z-hab{order:7}
 .cond{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;text-align:left;padding:9px 10px 8px}
 .cond .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 .cond .v{font:600 calc(18px*var(--dz))/1.2 var(--display);display:block;margin-top:1px;white-space:nowrap}
@@ -669,7 +669,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .tznote>span{flex:1}.tzx{min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--muted)}
 @keyframes ringin{from{stroke-dashoffset:100.5}}
 .carried .sec-t{color:var(--bad)}
-/* ring card: each day is a button; the task panel opens inside the card (today: the task lists; past days: done and missed) */
+/* ring card: each day is a button; a past day shows its done and missed tasks in the board's Now column */
 .wb{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:44px;padding:4px 0;border-radius:var(--r-s);color:inherit}
 .wr.sel .wb{background:var(--sunk)}
 .wr.sel .wl{color:var(--ink)}
@@ -678,25 +678,55 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .we.hatched path{fill:currentColor}.we.hatched{color:var(--r4)}
 .we.lost{opacity:.55}.we.lost .x{stroke-width:1.8}
 /* theme-colors: allow, an egg wears its resident rarity colors, the same on every theme */ .we.r-rare{color:#c9452e}.we.r-exotic{color:#7a4fd0}
-.rt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:10px 4px 0;padding-top:10px;border-top:1px solid var(--line)}
-.rt-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;border-radius:var(--r-s);background:var(--sunk);color:var(--soft);font-size:12.5px;text-align:center}
-.rt-tile b{font:600 20px/1.1 var(--num);color:var(--text)}
-.rt-tile.zero b{color:var(--muted)}
-.rt-tile.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}.rt-tile.bad b{color:var(--bad)}
-.rt-tile.hot{background:var(--hot);color:var(--ink)}.rt-tile.hot b{color:var(--ink)}
-.rt-tile:hover{filter:brightness(.97)}
-.rt-b{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:40px;margin-top:4px;font-size:13.5px;font-weight:600;color:var(--soft)}
-.rt-body{padding:0 4px 4px}
-.rt-body .sec{scroll-margin-top:120px}
-/* open panel: the Hide bar sticks under the top bar while you scroll the lists; each list header sticks just below it */
-.card.rings.open{overflow:visible}
-.rings.open .rt-b{position:sticky;top:var(--stick);z-index:7;background:var(--surface);border-radius:var(--r-s);box-shadow:0 1px 0 var(--line),0 6px 12px -10px color-mix(in srgb,var(--text) 35%,transparent)}
-.rt-body .sec-h{top:calc(var(--stick) + 44px);background:var(--surface)}
-.rt-k{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--sunk);font:600 11px/1.4 inherit;color:var(--muted)}
-@media (hover:none){.rt-k{display:none}}
-.rt-body>.sec:first-child{margin-top:4px}
-.rt-body .card{box-shadow:none;border:0;background:var(--sunk);--card-x:10px;padding-block:2px}
-.rt-body .sec.fold:not(.shut),.rt-body .sec.fold .fold-body{box-shadow:none;background:none}
+/* task board: Now, Tomorrow, This week, Later. Narrow: a sideways row of cards that snap, the next one peeking in, with
+   chips to jump; from 1000px the four sit side by side. Now is raised and marked, Later sinks into the page. */
+.tboard{margin-top:16px;scroll-margin-top:calc(var(--stick) + 8px)}
+.bchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1) 6px;padding:2px var(--gut)}
+.bchips::-webkit-scrollbar{display:none}
+.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-pill);background:var(--sunk);color:var(--soft);font-weight:600;font-size:14px}
+.bchip b{font:600 14px/1 var(--num);color:var(--muted)}
+.bchip[aria-current]{background:var(--tabon);color:var(--tabtext)}.bchip[aria-current] b{color:inherit;opacity:.8}
+.bdot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.board{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut);overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(var(--gut) * -1) -20px;padding:4px var(--gut) 38px}
+.board::-webkit-scrollbar{display:none}
+.board.dragging{scroll-snap-type:none}
+.bcol{flex:none;width:86%;min-width:0;scroll-snap-align:start;padding:12px 8px 6px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.bcol-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 6px 6px}
+.bcol-h h3{display:flex;align-items:baseline;gap:8px;margin:0;min-width:0;font:600 calc(19px*var(--dz))/1.15 var(--display);color:var(--text)}
+.bcol-h .ct{font:600 14px/1 var(--num);color:var(--muted)}
+.bcol-h .lt{align-self:center;font:700 12px/1 var(--sans);color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent);padding:4px 8px;border-radius:var(--r-pill)}
+.bcol-h .bs{grid-column:1;margin:3px 0 0;font-size:13px;color:var(--muted)}
+.bcol-h .link{grid-column:2;grid-row:1 / 3}
+.bcol.now{background:var(--raise);border-color:transparent;box-shadow:inset 0 4px 0 var(--fill),var(--lift)}
+.bcol.now .bcol-h h3{font-size:calc(24px*var(--dz))}
+.bcol.now .bt{color:var(--ink)}
+.bcol.later{background:color-mix(in srgb,var(--sunk) 55%,transparent);border-color:transparent;box-shadow:none}
+.bcol.later .bcol-h h3{color:var(--soft)}
+.bcol .card{background:none;border:0;box-shadow:none;--card-x:4px;padding:0 var(--card-x)}
+.bcol .sec{margin-top:4px}
+.bcol .sec-h{position:static;background:none;margin:0}
+.bcol .fold.shut>.sec-h{box-shadow:inset 0 1px 0 var(--line)}
+.bcol .fold-s{font-size:13px}
+.bcol .hint{margin:4px 0}
+@media (min-width:700px){.board,.bchips{margin-inline:-14px;padding-inline:14px;scroll-padding-inline:14px}.bcol{width:calc(50% - 30px)}}
+@media (min-width:1000px){
+  .bchips{display:none}
+  .board{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  /* equal heights: the side columns' lists fill down, so the whole column is somewhere to drop a task */
+  .bcol{width:auto;display:flex;flex-direction:column}
+  .bcol:not(.now)>.card{flex:1}
+  .bcol.later .fold-s{display:none}
+}
+/* side columns are narrow: a smaller tick, and snooze and the grip show on hover or focus instead of taking columns */
+@media (min-width:1000px) and (hover:hover){
+  .bcol:not(.now) .task,.bcol:not(.now) .task:not(.nogrip){grid-template-columns:36px minmax(0,1fr)}
+  .bcol:not(.now) .task .tick{width:36px;min-width:36px}
+  .bcol:not(.now) .list>li+li.task::before{left:38px}
+  .bcol:not(.now) .task>.act{position:absolute;top:0;right:0;width:36px;opacity:0;background:var(--surface)}
+  .bcol:not(.now) .task>.act[data-act="snooze"]:not(:last-of-type){right:36px}
+  .bcol.later .task>.act{background:color-mix(in srgb,var(--sunk) 55%,var(--bg))}
+  .bcol:not(.now) .task:hover>.act,.bcol:not(.now) .task:focus-within>.act,.bcol:not(.now) .task.dragging>.act{opacity:1}
+}
 
 /* habit rings: fill toward the weekly target; dot = floor; flame badge = streak in weeks */
 .habitsec{margin-top:18px}
@@ -846,6 +876,14 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   #main>.today>.col{display:block;min-width:0}
   .z-now,.z-due,.z-sched,.z-week,.z-more,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
+  /* rings beside habits, the board across both columns under them, the Ecosystem below */
+  #main>.today{grid-template-areas:"a h" "g h" "board board" "eco eco"}
+  #main>.today>.col.a{grid-area:a}
+  #main>.today>.col.b{display:contents}
+  #main>.today>.col.b>.habitsec{grid-area:h}
+  #main>.today>.col.b>.z-amb{grid-area:g}
+  #main>.today>.col.b>.les-wrap{grid-area:eco}
+  #main>.today>.tboard{grid-area:board}
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .goals2,.cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .goals2 .goal+.goal,.cards2 .hcard+.hcard{margin-top:0}

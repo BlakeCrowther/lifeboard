@@ -86,7 +86,7 @@ const inspect = (
       ".wmsg",
       ".wr.now .wn",
       ".sec-t .lb",
-      ".rt-tile b",
+      ".bcol-h h3",
     ].flatMap((what) => {
       const el = document.querySelector(what);
       return el
@@ -107,14 +107,12 @@ const inspect = (
     };
   });
 
-const URGENT_OPEN = '.rt-body [data-bucket="urgent"] .task:not(.done) .tick';
+const URGENT_OPEN = '#bc-now [data-bucket="urgent"] .task:not(.done) .tick';
 
 /** Finishes today's tasks until the ring closes, then reports which celebration pieces are on the ring card. */
 async function closeRing(
   page: Page,
 ): Promise<{ closed: boolean; stamp: boolean; burst: boolean }> {
-  if (await page.$('[data-act="ring-tasks"][aria-expanded="false"]'))
-    await page.click('[data-act="ring-tasks"]');
   for (let i = 0; i < 10 && !(await page.$(".wr.now.full")); i++) {
     const tick = await page.$(URGENT_OPEN);
     if (!tick) break;
