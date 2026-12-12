@@ -1,9 +1,14 @@
 /* Drag to reorder (pointer): a task's grip moves its row within its list, or into another Today section (a card marked
    data-drop). Dropping saves the order, and in another section the task takes that section's date. */
 import { applyOrder, moveToSection } from "../actions/task-actions.ts";
-import { isDropSection } from "../drop-target.ts";
+import {
+  isDropSection,
+  placeBeside,
+  type DropSection,
+} from "../drop-target.ts";
 import { catchUp } from "../shared/redraw.ts";
-import type { Bucket } from "../shared/tasks.ts";
+import { model } from "../shared/state.ts";
+import { bucketsOf, type Bucket } from "../shared/tasks.ts";
 
 interface Drag {
   li: HTMLElement;
@@ -20,6 +25,14 @@ const isBucket = (k: string | undefined): k is Bucket =>
 const sectionOf = (ul: HTMLElement): string | undefined =>
   ul.closest<HTMLElement>("[data-drop]")?.dataset["drop"];
 const EDGE = 56;
+/** The bucket each drop section's tasks land in, for the list made when a section is empty. */
+const SECTION_BUCKET: Record<DropSection, Bucket> = {
+  today: "urgent",
+  tomorrow: "week",
+  week: "week",
+  later: "later",
+  none: "none",
+};
 
 function endDrag(): void {
   if (!drag) return;
@@ -28,15 +41,31 @@ function endDrag(): void {
   li.classList.remove("dragging");
   li.style.transform = "";
   if (!moved) return;
-  const ids = [...ul.children].map(
-      (c) => (c as HTMLElement).dataset["id"] ?? "",
+  const bucket = ul.dataset["bucket"];
+  if (isBucket(bucket)) saveDrop(li, ul, from, bucket);
+  catchUp();
+}
+
+/* a bucket shows as several lists (Overdue, Slipped, Today and the River are all urgent) and some rows are folded or
+   behind "Show more", so the order saved is the whole bucket's, with the task placed beside the row it landed next to */
+function saveDrop(
+  li: HTMLElement,
+  ul: HTMLElement,
+  from: string | undefined,
+  bucket: Bucket,
+): void {
+  const id = li.dataset["id"] ?? "",
+    near = (el: Element | null): string | null =>
+      (el as HTMLElement | null)?.dataset["id"] ?? null,
+    ids = placeBeside(
+      bucketsOf(model.tasks)[bucket].map((t) => t.id),
+      id,
+      near(li.nextElementSibling),
+      near(li.previousElementSibling),
     ),
-    id = li.dataset["id"] ?? "",
     to = sectionOf(ul);
   if (to !== from && isDropSection(to)) moveToSection(id, to, ids);
-  else if (isBucket(ul.dataset["bucket"]))
-    applyOrder(ul.dataset["bucket"], ids, id);
-  catchUp();
+  else applyOrder(bucket, ids, id);
 }
 
 /** The list of the drop section under the pointer, made if the section is empty; null when not over another section. */
@@ -47,9 +76,11 @@ function listUnder(x: number, y: number, li: HTMLElement): HTMLElement | null {
     .find((el) => el && !el.contains(li));
   if (!card) return null;
   let ul = card.querySelector<HTMLElement>("ul.list");
+  const section = card.dataset["drop"];
   if (!ul) {
     ul = document.createElement("ul");
     ul.className = "list";
+    if (isDropSection(section)) ul.dataset["bucket"] = SECTION_BUCKET[section];
     card.querySelector(".empty")?.setAttribute("hidden", "");
     card.prepend(ul);
   }
