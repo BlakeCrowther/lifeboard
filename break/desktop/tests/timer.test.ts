@@ -152,6 +152,20 @@ describe("BreakTimer", () => {
     expect(t.status(60 * MIN)).toEqual({ kind: "work", minutesLeft: 50 });
   });
 
+  it("stop holds the timer until a reset", () => {
+    const t = timer();
+    t.stop();
+    expect(run(t, 1000, 120 * MIN)).toEqual([]);
+    expect(t.stopped).toBe(true);
+    t.pause(0, 60 * MIN);
+    t.startBreak(0);
+    expect(t.postpone(0)).toEqual([]);
+    expect(t.stopped).toBe(true);
+    t.end("done", 0);
+    t.reset(120 * MIN);
+    expect(t.status(120 * MIN)).toEqual({ kind: "work", minutesLeft: 50 });
+  });
+
   it("reads settings live: a new work length applies on the next reset", () => {
     let s = settings;
     const t = new BreakTimer(() => s, 0);

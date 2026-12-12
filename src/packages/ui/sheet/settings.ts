@@ -124,7 +124,7 @@ function lastBreakLine(): string {
   return `Last break ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day} at ${timeOfDay(at)}.`;
 }
 const breakWords =
-  'data-words="break timer start pause resume login quit lifeboard break"';
+  'data-words="break timer start stop pause resume login lifeboard break"';
 const breakBtn = (act: string, label: string, primary = false): string =>
   `<button type="button" class="btn${primary ? " primary" : ""}" data-act="${act}"${breakApp.busy ? " disabled" : ""}>${label}</button>`;
 
@@ -145,12 +145,18 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
       buttons: breakBtn("break-start", "Start Break", true),
       summary: "Off",
     };
+  if (s.state === "paused" && s.pausedUntil === null)
+    return {
+      title: "Break is stopped",
+      sub: `No breaks until you start it${s.login ? ", or your next login" : ""}.`,
+      dot: "wait",
+      buttons: breakBtn("break-resume", "Start", true),
+      summary: "Stopped",
+    };
   if (s.state === "paused")
     return {
       title: "Break is paused",
-      sub: s.pausedUntil
-        ? `Back on at ${timeOfDay(s.pausedUntil)}.`
-        : "Paused.",
+      sub: `Back on at ${timeOfDay(s.pausedUntil ?? 0)}.`,
       dot: "wait",
       buttons: breakBtn("break-resume", "Resume", true),
       summary: "Paused",
@@ -185,6 +191,63 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
         ? "On"
         : `On · next in ${String(s.minutesLeft)} min`,
   };
+}
+/** A Break number setting: preset buttons (the current value joins them when it isn't one), sent to Break as it is pressed. */
+function breakNumber(
+  label: string,
+  key: string,
+  presets: readonly number[],
+  cur: number,
+  unit: string,
+  hint: string,
+): string {
+  const all = [...new Set([...presets, cur])].sort((a, b) => a - b);
+  return `<div class="set-row" ${breakWords}><p class="set-l" id="set-bk-${key}">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(all.length)},1fr)" role="group" aria-labelledby="set-bk-${key}">${all.map((n) => `<button type="button" data-act="break-set" data-key="${key}" data-val="${String(n)}" aria-pressed="${String(n === cur)}"${breakApp.busy ? " disabled" : ""}>${String(n)}${unit}</button>`).join("")}</div><p class="qhint">${hint}</p></div>`;
+}
+function breakSettings(s: BreakStatus): string {
+  return (
+    breakNumber(
+      "Work",
+      "workMinutes",
+      [25, 30, 45, 50, 60, 90],
+      s.workMinutes,
+      " min",
+      "Time between breaks.",
+    ) +
+    breakNumber(
+      "Break",
+      "breakMinutes",
+      [2, 3, 5, 10, 15],
+      s.breakMinutes,
+      " min",
+      "How long each break lasts.",
+    ) +
+    breakNumber(
+      "Postpone by",
+      "postponeMinutes",
+      [3, 5, 10, 15],
+      s.postponeMinutes,
+      " min",
+      "What the “more min” button on a break adds.",
+    ) +
+    breakNumber(
+      "Postpones per break",
+      "maxPostpones",
+      [0, 1, 2, 3, 5],
+      s.maxPostpones,
+      "",
+      "0 turns postponing off.",
+    ) +
+    breakNumber(
+      "Skip unlocks after",
+      "skipDelaySeconds",
+      [0, 15, 30, 60],
+      s.skipDelaySeconds,
+      " s",
+      "Skip stays disabled this long when a break starts.",
+    ) +
+    `<div class="set-row" ${breakWords}><label class="fld"><span>Break page</span><input data-break-url maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Your board’s link (empty shows a plain page)" value="${escapeHtml(s.url)}"></label><p class="qhint">The page shown on every screen during a break. Press Enter to save.</p></div>`
+  );
 }
 function breakFields(): string {
   const v = breakApp.view;
@@ -232,7 +295,12 @@ function breakFields(): string {
     (running && s.login !== null
       ? choice("Start at login", "break-login", ON_OFF, s.login ? "on" : "off")
       : "") +
-    `<p class="qhint" ${breakWords}>Work ${String(s.workMinutes)} min, break ${String(s.breakMinutes)} min. Change the lengths from Break’s icon in the menu bar or tray.${s.login === null ? " Break has no login entry: run break-setup to add one." : ""}</p>`
+    (running
+      ? breakSettings(s)
+      : `<p class="qhint" ${breakWords}>Start Break to change its settings here.</p>`) +
+    (s.login === null
+      ? `<p class="qhint" ${breakWords}>Break has no login entry: run break-setup to add one.</p>`
+      : "")
   );
 }
 const breakSummary = (): string =>

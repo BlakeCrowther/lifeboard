@@ -11,6 +11,19 @@ describe("commandOf", () => {
     expect(commandOf(["--login=off"])).toEqual({ kind: "login", on: false });
     expect(commandOf(["--login=on"])).toEqual({ kind: "login", on: true });
   });
+  it("reads a setting the board sends, keeping the whole value", () => {
+    expect(commandOf(["--set=maxPostpones=3"])).toEqual({
+      kind: "set",
+      key: "maxPostpones",
+      value: "3",
+    });
+    expect(commandOf(["--set=url=https://x.test/a?b=c"])).toEqual({
+      kind: "set",
+      key: "url",
+      value: "https://x.test/a?b=c",
+    });
+    expect(commandOf(["--set=bogus=1"])).toBeNull();
+  });
   it("caps a pause at a day and ignores anything else", () => {
     expect(commandOf(["--pause=9999"])).toEqual({
       kind: "pause",
@@ -23,7 +36,14 @@ describe("commandOf", () => {
 });
 
 describe("statusDoc", () => {
-  const lengths = { workMinutes: 50, breakMinutes: 5 };
+  const lengths = {
+    workMinutes: 50,
+    breakMinutes: 5,
+    postponeMinutes: 5,
+    maxPostpones: 2,
+    skipDelaySeconds: 15,
+    url: "",
+  };
   const launch: [string, string] = ["/electron", "/main.cjs"];
   it("says the minutes left while working and when a pause ends while paused", () => {
     expect(
@@ -48,6 +68,11 @@ describe("statusDoc", () => {
       minutesLeft: null,
       pausedUntil: 99,
     });
+  });
+  it("writes a stopped Break as paused with no end", () => {
+    expect(
+      statusDoc({ kind: "paused" }, Infinity, lengths, true, launch, 1),
+    ).toMatchObject({ state: "paused", pausedUntil: null });
   });
   it("writes off when Break quits", () => {
     expect(statusDoc("off", 99, lengths, null, launch, 1)).toMatchObject({

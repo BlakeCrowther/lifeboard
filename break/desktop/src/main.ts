@@ -13,7 +13,6 @@ import {
   powerMonitor,
   screen,
   session,
-  shell,
   Tray,
   WebContentsView,
   type Input,
@@ -28,6 +27,7 @@ import {
   STATUS_FILE,
   statusDoc,
   type Command,
+  type SettingKey,
 } from "./control.ts";
 import { loginOn, setLogin } from "./login.ts";
 import {
@@ -36,7 +36,11 @@ import {
   plainChromeUserAgent,
   shouldGoHome,
 } from "./rules.ts";
-import { settingsFromText, type BreakSettings } from "./settings.ts";
+import {
+  parseSettings,
+  settingsFromText,
+  type BreakSettings,
+} from "./settings.ts";
 import { BreakTimer, type Effect, type EndReason } from "./timer.ts";
 
 const BAR_HEIGHT = 64;
@@ -75,10 +79,7 @@ function readSettingsFile(): BreakSettings {
 }
 let settings = readSettingsFile();
 
-function writeSetting(
-  key: "workMinutes" | "breakMinutes",
-  value: number,
-): void {
+function writeSetting(key: SettingKey, value: number | string): void {
   let raw: Record<string, unknown> = {};
   try {
     raw = JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<
@@ -174,7 +175,7 @@ function trayIcon(): Electron.NativeImage {
 function statusText(): string {
   const s = timer.status(now());
   if (s.kind === "break") return "On a break";
-  if (s.kind === "paused") return "Paused";
+  if (s.kind === "paused") return timer.stopped ? "Stopped" : "Paused";
   if (s.kind === "away") return "Away";
   return `Next break in ${String(s.minutesLeft)} min`;
 }
@@ -210,12 +211,12 @@ function writeStatus(off = false): void {
   const doc = statusDoc(
     off ? "off" : timer.status(at),
     timer.pausedUntil,
-    { workMinutes: settings.workMinutes, breakMinutes: settings.breakMinutes },
+    settings,
     login,
     launch,
     at,
   );
-  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${String(doc.workMinutes)} ${String(doc.breakMinutes)}`;
+  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${JSON.stringify(settings)}`;
   if (
     !off &&
     text === statusWritten.text &&
@@ -230,6 +231,17 @@ function writeStatus(off = false): void {
   }
 }
 
+/** A setting sent by the board: kept only when it passes the same checks as the file, else ignored. */
+function changeSetting(key: SettingKey, text: string): void {
+  const value = key === "url" ? text.trim() : Number(text);
+  if (parseSettings({ [key]: value })[key] !== value) {
+    log(`setting-refused\t${key}`);
+    return;
+  }
+  writeSetting(key, value);
+  if (key === "workMinutes") timer.resetWork(now());
+}
+
 /** A command from the board's desktop app (or the command line), handed over by a second launch. */
 function run(command: Command): void {
   log(`command\t${JSON.stringify(command)}`);
@@ -237,6 +249,7 @@ function run(command: Command): void {
   else if (command.kind === "pause")
     timer.pause(now(), command.minutes * 60_000);
   else if (command.kind === "resume") timer.reset(now());
+  else if (command.kind === "set") changeSetting(command.key, command.value);
   else {
     try {
       setLogin(command.on, launch);
@@ -260,7 +273,9 @@ function refreshTray(): void {
         ? ` ${String(s.minutesLeft)}m`
         : s.kind === "break"
           ? " break"
-          : " ⏸",
+          : timer.stopped
+            ? " ⏹"
+            : " ⏸",
     );
   if (label === trayLabel) return;
   trayLabel = label;
@@ -278,6 +293,7 @@ function refreshTray(): void {
       },
       {
         label: "Reset timer",
+        visible: !timer.stopped,
         click: () => {
           timer.reset(now());
           trayLabel = "";
@@ -286,6 +302,7 @@ function refreshTray(): void {
       },
       {
         label: "Pause 1 hour",
+        visible: !timer.stopped,
         click: () => {
           timer.pause(now(), 3_600_000);
           trayLabel = "";
@@ -296,18 +313,14 @@ function refreshTray(): void {
       choices("Work", "workMinutes", [25, 30, 45, 50, 60, 90]),
       choices("Break", "breakMinutes", [2, 3, 5, 10, 15]),
       { type: "separator" },
+      // No Quit: the icon stays up so a stopped Break is visible. `break:install --uninstall` removes it.
       {
-        label: "Open settings file",
+        label: timer.stopped ? "Start" : "Stop",
         click: () => {
-          if (!fs.existsSync(settingsFile))
-            fs.writeFileSync(settingsFile, "{}\n");
-          void shell.openPath(settingsFile);
-        },
-      },
-      {
-        label: "Quit until next login",
-        click: () => {
-          app.quit();
+          if (timer.stopped) timer.reset(now());
+          else timer.stop();
+          trayLabel = "";
+          refreshTray();
         },
       },
     ]),
@@ -520,7 +533,7 @@ function showTick(secondsLeft: number, skipInSeconds: number): void {
     secondsLeft,
     skipInSeconds,
     postponeMinutes: settings.postponeMinutes,
-    postponesLeft: timer.postponesLeft,
+    postponesLeft: timer.stopped ? 0 : timer.postponesLeft,
   };
   if (!overlay.bar.isDestroyed())
     overlay.bar.webContents.send("bar-state", barState);
@@ -596,6 +609,12 @@ if (!app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(() => {
     if (process.platform === "darwin") app.dock?.hide();
+    // Electron's default menu has a Quit shortcut; macOS still needs Close and Edit for the sign-in popups.
+    Menu.setApplicationMenu(
+      process.platform === "darwin"
+        ? Menu.buildFromTemplate([{ role: "fileMenu" }, { role: "editMenu" }])
+        : null,
+    );
     session
       .fromPartition(PARTITION)
       .setUserAgent(plainChromeUserAgent(app.userAgentFallback));

@@ -80,14 +80,25 @@ export class BreakTimer {
     this.postponesLeft = this.settings().maxPostpones;
   }
 
-  /** Reset timer menu item: also lifts a pause. */
+  /** Reset timer and Start: also lift a pause or a stop. */
   reset(now: number): void {
     this.pausedUntil = null;
     this.resetWork(now);
   }
 
   pause(now: number, ms: number): void {
+    // a board that hasn't caught up with a Stop may still send its Pause
+    if (this.stopped) return;
     this.pausedUntil = now + ms;
+  }
+
+  /** A pause with no end: only `reset` lifts it. */
+  stop(): void {
+    this.pausedUntil = Infinity;
+  }
+
+  get stopped(): boolean {
+    return this.pausedUntil === Infinity;
   }
 
   /** The machine went away (sleep, lock, user switch). Overlapping signals keep the earliest time. */
@@ -168,7 +179,9 @@ export class BreakTimer {
 
   /** "N more min": ends this break and brings it back after postponeMinutes, using up one postpone. */
   postpone(now: number): Effect[] {
-    if (this.postponesLeft <= 0 || this.breakEnds === null) return [];
+    // a stopped timer never brings a postponed break back
+    if (this.postponesLeft <= 0 || this.breakEnds === null || this.stopped)
+      return [];
     const left = this.postponesLeft - 1;
     const effects = this.end("postpone", now);
     this.nextBreak = now + this.settings().postponeMinutes * MINUTE;

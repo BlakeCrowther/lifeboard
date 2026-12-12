@@ -113,6 +113,7 @@ import {
   refreshBreak,
   type BreakCommand,
 } from "../shared/break-app.ts";
+import type { SettingKey } from "../../../../break/desktop/src/control.ts";
 import {
   applySettingsView,
   isSettingsPage,
@@ -233,6 +234,11 @@ function onClick(e: MouseEvent): void {
         breakProblem,
       );
       break;
+    case "break-set": {
+      const key = b.dataset["key"] as SettingKey | undefined;
+      if (key) void breakCommand({ set: key, value: val }).then(breakProblem);
+      break;
+    }
     case "break-install":
     case "break-open":
       void installBoardApp(act === "break-open");
@@ -1186,6 +1192,13 @@ function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
   if (target.id === "setPick") {
     showSettingsPage(target.value);
+    return;
+  }
+  if (target.matches("#sheet [data-break-url]")) {
+    void breakCommand({ set: "url", value: target.value.trim() }).then(
+      breakProblem,
+    );
+    target.blur();
     return;
   }
   if (target.matches("#sheet [data-profile]")) {
