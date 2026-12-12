@@ -4,11 +4,11 @@ This file is a template. Nothing runs until someone registers it; `lifeboard-set
 
 ## Suggested schedule
 
-- Cron: `43 22 * * *` in the owner's time zone: 22:43 every night, e.g. `CRON_TZ=America/Los_Angeles 43 22 * * *`. The routine works out itself whether tonight is the night before the board's week starts (`checks/week_start`) and does the week's work then.
+- Cron: `0 0 * * *` in the owner's time zone: midnight every night, e.g. `CRON_TZ=America/Los_Angeles 0 0 * * *`. Midnight leaves the whole night for builds, so a long run never reaches the owner's morning. A run that starts before 06:00 board time belongs to the night before (SKILL.md step 1), so a midnight run is still the board day that just ended. The routine works out itself whether tonight is the night before the board's week starts (`checks/week_start`) and does the week's work then.
 - Which repo: the board's own copy (for the owner, the private copy), never the public lifeboard repo (AGENTS.md "Which repo publishes which board"). The run commits models and opens its PR there.
 - Where it runs:
   - **Cloud (recommended)**: a scheduled task that starts a fresh cloud session in the lifeboard environment each time. The environment's setup script runs `./setup.sh` (Blender, its render libraries, ImageMagick, Node); its network must allow `download.blender.org`. Nothing has to be awake. Most nights the queue is empty and the run stops after one read.
-  - **Mac**: the Claude desktop app → Scheduled, working directory = this repo. The Mac must be **awake** with the app running (System Settings → Battery/Energy → schedule wake, or `sudo pmset repeat wakeorpoweron MTWRFSU 22:40:00`).
+  - **Mac**: the Claude desktop app → Scheduled, working directory = this repo. The Mac must be **awake** with the app running (System Settings → Battery/Energy → schedule wake, or `sudo pmset repeat wakeorpoweron MTWRFSU 23:55:00`).
 - Replaces the weekly run (`.claude/scheduled/weekly-visitor.md`, cron `43 22 * * <day>`): a board that registered that one deletes it when registering this (lifeboard-setup does both).
 
 ## Prompt (paste as the task's prompt)
