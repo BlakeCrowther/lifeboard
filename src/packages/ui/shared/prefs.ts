@@ -260,5 +260,6 @@ export function commitLockValue(): string {
 export function breakSkipCost(): number | undefined {
   const rules = store.get("checks", "break_rules")?.value as
     { skipCost?: unknown } | null | undefined;
-  return rules && rules.skipCost != null ? Number(rules.skipCost) : undefined;
+  const cost = rules && rules.skipCost != null ? Number(rules.skipCost) : NaN;
+  return Number.isFinite(cost) ? Math.max(0, cost) : undefined;
 }

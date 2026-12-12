@@ -112,7 +112,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       bits.push(`<span class="m bad">Overdue · ${relativeDay(e)}</span>`);
     else if (st.slipped && t.due && t.deadline)
       bits.push(
-        `<span class="m hot">Slipped from ${relativeDay(t.due)}</span><span class="m">Due by ${relativeDay(t.deadline)}</span>`,
+        `<span class="m hot">Slipped from ${relativeDay(t.due)}</span><span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
       );
     else if (e === clock.today) bits.push(`<span class="m hot">Today</span>`);
     else bits.push(`<span class="m">${relativeDay(e)}</span>`);
@@ -123,7 +123,9 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       !st.slipped &&
       e !== t.deadline
     )
-      bits.push(`<span class="m">Due by ${relativeDay(t.deadline)}</span>`);
+      bits.push(
+        `<span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
+      );
   }
   if (t.rule)
     bits.push(
@@ -146,7 +148,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
         : age;
     if (age > 0 && first)
       bits.push(
-        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="Planned for ${inSentence(relativeDay(first))} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
+        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="${t.due ? "Planned for" : "Due"} ${inSentence(relativeDay(first))} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
       );
     if (splitDue(t))
       bits.push(

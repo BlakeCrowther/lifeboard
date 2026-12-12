@@ -47,6 +47,11 @@ export function tipRow(...tips: { button: string; note: string }[]): string {
 const pct = (f: number): string => String(Math.round(f * 100)) + "%";
 const hourLabel = (h: number): string =>
   String(h % 12 || 12) + (h < 12 ? " am" : " pm");
+/** The break line, left out when skipping costs nothing. */
+const skipLine = (cost: number): string[] =>
+  cost > 0
+    ? [`Skipping a break costs ${String(cost)} Growth, but never a phase.`]
+    : [];
 /** A note as short lines, one fact each. */
 const lines = (...l: string[]): string =>
   `<ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul>`;
@@ -79,7 +84,7 @@ export const tipLosePoints = (): { button: string; note: string } =>
           `A day that ends under ${pct(RULES.tide.lossBelow)} of its ring takes ${String(RULES.tide.lossPts)} Growth back.`,
           `Tasks left open ${String(RULES.tide.blightAfter)}+ days bring blight. Blight at ${pct(RULES.tide.blightDrainAt)} or more drains Growth every day.`,
           `Low rings and blight take at most ${String(RULES.tide.lossCap)} a day, never below the biome’s start, though that can cost a phase.`,
-          `Skipping a break costs ${String(breakSkipCost() ?? RULES.breaks.skipCost)} Growth, but never a phase.`,
+          ...skipLine(breakSkipCost() ?? RULES.breaks.skipCost),
           `Overdue tasks cloud the scene. Each push to a later day still adds about a third as much. Clearing tasks clears it, and the blight.`,
           `When your rings average under ${pct(RULES.bleach.below)} over ${String(RULES.bleach.days)} days, the scene bleaches. Rings averaging ${pct(RULES.bleach.recoverAt)} for ${String(RULES.bleach.recoverDays)} days bring the colour back.`,
         ),
@@ -104,11 +109,11 @@ export const tipEcosystem = (): { button: string; note: string } =>
     lines(
       `Growth from your rings moves the scene through ${String(RULES.tide.phases)} phases, then on to the next biome.`,
       `Each day you commit tasks lays an egg, unless the scene is bleached. Close the ring and it hatches; end the day short and it’s lost.`,
-      `Full rings in a row raise the chance of a rare egg, up to ${pct(RULES.egg.rareMax)}. Finishing a task that waited ${String(RULES.egg.agedRare)}+ days adds ${pct(RULES.egg.agedBonus)} to the next one; one that waited ${String(RULES.egg.agedExotic)}+ days makes it exotic.`,
+      `Full rings in a row raise the chance of a rare egg, up to ${pct(RULES.egg.rareMax)}. Finishing a task that waited ${String(RULES.egg.agedRare)}+ days adds ${pct(RULES.egg.agedBonus)} to the next one; one that waited ${String(RULES.egg.agedExotic)}+ days makes it exotic (at most ${String(RULES.egg.exoticPerBiome)} per biome).`,
       `A closed ring feeds every resident. After ${String(RULES.resident.sulkAt)} hungry days in a row they sulk; from day ${String(RULES.resident.leaveAt)} the newest leaves, one a day (with Hard mode on, it dies).`,
       `A hatchling stays small until it’s been fed ${String(RULES.egg.growDays)} days. A biome holds ${String(RULES.resident.cap)}; a hatch past that leaves a trinket.`,
       `From ${hourLabel(RULES.tide.warnAt)} the ring card says what’s left today; from ${hourLabel(RULES.tide.lastChanceAt)} a red dot marks the last chance.`,
-      `Lessons are food too: with none for ${String(RULES.lessons.hideAfter)} days, creatures hide.`,
+      `Lessons are food too: once you’ve started them, ${String(RULES.lessons.hideAfter)} days without one and creatures hide.`,
       `Tap a resident to name it or add a note.`,
     ),
   );

@@ -194,8 +194,8 @@ export function describeRule(rule: RecurrenceRule | null | undefined): string {
       const span =
         every === 1 ? `1 ${rule.unit}` : `${String(every)} ${rule.unit}s`;
       return rule.basis === "schedule"
-        ? `Repeats on a schedule: the next one is due ${span} after this one's do date, even if you finish late.`
-        : `The next one is due ${span} after the day you complete this one.`;
+        ? `Repeats on a schedule: the next one's Do on day is ${span} after this one's, even if you finish late.`
+        : `The next one's Do on day is ${span} after the day you complete this one.`;
     }
     case "monthly_day":
       return `Repeats on the ${ordinalNumber(Number(rule.day))} of ${everyMonths(rule.every_months)}${Number(rule.day) > 28 ? " (the last day in shorter months)" : ""}.`;
