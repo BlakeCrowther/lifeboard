@@ -65,7 +65,7 @@ export function viewPlan(): string {
   return `${areaHeader("plan", "calendar", "Plan", "Your month, and what lands on each day.")}
     <div class="split"><div class="col"><section class="sec" style="margin-top:6px"><div class="card pad">
       <div class="cal-h"><button class="iconbtn" data-act="cal" data-dir="-1" aria-label="Previous month">${icon("chevL")}</button><h3 aria-live="polite">${monthName}</h3><button class="iconbtn" data-act="cal" data-dir="1" aria-label="Next month">${icon("chevR")}</button></div>
-      <div class="grid7" role="grid" aria-label="${monthName}">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="wdh" aria-hidden="true">${d}</span>`).join("")}
+      <div class="grid7" role="group" aria-label="${monthName}">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="wdh" aria-hidden="true">${d}</span>`).join("")}
       ${cells.slice(0, weeks).map(dayCell).join("")}</div>
       <div class="legend" style="margin-top:12px">${legend}<span><i style="background:var(--accent);border-radius:50%"></i>Task due</span></div>
     </div></section></div>

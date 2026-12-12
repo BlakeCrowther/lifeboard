@@ -408,6 +408,20 @@ async function main(): Promise<void> {
       errors.push(`new task sheet: ${message(e)}`);
     }
 
+    /* tab lists follow the ARIA tabs pattern: an arrow key selects the next tab and keeps focus on it */
+    await click('[data-act="tab"][data-val="life"]');
+    await page.focus('[aria-label="Life areas"] [aria-selected="true"]');
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    const arrowed = await page.evaluate(() => [
+      document.activeElement?.getAttribute("aria-selected"),
+      location.hash,
+    ]);
+    if (arrowed[0] !== "true" || arrowed[1] !== "#life/money")
+      errors.push(
+        `tabs: ArrowRight from Health should select and focus Money, got ${arrowed.join(" ")}`,
+      );
+
     /* a redraw held back while typing must not swallow the click that submits the form (lessons needed two submits):
        type, let another device write, then press the form's button with a real pointer */
     await click('[data-act="tab"][data-val="lists"]');

@@ -153,7 +153,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .btn.sm::after{content:"";position:absolute;inset:-4px -2px}
 .btn[disabled]{opacity:.45;cursor:default}
 .row-btns{display:flex;flex-wrap:wrap;gap:8px}
-.scroller{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1);padding:2px var(--gut) 4px;scroll-snap-type:x proximity}
+.scroller{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut) * -1);padding:2px var(--gut) 4px;scroll-padding-inline:var(--gut);scroll-snap-type:x proximity}
 .scroller::-webkit-scrollbar{display:none}
 .seg{min-height:44px;padding:0 14px;border-radius:var(--r);background:var(--sunk);color:var(--soft);font-weight:600;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none;scroll-snap-align:start}
 .seg[aria-pressed="true"],.seg[aria-selected="true"]{background:var(--text);color:var(--bg)}
@@ -298,6 +298,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 /* ---------- quick add (inside the add sheet) ---------- */
 .qfield input{font-size:17px;min-height:54px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:26px}
+.pchips .pch-hint{align-self:center;font-size:13px;color:var(--muted)}
 .pchips .chip svg.i{--s:14px}
 .pchips .chip.kind{background:var(--hot);color:var(--ink)}
 .pchips .chip-x{display:inline-grid;place-items:center;width:24px;height:24px;margin:-5px -8px -5px 0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
@@ -315,7 +316,7 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:0;text-align:center}
 .wdh{font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0;letter-spacing:.04em}
 .day{min-height:46px;border-radius:var(--r-s);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:15px}
-.day.out{color:var(--muted);font-weight:400;opacity:.75}
+.day.out{color:var(--muted);font-weight:400}
 .day.today{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .day[aria-pressed="true"]{background:var(--text);color:var(--bg);box-shadow:none}
 .day .dd{display:flex;gap:2px;height:5px}
@@ -370,7 +371,7 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .goal.complete h3{color:var(--muted)}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .qcell{background:var(--sunk);border-radius:var(--r-s);padding:8px 10px;text-align:left;min-height:68px;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.35;color:var(--text)}
-.qcell .q{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between}
+.qcell .q{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px}.qcell .q>span{white-space:nowrap}
 .qcell.now{background:var(--hot);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .qcell.now .q{color:var(--ink)}
 .qcell .ph{color:var(--muted);font-style:italic}
@@ -415,7 +416,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 2px 
 .radios.icons label{min-width:44px;justify-content:center}
 .kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:var(--r-s);padding:4px;margin:6px 0 4px}
 .kinds button{min-height:44px;border-radius:var(--r-s);font-weight:600;font-size:14.5px;color:var(--soft);text-align:center}
-.kinds button[aria-pressed="true"]{background:var(--raise);color:var(--text);box-shadow:var(--shadow)}
+.kinds button[aria-pressed="true"],.kinds button[aria-selected="true"]{background:var(--raise);color:var(--text);box-shadow:var(--shadow)}
 .quick{display:flex;gap:2px 6px;margin-top:4px;flex-wrap:wrap}
 .quick button{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--ink);position:relative}
 .quick button span{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:17px;background:var(--sunk);color:var(--soft)}
@@ -628,7 +629,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .hr.p2 .ha{stroke:var(--r2)}
 .hr.p3 .ha{stroke:var(--r3)}
 .hr.p4 .ha{stroke:var(--r4)}
-.wn{font:600 clamp(13px,3.8vw,17px)/1 var(--num);color:var(--soft)}.wn small{font-size:.72em;font-weight:500;opacity:.75}
+.wn{font:600 clamp(13px,3.8vw,17px)/1 var(--num);color:var(--soft)}.wn small{font-size:.72em;font-weight:500}
 .wr.now .wn,.wr.full .wn{color:var(--text)}
 .wmsg{margin:10px 4px 0;text-align:center;font-size:14.5px;color:var(--muted)}
 /* dusk warning: an amber chip from tide.warnAt; red with a pulsing dot from tide.lastChanceAt */
@@ -780,6 +781,7 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .tgc{padding:12px 12px 12px}
 .tg{display:grid;grid-template-columns:minmax(64px,108px) repeat(12,minmax(0,1fr)) 38px 30px;gap:3px;align-items:center;font-size:13px}
 .tg .h{font-size:10px;font-weight:700;color:var(--muted);text-align:center;white-space:nowrap;overflow:visible}
+.tgr,.tgc{display:contents}
 .tg .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer;min-width:0}button.nm:hover{text-decoration:underline;text-underline-offset:3px}
 .tg .c{aspect-ratio:1;max-height:28px;border-radius:5px;background:var(--sunk);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -828,6 +830,7 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .lsplit>.scroller .seg{justify-content:flex-start;border-radius:var(--r-s);width:100%}
   .lsplit>.scroller .seg .ct{margin-left:auto}
   .lsplit .flow{column-count:1}
+  .lsplit>[role="tabpanel"]{margin-top:0!important}.lsplit>[role="tabpanel"]>.sec:first-child{margin-top:0}
 }
 @media (min-width:1080px){
   .app{max-width:none;padding-left:calc(88px + 28px);padding-right:28px;padding-bottom:64px}
