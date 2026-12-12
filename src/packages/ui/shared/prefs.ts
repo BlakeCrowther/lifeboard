@@ -255,3 +255,11 @@ export function commitLockValue(): string {
   const m = commitLockMinutes();
   return m === Infinity ? "end" : String(m);
 }
+
+/** What a skipped break costs: the board's checks/break_rules.skipCost, else undefined (the game's RULES apply). */
+export function breakSkipCost(): number | undefined {
+  const rules = store.get("checks", "break_rules")?.value as
+    { skipCost?: unknown } | null | undefined;
+  const cost = rules && rules.skipCost != null ? Number(rules.skipCost) : NaN;
+  return Number.isFinite(cost) ? Math.max(0, cost) : undefined;
+}

@@ -1,7 +1,12 @@
 /* Logging habit sessions and the other things Life logs (breaks, check-ins). */
 import { padTwo, type DateString } from "../../dates/index.ts";
 import { isValidException, type SessionException } from "../board-model.ts";
-import { clock, habitWeekOf, relativeDay } from "../shared/clock.ts";
+import {
+  clock,
+  habitWeekOf,
+  inSentence,
+  relativeDay,
+} from "../shared/clock.ts";
 import { statsOf } from "../shared/habit-weeks.ts";
 import { render } from "../shared/redraw.ts";
 import { model, store, viewState } from "../shared/state.ts";
@@ -40,7 +45,7 @@ export function logHabit(
       ),
     () => {
       const st = statsOf(h);
-      return `Logged ${h.name}${date !== clock.today ? " for " + relativeDay(date).toLowerCase() : ""} · ${String(st.week)}/${String(h.target)} this week${st.week === h.target ? ". Target hit!" : ""}`;
+      return `Logged ${h.name}${date !== clock.today ? " for " + inSentence(relativeDay(date)) : ""} · ${String(st.week)}/${String(h.target)} this week${st.week === h.target ? ". Target hit!" : ""}`;
     },
   );
 }

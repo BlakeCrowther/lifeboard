@@ -1,5 +1,5 @@
 /* Week of rings: each day's ring = tasks done ÷ the day's pace or committed, whichever is smaller (SPEC.md "Ring %"); a past day shows its frozen ring
-   (shared/rings.ts), today fills live. Tapping a day opens its tasks below the rings. From tide.warnAt a ring that isn't
+   (shared/rings.ts), today fills live. Tapping a past day shows its tasks in the board's Now column. From tide.warnAt a ring that isn't
    full shows the dusk warning (SPEC.md Dusk warning). */
 import { addDays, daysBetween, type DateString } from "../../dates/index.ts";
 import { dateOfInstant } from "../../dates/clock.ts";
@@ -22,9 +22,6 @@ import {
 import { escapeHtml } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { tipEarnPoints, tipLosePoints, tipRow } from "../shared/tips.ts";
-import { ringTasksOpenByDefault } from "../shared/media.ts";
-import { isFoldOpen, setFoldOpen } from "../shared/prefs.ts";
-import { render } from "../shared/redraw.ts";
 import { boardRingTally, doneDateOf } from "../shared/rings.ts";
 import { fillVoiceString, progressMark } from "../../themes/index.ts";
 import {
@@ -65,8 +62,8 @@ function missedStatus(t: BoardTask, d: DateString): string {
   if (st.kind === "done_late") return "";
   return `<span class="m bad">${st.movedTo ? `Moved ${icon("arrow", 13)} ${relativeDay(st.movedTo)} · ` : ""}${st.kind === "overdue" ? "Overdue" : "Slipped"}</span>`;
 }
-/* a past day's tasks: what got done that day, then what it committed to and missed */
-function pastDayTasks(d: DateString): string {
+/** A past day's tasks for the Now column: what got done that day, then what it committed to and missed. */
+export function pastDayTasks(d: DateString): string {
   const doneOn = (t: BoardTask): boolean => doneDateOf(t) === d;
   const done = model.tasks
     .filter(doneOn)
@@ -81,7 +78,7 @@ function pastDayTasks(d: DateString): string {
     opts: (t: BoardTask) => TaskRowOptions,
     empty: string,
   ): string =>
-    `<section class="sec t1">${sectionHeader(title, "", 1, a.length)}<div class="card">${a.length ? `<ul class="list">${a.map((t) => taskRow(t, opts(t))).join("")}</ul>` : `<p class="empty">${empty}</p>`}</div></section>`;
+    `<section class="sec t1">${sectionHeader(title, "", 1, a.length, 0, 4)}<div class="card">${a.length ? `<ul class="list">${a.map((t) => taskRow(t, opts(t))).join("")}</ul>` : `<p class="empty">${empty}</p>`}</div></section>`;
   return (
     list("Done", done, () => ({}), "Nothing finished that day.") +
     list(
@@ -92,31 +89,13 @@ function pastDayTasks(d: DateString): string {
     )
   );
 }
-export const ringTasksOpen = (): boolean =>
-  isFoldOpen("rtasks", ringTasksOpenByDefault());
-/** Folds the ring card's task panel and brings the card back into view (the panel can run several screens long). */
-export function collapseRingTasks(): void {
-  setFoldOpen("rtasks", false);
-  render();
-  setTimeout(() => {
-    const c = document.querySelector(".card.rings"),
-      y = c?.getBoundingClientRect().top;
-    if (y != null && y < 60) scrollTo(0, Math.max(0, scrollY + y - 60));
-  }, 0);
-}
-
-/** A count tile above the panel: tapping one opens the panel at that list. */
-export interface RingTile {
-  key: string;
-  count: number;
-  label: string;
-  /** tone class: bad, hot */
-  tone?: string;
-  /** the section to scroll to */
-  target: string;
-  /** shown at zero too */
-  always?: boolean;
-}
+/** The day the board's Now column shows: today, or a past day picked on the rings. */
+export const shownDay = (): DateString => {
+  const day = viewState.ringDay;
+  return day && day < clock.today && daysBetween(day, clock.today) < 7
+    ? day
+    : clock.today;
+};
 /** What ending today as it stands would cost, in plain words ('' when nothing). */
 function duskConsequence(dusk: DuskWarning, eggWaiting: boolean): string {
   const more = `finish ${String(dusk.toFeed)} more to feed them`;
@@ -165,15 +144,12 @@ const riverLine = (over: number, river: number): string =>
     ? ` ${String(river)} more ${river === 1 ? "waits" : "wait"} in the river.`
     : "");
 
-export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
+export function weekRings(): string {
   const tally = boardRingTally(),
     theme = currentTheme(),
     days: DateString[] = [];
   for (let i = 6; i >= 0; i--) days.push(addDays(clock.today, -i));
-  const sel = days.includes(viewState.ringDay)
-      ? viewState.ringDay
-      : clock.today,
-    open = ringTasksOpen();
+  const sel = shownDay();
   const lastFull = days
     .slice(0, 6)
     .reverse()
@@ -217,26 +193,9 @@ export function weekRings(panelHtml: string, ringTiles: RingTile[]): string {
         today = d === clock.today,
         full = f >= 1;
       const target = x.target ? String(x.target) : "";
-      return `<li class="wr${today ? " now" : ""}${today && grew ? " grew" : ""}${full ? " full" : ""}${open && d === sel ? " sel" : ""}"><button class="wb" data-act="ring-day" data-val="${d}" aria-pressed="${String(open && d === sel)}" aria-label="${today ? "Today" : weekdayName(weekdayOf(d))}: ${String(n)} of ${target || "0"} done${full ? ", ring closed" : ""}${dayOver ? `, ${String(dayOver)} more past it` : ""}${egg.words ? ", " + egg.words : ""}. Show tasks"><span class="wl">${today ? "Today" : weekdayShortName(weekdayOf(d))}</span>
+      return `<li class="wr${today ? " now" : ""}${today && grew ? " grew" : ""}${full ? " full" : ""}${d === sel && !today ? " sel" : ""}"><button class="wb" data-act="ring-day" data-val="${d}" aria-pressed="${String(d === sel)}" aria-controls="bc-now" aria-label="${today ? "Today" : weekdayName(weekdayOf(d))}: ${String(n)} of ${target || "0"} done${full ? ", ring closed" : ""}${dayOver ? `, ${String(dayOver)} more past it` : ""}${egg.words ? ", " + egg.words : ""}. Show its tasks"><span class="wl">${today ? "Today" : weekdayShortName(weekdayOf(d))}</span>
       <span class="wc"><svg viewBox="0 0 40 40" aria-hidden="true">${progressMark(theme.slots.progress, f, x.target, dayOver)}</svg></span><b class="wn num"><span>${String(n)}${x.target ? `<small>/${target}</small>` : ""}</span></b>${egg.html}</button></li>`;
     })
     .join("");
-  const tiles = ringTiles
-    .filter((x) => x.count || x.always)
-    .map(
-      (x) =>
-        `<button class="rt-tile${x.tone ? " " + x.tone : ""}${x.count ? "" : " zero"}" data-act="ring-tile" data-val="${x.key}" data-id="${x.target}" aria-label="${String(x.count)} ${x.label}. Show them"><b class="num">${String(x.count)}</b><span>${x.label}</span></button>`,
-    )
-    .join("");
-  const what =
-    sel === clock.today
-      ? "Today"
-      : relativeDay(sel) === "yesterday"
-        ? "Yesterday"
-        : weekdayName(weekdayOf(sel));
-  const toggle = `<div class="rt-tiles">${tiles}</div><button class="rt-b" data-act="ring-tasks" aria-expanded="${String(open)}" aria-controls="rtasks"><span class="rt-t">${open ? (sel === clock.today ? "Hide tasks" : `Hide ${what}'s tasks`) : "All tasks"}</span>${icon(open ? "up" : "chevD", 16)}${open ? '<kbd class="rt-k">Esc</kbd>' : ""}</button>`;
-  const body = open
-    ? `<div class="rt-body" id="rtasks">${sel === clock.today ? panelHtml : pastDayTasks(sel)}</div>`
-    : "";
-  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings${open ? " open" : ""}"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${duskLine()}${tipRow(tipEarnPoints(), tipLosePoints())}${toggle}${body}</div></section>`;
+  return `<section class="sec z-now" aria-label="Tasks done of tasks committed, last seven days"><div class="card rings"><ol class="wrow">${cells}</ol>${stamp}<p class="wmsg">${escapeHtml(msg)}</p>${duskLine()}${tipRow(tipEarnPoints(), tipLosePoints())}</div></section>`;
 }

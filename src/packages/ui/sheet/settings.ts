@@ -13,7 +13,11 @@ import {
 } from "../../dates/clock.ts";
 import { hardModeChosen, hardModeOn } from "../../game/index.ts";
 import { breakApp, type BreakStatus } from "../shared/break-app.ts";
-import { firstDayOfHabitWeek, relativeDay } from "../shared/clock.ts";
+import {
+  firstDayOfHabitWeek,
+  inSentence,
+  relativeDay,
+} from "../shared/clock.ts";
 import { escapeHtml, timeOfDay } from "../shared/format.ts";
 import {
   ASSISTANT_SPEEDS,
@@ -120,8 +124,7 @@ function lastBreakLine(): string {
     if (l.kind === "break" && (l.label === "done" || l.label === "skip"))
       at = Math.max(at, l.at ?? 0);
   if (!at) return "No breaks from Break logged yet.";
-  const day = relativeDay(dateOfInstant(at));
-  return `Last break ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day} at ${timeOfDay(at)}.`;
+  return `Last break ${inSentence(relativeDay(dateOfInstant(at)))} at ${timeOfDay(at)}.`;
 }
 const breakWords =
   'data-words="break timer start stop pause resume login lifeboard break"';

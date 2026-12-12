@@ -1,5 +1,6 @@
 /* Page events: every control carries data-act (clicks), data-form (submits) or a name the sheet watches. One listener
    per event type dispatches them. */
+import { moveAlongTabs } from "./tab-keys.ts";
 import { addMonths } from "../../dates/index.ts";
 import type { LessonAction } from "../../game/index.ts";
 import { BUY_LIST_TAGS } from "../../tasks/icons.ts";
@@ -53,7 +54,7 @@ import { useSample } from "../shared/artifact-runtime.ts";
 import { allowCalendar } from "../shared/calendar-watch.ts";
 import { clock, habitWeekOf } from "../shared/clock.ts";
 import { isDateString, plural } from "../shared/format.ts";
-import { phoneLayout, reducedMotion } from "../shared/media.ts";
+import { canShare, phoneLayout, reducedMotion } from "../shared/media.ts";
 import {
   applyTheme,
   currentTheme,
@@ -129,7 +130,8 @@ import {
 } from "../sheet/split.ts";
 import { fillTask, keepTaskForm } from "../sheet/fill-task.ts";
 import { toggleTip } from "../shared/tips.ts";
-import { collapseRingTasks, ringTasksOpen } from "../today/week-rings.ts";
+import { goToColumn, listenForBoard } from "../today/board.ts";
+import { shownDay } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
 import { go, readHash } from "./navigation.ts";
 import { onScroll } from "./render.ts";
@@ -616,31 +618,15 @@ function onClick(e: MouseEvent): void {
       viewState.showTomorrow = !viewState.showTomorrow;
       render();
       break;
-    case "ring-day": {
-      const wasOpen = ringTasksOpen();
-      if (wasOpen && viewState.ringDay === val) setFoldOpen("rtasks", false);
-      else {
-        viewState.ringDay = val;
-        if (!wasOpen) setFoldOpen("rtasks", true);
-      }
+    /* a past day's ring shows that day in the Now column; its ring again, or today's, goes back to today */
+    case "ring-day":
+      viewState.ringDay =
+        val === shownDay() || val === clock.today ? null : val;
       render();
+      goToColumn("now");
       break;
-    }
-    case "ring-tasks":
-      if (ringTasksOpen()) collapseRingTasks();
-      else {
-        setFoldOpen("rtasks", true);
-        render();
-      }
-      break;
-    case "ring-tile":
-      viewState.ringDay = clock.today;
-      setFoldOpen("rtasks", true);
-      setFoldOpen(val, true);
-      render();
-      document
-        .getElementById(id)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    case "board-go":
+      goToColumn(val);
       break;
     case "exp":
       viewState.expanded[val] = !viewState.expanded[val];
@@ -708,7 +694,7 @@ function onClick(e: MouseEvent): void {
     case "groc-share": {
       const text = groceryListText(model.groceries);
       /* the share sheet (Messages, Notes, Reminders…) where the page may open one; else copy */
-      if (typeof navigator.share === "function")
+      if (canShare())
         void navigator
           .share({ title: "Groceries", text })
           .catch((e: unknown) => {
@@ -1268,10 +1254,11 @@ function onKeydown(e: KeyboardEvent): void {
     !lessonRun.deck &&
     !viewState.inspectedKeepsake &&
     !viewState.viewingHabit &&
-    ringTasksOpen() &&
+    shownDay() !== clock.today &&
     !target?.closest("input, textarea, select")
   ) {
-    collapseRingTasks();
+    viewState.ringDay = null;
+    render();
     return;
   }
   if (viewState.sheet && e.key === "Tab") {
@@ -1291,6 +1278,7 @@ function onKeydown(e: KeyboardEvent): void {
       first.focus();
     }
   }
+  moveAlongTabs(e);
   const grip = target?.closest<HTMLElement>("[data-drag]");
   if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
     e.preventDefault();
@@ -1354,6 +1342,7 @@ export function listenForEvents(): void {
   document.addEventListener("change", onChange);
   document.addEventListener("keydown", onKeydown);
   listenForDrags();
+  listenForBoard();
   document
     .getElementById("main")
     ?.addEventListener("focusout", catchUpAfterBlur);

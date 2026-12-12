@@ -5,6 +5,7 @@ import { newUlid, validate, type CollectionDoc } from "../../db/schema.ts";
 import { useDb } from "../shared/artifact-runtime.ts";
 import { clock, minutesNow } from "../shared/clock.ts";
 import {
+  breakSkipCost,
   ecosystemOn,
   gameOn,
   hardModeHistory,
@@ -137,12 +138,7 @@ export function currentGame(): GameState | null {
     .all("logs")
     .filter((l) => l.kind === "lesson")
     .map((l) => l.date);
-  const breakRules = store.get("checks", "break_rules")?.value as
-    { skipCost?: unknown } | null | undefined;
-  const skipCost =
-    breakRules && breakRules.skipCost != null
-      ? Number(breakRules.skipCost)
-      : undefined;
+  const skipCost = breakSkipCost();
   try {
     /* names carry the board day each was given, so the log names a resident as it was called that day */
     const residents = residentRecords().map((doc) => ({

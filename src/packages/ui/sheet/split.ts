@@ -10,7 +10,12 @@ import {
   spaceSteps,
 } from "../../tasks/index.ts";
 import type { BoardTask } from "../board-model.ts";
-import { clock, relativeDay, weekdayName } from "../shared/clock.ts";
+import {
+  clock,
+  inSentence,
+  relativeDay,
+  weekdayName,
+} from "../shared/clock.ts";
 import type { UndoRecord } from "../../db/index.ts";
 import {
   capitalize,
@@ -217,7 +222,9 @@ export function splitFields(c: Sheet): {
   const pushes = pushCount({ eff: effectiveDateOf(t) || null, days: t.days });
   const about = [
     pushes ? `Pushed ${String(pushes)}×` : "",
-    t.deadline ? `deadline ${relativeDay(t.deadline)}` : "no deadline",
+    t.deadline
+      ? `due by ${inSentence(relativeDay(t.deadline))}`
+      : "no due date",
   ]
     .filter(Boolean)
     .join(", ");

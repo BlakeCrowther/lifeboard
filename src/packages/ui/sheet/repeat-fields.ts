@@ -45,7 +45,7 @@ export function repeatFields(r: RecurrenceRule | null): string {
       ]) +
       sel("basis", "Counted from", [
         ["completion", "The day I finish it"],
-        ["schedule", "Its do date"],
+        ["schedule", "Its Do on day"],
       ]);
   else if (k === "monthly_day" && p !== "monthly_first")
     f =
@@ -118,7 +118,7 @@ export function syncRepeatFields(
     help.textContent = rule
       ? ruleDescription(rule) +
         (rule.kind !== "interval"
-          ? " Set the do date on a matching day so the chain stays anchored."
+          ? " Set Do on to a matching day to keep the repeats in step."
           : "")
       : "";
 }

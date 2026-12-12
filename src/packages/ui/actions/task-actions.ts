@@ -321,7 +321,7 @@ export function copyText(text: string): Promise<boolean> {
    If the page can't start it (connector not allowed), copy the task to paste into Duet instead. */
 const CLAUDE_CODE_REMOTE = "Claude Code Remote";
 function duetRunText(t: BoardTask): string {
-  const when = [t.due && `due ${t.due}`, t.deadline && `deadline ${t.deadline}`]
+  const when = [t.due && `do on ${t.due}`, t.deadline && `due by ${t.deadline}`]
     .filter(Boolean)
     .join(", ");
   const who = profile.name || "The owner";

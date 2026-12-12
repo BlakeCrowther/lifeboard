@@ -11,7 +11,7 @@ import {
 import { gameRun } from "../game/game.ts";
 import type { BoardTask } from "../board-model.ts";
 import { voiceSuffix } from "./voice.ts";
-import { clock, relativeDay } from "./clock.ts";
+import { clock, inSentence, relativeDay } from "./clock.ts";
 import { lockLabel, lockMinutesLeft } from "./commitments.ts";
 import { escapeHtml } from "./format.ts";
 import { icon } from "./icons.ts";
@@ -112,7 +112,7 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       bits.push(`<span class="m bad">Overdue · ${relativeDay(e)}</span>`);
     else if (st.slipped && t.due && t.deadline)
       bits.push(
-        `<span class="m hot">Slipped from ${relativeDay(t.due)}</span><span class="m">Due by ${relativeDay(t.deadline)}</span>`,
+        `<span class="m hot">Slipped from ${relativeDay(t.due)}</span><span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
       );
     else if (e === clock.today) bits.push(`<span class="m hot">Today</span>`);
     else bits.push(`<span class="m">${relativeDay(e)}</span>`);
@@ -123,7 +123,9 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       !st.slipped &&
       e !== t.deadline
     )
-      bits.push(`<span class="m">Deadline ${relativeDay(t.deadline)}</span>`);
+      bits.push(
+        `<span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
+      );
   }
   if (t.rule)
     bits.push(
@@ -146,16 +148,16 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
         : age;
     if (age > 0 && first)
       bits.push(
-        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="First committed ${relativeDay(first)}; it hasn't been done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
+        `<span class="chip${blightAge >= RULES.tide.blightAfter ? " bad" : ""}" title="${t.due ? "Planned for" : "Due"} ${inSentence(relativeDay(first))} and not done since">Missed ${String(age)}d${pushes > 0 ? ` · pushed ${String(pushes)}×` : ""}</span>`,
       );
     if (splitDue(t))
       bits.push(
-        `<span class="chip hot" title="Pushed ${String(pushes)} times. Open it to break it into steps">Split?</span>`,
+        `<span class="chip hot" title="Pushed ${String(pushes)} times. Open it to break it into steps.">Split?</span>`,
       );
     const left = e === clock.today ? lockMinutesLeft(t) : 0;
     if (left > 0 && left !== Infinity)
       bits.push(
-        `<span class="chip" title="Moving it off today before then won't count as missed">${icon("snooze", 13)}Locks in ${lockLabel(left)}</span>`,
+        `<span class="chip" title="Until then you can move it off today without it counting as missed">${icon("snooze", 13)}Locks in ${lockLabel(left)}</span>`,
       );
   }
   bits.push(treeChips(t));
@@ -177,8 +179,8 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
 /** A task as a prompt for Claude: a fresh chat, or (duet) the owner's Duet agent. */
 export function taskPrompt(t: BoardTask, duet: boolean): string {
   const when: string[] = [];
-  if (t.due) when.push(`do date ${t.due}`);
-  if (t.deadline) when.push(`deadline ${t.deadline}`);
+  if (t.due) when.push(`do on ${t.due}`);
+  if (t.deadline) when.push(`due by ${t.deadline}`);
   const lines = [
     duet
       ? `Lifeboard task: “${t.title}”. Help me work on this one now.`
