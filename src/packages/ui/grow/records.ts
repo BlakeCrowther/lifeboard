@@ -181,7 +181,7 @@ function ringRecords(): string {
 }
 export function recordsCard(): string {
   const mode = viewState.recordsView === "rings" ? "rings" : "habits";
-  const seg = `<div class="seg" role="tablist" aria-label="Records">${[
+  const seg = `<div class="segc" role="tablist" aria-label="Records">${[
     ["habits", "Habits"],
     ["rings", "Rings"],
   ]
