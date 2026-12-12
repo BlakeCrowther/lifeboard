@@ -26,8 +26,8 @@ export function viewPlan(): string {
   const sixth = cells[35];
   const weeks = sixth && datePartsOf(sixth).month - 1 !== month ? 35 : 42;
   const sel = viewState.calendarDay;
-  const dueOn = (d: string): boolean =>
-    model.tasks.some((t) => !t.done && effectiveDateOf(t) === d);
+  const dueOn = (d: string): number =>
+    model.tasks.filter((t) => !t.done && effectiveDateOf(t) === d).length;
   const dayTasks = model.tasks.filter(
     (t) => !t.done && effectiveDateOf(t) === sel,
   );
@@ -35,13 +35,16 @@ export function viewPlan(): string {
   const dayCell = (d: string): string => {
     const x = eventsOn(model.events, d),
       n = x.allDay.length + x.timed.length,
-      hasTask = dueOn(d);
+      due = dueOn(d),
+      hasTask = due > 0,
+      /* busy days get a warmer fill: 2 tasks, 3-4, 5 or more */
+      load = due >= 5 ? 3 : due >= 3 ? 2 : due >= 2 ? 1 : 0;
     const dots =
       [...x.allDay, ...x.timed]
         .slice(0, 3)
         .map((e) => `<i style="--c:${eventColor(e)}"></i>`)
         .join("") + (hasTask ? '<i style="--c:var(--accent)"></i>' : "");
-    return `<button class="day${datePartsOf(d).month - 1 !== month ? " out" : ""}${d === clock.today ? " today" : ""}" data-act="day" data-d="${d}" aria-pressed="${String(d === sel)}" aria-label="${longDate(d)}${n ? ", " + plural(n, "event") : ""}${hasTask ? ", tasks due" : ""}"><span class="num">${String(datePartsOf(d).day)}</span><span class="dd">${dots}</span></button>`;
+    return `<button class="day${datePartsOf(d).month - 1 !== month ? " out" : ""}${d === clock.today ? " today" : ""}${load ? ` load${String(load)}` : ""}" data-act="day" data-d="${d}" aria-pressed="${String(d === sel)}" aria-label="${longDate(d)}${n ? ", " + plural(n, "event") : ""}${hasTask ? ", " + plural(due, "task") + " due" : ""}"><span class="num">${String(datePartsOf(d).day)}</span><span class="dd">${dots}</span></button>`;
   };
   const legend = [
     ...new Map(
@@ -63,13 +66,13 @@ export function viewPlan(): string {
         ? rel
         : shortDate(sel);
   return `${areaHeader("plan", "calendar", "Plan", "Your month, and what lands on each day.")}
-    <div class="split"><div class="col"><section class="sec" style="margin-top:6px"><div class="card pad">
+    <div class="split"><div class="col"><section class="sec" style="margin-top:6px"><div class="card pad cal-c">
       <div class="cal-h"><button class="iconbtn" data-act="cal" data-dir="-1" aria-label="Previous month">${icon("chevL")}</button><h3 aria-live="polite">${monthName}</h3><button class="iconbtn" data-act="cal" data-dir="1" aria-label="Next month">${icon("chevR")}</button></div>
       <div class="grid7" role="group" aria-label="${monthName}">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="wdh" aria-hidden="true">${d}</span>`).join("")}
       ${cells.slice(0, weeks).map(dayCell).join("")}</div>
-      <div class="legend" style="margin-top:12px">${legend}<span><i style="background:var(--accent);border-radius:50%"></i>Task due</span></div>
+      <div class="legend cal-lg">${legend}<span><i style="background:var(--accent);border-radius:50%"></i>Task due</span><span><i class="busy"></i>Busy day</span></div>
     </div></section></div>
-    <div class="col"><section class="sec">${sectionHeader(dayTitle, `<span class="small muted">${longDate(sel)}</span>`)}
+    <div class="col"><section class="sec plan-day">${sectionHeader(dayTitle, `<span class="small muted">${longDate(sel)}</span>`)}
       ${scheduleCard(sel, sel === clock.today)}
       <div class="group-l" style="margin-top:14px">Tasks on this day <span class="ct num">${String(dayTasks.length)}</span></div>
       ${dayTasks.length ? `<div class="card"><ul class="list">${dayTasks.map((t) => taskRow(t)).join("")}</ul></div>` : `<p class="empty tiny" style="padding:2px 4px">No tasks land here. The + button adds one on ${shortDate(sel)}.</p>`}

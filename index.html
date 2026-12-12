@@ -323,6 +323,28 @@ details.more[open]>summary svg.i{transform:rotate(90deg)}
 .day[aria-pressed="true"]{background:var(--text);color:var(--bg);box-shadow:none}
 .day .dd{display:flex;gap:2px;height:5px}
 .day .dd i{width:5px;height:5px;border-radius:50%;background:var(--c,var(--faint))}
+/* busy days: a warmer fill the more tasks land there (2, 3-4, 5+); the selected day keeps its solid fill */
+.day.load1:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.day.load2:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 17%,transparent)}
+.day.load3:not([aria-pressed="true"]){background:color-mix(in srgb,var(--accent) 27%,transparent)}
+.day.out .dd{opacity:.5}
+.cal-lg{margin-top:12px}
+.legend i.busy{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+/* phone and tablet: a short month so the chosen day's schedule and tasks start on the first screen */
+@media (max-width:899.98px){
+  .cal-c.card.pad{padding:2px 8px 8px}
+  .cal-h{min-height:40px}
+  .cal-h h3{font-size:calc(17px*var(--dz))}
+  .wdh{font-size:10.5px;padding:0 0 2px}
+  .grid7{row-gap:2px}
+  .day{min-height:36px;font-size:13.5px;gap:1px}
+  .day.out{color:var(--faint)}
+  .day .dd{height:4px}
+  .day .dd i{width:4px;height:4px}
+  .cal-lg{margin:6px 4px 0;font-size:11.5px;gap:10px}
+  .cal-lg i{width:8px;height:8px}
+  .plan-day>.sec-h{margin-bottom:2px}
+}
 
 /* ---------- lists ---------- */
 .item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;column-gap:2px;min-height:48px;padding:0}
