@@ -39,14 +39,20 @@ export function taskBoard(cols: BoardColumn[]): string {
 let boardLeft = 0;
 const boardEl = (): HTMLElement | null =>
   document.querySelector<HTMLElement>("#main .board");
-/** Marks the chip of the column in view; on a wide screen every column is in view and no chip shows. */
-function markChip(board: HTMLElement): void {
-  const cols = [...board.querySelectorAll<HTMLElement>(".bcol")],
-    left = board.getBoundingClientRect().left;
+/** The index of the column in view (the leftmost one more than half in). */
+function columnInView(board: HTMLElement, cols: HTMLElement[]): number {
+  const left = board.getBoundingClientRect().left;
   let at = 0;
   cols.forEach((c, i) => {
     if (c.getBoundingClientRect().left - left < c.offsetWidth / 2) at = i;
   });
+  return at;
+}
+/** Marks the chip of the column in view; on a wide screen every column is in view and no chip shows. */
+function markChip(board: HTMLElement): void {
+  const at = columnInView(board, [
+    ...board.querySelectorAll<HTMLElement>(".bcol"),
+  ]);
   board.parentElement?.querySelectorAll(".bchip").forEach((b, i) => {
     if (i === at) b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
@@ -59,8 +65,16 @@ export function restoreBoard(): void {
   board.scrollLeft = boardLeft;
   markChip(board);
 }
-/** Brings a column into view (on a wide screen it already is, so the page doesn't move). */
-export function goToColumn(key: string): void {
+/** The key of the column beside the one in view (dir -1 or 1), when the board is swiped sideways; null at either end. */
+export function columnBeside(board: HTMLElement, dir: -1 | 1): string | null {
+  if (board.scrollWidth <= board.clientWidth) return null;
+  const cols = [...board.querySelectorAll<HTMLElement>(".bcol")],
+    next = cols[columnInView(board, cols) + dir];
+  return next ? next.id.replace(/^bc-/, "") : null;
+}
+/** Brings a column into view (on a wide screen it already is, so the page doesn't move). With page false only the board
+    swipes, so a drag in progress keeps its place on the page. */
+export function goToColumn(key: string, page = true): void {
   const board = boardEl(),
     col = document.getElementById("bc-" + key);
   if (!board || !col) return;
@@ -74,6 +88,7 @@ export function goToColumn(key: string): void {
         (parseFloat(getComputedStyle(board).scrollPaddingLeft) || 0),
       behavior,
     });
+  if (!page) return;
   const top = col.getBoundingClientRect().top;
   if (top < 0 || top > innerHeight * 0.6)
     board.parentElement?.scrollIntoView({ block: "start", behavior });

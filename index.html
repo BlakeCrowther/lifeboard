@@ -193,7 +193,11 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .listbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.listbar .sortc{margin:0 0 0 auto}
 .sortc{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sortc select{width:auto;min-height:44px;font-size:14.5px;font-weight:600;padding:0 30px 0 12px;border-radius:var(--r);background-color:var(--sunk);box-shadow:none;color:var(--soft)}
-.task.dragging{z-index:5;box-shadow:var(--lift);border-radius:var(--r-s);transition:none;opacity:.97;background:var(--raise)}
+.task.dragging{transition:none;border-radius:var(--r-s);background:var(--sunk);outline:2px dashed var(--line2);outline-offset:-2px}
+.task.dragging>*{visibility:hidden}
+.drag-ghost{position:fixed;left:0;top:0;z-index:60;margin:0;list-style:none;pointer-events:none;background:var(--raise);border-radius:var(--r-s);box-shadow:var(--lift);opacity:.96;will-change:transform}
+.dragging-task,.dragging-task *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.bchip.over{background:var(--tabon);color:var(--tabtext);outline:2px solid var(--fill);outline-offset:2px}
 .tray{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
 .research{width:100%}
 .research summary,.th-own summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}

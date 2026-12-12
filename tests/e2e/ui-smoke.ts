@@ -397,6 +397,72 @@ async function main(): Promise<void> {
       errors.push(`new task sheet: ${message(e)}`);
     }
 
+    /* on a phone the board's columns sit side by side off screen: a task dragged and held at the board's right side
+       swipes it to Tomorrow and drops there; one dragged onto a column's chip lands in that column */
+    try {
+      const restore = page.viewportSize();
+      await page.setViewportSize({ width: 400, height: 844 });
+      await click('[data-act="tab"][data-val="today"]');
+      await click('.bchip[data-val="now"]');
+      await page.waitForTimeout(600);
+      const id = await page.$eval(
+        "#bc-now .task:has([data-drag])",
+        (t) => (t as HTMLElement).dataset["id"] ?? "",
+      );
+      const inColumn = (key: string): Promise<boolean> =>
+        page.$eval(
+          `#bc-${key}`,
+          (c, task) => !!c.querySelector(`.task[data-id="${task}"]`),
+          id,
+        );
+      const pick = async (): Promise<{ x: number; y: number }> => {
+        const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
+        await grip.scrollIntoViewIfNeeded();
+        const r = await grip.boundingBox();
+        if (!r) throw new Error("no grip on a Now task");
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(r.x, r.y + 12, { steps: 3 });
+        return { x: r.x, y: r.y };
+      };
+      const at = await pick();
+      await page.mouse.move(392, at.y + 20, { steps: 6 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".bchip[aria-current]")
+            ?.getAttribute("data-val") === "tomorrow",
+        undefined,
+        { timeout: 5000 },
+      );
+      await page.mouse.move(200, at.y + 20);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (!(await inColumn("tomorrow")))
+        errors.push(
+          "drag: held at the board's side, the task should land in Tomorrow",
+        );
+      await click('.bchip[data-val="tomorrow"]');
+      const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
+      const r = await grip.boundingBox(),
+        chip = await page.locator('.bchip[data-val="week"]').boundingBox();
+      if (!r || !chip) throw new Error("no grip or chip");
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2, {
+        steps: 8,
+      });
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (!(await inColumn("week")))
+        errors.push(
+          "drag: dropped on the This week chip, the task should land in This week",
+        );
+      if (restore) await page.setViewportSize(restore);
+    } catch (e) {
+      errors.push(`drag across the board: ${message(e)}`);
+    }
+
     /* tab lists follow the ARIA tabs pattern: the arrow along the list selects the next tab and keeps focus on it */
     await click('[data-act="tab"][data-val="life"]');
     await page.focus('[aria-label="Life areas"] [aria-selected="true"]');
