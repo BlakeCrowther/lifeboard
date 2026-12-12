@@ -17,6 +17,7 @@ import {
   parseBreakStatus,
   type BreakStatus,
 } from "../break-status.ts";
+import type { SettingKey } from "../../../../break/desktop/src/control.ts";
 
 export type { BreakStatus };
 
@@ -148,8 +149,17 @@ const exited = (child: DesktopChild): Promise<number | null> =>
   });
 
 export type BreakCommand =
-  "start" | "now" | "pause" | "resume" | "login-on" | "login-off";
-const ARGS: Record<Exclude<BreakCommand, "start">, string> = {
+  | "start"
+  | "now"
+  | "pause"
+  | "resume"
+  | "login-on"
+  | "login-off"
+  | { set: SettingKey; value: string };
+const ARGS: Record<
+  Exclude<BreakCommand, "start" | { set: SettingKey }>,
+  string
+> = {
   now: "--now",
   pause: "--pause=60",
   resume: "--resume",
@@ -214,7 +224,15 @@ export async function breakCommand(
       if (!(await startBreak(desktop, run, now.launch)))
         problem = "Break didn’t start. Run break-setup in your board’s copy.";
     } else if (!breakRunning(now, sent)) problem = "Break isn’t running.";
-    else await exited(run.spawn(now.launch[0], [now.launch[1], ARGS[command]]));
+    else
+      await exited(
+        run.spawn(now.launch[0], [
+          now.launch[1],
+          typeof command === "string"
+            ? ARGS[command]
+            : `--set=${command.set}=${command.value}`,
+        ]),
+      );
     // Break rewrites its status as it takes the command: wait for that, up to 8 s for a starting app.
     for (let i = 0; !problem && i < 16; i++) {
       await new Promise((r) => setTimeout(r, 500));

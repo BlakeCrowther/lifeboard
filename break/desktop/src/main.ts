@@ -13,7 +13,6 @@ import {
   powerMonitor,
   screen,
   session,
-  shell,
   Tray,
   WebContentsView,
   type Input,
@@ -28,6 +27,7 @@ import {
   STATUS_FILE,
   statusDoc,
   type Command,
+  type SettingKey,
 } from "./control.ts";
 import { loginOn, setLogin } from "./login.ts";
 import {
@@ -36,7 +36,11 @@ import {
   plainChromeUserAgent,
   shouldGoHome,
 } from "./rules.ts";
-import { settingsFromText, type BreakSettings } from "./settings.ts";
+import {
+  parseSettings,
+  settingsFromText,
+  type BreakSettings,
+} from "./settings.ts";
 import { BreakTimer, type Effect, type EndReason } from "./timer.ts";
 
 const BAR_HEIGHT = 64;
@@ -75,10 +79,7 @@ function readSettingsFile(): BreakSettings {
 }
 let settings = readSettingsFile();
 
-function writeSetting(
-  key: "workMinutes" | "breakMinutes",
-  value: number,
-): void {
+function writeSetting(key: SettingKey, value: number | string): void {
   let raw: Record<string, unknown> = {};
   try {
     raw = JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<
@@ -210,12 +211,12 @@ function writeStatus(off = false): void {
   const doc = statusDoc(
     off ? "off" : timer.status(at),
     timer.pausedUntil,
-    { workMinutes: settings.workMinutes, breakMinutes: settings.breakMinutes },
+    settings,
     login,
     launch,
     at,
   );
-  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${String(doc.workMinutes)} ${String(doc.breakMinutes)}`;
+  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${JSON.stringify(settings)}`;
   if (
     !off &&
     text === statusWritten.text &&
@@ -230,6 +231,17 @@ function writeStatus(off = false): void {
   }
 }
 
+/** A setting sent by the board: kept only when it passes the same checks as the file, else ignored. */
+function changeSetting(key: SettingKey, text: string): void {
+  const value = key === "url" ? text.trim() : Number(text);
+  if (parseSettings({ [key]: value })[key] !== value) {
+    log(`setting-refused\t${key}`);
+    return;
+  }
+  writeSetting(key, value);
+  if (key === "workMinutes") timer.resetWork(now());
+}
+
 /** A command from the board's desktop app (or the command line), handed over by a second launch. */
 function run(command: Command): void {
   log(`command\t${JSON.stringify(command)}`);
@@ -237,6 +249,7 @@ function run(command: Command): void {
   else if (command.kind === "pause")
     timer.pause(now(), command.minutes * 60_000);
   else if (command.kind === "resume") timer.reset(now());
+  else if (command.kind === "set") changeSetting(command.key, command.value);
   else {
     try {
       setLogin(command.on, launch);
@@ -296,14 +309,6 @@ function refreshTray(): void {
       choices("Work", "workMinutes", [25, 30, 45, 50, 60, 90]),
       choices("Break", "breakMinutes", [2, 3, 5, 10, 15]),
       { type: "separator" },
-      {
-        label: "Open settings file",
-        click: () => {
-          if (!fs.existsSync(settingsFile))
-            fs.writeFileSync(settingsFile, "{}\n");
-          void shell.openPath(settingsFile);
-        },
-      },
       {
         label: "Quit until next login",
         click: () => {

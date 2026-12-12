@@ -32,7 +32,7 @@ cat ~/.config/LifeboardBreak/settings.json 2>/dev/null || echo "(all defaults)"
 | skipDelaySeconds | number  | 15      | Skip stays disabled this long                                                                           |
 | url              | string  | ""      | page shown; empty = bundled placeholder. Lifeboard = the user's own live lifeboard artifact (see below) |
 
-A missing key or a bad value falls back to its default (`src/settings.ts`). The running app re-reads the file within 2 s, so there is no restart. Work and break lengths can also be changed from the tray menu, which writes the same file.
+A missing key or a bad value falls back to its default (`src/settings.ts`). The running app re-reads the file within 2 s, so there is no restart. Every key can also be changed from the board (Settings → Break, with the board's desktop app) and the lengths from the tray menu; both write this same file, and there is no "open settings file" item in the tray.
 
 Finding the url: never hardcode one in this repo. Run Artifact `list` and pick the user's live lifeboard (usually the pinned one titled "lifeboard"); confirm with the user. Before choosing, check it is not a mock/test build: read its `index.html` and reject it if it loads `dist/fake-db.js`/`mockdata.js` (those have no live db, so skips would not be saved).
 

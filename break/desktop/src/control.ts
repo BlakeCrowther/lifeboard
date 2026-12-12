@@ -15,7 +15,19 @@ export type Command =
   | { kind: "now" }
   | { kind: "pause"; minutes: number }
   | { kind: "resume" }
-  | { kind: "login"; on: boolean };
+  | { kind: "login"; on: boolean }
+  | { kind: "set"; key: SettingKey; value: string };
+
+/** The settings the board can change (`--set=key=value`); Break checks the value before it saves it. */
+export const SETTING_KEYS = [
+  "workMinutes",
+  "breakMinutes",
+  "postponeMinutes",
+  "maxPostpones",
+  "skipDelaySeconds",
+  "url",
+] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /** The first command in a launch's arguments, or null. Pause minutes are capped at a day. */
 export function commandOf(argv: readonly string[]): Command | null {
@@ -30,6 +42,9 @@ export function commandOf(argv: readonly string[]): Command | null {
     }
     const login = /^--login=(on|off)$/.exec(arg);
     if (login) return { kind: "login", on: login[1] === "on" };
+    const set = /^--set=([A-Za-z]+)=(.*)$/s.exec(arg);
+    const key = SETTING_KEYS.find((k) => k === set?.[1]);
+    if (set && key) return { kind: "set", key, value: set[2] ?? "" };
   }
   return null;
 }
@@ -43,6 +58,11 @@ export interface StatusDoc {
   pausedUntil: number | null;
   workMinutes: number;
   breakMinutes: number;
+  postponeMinutes: number;
+  maxPostpones: number;
+  skipDelaySeconds: number;
+  /** the page shown during a break; empty = the bundled placeholder */
+  url: string;
   login: boolean | null;
   launch: [string, string];
   at: number;
@@ -51,7 +71,7 @@ export interface StatusDoc {
 export function statusDoc(
   status: Status | "off",
   pausedUntil: number | null,
-  lengths: { workMinutes: number; breakMinutes: number },
+  lengths: Pick<StatusDoc, SettingKey>,
   login: boolean | null,
   launch: [string, string],
   at: number,
