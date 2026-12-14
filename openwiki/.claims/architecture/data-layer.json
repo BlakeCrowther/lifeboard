@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7617e2f211c2442593ce42b43267fd6adb0321d1928a64f9d44c08ae486983ad",
+  "pageVersion": "sha256:248b98128b8715435dd9fb74e5d26c091d1fff63df8d68a53f6a6ff541a4bd6f",
   "claims": [
     {
       "id": "claim_66693fa7417d4642b0c1e12a3ba2c95f",
       "statement": "Collection documents are zod looseObjects: unknown extra fields are allowed so older docs keep working, while known fields must have the right type and optional fields may be missing or null.",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L117-L160",
-          "version": "repo-lines-v1:sha256:dd141a7611d24555a6c96bcb4340beee539afd1f226fee829f6bafe2d1c3dcf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5OGMxZjkwN2I0OTRiYzkxNTM0M2RiZjczYTRjYWQ4NDRhNzE3MGM5NWM5OWJhYWJiMWZhMDgzYTdkNjUwY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNzI1ZjhkNmFmNzY1ZGViM2VlMDk5ZWQyZDBkMmJmZWExMTlmMzM5MDkyOThlZmEyMDk5MDgxNDI0NmMyNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxZWFjZTAwZDUxYzZjM2JjNmZjY2E3YmJlNzZjMjE2MjJhZmE5MjRjOWQ2YmEyZmViYWRkYmRjMWY5ZWQxZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MGRhM2I3NzFhZTcxZGE5YzgwYzVkYjNmM2Q4NmFmMTc4ZDgyMjg3Y2I4NGI4NmYwZTZjNjdlZjJiZWIyMWMifQ"
+          "resource": "repo://src/packages/db/lib/schemas.ts#L116-L166",
+          "version": "repo-lines-v1:sha256:3abaa95c8f16be355f4432dcf9cdaeef7cd61b69dbe4b47e3aac670ae9edabe9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkN2E5NDU3NzYzMDFkYjg5YTFmNTQ4MDVhMGE0ODA4MWNmYmY1MzY0OGRhOGJiYmM5ZmQ5NDRkOTU1YzgzM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNzI1ZjhkNmFmNzY1ZGViM2VlMDk5ZWQyZDBkMmJmZWExMTlmMzM5MDkyOThlZmEyMDk5MDgxNDI0NmMyNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMWIzM2RhZjQ1OGQ4OGIzOGZiYmI0MTY4YTA5NWQ2ZjY3NjRjMTJlMDNjNGI2NDgyMTExM2U0YTYwMjc2N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MGRhM2I3NzFhZTcxZGE5YzgwYzVkYjNmM2Q4NmFmMTc4ZDgyMjg3Y2I4NGI4NmYwZTZjNjdlZjJiZWIyMWMifQ"
         }
       ]
     },
@@ -27,7 +27,7 @@
       "statement": "STORE_COLLECTIONS get a live store listener, while OPTIONAL_COLLECTIONS (visitors_met, keepsakes, sources, lessons, lesson_answers) are read on demand and never listened to by the store.",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L370-L390",
+          "resource": "repo://src/packages/db/lib/schemas.ts#L398-L418",
           "version": "repo-lines-v1:sha256:1095b19c44848c069360163b5671a4baec1d1342600b3a6cde3efe7e55b0d9f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMGQzMjA5ZGVlYWNmOGZhMjYyMzUwYzQ0ZWM5ZjBkMWFlY2Q4YjFiYmJjYTM1NTU1MWRlZjU5NGYzZTViYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ODUxNWU2MDBhNTU1MDE1ODVkYjg2NGQ1MzMzOTVmZjYyNDBkM2MxY2RmMGM2ZTk5YjYxOTE0YjNmNDJiOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjNGU5YmM3NWQ1NGI2OWJmYTlmYmVjNTk1Y2YzYWE1ODJkZmNlOGNhMTFkZjZhMmZhZGNiYTU5MmM2YTJhYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlZTllNmQ5NDM3NzM5ZGY2YzQzYmE1NjAyZDAyZmY3Njk1MGY2MzMyMjVmYzFmYjNiMTY4YTA2OWVhZTJhODEifQ"
         }
       ]
@@ -149,10 +149,24 @@
           "version": "repo-lines-v1:sha256:09234b7d084e1bfe07523fe6e7f7940742642e0e5293058890805ee2f945ea6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkxNjVlOTExNDc1ZjQ1Mjc3MTVlMzU0Mzg3YWVkNjRlYjY3MjMzNWIwMDc0N2ZhNmFkZjdkMjBkNmRjOWE3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNjNTc4ZjRhMmU5MzAwNDczOTA4NDgxYzk5YTlmY2ZkOTg5ZjhmYzY3OWJjMTg2OGE5ZTdiMWFkZmQwMjc0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjYyOWJkZjRiYzY5OTk0Y2M5ODlkNTYzMDVlODM2YjQzNGQ5NDM1MTAwYzM0ZjgwMDBjNWI3NzhlYWMxMTI2YiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_7db5b0cc3e3f452eb64ce482d61030d3",
+      "statement": "validateCheckValue checks the value of the checks docs that have a fixed shape (riddles and connections) and accepts any other doc id.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/db/lib/schemas.ts#L364-L388",
+          "version": "repo-lines-v1:sha256:d41fedbc5b050c431fce630c6456120a538f5d7e586d0e5fd1b369358a18ce90:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YWFkNTgxMjViY2IxMGU0NmMzMGM2NDU1YzFlZmI0OTczMGM5ZGRiYWY2ODY5NzNhNmU0MGRmMTlmMmUyZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZjI1M2IwNjBiNzM5YjlmMDZjYmI1YjdiZTc4ODU1NGM4YjQ3OTY3NmM5ZmM1MGE4Y2YwMTQzNDZjYjEwYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkZjFmMGMwMmUzNTU1Mzc3N2Q3M2ExMjVhYWNlNDljYTU2MjBhOTVlOWNmNmExZDU0NzhhOTNlY2MzOGE5MWQifQ"
+        },
+        {
+          "resource": "repo://src/packages/db/lib/validate.ts#L40-L48",
+          "version": "repo-lines-v1:sha256:77a0562ba60066670ca0d70de487a8c5e40cf4b88861b30bf0269344b02572b8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2EyNDk2Nzc3YjI0MzA5ZjAzZjg4NjMzYWMzYmQ1YWM5OGVkMGYzMDY2NzE3NGU3Mzg0MWIxNWJhOTNhYzFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdmZDhlZDg5MGE4ZGZmMWRkOTNhNWI5MzM0OWNmNzY3MzExNmViMjJhZjBmYzU5YjQwZmRlZjY2ZDgzMmUxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZjNTQ0NzI3ZTZkMGRjNjdmZmUwZTA3YzVlNWRmNzEwZjMyNDE0ZmRlOTQwOWFiNDM3ZTM0ODg1NWE0ZjYyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-13T21:23:12.556Z"
   }
 }

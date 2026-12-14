@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e3796fd380162954b166947422ece63ff964f010a169eb5bed4f2bc6592dc680",
+  "pageVersion": "sha256:a99ce99f449a8c4d59916e3f0c68ed34162f0855445e5ec50e5e74e4aafe5daf",
   "claims": [
     {
       "id": "claim_81fb6c7f1c8d4cc6b789b2282a742cdd",
@@ -38,15 +38,11 @@
     },
     {
       "id": "claim_9e8a3a728d734747b6bf69d659b02e7a",
-      "statement": "The UI smoke test serves the repo through the shared static server, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, checks tips and the demo badge, and fails on page errors, console errors or failed local requests, with a 120 second timeout.",
+      "statement": "The UI smoke test serves the repo through the shared static server, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, checks tips and the demo badge, and fails on page errors, console errors or failed local requests, with a 240 second timeout.",
       "evidence": [
         {
-          "resource": "repo://tests/e2e/ui-smoke.ts#L1-L17",
-          "version": "repo-lines-v1:sha256:f074d263f8fa04f30cc5cd54c6f554cd2a3a94db1087076a6a015a5e6eafe06f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODIyMjNmYWE5ZWIwMTNiN2Q2MzlkZGJmMDc1N2VmMGE3OTIwMDY0YTRmMDc5YjExNzA2MmQxODdiNzEwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NTE5N2MzMGMzZTRkODdlODk3ZmEzMDA4YThmNWMzNTQ5MWFiYTVhMzQxMzI2NTFjOThiMjQ5MTBjYzgyNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMmVmYTcxMDg0NjdkZTIzM2JiNWU1MTdkYjIwMDhmMzlkMmY5ZjYyZDY3MjZhZThiNDFkNTI0NmU5ZjIyMzEifQ"
-        },
-        {
-          "resource": "repo://tests/e2e/ui-smoke.ts#L86-L150",
-          "version": "repo-lines-v1:sha256:40908697bf73456ef70e2b395a3a70d7ca8454a64cf4a001f273d38691df6608:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNDI2ZmFjOTJiYzAyMmQzZThhODNlNTFmNTBlN2MzMDdiOTZlZGYwMTczMTAyNmNkNDVkNTc2Y2ZhMzlhNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwZmNhNWNkNDMxOGJmMjM2NGY3Y2IwNDUyMmVmZmUzNGFmNDQ3NjU2NWY1MDhkYzk5ZjAxM2MyMjE5ZDcyMWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1YTkxZDFjOWRmOGQ3Y2JjNjBkNjk0YmE1YzIyMGRiOTc0OWM1M2NhM2Y3MzU2NGFjNDRmZTI4MTE0MjBjYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2MWEyMTM0ZDE5YzhmYWM4NjQ3ZmU3MDEwYjY3YWRhNjU1YWEwZjhhMTZlYzhmYWEzN2NjMTFhZjU1YTFhNzAifQ"
+          "resource": "repo://tests/e2e/ui-smoke.ts",
+          "version": "repo-file-v1:sha256:9059bf33faa33c6442e9362a97ba1ec42c71125b53c8f99b489cae61680ccd73"
         }
       ]
     },
@@ -83,6 +79,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-13T21:23:12.556Z"
   }
 }
