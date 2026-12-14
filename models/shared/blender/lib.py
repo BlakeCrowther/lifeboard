@@ -525,19 +525,19 @@ def key_mouth(
 
 
 def subsurf(o: Obj, levels: int) -> bpy.types.Modifier:
-    """Subdivision modifier. The spec's `surface.edges.subdiv` caps the level for every part (a lower level keeps the
-    cage's corners, so angular species stay angular); creased edges (`crease()`) stay sharp at any level."""
-    cap = (SURFACE.get("edges") or {}).get("subdiv")
     m = o.modifiers.new("Sub", "SUBSURF")
-    m.levels = m.render_levels = levels if cap is None else min(levels, cap)
+    m.levels = m.render_levels = levels
     return m
 
 
 # ---------------- surface: relief and edges (STYLE.md "Form") ----------------
-# build.py sets SURFACE to the spec's `surface` before model() runs (empty: smooth, as before). check_spec.py
-# validates it: relief is coarse (features >= 1.5% of body length, readable at card size), never micro-detail.
-SURFACE: dict = {}
-RELIEF_PATTERNS = ("rough", "granular", "scaled", "ridged")
+# build.py calls apply_surface() with the spec's `surface` (absent: smooth, as before). check_spec.py validates it
+# (and owns RELIEF_PATTERNS): relief is coarse (features >= 1.5% of body length, readable at card size).
+
+
+def _is_face(name: str) -> bool:
+    """Eye and mouth parts (and their materials): the shared face stays the same in every model, so no relief or creases."""
+    return name.startswith(("eye", "mouth")) or name in {d["name"] for d in MOUTHS}
 
 
 def crease(
@@ -616,14 +616,14 @@ def _relief_height(nt: NodeTree, pattern: str, size: float) -> Socket:
 
 def relief(
     m: bpy.types.Material, pattern: str, size: float, strength: float = 0.5
-) -> bool:
+) -> None:
     """Coarse surface relief on a material: a bump from `pattern` (RELIEF_PATTERNS) with features `size` metres across.
     bake_to_single_material() bakes it into a normal map, so it ships as a texture, not as geometry. Skips a material
-    whose normal is already driven. Returns whether it added the bump."""
+    whose normal is already driven."""
     nt = m.node_tree
     b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-    if b is None or b.inputs["Normal"].is_linked:
-        return False
+    if b is None or _normal_driven(m):
+        return
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = strength
     bump.inputs[
@@ -631,32 +631,34 @@ def relief(
     ].default_value = size  # height 0-1 spans one feature size: slopes near 45 degrees
     nt.links.new(_relief_height(nt, pattern, size), bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
-    return True
 
 
-def apply_surface_relief(parts: dict[str, Obj], spec: Spec) -> list[str]:
-    """The spec's `surface.relief` on every part's materials (or only `relief.parts`), never the eyes or the mouth
-    (the shared face stays the same in every model). Returns the parts it touched."""
-    r = SURFACE.get("relief")
-    if not r:
-        return []
-    sz = spec["size"]
-    L = max(
-        sz.get("length_m", sz.get("height_m", 0)), sz.get("footprint_m", 0)
-    )  # as check_spec.py
-    size = float(r.get("size", 0.03)) * L
-    only = set(r.get("parts") or parts)
-    face = {"eye"} | {d["name"] for d in MOUTHS}
-    done, seen = [], set()
-    for pn, o in parts.items():
-        if pn not in only or pn in face or pn.startswith(("eye", "mouth")):
-            continue
-        for m in o.data.materials:
-            if m and m.name not in face and m.name not in seen:
-                seen.add(m.name)
-                relief(m, r["pattern"], size, float(r.get("strength", 0.5)))
-        done.append(pn)
-    return done
+def apply_surface(parts: dict[str, Obj], surface: dict, length: float) -> dict:
+    """The spec's `surface` (STYLE "Form") on the built parts, after arch.material() and before finalize(), never on
+    the eyes or mouth. edges.subdiv caps every part's subdivision (a lower level keeps the cage's corners, so angular
+    species stay angular); edges.crease_deg creases subdivided parts; relief bumps every part's materials (or only
+    relief.parts), with features relief.size x `length` (body length) across. Returns what it did, for build_meta."""
+    edges, r = surface.get("edges") or {}, surface.get("relief")
+    body = {pn: o for pn, o in parts.items() if not _is_face(pn)}
+    creased = 0
+    for o in body.values():
+        sub = [m for m in o.modifiers if m.type == "SUBSURF"]
+        for m in sub:
+            if "subdiv" in edges:
+                m.levels = m.render_levels = min(m.levels, edges["subdiv"])
+        if sub and "crease_deg" in edges:
+            creased += crease(o, min_angle_deg=edges["crease_deg"])
+    done = []
+    if r:
+        size = float(r.get("size", 0.03)) * length
+        only = set(r.get("parts") or body)
+        for pn, o in body.items():
+            if pn in only:
+                for m in o.data.materials:
+                    if m and not _is_face(m.name):
+                        relief(m, r["pattern"], size, float(r.get("strength", 0.5)))
+                done.append(pn)
+    return {"relief_parts": done, "creased_edges": creased}
 
 
 def sharpen(o: Obj, angle_deg: float) -> None:

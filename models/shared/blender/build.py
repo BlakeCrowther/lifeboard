@@ -104,30 +104,20 @@ lib.reset()
 lib.EYES.clear()
 lib.MOUTHS.clear()
 lib.FLAT_PARTS.clear()
-lib.SURFACE = (
+surface = (
     spec.get("surface") or {}
 )  # relief and edges (STYLE.md "Form"); empty: smooth, as before
-edges = lib.SURFACE.get("edges") or {}
 with T("model"):
     parts = arch.model(spec)
-    creased = (
-        sum(
-            lib.crease(o, min_angle_deg=edges["crease_deg"])
-            for pn, o in parts.items()
-            if any(m.type == "SUBSURF" for m in o.modifiers)
-            and not pn.startswith(("eye", "mouth"))
-        )
-        if "crease_deg" in edges
-        else 0
-    )
 with T("material"):
     arch.material(spec, parts)
-    relief_parts = lib.apply_surface_relief(parts, spec)
+    surface_meta = lib.apply_surface(parts, surface, check_spec.body_length(spec))
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
 with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
     mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
-    if "sharp_deg" in edges:
-        lib.sharpen(mesh, edges["sharp_deg"])
+    sharp_deg = (surface.get("edges") or {}).get("sharp_deg")
+    if sharp_deg:
+        lib.sharpen(mesh, sharp_deg)
 # the mouth part is joined into the skinned mesh (and its tag dropped at skinning), so record it now for shape-check
 vg = mesh.vertex_groups.get("part:mouth")
 mverts = [
@@ -161,12 +151,7 @@ json.dump(
         "eye_range": lib.EYE_RANGE,
         "mouth_parts": mouth_meta,
         "flat_parts": flat_meta,
-        "surface": {
-            "relief_parts": relief_parts,
-            "normal_map": any(i.name == sid + "_normal" for i in bpy.data.images),
-            "creased_edges": creased,
-            "subdiv_cap": edges.get("subdiv"),
-        },
+        "surface": dict(surface_meta, normal_map=sid + "_normal" in bpy.data.images),
         **fin_meta,
     },
     open(os.path.join(out, "build_meta.json"), "w"),

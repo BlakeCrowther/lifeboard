@@ -82,11 +82,7 @@ def main(path: str) -> dict[str, Any]:
             fails.append(
                 f"locomotion {s['locomotion']} not allowed in biome {b['name']} ({b['locomotion']})"
             )
-    L = s["size"].get("length_m", s["size"].get("height_m", 0))
-    if kind == "scenery":
-        L = max(
-            s["size"].get("height_m", 0), s["size"].get("footprint_m", 0)
-        )  # flat props: their width
+    L = body_length(s)
     if not 0.03 <= L <= 3:
         fails.append(f"length_m {L} outside 0.03-3")
     pal = s["palette"]
@@ -162,7 +158,20 @@ REST_ON = {
 }
 
 
-RELIEF_PATTERNS = ("rough", "granular", "scaled", "ridged")  # lib.RELIEF_PATTERNS
+RELIEF_PATTERNS = (
+    "rough",
+    "granular",
+    "scaled",
+    "ridged",
+)  # lib._relief_height draws these
+
+
+def body_length(s: dict[str, Any]) -> float:
+    """The spec's body length in metres: length (else height); scenery takes its footprint when wider (flat props)."""
+    sz = s["size"]
+    if s.get("kind") == "scenery":
+        return max(sz.get("height_m", 0), sz.get("footprint_m", 0))
+    return sz.get("length_m", sz.get("height_m", 0))
 
 
 def surface_fails(s: dict[str, Any]) -> list[str]:
