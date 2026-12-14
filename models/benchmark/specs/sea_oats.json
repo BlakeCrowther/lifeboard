@@ -8,20 +8,14 @@
   "archetype": "sea_oats",
   "based_on": "blade_clump",
   "reference": "Uniola paniculata: clump of long arching strap blades; bloom = tall arching culm bowing under a heavy nodding panicle of flat, overlapping, straw-gold spikelets; winter: blades bleached tan at the tips, seed heads dried to pale gold",
-  "plot": "bench",
+  "plot": "benchmark",
   "gen": 1,
-  "habit": "Bench habit",
+  "habit": "Benchmark habit",
   "size": {
     "height_m": 0.2
   },
   "shape": {
-    "stage_heights": [
-      0.06,
-      0.3,
-      0.6,
-      0.85,
-      1.0
-    ],
+    "stage_heights": [0.06, 0.3, 0.6, 0.85, 1.0],
     "blades": {
       "count": 8,
       "width_ratio": 0.075,
@@ -44,10 +38,7 @@
     "seed_ratio": 0.035
   },
   "palette": {
-    "main": [
-      "#8a9a4a",
-      "#9aa856"
-    ],
+    "main": ["#8a9a4a", "#9aa856"],
     "accent": "#d9aa3c",
     "disc": "#e2b543",
     "seed": "#e9d3a6"

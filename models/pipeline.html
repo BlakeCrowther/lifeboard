@@ -541,12 +541,16 @@
         at each gate. Pick a kind; click any stage to jump to its details.
       </p>
       <p class="meta">
-        Last reviewed: 2026-12-08 (<code>publish-set --starter</code> maps only
-        the starter set, for a demo board; a nightly daily routine starts every
-        run, and only for what the board queued in
-        <code>checks/game_status.queue</code>; the routine's report follows the
-        board's Voice, the owner's or else the theme's, wording only;
-        <code>judge_verdict.py --report</code> writes the
+        Last reviewed: 2026-12-14 (judge images render with Cycles on the CPU
+        and blockout silhouettes with Workbench, about 15x faster on a machine
+        without a GPU; build and verify write each stage's seconds to
+        <code>timing.json</code>; <code>models/benchmark/</code> scores pipeline
+        changes on a fixed eight-model set; earlier, 2026-12-08:
+        <code>publish-set --starter</code> maps only the starter set, for a demo
+        board; a nightly daily routine starts every run, and only for what the
+        board queued in <code>checks/game_status.queue</code>; the routine's
+        report follows the board's Voice, the owner's or else the theme's,
+        wording only; <code>judge_verdict.py --report</code> writes the
         <code>report.json</code> model-ship requires, failing it when a code
         gate failed; creatures are made by <code>creature-make</code>, one per
         species the pool needs; a board's models live in
@@ -648,6 +652,15 @@
 
       <h2>4. Budget and loops</h2>
       <div class="tablewrap"><table class="plain" id="budget"></table></div>
+      <div class="callout">
+        <h4>Where the time goes</h4>
+        Every build and verify writes each stage's wall-clock seconds to
+        <code>timing.json</code> beside the build (<code
+          >python3 models/shared/tools/timing.py show &lt;dir&gt;</code
+        >), so a slow stage shows by name. A change to the pipeline is kept only
+        when the benchmark in <code>models/benchmark/</code> says its models
+        look more like their species in the same or less time.
+      </div>
       <div class="callout">
         <h4>What counts as a round</h4>
         A judge round is one <b>build</b> that got judged. Polish rounds are
@@ -1467,6 +1480,14 @@
           [
             "Run budget, judge replies, plans",
             "models/shared/tools/ledger.py → models/out/runs/ (gitignored)",
+          ],
+          [
+            "Seconds per stage (build and verify)",
+            "models/shared/tools/timing.py → &lt;build dir&gt;/timing.json",
+          ],
+          [
+            "Is a pipeline change better? (fixed eight-model benchmark)",
+            "models/benchmark/ (README.md, benchmark.json, benchmark.py, results/)",
           ],
           [
             "Step-by-step instructions",

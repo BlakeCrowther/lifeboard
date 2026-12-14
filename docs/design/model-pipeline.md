@@ -14,7 +14,7 @@ verified: { by: "human:BlakeCrowther", at: 2026-11-21T00:00:00Z }
 
 Tracked by [epic lifeboard#15: model pipeline: reliable judging, measured checks, parts library, portable core](https://github.com/BlakeCrowther/lifeboard/issues/15). The checklist there is the work list; this doc is the reasoning and the evidence. The living map of stages, gates and weak spots is `models/pipeline.html`. This doc merges two earlier write-ups (a 2026-11-19 review and a 2026-11-20 re-audit); git history holds their full text, experiment tables and the 76 recorded judgements.
 
-Terms new to the repo (add to `models/README.md` Terms when built): **part** (reusable builder for one anatomical piece, e.g. fin, beak), **skeleton template** (an archetype: body + bones + sockets + clip scaffolding), **recipe** (a species' parts and parameters), **socket** (named attach point exported with the model), **trait** (a must-have species feature in the spec), **identity check** (judges name the model without being told), **major defect** (visible at card size, spoils a main reference feature, or a clip fails its intent), **calibration set** (stored sheets with expected verdicts), **bench** (pre-verified models held for a failed week).
+Terms new to the repo (add to `models/README.md` Terms when built): **part** (reusable builder for one anatomical piece, e.g. fin, beak), **skeleton template** (an archetype: body + bones + sockets + clip scaffolding), **recipe** (a species' parts and parameters), **socket** (named attach point exported with the model), **trait** (a must-have species feature in the spec), **identity check** (judges name the model without being told), **major defect** (visible at card size, spoils a main reference feature, or a clip fails its intent), **calibration set** (stored sheets with expected verdicts), **bench** (pre-verified models held for a failed week; not the same as the benchmark in `models/benchmark/`).
 
 ## Problem
 
@@ -111,10 +111,46 @@ Named sockets (`head`, `back`, `tail`; one per plant growth stage) parented to b
 
 Judge, publish and world-pack adapters around a core of spec format, build, checks, contact sheets and the decision script; agent-neutral playbooks with `.claude/skills` as thin wrappers; a plain command for any scheduler. Do it inside this repo first, split when a second user exists. Capture tools still default to the macOS Chrome path and load three.js from a CDN. Before going public: a licence choice (build scripts import Blender's GPL Python API; confirm before choosing) and a clean-history publish.
 
+## Quality and speed tranche (2026-12-14)
+
+**Goal:** models that read as their species, including surface texture and angular outlines, built in less time. A pipeline change is kept only when it wins on the benchmark in `models/benchmark/` (eight frozen cases: two existing residents, two new body plans, two habit plants, two environment pieces). Builders and judges are both sonnet, so anyone can rerun it; the judge model stays fixed across runs.
+
+**Why the planehead filefish lost its rough skin and diamond outline.** Four causes, all in the pipeline rather than the rig: `STYLE.md`'s form lock asked for smooth subdivided surfaces with no normal maps; the bake stores base colour and roughness only; the body generator lofts elliptical rings, and subdivision rounds any corner the spec asks for; the judge rubric had no surface criterion and was anchored on the clownfish. Bones are not a cause. The maintainer decided to loosen the form lock to allow coarse relief (a baked normal map) and creases where a species has them, keeping the eye, mouth and palette locks.
+
+**Baseline** (`models/benchmark/results/baseline.json`): 8 of 8 built and passing the code gates; 7 of 8 passed the judge panel (blue crab ended at 2.67 against a 2.7 bar). Blind identity (2 of 3 judges name it in their top three): 3 of 8, the squid, blue crab and eagle ray. Trait hit rate: 61%. Median 34 minutes per model plus queueing for a build slot, 19 builds in all.
+
+| Case                 | Identity | Traits | Traits missed                                                    |
+| -------------------- | -------- | ------ | ---------------------------------------------------------------- |
+| Planehead filefish   | 1 of 3   | 2 of 5 | angular outline, rough skin, pointed snout ("sunfish", "discus") |
+| Caribbean reef squid | 3 of 3   | 3 of 5 | arm crown, big eyes                                              |
+| Blue crab            | 3 of 3   | 3 of 5 | granular carapace, jointed legs                                  |
+| Spotted eagle ray    | 3 of 3   | 4 of 5 | flapping reads only partly                                       |
+| Sea oats             | 0 of 3   | 3 of 4 | gold head and bleached tips ("yucca")                            |
+| Glasswort            | 1 of 3   | 4 of 4 | none; read as a cactus                                           |
+| Drift algae mat      | 0 of 3   | 3 of 4 | still sits on a plate ("bird's nest")                            |
+| Oyster cluster       | 0 of 3   | 0 of 4 | shells on edge, frilly layered surface, crusty texture ("coral") |
+
+The misses are the diagnosis above: surface texture and hard outlines fail everywhere, while shape-level traits mostly land. Judges in the panels also marked down faceted edges and missing crusty relief.
+
+**Opus spot-check.** One opus judge on the same trait sheets agreed with the sonnet majority on 31 of 36 traits (yes against not-yes); where they differed opus was stricter on plants and scenery. Blind, opus named 4 of 8 against sonnet's 3 of 8, and also missed the filefish. Sonnet stays the judge.
+
+**Where the time goes** (gulf pipefish, cloud CPU without a GPU): judge renders 631 s in EEVEE, now 41 s in Cycles at 16 samples with denoising and the same picture; the blockout silhouettes 40 s, now 1.5 s in Workbench; page-test 118 s. Builders lost 2-22 minutes each waiting for one of two build slots. Every build now writes `timing.json`.
+
+**Builder findings**, each a candidate fix:
+
+- The ledger keeps only `report.json` for each build, so going back to an earlier, better build costs a full rebuild and verify.
+- `preflight.sh` has no look preview, so seeing the colours costs a full verify; it also runs page-test without the Chromium path and writes outside the dry-run folder.
+- `capture_ecosystem.ts` takes 10 minutes or more on software GL; page-test's screenshot timeout and "moves nose-first" threshold fail slow crawlers at low frame rates.
+- Hidden size cap: page-test's display scale and keep-clear padding reject creatures longer than about 0.5 m, while `check_spec.py` allows 3 m. The "longest axis is X" rule cannot fit a crab wider than it is long.
+- Spec fields some archetypes ignore (sea oats' `spike.droop_deg`); the plant kit has no per-vertex colour and its tend clip cannot differ from sway.
+- `lib.py` has no segmented-limb or pincer helper, so legs and claws read as cones; the eye-size clamp makes eyes tiny on wide or thin bodies; the 400 KB export cap is reached at about 8,000 triangles.
+
+**Next**, each scored against this baseline: relief and edges (the style change, a baked normal map, creases and lower subdivision); the speed fixes above; and two alternatives from the research, a skeleton-graph body builder and an image-to-3D feasibility test.
+
 ## Order
 
 Next quick wins, then items 10 and 11, then 9, then 12 and 13, then 14, then 15 and 16, then 17 and 18 (as in the epic). Item 9 follows the tapered-fin and sulk fixes on purpose.
 
 ## Not verified
 
-No page-test on any model, no plant judged under any rule, no orchestrator run end to end, no opus judges, and 3-6 judgements per cell: enough to show the rule is unstable, not to set final thresholds. Blind identity used a static side view, not the live page.
+Before the 2026-12-14 tranche: no page-test on any model, no plant judged under any rule, no orchestrator run end to end, no opus judges, and 3-6 judgements per cell: enough to show the rule is unstable, not to set final thresholds. Blind identity used a static side view, not the live page.

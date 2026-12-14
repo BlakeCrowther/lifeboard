@@ -1,0 +1,50 @@
+{
+  "kind": "scenery",
+  "id": "oyster_cluster",
+  "name": "Oyster cluster",
+  "lore": "A crusty little reef of oysters, shell fused to shell.",
+  "biome": 0,
+  "rarity": "common",
+  "archetype": "oyster_cluster",
+  "reference": "Eastern oyster (Crassostrea virginica) cluster: a clump of 5-7 live oysters fused into one mass, each shell long, irregular and teardrop-shaped (narrow hinge end, wide frilly free end), many standing up on edge; rough, layered shell surface with frilly flaking edges; grey-white with darker brown-grey growth bands; crusty, rock-like overall",
+  "size": {
+    "height_m": 0.085,
+    "footprint_m": 0.11
+  },
+  "shape": {
+    "shells": {
+      "count": 6,
+      "length_ratio": 0.8,
+      "thick": 0.42,
+      "tilt_min_deg": 30,
+      "tilt_max_deg": 75,
+      "frill": 0.3,
+      "layers": 5,
+      "layer_depth": 0.16,
+      "vary": 0.5,
+      "seed": 11
+    },
+    "base": {
+      "radius_ratio": 0.3,
+      "height_ratio": 0.14
+    }
+  },
+  "palette": {
+    "main": ["#d6d2c6", "#b9b3a4"],
+    "accent": "#4f493e",
+    "base": "#8f897b"
+  },
+  "material": {
+    "roughness": 0.55,
+    "coat": 0.0
+  },
+  "pass_through": false,
+  "budget": {
+    "tris": 3000,
+    "texture": 512
+  },
+  "sit": {
+    "mode": "follow",
+    "why": "a rigid, heavy fused clump rests on its own weight on the sand and tips with the slope; it cannot bend to bumps"
+  }
+}

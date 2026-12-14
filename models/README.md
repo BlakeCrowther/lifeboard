@@ -62,6 +62,10 @@ Shape-check and motion-check share one output file, `qa/shape-motion-check.json`
 
 Judge-panel criteria, floor, bar and panel size per kind live only in `<kind>/qa_calibration.json` `pass_rule`; `judge_verdict.py` is the only thing that applies them, and `shared/tools/check_judge_rule.py` (run by `./setup.sh --check`) fails if a doc restates a rule number.
 
+## Benchmark and timing
+
+`models/benchmark/` is a fixed set of eight models (residents, habit plants, environment pieces; existing models and new body plans) with frozen specs, scored by fresh judges on blind identity, named traits and pairwise preference against a baseline run, plus gates, minutes and builds per model. A pipeline change is kept only when it wins there; see [benchmark/README.md](benchmark/README.md). `build.py` and `verify.sh` write each stage's wall-clock seconds to `timing.json` in the build dir (`python3 models/shared/tools/timing.py show <dir>`). Judge images render with Cycles on the CPU (`LB_QA_ENGINE=eevee` for the old engine, `LB_QA_SAMPLES` for more samples than 16): same picture on every machine and about 15 times faster where there is no GPU.
+
 ## Docs
 
 - `creature/CONTRACT.md`, `plant/CONTRACT.md`: what each kind's file must contain so the runtime can use it (axes, scale, node names, animation names, loop rules, budgets). Shared rules live in the creature contract + `STYLE.md`; the plant contract refers to them.

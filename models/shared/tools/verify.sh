@@ -32,9 +32,8 @@ fi
 OUT=$GDIR/qa; echo "spec: $SPEC  qa: $OUT"
 mkdir -p "$OUT"; rc=0
 # per-stage wall clock into <glb dir>/timing.json "verify" (shared/tools/timing.py); tstage <name> closes the stage begun at the last tstage
-TIMING="$ROOT/shared/tools/timing.py"; now() { python3 -c 'import time;print(time.time())'; }
-python3 -c "import sys;sys.path.insert(0,sys.argv[1]);import timing;timing.Stages(sys.argv[2],'verify')" "$ROOT/shared/tools" "$GDIR"
-T0=$(now); tstage() { local t; t=$(now); python3 "$TIMING" add "$GDIR" verify "$1" "$(python3 -c "print($t-$T0)")"; T0=$t; }
+TIMING="$ROOT/shared/tools/timing.py"; python3 "$TIMING" begin "$GDIR" verify
+tstage() { python3 "$TIMING" lap "$GDIR" verify "$1"; }
 echo "== spec-check";     python3 "$ROOT/shared/tools/check_spec.py" "$SPEC" > "$OUT/spec-check.json" || rc=1; cat "$OUT/spec-check.json" | head -20; tstage spec-check
 echo "== shape-check + motion-check (blender)"; blender -b --factory-startup --python "$ROOT/shared/blender/qa_structural.py" -- "$GLB" "$SPEC" "$OUT/shape-motion-check.json" 2>&1 | grep -E "QA_STRUCTURAL|Error|Traceback" || true
 [[ -s "$OUT/shape-motion-check.json" ]] || { echo "qa_structural crashed"; rc=1; }

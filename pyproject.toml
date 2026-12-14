@@ -33,6 +33,7 @@ ignore = ["ANN401", "E501", "E731", "B905", "B007"]
 # Blender-side scripts: bpy-heavy, short-lived; keep real lint (E,F,I,UP,B) but not annotation demands.
 "models/shared/blender/**" = ["ANN"]
 "models/*/archetypes/**" = ["ANN"]
+"models/benchmark/archetypes/**" = ["ANN", "B008", "F841"]  # frozen as the baseline builders wrote them
 "models/plant/plant_kit.py" = ["ANN"]  # Blender-side helper for the plant archetypes, like shared/blender/lib.py
 "models/*/qa.py" = ["ANN", "F821"]
 # sys.path.insert(...) before a sibling import is how these scripts find each other (run as scripts, not packages).
@@ -71,7 +72,7 @@ reportIndexIssue = "error"
 # by name. Still on: undefined names, bad imports, wrong call arity, possibly-unbound.
 [[tool.pyright.executionEnvironments]]
 root = "."
-extraPaths = ["models/shared/blender", "models/shared/tools"]
+extraPaths = ["models/shared/blender", "models/shared/tools", "models/plant"]
 reportMissingModuleSource = "none"
 reportOptionalMemberAccess = "none"
 reportOptionalSubscript = "none"

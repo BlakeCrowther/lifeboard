@@ -78,7 +78,7 @@ def _rounds(st: dict[str, Any]) -> int:
     return len({j.get("build") for j in st["judges"] if j.get("build")})
 
 
-def _summary(st: dict[str, Any]) -> dict[str, Any]:
+def summary(st: dict[str, Any]) -> dict[str, Any]:
     mins = (_now() - st["started_at"] - st.get("waited_s", 0.0)) / 60
     if (
         "rounds_max" not in st
@@ -160,7 +160,7 @@ def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
             False,
             f"PLAN NEEDED: build {last} was judged; run `ledger.py notes {run_id}` then `ledger.py plan {run_id} {creature_id} --fixes ...` before rebuilding",
         )
-    s = _summary(st)
+    s = summary(st)
     if s["exhausted"]:
         st["refused"].append(
             {"kind": "build", "creature": creature_id, "at": time.strftime("%H:%M:%S")}
@@ -201,7 +201,7 @@ def record_preview(run_id: str, creature_id: str) -> tuple[bool, str]:
     st = load_run(run_id)
     if st is None:
         return False, f"BUDGET EXHAUSTED: unknown run {run_id}"
-    s = _summary(st)
+    s = summary(st)
     if s["minutes_used"] >= s["minutes_max"]:
         return False, f"BUDGET EXHAUSTED: {s['minutes_used']}/{s['minutes_max']:g} min"
     last = (
@@ -468,7 +468,7 @@ def best(run_id: str, cid: str, below_bar: bool = False) -> tuple[bool, str]:
     if below_bar:
         if rows:
             return False, "a build passed: ship it with plain `best`, not --below-bar"
-        if not _summary(st)["exhausted"]:
+        if not summary(st)["exhausted"]:
             return (
                 False,
                 "budget not spent: keep retrying before shipping below the bar",
@@ -572,7 +572,7 @@ def main(argv: list[str]) -> int:
         print(
             json.dumps(
                 dict(
-                    _summary(st),
+                    summary(st),
                     builds=st["builds"],
                     judges=st["judges"],
                     refused=st["refused"],

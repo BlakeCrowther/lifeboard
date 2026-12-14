@@ -48,7 +48,8 @@
         "rearmost legs flattened into paddles",
         "bumpy, granular carapace surface",
         "jointed walking legs, bent at the knees, three or four per side"
-      ]
+      ],
+      "spec": "specs/blue_crab.json"
     },
     {
       "id": "spotted_eagle_ray",
@@ -63,7 +64,8 @@
         "white spots on a dark back",
         "very long, thin whip tail",
         "wings flap up and down to swim"
-      ]
+      ],
+      "spec": "specs/spotted_eagle_ray.json"
     },
     {
       "id": "sea_oats",
@@ -85,13 +87,20 @@
       "group": "habit",
       "origin": "new",
       "brief": "Glasswort / pickleweed (Salicornia), a saltmarsh succulent, rarity common.",
-      "identify_as": ["glasswort", "pickleweed", "samphire", "salicornia", "succulent"],
+      "identify_as": [
+        "glasswort",
+        "pickleweed",
+        "samphire",
+        "salicornia",
+        "succulent"
+      ],
       "traits": [
         "leafless stems made of jointed, bead-like fleshy segments",
         "upright branching, like a small candelabra",
         "glossy, plump surface",
         "green body turning red at the tips"
-      ]
+      ],
+      "spec": "specs/glasswort.json"
     },
     {
       "id": "drift_algae_mat",
@@ -119,7 +128,8 @@
         "rough, layered shell surface with frilly edges",
         "grey-white shells with darker growth bands",
         "crusty, rock-like texture overall"
-      ]
+      ],
+      "spec": "specs/oyster_cluster.json"
     }
   ]
 }
