@@ -176,7 +176,17 @@ def frames_pts(objs, frames):
 
 
 def setup_render(res=384):
-    sc.render.engine = "BLENDER_EEVEE"
+    """Cycles on the CPU, 16 samples, denoised: the same picture on every machine, and ~15x faster than EEVEE where
+    there is no GPU (EEVEE then runs in software: ~14 s a frame, 10 minutes a contact sheet). LB_QA_ENGINE=eevee restores
+    the old engine."""
+    if os.environ.get("LB_QA_ENGINE", "cycles").lower() == "eevee":
+        sc.render.engine = "BLENDER_EEVEE"
+    else:
+        sc.render.engine = "CYCLES"
+        sc.cycles.device = "CPU"
+        sc.cycles.samples = int(os.environ.get("LB_QA_SAMPLES", "16"))
+        sc.cycles.use_denoising = True
+        sc.cycles.max_bounces = 4
     sc.render.resolution_x = sc.render.resolution_y = res
     sc.render.film_transparent = False
     sc.view_settings.view_transform = "AgX"

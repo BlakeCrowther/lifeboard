@@ -1,0 +1,35 @@
+{
+  "kind": "creature",
+  "id": "caribbean_reef_squid",
+  "name": "Caribbean Reef Squid",
+  "lore": "Hovers over the grass beds, rippling its skirt.",
+  "biome": 0,
+  "rarity": "common",
+  "archetype": "caribbean_reef_squid",
+  "based_on": "streamlined_swimmer",
+  "locomotion": "swim",
+  "reference": "Sepioteuthis sepioidea: torpedo mantle tapering to a point, wide oval fins running almost the full mantle length like a rippling skirt, big eyes on a short head, a crown of eight short arms plus two longer club-tipped tentacles; sand-tan mottled with seagrass-olive blotches, orange chromatophore flecks",
+  "notes": {
+    "path": "novel (own generator based on streamlined_swimmer; first cephalopod in the library, library has 4 < 6 archetypes): candidates lined seahorse (struck: upright body breaks the X-long axis), queen conch (struck: spiral shell breaks bilateral contract), cushion sea star (struck: radial, orange all over breaks the lagoon's green/tan hue rule), bay scallop (struck: disc body, longest axis not X), Caribbean reef squid (kept: hovers over seagrass, full-length fins ripple like blades in current, nothing like the pipefish stick or the crawling slug)",
+    "traits": ["full-length oval side fins that ripple as a travelling wave", "crown of eight short arms + two longer club-tipped tentacles", "big eyes on a short head", "pointed mantle tip"],
+    "rest": "reef squid hover in loose groups and never settle on the bottom; no rest"
+  },
+  "size": {"length_m": 0.24, "height_ratio": 0.2, "width_ratio": 0.95},
+  "shape": {
+    "profile": [[0, 0.55], [0.05, 0.78], [0.1, 0.8], [0.16, 0.62], [0.22, 0.86], [0.34, 1.0], [0.55, 0.9], [0.75, 0.62], [0.9, 0.3], [1.0, 0.04]],
+    "fin_width": 0.17,
+    "arm_length": 0.16,
+    "tentacle_length": 0.26
+  },
+  "palette": {"main": ["#c9a45a", "#6e8a3a", "#4f7a3a"], "accent": "#ff9f43", "lip": "#4a3b22", "fins": "#c2a866"},
+  "pattern": {"type": "spots", "density": 7, "spot_size": 0.28, "flecks": 0.5},
+  "eye": {"ratio": 0.12},
+  "material": {"roughness": 0.35, "coat": 0.45},
+  "motion": {
+    "idle": {"frames": 108, "cycles": 3, "amp_deg": 18, "chain_lag_frames": 5, "personality": "hovers in place over the grass, side fins rippling front to back like blades in the current, arms drifting, a slow bob"},
+    "feed": {"frames": 60, "technique": "drifts back and gathers its arms into a point, then darts forward and shoots the two long tentacles out, the arms close around the catch, two small chews at the beak, fins fluttering, slow settle back", "reach_ratio": 0.2},
+    "sulk": {"frames": 120, "cycles": 2, "energy": 0.3, "droop_deg": 34, "frown": 0.9, "technique": "a sagging hover: arm crown hangs nose-down, arms limp, fins clamped and barely rippling, sinks low, mouth corners down"}
+  },
+  "ecosystem": {"depth": "mid", "anchor": "kelp", "shelter": "kelp", "schooling": false},
+  "budget": {"tris": 8000, "texture": 1024}
+}

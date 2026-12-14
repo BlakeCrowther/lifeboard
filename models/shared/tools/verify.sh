@@ -31,10 +31,15 @@ fi
 [[ -f $SPEC ]] || { echo "no spec found for $ID"; exit 2; }
 OUT=$GDIR/qa; echo "spec: $SPEC  qa: $OUT"
 mkdir -p "$OUT"; rc=0
-echo "== spec-check";     python3 "$ROOT/shared/tools/check_spec.py" "$SPEC" > "$OUT/spec-check.json" || rc=1; cat "$OUT/spec-check.json" | head -20
+# per-stage wall clock into <glb dir>/timing.json "verify" (shared/tools/timing.py); tstage <name> closes the stage begun at the last tstage
+TIMING="$ROOT/shared/tools/timing.py"; now() { python3 -c 'import time;print(time.time())'; }
+python3 -c "import sys;sys.path.insert(0,sys.argv[1]);import timing;timing.Stages(sys.argv[2],'verify')" "$ROOT/shared/tools" "$GDIR"
+T0=$(now); tstage() { local t; t=$(now); python3 "$TIMING" add "$GDIR" verify "$1" "$(python3 -c "print($t-$T0)")"; T0=$t; }
+echo "== spec-check";     python3 "$ROOT/shared/tools/check_spec.py" "$SPEC" > "$OUT/spec-check.json" || rc=1; cat "$OUT/spec-check.json" | head -20; tstage spec-check
 echo "== shape-check + motion-check (blender)"; blender -b --factory-startup --python "$ROOT/shared/blender/qa_structural.py" -- "$GLB" "$SPEC" "$OUT/shape-motion-check.json" 2>&1 | grep -E "QA_STRUCTURAL|Error|Traceback" || true
 [[ -s "$OUT/shape-motion-check.json" ]] || { echo "qa_structural crashed"; rc=1; }
 python3 -c "import json,sys;r=json.load(open('$OUT/shape-motion-check.json'));[print(('  ok  ' if c['pass'] else '  FAIL'),c['gate'],c['check'],'|',c['detail']) for c in r['checks']];sys.exit(0 if r['pass'] else 1)" || rc=1
+tstage shape-motion-check
 echo "== export-check";
 RAR=$(python3 -c "import json;print(json.load(open('$SPEC'))['rarity'])")
 LIMIT=$(python3 -c "import json;k=json.load(open('$SPEC')).get('kind','creature');print((200 if k=='scenery' else {'common':400,'rare':600,'exotic':1200}['$RAR'])*1024)")   # scenery: 200 KB per prop
@@ -56,11 +61,13 @@ json.dump({"checks":c,"pass":all(x["pass"] for x in c)},open(out,"w"),indent=1)
 [print(('  ok  ' if x['pass'] else '  FAIL'),x['gate'],x['check'],'|',x['detail']) for x in c]
 sys.exit(0 if all(x["pass"] for x in c) else 1)
 EOF
+tstage export-check
 KIND=$(python3 -c "import json;print(json.load(open('$SPEC')).get('kind','creature'))")
 if [[ $KIND == creature ]]; then   # plants are checked in the garden plots and scenery by capture_ecosystem.ts (model-verify)
   echo "== page-test (real Ecosystem page, headless browser)"
   PT_GLB=$OPT; [[ -f $PT_GLB ]] || PT_GLB=$GLB
   node "$ROOT/shared/tools/page-test.ts" "$ID" "$PT_GLB" "$SPEC" "$OUT" || { rc=1; [[ -s "$OUT/page-test.json" ]] || echo "  FAIL page-test did not run (browser missing? run pnpm bootstrap)"; }
+  tstage page-test
 fi
 if [[ -n ${VERIFY_CODE_ONLY:-} ]]; then   # preflight.sh: the code gates only; no judge sees a trial build, so don't spend minutes rendering sheets for it
   echo "== automated gates: $([[ $rc -eq 0 ]] && echo PASS || echo FAIL)  (code gates only: renders skipped, VERIFY_CODE_ONLY)"; exit $rc; fi
@@ -78,6 +85,7 @@ GOLD=$(python3 -c "
 import json,os,sys;sys.path.insert(0,'$ROOT/shared/tools');import model_files;r=json.load(open(model_files.resolve('roster.json')))
 print(' '.join(next(p for p in ('$ROOT/out/%s/%s.glb'%(c['id'],c['id']),str(model_files.resolve(c['glb']))) if os.path.exists(p)) for c in r['models'] if c.get('golden') and c['id']!='$ID' and c.get('kind','creature')==json.load(open('$SPEC')).get('kind','creature')))")
 blender -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$GLB" "$OUT/renders" $GOLD --clips "$CLIPS" --pitch "$PITCH" ${CARD_ARGS[@]+"${CARD_ARGS[@]}"} ${QA_LEGACY_FRAMING:+--legacy-framing} 2>&1 | grep -E "QA_RENDER|Error|Traceback" || true
+tstage judge-renders
 shopt -s nullglob
 turns=("$OUT"/renders/turn_*.png)
 if (( ${#turns[@]} )); then
@@ -133,5 +141,6 @@ EOF
   echo "  contact sheet: $OUT/contact.png"; for f in "$OUT"/renders/side_*.png; do echo "  side-by-side: $f"; done
   for f in "$OUT"/renders/card_size_*.png; do [[ $f == *_enlarged.png ]] || echo "  card size (1x): $f"; done
 else echo "  FAIL renders missing"; rc=1; fi
+tstage contact-sheet
 echo "== automated gates: $([[ $rc -eq 0 ]] && echo PASS || echo FAIL)  (next: judge-panel via model-verify skill)"
 exit $rc

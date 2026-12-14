@@ -1,0 +1,125 @@
+{
+  "note": "The model-pipeline benchmark: a fixed set of models every pipeline change is scored on (README.md). Specs in specs/ are frozen: a case with brief set and no spec yet gets its spec from the first (baseline) run, which is then copied here and reused by every later run. identify_as: names a blind judge may give (lower case, matched as substrings of a guess). traits: what must be visible, judged with the species named.",
+  "biome": 0,
+  "builder_model": "sonnet",
+  "judge_model": "sonnet",
+  "judges": 3,
+  "cases": [
+    {
+      "id": "planehead_filefish",
+      "kind": "creature",
+      "group": "resident",
+      "origin": "existing",
+      "spec": "specs/planehead_filefish.json",
+      "identify_as": ["filefish", "leatherjacket"],
+      "traits": [
+        "deep, flat-sided body with an angular diamond or leaf outline, not an oval",
+        "one tall slender spine raked back from above the eye",
+        "rough, finely textured skin that reads as sandpaper, not smooth plastic",
+        "mottled olive and sand-tan camouflage",
+        "small pointed, upturned snout"
+      ]
+    },
+    {
+      "id": "caribbean_reef_squid",
+      "kind": "creature",
+      "group": "resident",
+      "origin": "existing",
+      "spec": "specs/caribbean_reef_squid.json",
+      "identify_as": ["squid"],
+      "traits": [
+        "pointed torpedo mantle",
+        "oval side fins running almost the whole mantle length",
+        "crown of short arms plus two longer tentacles",
+        "big eyes on a short head",
+        "mottled tan and olive skin with orange flecks"
+      ]
+    },
+    {
+      "id": "blue_crab",
+      "kind": "creature",
+      "group": "resident",
+      "origin": "new",
+      "brief": "Atlantic blue crab (Callinectes sapidus), rarity rare. A new body plan for the library (legged crawler).",
+      "identify_as": ["blue crab", "swimming crab", "crab"],
+      "traits": [
+        "wide carapace ending in a long sharp spine on each side",
+        "two blue-tinted claws held forward",
+        "rearmost legs flattened into paddles",
+        "bumpy, granular carapace surface",
+        "jointed walking legs, bent at the knees, three or four per side"
+      ]
+    },
+    {
+      "id": "spotted_eagle_ray",
+      "kind": "creature",
+      "group": "resident",
+      "origin": "new",
+      "brief": "Spotted eagle ray (Aetobatus narinari), rarity rare. A new body plan for the library (flat flapping swimmer).",
+      "identify_as": ["eagle ray", "ray"],
+      "traits": [
+        "flat diamond-shaped disc with wide pointed wings",
+        "head and duck-bill snout sticking out in front of the wings",
+        "white spots on a dark back",
+        "very long, thin whip tail",
+        "wings flap up and down to swim"
+      ]
+    },
+    {
+      "id": "sea_oats",
+      "kind": "plant",
+      "group": "habit",
+      "origin": "existing",
+      "spec": "specs/sea_oats.json",
+      "identify_as": ["sea oats", "oats", "grass"],
+      "traits": [
+        "clump of long, arching strap-shaped blades",
+        "tall stem bowing under a heavy nodding seed head",
+        "seed head made of flat, overlapping spikelets",
+        "straw-gold seed head, blades bleached at the tips"
+      ]
+    },
+    {
+      "id": "glasswort",
+      "kind": "plant",
+      "group": "habit",
+      "origin": "new",
+      "brief": "Glasswort / pickleweed (Salicornia), a saltmarsh succulent, rarity common.",
+      "identify_as": ["glasswort", "pickleweed", "samphire", "salicornia", "succulent"],
+      "traits": [
+        "leafless stems made of jointed, bead-like fleshy segments",
+        "upright branching, like a small candelabra",
+        "glossy, plump surface",
+        "green body turning red at the tips"
+      ]
+    },
+    {
+      "id": "drift_algae_mat",
+      "kind": "scenery",
+      "group": "environment",
+      "origin": "existing",
+      "spec": "specs/drift_algae_mat.json",
+      "identify_as": ["algae", "seaweed"],
+      "traits": [
+        "low, loose heap rather than a solid dome",
+        "wiry, much-branched round stems",
+        "dark olive-brown middle with rusty red-brown stem ends",
+        "rests on the sand with no plate or disc under it"
+      ]
+    },
+    {
+      "id": "oyster_cluster",
+      "kind": "scenery",
+      "group": "environment",
+      "origin": "new",
+      "brief": "Eastern oyster cluster (Crassostrea virginica): a small clump of live oysters, rarity common.",
+      "identify_as": ["oyster", "shell"],
+      "traits": [
+        "several long, irregular shells fused into one clump, many standing on edge",
+        "rough, layered shell surface with frilly edges",
+        "grey-white shells with darker growth bands",
+        "crusty, rock-like texture overall"
+      ]
+    }
+  ]
+}

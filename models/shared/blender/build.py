@@ -64,6 +64,9 @@ out = (
     else os.path.join(ROOT, "out", sid, *(["preview"] if preview else []))
 )
 os.makedirs(out, exist_ok=True)
+import timing  # noqa: E402  per-stage wall clock -> out/timing.json (shared/tools/timing.py)
+
+T = timing.Stages(out, "build")
 
 kind = spec.get("kind", "creature")
 p = os.path.join(ROOT, kind, "archetypes", spec["archetype"] + ".py")
@@ -86,9 +89,12 @@ C = (
 if hasattr(
     arch, "blockout"
 ):  # optional cheap silhouette check (side + top), before any detail work
-    lib.reset()
-    arch.blockout(spec)
-    print("BUILD blockout", lib.silhouette_renders(os.path.join(out, "blockout"), L))
+    with T("blockout"):
+        lib.reset()
+        arch.blockout(spec)
+        print(
+            "BUILD blockout", lib.silhouette_renders(os.path.join(out, "blockout"), L)
+        )
 else:
     print("BUILD blockout skipped: archetype has no blockout()")
 if stage == "blockout":
@@ -98,10 +104,13 @@ lib.reset()
 lib.EYES.clear()
 lib.MOUTHS.clear()
 lib.FLAT_PARTS.clear()
-parts = arch.model(spec)
-arch.material(spec, parts)
+with T("model"):
+    parts = arch.model(spec)
+with T("material"):
+    arch.material(spec, parts)
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
-mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
+with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
+    mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
 # the mouth part is joined into the skinned mesh (and its tag dropped at skinning), so record it now for shape-check
 vg = mesh.vertex_groups.get("part:mouth")
 mverts = [
@@ -111,14 +120,15 @@ mverts = [
 ]
 mouth_meta = [dict(m, verts=len(mverts)) for m in lib.MOUTHS]
 rough, coat = lib.gloss_from_spec(spec)
-lib.bake_to_single_material(
-    mesh,
-    sid,
-    spec.get("budget", {}).get("texture", 1024),
-    rough,
-    coat,
-    out_png=os.path.join(out, f"{sid}_color.png"),
-)
+with T("bake"):
+    lib.bake_to_single_material(
+        mesh,
+        sid,
+        spec.get("budget", {}).get("texture", 1024),
+        rough,
+        coat,
+        out_png=os.path.join(out, f"{sid}_color.png"),
+    )
 flat_meta = [{k: v for k, v in r.items() if k != "columns"} for r in lib.FLAT_PARTS]
 fin_meta = (
     {"has_fins": getattr(arch, "HAS_FINS", True)} if kind == "creature" else {}
@@ -151,13 +161,16 @@ if ((spec.get("motion") or {}).get("sway") or {}).get(
     lib.shader_sway(mesh, spec, getattr(arch, "sway_weights", None))
     arm = None
 else:
-    arm, mouth = arch.rig(spec, mesh)
-acts = arch.animate(spec, arm) if arm else []  # static scenery: no rig, no actions
-if arm:
-    lib.stash_nla(arm, acts)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"{sid}.blend"))
-bpy.ops.object.select_all(action="DESELECT")
-lib.export_glb(os.path.join(out, f"{sid}.glb"))
+    with T("rig"):
+        arm, mouth = arch.rig(spec, mesh)
+with T("animate"):
+    acts = arch.animate(spec, arm) if arm else []  # static scenery: no rig, no actions
+    if arm:
+        lib.stash_nla(arm, acts)
+with T("export"):
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"{sid}.blend"))
+    bpy.ops.object.select_all(action="DESELECT")
+    lib.export_glb(os.path.join(out, f"{sid}.glb"))
 print(
     "BUILD done",
     sid,
