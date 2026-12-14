@@ -15,7 +15,7 @@ Run log: a judge recorded with --reply is filed under the latest build; judges t
 (or "placement" for runtime placement, which plans ignore). After a build is judged, the next build is refused (exit 6,
 PLAN NEEDED) until `plan` names the criteria it fixes; `plan` refuses unless one of the build's lowest-median criteria is
 fixed or skipped with a reason. A plan after a passing build (judge_verdict.py's verdict under the kind's pass_rule) is a polish round (max 2;
-retries after a failed build don't count) and first snapshots out/<id>/ to out/runs/<run_id>/build<N>/.
+retries after a failed build don't count) and first snapshots the build (out/<id>/ or out/dryrun/<id>/) to out/runs/<run_id>/build<N>/.
 Budget: judge rounds (a round = a counted build that judges saw), wall-clock minutes less time queued for a build slot
 (slots.py), at most rounds+2 counted builds, and
 at most 5 uncounted preflight trial builds between counted ones. Tokens go to judge rounds, so rounds are the limit.
@@ -287,6 +287,21 @@ def _medians(js: list[dict[str, Any]]) -> tuple[dict[str, float], float]:
     return med, round(sum(med.values()) / max(1, len(med)), 2)
 
 
+def _build_dir(cid: str) -> str:
+    """Where the model's latest build lives: out/<id>/ or, for a dry run, out/dryrun/<id>/ (whichever has the newer
+    <id>.glb; out/<id>/ can exist for a dry run too, holding only preflight's preview/)."""
+    dirs = [
+        os.path.join(MODELS, "out", cid),
+        os.path.join(MODELS, "out", "dryrun", cid),
+    ]
+    built = [d for d in dirs if os.path.exists(os.path.join(d, cid + ".glb"))]
+    return max(
+        built,
+        key=lambda d: os.path.getmtime(os.path.join(d, cid + ".glb")),
+        default=dirs[0],
+    )
+
+
 def _kind(cid: str) -> str | None:
     """The model's kind, from its spec: <kind>/specs/[quarantined/|examples/]<id>.json (in board/, starter/, then
     models/), else out/[dryrun/]<id>/spec.json."""
@@ -421,7 +436,7 @@ def plan(
         )
     snap = None
     if passed:
-        src = os.path.join(os.path.dirname(RUNS), cid)
+        src = _build_dir(cid)
         snap = os.path.join(RUNS, run_id, f"build{last}")
         if os.path.isdir(src) and not os.path.exists(snap):
             shutil.copytree(src, snap, ignore=shutil.ignore_patterns("preview"))
@@ -480,7 +495,7 @@ def best(run_id: str, cid: str, below_bar: bool = False) -> tuple[bool, str]:
     snap = os.path.join(RUNS, run_id, f"build{b}")
     latest = st["builds"][-1]["n"] if st["builds"] else 0
     where = (
-        f"out/{cid}/ (latest build)"
+        f"{os.path.relpath(_build_dir(cid), MODELS)}/ (latest build)"
         if b == latest
         else (snap if os.path.isdir(snap) else "MISSING SNAPSHOT")
     )

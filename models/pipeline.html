@@ -1021,7 +1021,7 @@
           t: "Build",
           s: "Blender, headless",
           owner: "model-build",
-          what: "Archetype generator builds the mesh: blockout, model, cleanup, UVs, material, bake (<code>build.py --run</code>). Refuses to rebuild without a plan once judged (exit 6).",
+          what: "Archetype generator builds the mesh: blockout, model, cleanup, UVs, material, bake (<code>build.py --run</code>). Spec <code>surface</code> adds coarse relief (baked to a normal map) and creased or sharp edges where the species has them. Refuses to rebuild without a plan once judged (exit 6).",
           fail: "shape-check and mesh-artifact fixes come back here.",
         },
         animate: {
@@ -1220,6 +1220,11 @@
           id: "Q1",
           t: "Extra judges on one build are free",
           b: "Rounds count builds, not judges, and the verdict uses the latest panel. Spawning more judges until one panel passes isn't refused yet.",
+        },
+        {
+          id: "relief scale",
+          t: "Relief can vanish or turn to noise",
+          b: "Relief reads on a close fish (the filefish's sandpaper) but not on the crab's legs at sheet size, and strong rough relief on small shells read as jagged artifacts. Judges have no surface criterion; low <code>sharp_deg</code> (30-50) shaded pinches and claws as dark facets.",
         },
         {
           id: "creature floor",

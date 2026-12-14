@@ -540,12 +540,16 @@ SURFACE: dict = {}
 RELIEF_PATTERNS = ("rough", "granular", "scaled", "ridged")
 
 
-def crease(o: Obj, where=None, min_angle_deg: float | None = None, value: float = 1.0) -> int:
+def crease(
+    o: Obj, where=None, min_angle_deg: float | None = None, value: float = 1.0
+) -> int:
     """Crease edges of a subdivision cage so subdivision keeps them sharp (keels, ridges, carapace rims, spines).
     where(midpoint_world) -> bool picks edges by position; min_angle_deg picks edges whose two faces meet at least
     that far from flat. Both given: an edge must pass both. Call before finalize(). Returns the edges creased."""
     me = o.data
-    attr = me.attributes.get("crease_edge") or me.attributes.new("crease_edge", "FLOAT", "EDGE")
+    attr = me.attributes.get("crease_edge") or me.attributes.new(
+        "crease_edge", "FLOAT", "EDGE"
+    )
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.normal_update()
@@ -553,9 +557,13 @@ def crease(o: Obj, where=None, min_angle_deg: float | None = None, value: float 
     hits = []
     for e in bm.edges:
         if min_angle_deg is not None:
-            if len(e.link_faces) != 2 or math.degrees(
-                e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0)
-            ) < min_angle_deg:
+            if (
+                len(e.link_faces) != 2
+                or math.degrees(
+                    e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0)
+                )
+                < min_angle_deg
+            ):
                 continue
         if where is not None and not where(mw @ ((e.verts[0].co + e.verts[1].co) / 2)):
             continue
@@ -582,7 +590,10 @@ def _relief_height(nt: NodeTree, pattern: str, size: float) -> Socket:
         n.inputs["Scale"].default_value = 1 / size
         n.inputs["Detail"].default_value = 2
         out = _stretch(nt, n.outputs["Fac"])
-    elif pattern in ("granular", "scaled"):  # granules: round bumps; scales: plates with sunken seams
+    elif pattern in (
+        "granular",
+        "scaled",
+    ):  # granules: round bumps; scales: plates with sunken seams
         n = nt.nodes.new("ShaderNodeTexVoronoi")
         n.inputs["Scale"].default_value = 1 / size
         if pattern == "scaled":
@@ -603,7 +614,9 @@ def _relief_height(nt: NodeTree, pattern: str, size: float) -> Socket:
     return out
 
 
-def relief(m: bpy.types.Material, pattern: str, size: float, strength: float = 0.5) -> bool:
+def relief(
+    m: bpy.types.Material, pattern: str, size: float, strength: float = 0.5
+) -> bool:
     """Coarse surface relief on a material: a bump from `pattern` (RELIEF_PATTERNS) with features `size` metres across.
     bake_to_single_material() bakes it into a normal map, so it ships as a texture, not as geometry. Skips a material
     whose normal is already driven. Returns whether it added the bump."""
@@ -613,7 +626,9 @@ def relief(m: bpy.types.Material, pattern: str, size: float, strength: float = 0
         return False
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = strength
-    bump.inputs["Distance"].default_value = size  # height 0-1 spans one feature size: slopes near 45 degrees
+    bump.inputs[
+        "Distance"
+    ].default_value = size  # height 0-1 spans one feature size: slopes near 45 degrees
     nt.links.new(_relief_height(nt, pattern, size), bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
     return True
@@ -626,7 +641,9 @@ def apply_surface_relief(parts: dict[str, Obj], spec: Spec) -> list[str]:
     if not r:
         return []
     sz = spec["size"]
-    L = max(sz.get("length_m", sz.get("height_m", 0)), sz.get("footprint_m", 0))  # as check_spec.py
+    L = max(
+        sz.get("length_m", sz.get("height_m", 0)), sz.get("footprint_m", 0)
+    )  # as check_spec.py
     size = float(r.get("size", 0.03)) * L
     only = set(r.get("parts") or parts)
     face = {"eye"} | {d["name"] for d in MOUTHS}
@@ -835,7 +852,8 @@ def accent_line(
 
 def _normal_driven(m: bpy.types.Material) -> bool:
     return bool(m and m.node_tree) and any(
-        n.type == "BSDF_PRINCIPLED" and n.inputs["Normal"].is_linked for n in m.node_tree.nodes
+        n.type == "BSDF_PRINCIPLED" and n.inputs["Normal"].is_linked
+        for n in m.node_tree.nodes
     )
 
 
@@ -885,7 +903,9 @@ def bake_to_single_material(
     nrm = None
     if any(_normal_driven(m) for m in o.data.materials):
         # relief (`relief()`) bakes to a tangent-space normal map at half the colour size: coarse relief needs no more
-        nrm = bpy.data.images.new(name + "_normal", max(size // 2, 256), max(size // 2, 256))
+        nrm = bpy.data.images.new(
+            name + "_normal", max(size // 2, 256), max(size // 2, 256)
+        )
         nrm.colorspace_settings.name = "Non-Color"
         for m in o.data.materials:
             n = m.node_tree.nodes.new("ShaderNodeTexImage")

@@ -52,7 +52,7 @@ def main(path: str) -> dict[str, Any]:
     fails += [f"missing {k}" for k in need if k not in s]
     if fails:
         return {"gate": "spec-check", "pass": False, "fails": fails}
-    fails += _surface(s)
+    fails += surface_fails(s)
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,31}", s["id"]):
         fails.append("id must be snake_case 3-32 chars")
     fn = os.path.basename(path)
@@ -165,7 +165,7 @@ REST_ON = {
 RELIEF_PATTERNS = ("rough", "granular", "scaled", "ridged")  # lib.RELIEF_PATTERNS
 
 
-def _surface(s: dict[str, Any]) -> list[str]:
+def surface_fails(s: dict[str, Any]) -> list[str]:
     """STYLE.md Form: coarse relief (a baked normal map) and creases where the species has them; never micro-detail."""
     sf = s.get("surface")
     if sf is None:

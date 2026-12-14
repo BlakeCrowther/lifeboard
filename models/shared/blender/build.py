@@ -104,7 +104,9 @@ lib.reset()
 lib.EYES.clear()
 lib.MOUTHS.clear()
 lib.FLAT_PARTS.clear()
-lib.SURFACE = spec.get("surface") or {}  # relief and edges (STYLE.md "Form"); empty: smooth, as before
+lib.SURFACE = (
+    spec.get("surface") or {}
+)  # relief and edges (STYLE.md "Form"); empty: smooth, as before
 edges = lib.SURFACE.get("edges") or {}
 with T("model"):
     parts = arch.model(spec)
