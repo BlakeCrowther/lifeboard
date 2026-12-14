@@ -180,6 +180,8 @@ export interface SpeciesInfo {
 export interface Engine {
   apply(): void;
   kick(): void;
+  /** draw one frame now (after the canvas was moved or cleared) */
+  redraw(): void;
   loadCreatures(): Promise<void>;
   dropFood(count: number): void;
   /** the newest grown pieces of the world pulse (a finished task shows) */
@@ -1399,6 +1401,8 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     quality = next;
     if (changed) {
       applyQuality();
+      /* the new pixel ratio cleared the canvas after this frame's draw: draw again now, or one frame shows the empty canvas */
+      composer.render(0);
       framesToSkip = SETTLE_FRAMES;
       writeJsonStore(QUALITY_KEY, {
         level: quality.level,
@@ -1544,6 +1548,12 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
     if (running() && (!reduce || creatures.foodCount))
       frameRequest = requestAnimationFrame(frame);
   }
+  /* draws now, in the caller's task: a canvas that was cleared or moved (a re-render puts the card in a new slot) must not
+     wait for the next frame, which comes after a paint of the empty canvas */
+  function redraw(): void {
+    if (lastFrame === 0) return;
+    if (resize()) composer.render(0);
+  }
   const running = (): boolean =>
     (host.inView() || host.isOpen()) && document.visibilityState === "visible";
   function kick(): void {
@@ -1576,6 +1586,7 @@ export function buildEngine(kit: ThreeKit, host: EngineHost): Engine {
   return {
     apply,
     kick,
+    redraw,
     loadCreatures: () => queue(loadAll),
     dropFood: (count) => {
       creatures.dropFood(count);
