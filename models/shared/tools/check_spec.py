@@ -183,23 +183,37 @@ def surface_fails(s: dict[str, Any]) -> list[str]:
         return ["surface must be an object {relief, edges}"]
     fails = []
     r, e = sf.get("relief"), sf.get("edges")
-    if r is not None:
+
+    def num(d: dict[str, Any], k: str, default: float, lo: float, hi: float) -> bool:
+        v = d.get(k, default)
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+    if r is not None and not isinstance(r, dict):
+        fails.append(
+            "surface.relief must be an object {pattern, size, strength, parts?}"
+        )
+    elif r is not None:
         if r.get("pattern") not in RELIEF_PATTERNS:
             fails.append(f"surface.relief.pattern must be {'|'.join(RELIEF_PATTERNS)}")
-        if not 0.015 <= r.get("size", 0.03) <= 0.25:
+        if not num(r, "size", 0.03, 0.015, 0.25):
             fails.append(
                 "surface.relief.size 0.015-0.25 of body length (coarse: no pores or micro-scales, STYLE)"
             )
-        if not 0.1 <= r.get("strength", 0.5) <= 1:
+        if not num(r, "strength", 0.5, 0.1, 1):
             fails.append("surface.relief.strength 0.1-1")
         if not isinstance(r.get("parts", []), list):
             fails.append("surface.relief.parts must be a list of part names")
-    if e is not None:
-        if e.get("subdiv", 1) not in (0, 1, 2):
+    if e is not None and not isinstance(e, dict):
+        fails.append("surface.edges must be an object {subdiv, crease_deg, sharp_deg}")
+    elif e is not None:
+        if e.get("subdiv", 1) not in (0, 1, 2) or isinstance(e.get("subdiv"), bool):
             fails.append("surface.edges.subdiv must be 0, 1 or 2")
-        for k in ("crease_deg", "sharp_deg"):
-            if k in e and not 15 <= e[k] <= 90:
-                fails.append(f"surface.edges.{k} 15-90")
+        if not num(e, "crease_deg", 45, 15, 90):
+            fails.append("surface.edges.crease_deg 15-90")
+        if not num(e, "sharp_deg", 60, 45, 90):
+            fails.append(
+                "surface.edges.sharp_deg 45-90 (lower shades rounded parts as facets; 60+ is usual)"
+            )
     if (r or e) and len(str(sf.get("why", "")).split()) < 4:
         fails.append(
             "surface.why: what the real species' skin or outline is like (relief and edges only where it has them)"

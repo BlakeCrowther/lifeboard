@@ -663,8 +663,20 @@ def apply_surface(parts: dict[str, Obj], surface: dict, length: float) -> dict:
 
 def sharpen(o: Obj, angle_deg: float) -> None:
     """Shade edges sharper than angle_deg flat (marks them sharp; glTF export splits normals there), so a crease
-    reads as an edge instead of a smooth-shaded blur. Everything gentler stays smooth."""
-    o.data.set_sharp_from_angle(angle=math.radians(angle_deg))
+    reads as an edge instead of a smooth-shaded blur. Everything gentler stays smooth, and so does the face (eye and
+    mouth parts, by their finalize() `part:` vertex groups)."""
+    me = o.data
+    me.set_sharp_from_angle(angle=math.radians(angle_deg))
+    face = {
+        vg.index for vg in o.vertex_groups if _is_face(vg.name.removeprefix("part:"))
+    }
+    sharp = me.attributes.get("sharp_edge")
+    if not face or sharp is None:
+        return
+    in_face = [any(g.group in face for g in v.groups) for v in me.vertices]
+    for e in me.edges:
+        if in_face[e.vertices[0]] or in_face[e.vertices[1]]:
+            sharp.data[e.index].value = False
 
 
 def finalize(parts: Sequence[Obj], name: str, tri_budget: int) -> Obj:
@@ -885,7 +897,8 @@ def bake_to_single_material(
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(name + "_color", size, size)
-    for m in o.data.materials:
+    mats = [m for m in o.data.materials if m and m.node_tree]
+    for m in mats:
         n = m.node_tree.nodes.new("ShaderNodeTexImage")
         n.image = img
         m.node_tree.nodes.active = n
@@ -903,13 +916,13 @@ def bake_to_single_material(
     bpy.ops.object.bake(type="DIFFUSE")
     _save(img, out_png)
     nrm = None
-    if any(_normal_driven(m) for m in o.data.materials):
+    if any(_normal_driven(m) for m in mats):
         # relief (`relief()`) bakes to a tangent-space normal map at half the colour size: coarse relief needs no more
         nrm = bpy.data.images.new(
             name + "_normal", max(size // 2, 256), max(size // 2, 256)
         )
         nrm.colorspace_settings.name = "Non-Color"
-        for m in o.data.materials:
+        for m in mats:
             n = m.node_tree.nodes.new("ShaderNodeTexImage")
             n.image = nrm
             m.node_tree.nodes.active = n

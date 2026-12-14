@@ -12,7 +12,7 @@ assert surface_fails({"surface": "rough"})  # not an object
 ok = {
     "why": WHY,
     "relief": {"pattern": "rough", "size": 0.02, "strength": 0.6},
-    "edges": {"subdiv": 1, "crease_deg": 35, "sharp_deg": 40},
+    "edges": {"subdiv": 1, "crease_deg": 35, "sharp_deg": 60},
 }
 assert surface_fails({"surface": ok}) == [], surface_fails({"surface": ok})
 assert surface_fails(
@@ -27,4 +27,13 @@ assert surface_fails(
 )
 assert surface_fails({"surface": {"why": WHY, "edges": {"subdiv": 3}}})
 assert surface_fails({"surface": {"why": WHY, "edges": {"crease_deg": 5}}})
+assert surface_fails(
+    {"surface": {"why": WHY, "edges": {"sharp_deg": 20}}}
+)  # facets the eyes
+# malformed blocks fail with a message, never a traceback
+assert surface_fails({"surface": {"why": WHY, "relief": "rough"}})
+assert surface_fails({"surface": {"why": WHY, "edges": [1]}})
+assert surface_fails(
+    {"surface": {"why": WHY, "relief": {"pattern": "rough", "size": "0.02"}}}
+)
 print("test_check_spec: ok")
