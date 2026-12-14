@@ -8,7 +8,7 @@ Holds a build slot (shared/tools/slots.py) while it runs; time queued for one do
 --preview: an uncounted trial build into out/<id>/preview/ (with --run it still checks the run's minutes, never its builds).
 shared/tools/preflight.sh wraps it with verify.sh so size, bones and height fail before a counted build is spent.
 Writes outdir/blockout_{side,top}.png (only if the archetype defines blockout()), <id>_model.blend,
-<id>_color.png, build_meta.json (eye size vs body height, mouth part, fin root/edge thickness, for shape-check), <id>.blend,
+<id>_color.png (+ <id>_normal.png when the spec's `surface.relief` or the archetype adds relief), build_meta.json (eye size vs body height, mouth part, fin root/edge thickness, for shape-check), <id>.blend,
 <id>.glb (default outdir models/out/<id>).
 The archetype is looked up in models/<spec.kind>/archetypes/ (kind default creature). rig() may return (None, None)
 for a static model (scenery without sway): no armature, no actions."""
@@ -104,13 +104,28 @@ lib.reset()
 lib.EYES.clear()
 lib.MOUTHS.clear()
 lib.FLAT_PARTS.clear()
+lib.SURFACE = spec.get("surface") or {}  # relief and edges (STYLE.md "Form"); empty: smooth, as before
+edges = lib.SURFACE.get("edges") or {}
 with T("model"):
     parts = arch.model(spec)
+    creased = (
+        sum(
+            lib.crease(o, min_angle_deg=edges["crease_deg"])
+            for pn, o in parts.items()
+            if any(m.type == "SUBSURF" for m in o.modifiers)
+            and not pn.startswith(("eye", "mouth"))
+        )
+        if "crease_deg" in edges
+        else 0
+    )
 with T("material"):
     arch.material(spec, parts)
+    relief_parts = lib.apply_surface_relief(parts, spec)
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
 with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
     mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
+    if "sharp_deg" in edges:
+        lib.sharpen(mesh, edges["sharp_deg"])
 # the mouth part is joined into the skinned mesh (and its tag dropped at skinning), so record it now for shape-check
 vg = mesh.vertex_groups.get("part:mouth")
 mverts = [
@@ -144,6 +159,12 @@ json.dump(
         "eye_range": lib.EYE_RANGE,
         "mouth_parts": mouth_meta,
         "flat_parts": flat_meta,
+        "surface": {
+            "relief_parts": relief_parts,
+            "normal_map": any(i.name == sid + "_normal" for i in bpy.data.images),
+            "creased_edges": creased,
+            "subdiv_cap": edges.get("subdiv"),
+        },
         **fin_meta,
     },
     open(os.path.join(out, "build_meta.json"), "w"),

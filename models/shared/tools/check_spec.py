@@ -52,6 +52,7 @@ def main(path: str) -> dict[str, Any]:
     fails += [f"missing {k}" for k in need if k not in s]
     if fails:
         return {"gate": "spec-check", "pass": False, "fails": fails}
+    fails += _surface(s)
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,31}", s["id"]):
         fails.append("id must be snake_case 3-32 chars")
     fn = os.path.basename(path)
@@ -159,6 +160,42 @@ REST_ON = {
     "cling": {"rock", "branch", "prop"},
     "hang": {"branch", "prop"},
 }
+
+
+RELIEF_PATTERNS = ("rough", "granular", "scaled", "ridged")  # lib.RELIEF_PATTERNS
+
+
+def _surface(s: dict[str, Any]) -> list[str]:
+    """STYLE.md Form: coarse relief (a baked normal map) and creases where the species has them; never micro-detail."""
+    sf = s.get("surface")
+    if sf is None:
+        return []
+    if not isinstance(sf, dict):
+        return ["surface must be an object {relief, edges}"]
+    fails = []
+    r, e = sf.get("relief"), sf.get("edges")
+    if r is not None:
+        if r.get("pattern") not in RELIEF_PATTERNS:
+            fails.append(f"surface.relief.pattern must be {'|'.join(RELIEF_PATTERNS)}")
+        if not 0.015 <= r.get("size", 0.03) <= 0.25:
+            fails.append(
+                "surface.relief.size 0.015-0.25 of body length (coarse: no pores or micro-scales, STYLE)"
+            )
+        if not 0.1 <= r.get("strength", 0.5) <= 1:
+            fails.append("surface.relief.strength 0.1-1")
+        if not isinstance(r.get("parts", []), list):
+            fails.append("surface.relief.parts must be a list of part names")
+    if e is not None:
+        if e.get("subdiv", 1) not in (0, 1, 2):
+            fails.append("surface.edges.subdiv must be 0, 1 or 2")
+        for k in ("crease_deg", "sharp_deg"):
+            if k in e and not 15 <= e[k] <= 90:
+                fails.append(f"surface.edges.{k} 15-90")
+    if (r or e) and len(str(sf.get("why", "")).split()) < 4:
+        fails.append(
+            "surface.why: what the real species' skin or outline is like (relief and edges only where it has them)"
+        )
+    return fails
 
 
 def _rest(s: dict[str, Any]) -> list[str]:
