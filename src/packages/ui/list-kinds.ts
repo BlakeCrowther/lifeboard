@@ -40,9 +40,28 @@ const BASE_LISTS: readonly ListKind[] = [
       "Special ingredients on hand to use up soon. Recipes show which ones they use, and planning meals starts from these without being limited to them. Tick one when it's used.",
   },
   { key: "gifts", title: "Gifts", icon: "gift" },
-  { key: "books", title: "Books", icon: "book", done: "Read", by: "Author" },
-  { key: "movies", title: "Movies", icon: "film", done: "Watched" },
-  { key: "shows", title: "Shows", icon: "tv", done: "Finished" },
+  {
+    key: "books",
+    title: "Books",
+    icon: "book",
+    done: "Read",
+    by: "Author",
+    notes: "Recommended by…",
+  },
+  {
+    key: "movies",
+    title: "Movies",
+    icon: "film",
+    done: "Watched",
+    notes: "Recommended by…",
+  },
+  {
+    key: "shows",
+    title: "Shows",
+    icon: "tv",
+    done: "Finished",
+    notes: "Recommended by…",
+  },
   { key: "halloween-costumes", title: "Costumes", icon: "spark", done: "Worn" },
 ];
 /** The built-in lists, then one per other list_key the board has. */
