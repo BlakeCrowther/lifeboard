@@ -1,6 +1,6 @@
 /* Shared by capture_ecosystem.ts and watch_creatures.ts: builds dist/, serves the repo (static-server.ts on a free port),
    starts headless Chrome with DevTools, and opens one page driven over the Chrome DevTools Protocol.
-   Chrome: $CHROME, else playwright's Chromium, else /Applications/Google Chrome.app. Page exceptions and console errors
+   Chrome: chromePath() (also page-test's). Page exceptions and console errors
    collect in `errors`. `fail` prints `<prefix> FAIL: <msg>`, kills the children and exits with `failCode`. */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -44,6 +44,8 @@ export interface HeadlessPage {
   /** evaluate an expression in the page (promises awaited), returning its JSON value */
   js(expression: string): Promise<unknown>;
   screenshot(file: string): Promise<string>;
+  /** change the viewport (the page resizes its renderer on the next frame) */
+  resize(width: number, height: number): Promise<void>;
   fail(msg: string): never;
   close(): Promise<void>;
 }
@@ -55,6 +57,42 @@ async function playwrightChromium(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** A Chromium build in a shared Playwright browser dir ($PLAYWRIGHT_BROWSERS_PATH, /opt/pw-browsers): cloud sandboxes
+    ship one whose revision may not match the installed playwright, so its own executablePath() points nowhere. Newest first. */
+function sharedChromium(): string | null {
+  for (const root of [
+    process.env["PLAYWRIGHT_BROWSERS_PATH"],
+    "/opt/pw-browsers",
+  ]) {
+    if (!root || !fs.existsSync(root)) continue;
+    const dirs = fs
+      .readdirSync(root)
+      .filter((d) => /^chromium-\d+$/.test(d))
+      .sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)));
+    for (const d of dirs)
+      for (const bin of ["chrome-linux64/chrome", "chrome-linux/chrome"]) {
+        const file = path.join(root, d, bin);
+        if (fs.existsSync(file)) return file;
+      }
+  }
+  return null;
+}
+
+const MAC_CHROME =
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+/** The browser every model tool drives: $CHROMIUM_PATH (or the older $CHROME), else playwright's Chromium, else a shared
+    Playwright browser dir, else Google Chrome on a Mac. undefined when none exists. */
+export async function chromePath(): Promise<string | undefined> {
+  const env = process.env["CHROMIUM_PATH"] ?? process.env["CHROME"];
+  if (env) return env;
+  return (
+    (await playwrightChromium()) ??
+    sharedChromium() ??
+    (fs.existsSync(MAC_CHROME) ? MAC_CHROME : undefined)
+  );
 }
 
 export async function openHeadlessPage(opts: {
@@ -79,10 +117,11 @@ export async function openHeadlessPage(opts: {
     ).status !== 0
   )
     fail("build failed: run pnpm build");
-  const chromePath =
-    process.env["CHROME"] ??
-    (await playwrightChromium()) ??
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  const chrome = await chromePath();
+  if (!chrome)
+    return fail(
+      "no Chrome or Chromium found (pnpm bootstrap, or set CHROMIUM_PATH)",
+    );
 
   const srv = createStaticServer(REPO);
   kids.push({
@@ -97,7 +136,7 @@ export async function openHeadlessPage(opts: {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "lb-headless-"));
   kids.push(
     spawn(
-      chromePath,
+      chrome,
       [
         "--headless=new",
         "--remote-debugging-port=0",
@@ -130,7 +169,7 @@ export async function openHeadlessPage(opts: {
   }
   if (!wsUrl)
     fail(
-      "chrome did not start (set CHROME=<path> if it is not in /Applications)",
+      `chrome did not start (${chrome}; set CHROMIUM_PATH to another browser)`,
     );
 
   const ws = new WebSocket(wsUrl ?? "");
@@ -179,12 +218,15 @@ export async function openHeadlessPage(opts: {
   };
   await cdp("Runtime.enable");
   await cdp("Page.enable");
-  await cdp("Emulation.setDeviceMetricsOverride", {
-    width: opts.width,
-    height: opts.height,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
+  const resize = async (width: number, height: number): Promise<void> => {
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+  };
+  await resize(opts.width, opts.height);
 
   return {
     port,
@@ -192,6 +234,7 @@ export async function openHeadlessPage(opts: {
     cdp,
     js,
     fail,
+    resize,
     async screenshot(file) {
       const { data } = (await cdp("Page.captureScreenshot", {
         format: "png",

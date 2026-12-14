@@ -10,7 +10,7 @@
   "locomotion": "swim",
   "reference": "Aetobatus narinari: flat diamond-shaped disc with wide pointed wings, head and duck-bill snout sticking out in front of the wings, white spots on a dark back, very long thin whip tail",
   "size": {
-    "length_m": 0.5,
+    "length_m": 0.3,
     "height_ratio": 0.1,
     "width_ratio": 1.0
   },

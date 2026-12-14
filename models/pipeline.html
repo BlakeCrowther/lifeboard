@@ -563,8 +563,9 @@
         empty-handed: a spent budget ships the best attempt below the bar;
         creature bar recomputed from its golden, plant bar lowered; reports
         never name the new model; preflight runs the code gates without judge
-        renders) · Rule numbers on this page are read from each kind's
-        <code>qa_calibration.json</code>, never typed by hand. Open findings:
+        renders, plus a four-view look preview) · Rule numbers on this page are
+        read from each kind's <code>qa_calibration.json</code>, never typed by
+        hand. Open findings:
         <a href="../docs/design/model-pipeline.md">design doc</a>.
       </p>
 
@@ -666,7 +667,10 @@
         A judge round is one <b>build</b> that got judged. Polish rounds are
         rebuilds after a <b>pass</b>, to raise quality; the run keeps the best
         passing build (<code>ledger.py best</code>). Retries after a fail use
-        the same loop but can't stop early.
+        the same loop but can't stop early. Each judged build is snapshotted
+        (glb, report, QA) when the next one starts, so
+        <code>ledger.py restore</code> brings an earlier build back in seconds
+        instead of a rebuild and re-verify.
       </div>
       <div class="callout">
         <h4>Never empty-handed</h4>
@@ -807,6 +811,7 @@
             "checks": {
               "shape-check": [
                 "length matches spec ±15%",
+                "span matches spec.size.span_m ±15%, head still along X (X not shorter than Z)",
                 "longest axis is X (head/tail along X)",
                 "origin near body center",
                 "radially symmetric about Z (centred, footprint aspect 0.67-1.5)",

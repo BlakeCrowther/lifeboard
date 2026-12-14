@@ -1,6 +1,8 @@
 """judge-panel inputs: fixed-rig QA renders of a model .glb for the visual judge.
 Usage: blender -b --factory-startup --python qa_render.py -- <file.glb> <outdir> [golden1.glb golden2.glb ...]
-         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]]
+         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]] [--look]
+--look: only look_0..3.png, four turntable angles (plants: the bloom stage) at 256 px, for preflight.sh's look preview
+  (colours and outline before a counted build); nothing else is rendered.
 Writes: turn_0..7.png (turntable), idle_0..5.png, feed_0..5.png,
   onion_{idle,feed}_0..5.png (elevated 3/4 view; 0 opaque, 1..5 transparent, overlaid by verify.sh),
   panel_new.png + panel_<golden>.png (each alone, side view, SAME ortho scale = true relative size),
@@ -50,6 +52,8 @@ if "--card-scale" in argv:
     i = argv.index("--card-scale")
     CARD_SCALE = float(argv[i + 1])
     del argv[i : i + 2]
+LOOK = "--look" in argv
+argv = [a for a in argv if a != "--look"]
 GLB, OUT, GOLDEN = argv[0], argv[1], argv[2:]
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene
@@ -317,6 +321,20 @@ cam = rig(L, C)
 # bodies fill the frame like the golden does
 r = play(objs, CLIPS[0]) if CLIPS else None
 s0 = r[0] if r else 1  # static scenery: no clips; sc.frame_set(s0)
+if LOOK:
+    stages = sorted(
+        (o for o in objs if o.type == "MESH" and o.name.startswith("stage_")),
+        key=lambda o: o.name,
+    )
+    for o in stages[:-1]:  # plants: the bloom stage alone (the last one)
+        o.hide_render = o.hide_viewport = True
+    sc.render.resolution_x = sc.render.resolution_y = 256
+    for i in range(4):
+        aim(cam, C, L, 45 + 90 * i, PITCH)
+        fit(cam, silhouette_pts(objs))
+        shot(f"{OUT}/look_{i}.png")
+    print("QA_RENDER LOOK DONE", OUT)
+    sys.exit(0)
 for i in range(8):
     aim(cam, C, L, 360 * i / 8, PITCH)
     fit(cam, silhouette_pts(objs))
