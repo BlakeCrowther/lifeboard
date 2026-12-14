@@ -57,6 +57,8 @@ const SECTION_BUCKET: Record<DropSection, Bucket> = {
   none: "none",
 };
 /** ms a drag must rest on a chip or a side of the board before the board swipes, and between swipes */
+const AFTER_DROP_MS = 400;
+let noClickUntil = 0;
 const DWELL = 300,
   SWIPE_GAP = 900;
 
@@ -79,6 +81,9 @@ function endDrag(): void {
   const ul = onChip ?? drag.ul;
   drag = null;
   if (!moved) return;
+  /* the drop re-renders, and the click a browser sends after the release can land on whatever now sits under the finger
+     (another row's check circle): ignore clicks for a moment */
+  noClickUntil = performance.now() + AFTER_DROP_MS;
   const bucket = ul.dataset["bucket"];
   if (isBucket(bucket)) saveDrop(li, ul, from, bucket);
   catchUp();
@@ -342,8 +347,13 @@ export function listenForDrags(): void {
   document.addEventListener(
     "click",
     (e) => {
-      if ((e.target as Element | null)?.closest("[data-drag]"))
+      if (
+        (e.target as Element | null)?.closest("[data-drag]") ||
+        performance.now() < noClickUntil
+      ) {
         e.stopPropagation();
+        e.preventDefault();
+      }
     },
     true,
   );
