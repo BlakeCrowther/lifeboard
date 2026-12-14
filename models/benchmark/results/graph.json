@@ -1,0 +1,205 @@
+{
+ "label": "graph",
+ "vs": "baseline",
+ "builder_model": "sonnet",
+ "judge_model": "sonnet",
+ "built": "3/8",
+ "gates_pass": 2,
+ "identity_pass": 2,
+ "trait_hit_rate": 0.4,
+ "pairwise_wins": 2,
+ "median_minutes": 83.2,
+ "total_builds": 9,
+ "cases": [
+  {
+   "id": "planehead_filefish",
+   "group": "resident",
+   "built": true,
+   "identity": {
+    "hits": 0,
+    "judges": 3,
+    "pass": false
+   },
+   "traits": {
+    "seen": 2,
+    "of": 5,
+    "missing": [
+     "deep, flat-sided body with an angular diamond or leaf outline, not an oval",
+     "rough, finely textured skin that reads as sandpaper, not smooth plastic",
+     "small pointed, upturned snout"
+    ]
+   },
+   "pairwise": {
+    "new_votes": 3,
+    "base_votes": 0,
+    "ties": 0,
+    "win": true
+   },
+   "minutes": 83.1,
+   "builds": 2,
+   "judge_rounds": 2,
+   "gates_pass": true,
+   "stage_s": {
+    "build:model": 0.11,
+    "build:material": 0.01,
+    "build:finalize": 0.11,
+    "build:bake": 2.35,
+    "build:rig": 0.13,
+    "build:animate": 0.23,
+    "build:export": 0.38,
+    "verify:spec-check": 0.05,
+    "verify:shape-motion-check": 8.38,
+    "verify:export-check": 5.56,
+    "verify:page-test": 110.6,
+    "verify:judge-renders": 32.47,
+    "verify:contact-sheet": 5.23
+   },
+   "panel": null
+  },
+  {
+   "id": "caribbean_reef_squid",
+   "group": "resident",
+   "built": false,
+   "minutes": null,
+   "builds": null,
+   "judge_rounds": null,
+   "gates_pass": false,
+   "stage_s": {},
+   "panel": null
+  },
+  {
+   "id": "blue_crab",
+   "group": "resident",
+   "built": true,
+   "identity": {
+    "hits": 3,
+    "judges": 3,
+    "pass": true
+   },
+   "traits": {
+    "seen": 1,
+    "of": 5,
+    "missing": [
+     "wide carapace ending in a long sharp spine on each side",
+     "rearmost legs flattened into paddles",
+     "bumpy, granular carapace surface",
+     "jointed walking legs, bent at the knees, three or four per side"
+    ]
+   },
+   "pairwise": {
+    "new_votes": 3,
+    "base_votes": 0,
+    "ties": 0,
+    "win": true
+   },
+   "minutes": 87.8,
+   "builds": 3,
+   "judge_rounds": 3,
+   "gates_pass": true,
+   "stage_s": {
+    "build:model": 2.5,
+    "build:material": 0.01,
+    "build:finalize": 0.69,
+    "build:bake": 1.11,
+    "build:rig": 0.76,
+    "build:animate": 0.43,
+    "build:export": 0.49,
+    "verify:spec-check": 0.05,
+    "verify:shape-motion-check": 4.55,
+    "verify:export-check": 3.96,
+    "verify:page-test": 109.71,
+    "verify:judge-renders": 18.58,
+    "verify:contact-sheet": 4.11
+   },
+   "panel": null
+  },
+  {
+   "id": "spotted_eagle_ray",
+   "group": "resident",
+   "built": true,
+   "identity": {
+    "hits": 3,
+    "judges": 3,
+    "pass": true
+   },
+   "traits": {
+    "seen": 3,
+    "of": 5,
+    "missing": [
+     "white spots on a dark back",
+     "wings flap up and down to swim"
+    ]
+   },
+   "pairwise": {
+    "new_votes": 1,
+    "base_votes": 2,
+    "ties": 0,
+    "win": false
+   },
+   "minutes": 83.2,
+   "builds": 4,
+   "judge_rounds": 2,
+   "gates_pass": false,
+   "stage_s": {
+    "build:model": 0.07,
+    "build:material": 0.0,
+    "build:finalize": 0.08,
+    "build:bake": 1.11,
+    "build:rig": 0.27,
+    "build:animate": 0.17,
+    "build:export": 0.36,
+    "verify:spec-check": 0.05,
+    "verify:shape-motion-check": 8.91,
+    "verify:export-check": 4.37,
+    "verify:page-test": 110.79,
+    "verify:judge-renders": 20.98,
+    "verify:contact-sheet": 4.31
+   },
+   "panel": null
+  },
+  {
+   "id": "sea_oats",
+   "group": "habit",
+   "built": false,
+   "minutes": null,
+   "builds": null,
+   "judge_rounds": null,
+   "gates_pass": false,
+   "stage_s": {},
+   "panel": null
+  },
+  {
+   "id": "glasswort",
+   "group": "habit",
+   "built": false,
+   "minutes": null,
+   "builds": null,
+   "judge_rounds": null,
+   "gates_pass": false,
+   "stage_s": {},
+   "panel": null
+  },
+  {
+   "id": "drift_algae_mat",
+   "group": "environment",
+   "built": false,
+   "minutes": null,
+   "builds": null,
+   "judge_rounds": null,
+   "gates_pass": false,
+   "stage_s": {},
+   "panel": null
+  },
+  {
+   "id": "oyster_cluster",
+   "group": "environment",
+   "built": false,
+   "minutes": null,
+   "builds": null,
+   "judge_rounds": null,
+   "gates_pass": false,
+   "stage_s": {},
+   "panel": null
+  }
+ ]
+}
