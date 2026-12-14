@@ -22,25 +22,23 @@ def shape_check() -> None:
         abs(L - want) <= 0.15 * want,
         f"{L:.3f} m vs {want} ({'radial: max horizontal' if RADIAL else 'X extent'})",
     )
-    span = spec[
-        "size"
-    ].get(
-        "span_m"
-    )  # a bilateral body wider than long (a crab): side-to-side extent, CONTRACT.md "Body plans"
-    if not RADIAL and span:
-        check(
-            "shape-check",
-            "span matches spec.size.span_m ±15%, head still along X (X not shorter than Z)",
-            abs(dim.y - span) <= 0.15 * span and dim.x >= dim.z * 0.8,
-            f"Y {dim.y:.3f} m vs span {span}; dims {tuple(round(d, 3) for d in dim)}",
-        )
-    elif not RADIAL:
-        check(
-            "shape-check",
-            "longest axis is X (head/tail along X)",
-            dim.x >= dim.y and dim.x >= dim.z * 0.8,
-            f"dims {tuple(round(d, 3) for d in dim)}",
-        )
+    # a bilateral body wider than long (a crab) gives its side-to-side extent, CONTRACT.md "Body plans"
+    span = spec["size"].get("span_m")
+    if not RADIAL:
+        if span:
+            check(
+                "shape-check",
+                "span matches spec.size.span_m ±15%, head still along X (X not shorter than Z)",
+                abs(dim.y - span) <= 0.15 * span and dim.x >= dim.z * 0.8,
+                f"Y {dim.y:.3f} m vs span {span}; dims {tuple(round(d, 3) for d in dim)}",
+            )
+        else:
+            check(
+                "shape-check",
+                "longest axis is X (head/tail along X)",
+                dim.x >= dim.y and dim.x >= dim.z * 0.8,
+                f"dims {tuple(round(d, 3) for d in dim)}",
+            )
     ctr = (mn + mx) / 2
     check(
         "shape-check",

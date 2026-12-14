@@ -56,12 +56,11 @@ out = (
 if run_id:
     import ledger
 
+    # record_build also snapshots the last judged build, before this one overwrites it
     ok, msg = (
         ledger.record_preview(run_id, sid)
         if preview
-        else ledger.record_build(
-            run_id, sid, out
-        )  # snapshots the last judged build before this one overwrites it
+        else ledger.record_build(run_id, sid, out)
     )
     print("LEDGER", msg)
     if not ok:

@@ -5,7 +5,7 @@ Every shipped creature is one `.glb` that satisfies all of this. `models/shared/
 ## Space
 
 - ✓ Units: meters, Blender scene unit scale 1. Body length = `spec.size.length_m` ±15%.
-- ✓ Size cap: `length_m` at most 0.3 m (spec-check, `CREATURE_MAX_M` in `shared/tools/check_spec.py`). The Ecosystem's swim paths (ellipses with radii of 0.12-0.34 m) and keep-clear spacing (half a body length off rocks, sand and other copies) were sized for 0.2-0.25 m bodies. Measured with page-test on the eagle ray (2026-12-14): 0.2 m passes; 0.3-0.4 m pass only some runs (shoved sideways, or slow back from food); 0.5-1 m never finish swimming in, so they never roam or feed. Brief a bigger species at 0.3 m or less; lifting the cap means scaling the paths and spacing with body length in `src/packages/ecosystem/lib/creatures.ts`.
+- ✓ Size cap: `length_m` (and `span_m`) at most 0.3 m (spec-check, `CREATURE_MAX_M` in `shared/tools/check_spec.py`). The Ecosystem's swim paths (ellipses with radii of 0.12-0.34 m) and keep-clear spacing (half a body length off rocks, sand and other copies) were sized for 0.2-0.25 m bodies. Measured with page-test on the eagle ray (2026-12-14): 0.2 m passes; 0.3-0.4 m pass only some runs (shoved sideways, or slow back from food); 0.5-1 m never finish swimming in, so they never roam or feed. Brief a bigger species at 0.3 m or less; lifting the cap means scaling the paths and spacing with body length in `src/packages/ecosystem/lib/creatures.ts`.
 - ✓ Axes (Blender): head points **+X**, up is **+Z**, left/right symmetric about XZ plane. (glTF export converts to +Y up; runtime treats glTF +X as forward.)
 
 ### Body plans (`spec.symmetry`, default `bilateral`)

@@ -21,7 +21,7 @@ GLB=${2:-$ROOT/out/$ID/$ID.glb}; SPEC=${3:-}
 GDIR=$(cd "$(dirname "$GLB")" 2>/dev/null && pwd -P)
 [[ -f $GLB && -n $GDIR ]] || { echo "glb not found: $GLB"; exit 2; }
 OUTDIR=$(cd "$ROOT/out" 2>/dev/null && pwd -P)   # physical, so a symlinked out/ still matches
-if [[ $GDIR != "$OUTDIR/$ID" && $GDIR != "$OUTDIR/$ID/preview" && $GDIR != "$OUTDIR/dryrun/$ID" && $GDIR != "$OUTDIR/dryrun/$ID/preview" ]]; then
+if [[ ! $GDIR =~ ^"$OUTDIR"/(dryrun/)?"$ID"(/preview)?$ ]]; then
   echo "refusing $GLB: the glb must be directly in models/out/$ID/ or models/out/dryrun/$ID/, or the preview/ in either (QA output goes to that folder's qa/); copy it there first"; exit 2; fi
 if [[ -z $SPEC ]]; then
   # a spec written by a brief lands in models/board/ before the board has a roster, so search every layer

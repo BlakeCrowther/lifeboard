@@ -158,24 +158,31 @@ def snapshot_dir(run_id: str, n: int) -> str:
     return os.path.join(RUNS, run_id, f"build{n}")
 
 
-def _snapshot(st: dict[str, Any], b: dict[str, Any]) -> str | None:
-    """Copy one build's shippable files and QA to out/runs/<run>/build<n>/ (once); None when its dir has no glb."""
-    src, cid = _build_dir(b), b["creature"]
-    snap = snapshot_dir(st["run_id"], b["n"])
-    glb = os.path.join(src, cid + ".glb")
-    if os.path.isdir(snap) or not os.path.exists(glb):
-        return snap if os.path.isdir(snap) else None
-    os.makedirs(snap)
+def _copy_build(src: str, dst: str, cid: str) -> None:
+    """Make dst hold src's build: the glb, SNAP_FILES and qa/ (a file src lacks is removed from dst, so a later build's
+    file is never mistaken for this one's). qa/optimized.glb is left out: export-check remakes it."""
+    os.makedirs(dst, exist_ok=True)
     for f in (cid + ".glb", *SNAP_FILES):
         if os.path.exists(os.path.join(src, f)):
-            shutil.copy2(os.path.join(src, f), snap)
+            shutil.copy2(os.path.join(src, f), dst)
+        elif os.path.exists(os.path.join(dst, f)):
+            os.remove(os.path.join(dst, f))
+    shutil.rmtree(os.path.join(dst, "qa"), ignore_errors=True)
     if os.path.isdir(os.path.join(src, "qa")):
         shutil.copytree(
             os.path.join(src, "qa"),
-            os.path.join(snap, "qa"),
-            ignore=shutil.ignore_patterns("optimized.glb"),  # export-check remakes it
+            os.path.join(dst, "qa"),
+            ignore=shutil.ignore_patterns("optimized.glb"),
         )
-    return snap
+
+
+def _snapshot(st: dict[str, Any], b: dict[str, Any]) -> None:
+    """Keep build b's files in out/runs/<run>/build<n>/, once, while its build dir still holds them."""
+    snap = snapshot_dir(st["run_id"], b["n"])
+    if not os.path.isdir(snap) and os.path.exists(
+        os.path.join(_build_dir(b), b["creature"] + ".glb")
+    ):
+        _copy_build(_build_dir(b), snap, b["creature"])
 
 
 def record_build(
@@ -214,10 +221,13 @@ def record_build(
             False,
             f"BUDGET EXHAUSTED: {lim}, {s['minutes_used']}/{s['minutes_max']:g} min",
         )
-    judged = {j.get("build") for j in st["judges"] if j.get("reply")}
-    for b in st["builds"]:
-        if b["n"] in judged and b["creature"] == creature_id:
-            _snapshot(st, b)
+    prev = next(
+        (b for b in reversed(st["builds"]) if b["creature"] == creature_id), None
+    )
+    if prev and any(
+        j.get("build") == prev["n"] and j.get("reply") for j in st["judges"]
+    ):
+        _snapshot(st, prev)  # its dir is about to be overwritten
     st["builds"].append(
         {
             "n": len(st["builds"]) + 1,
@@ -550,18 +560,9 @@ def restore(
     mine = [b for b in st["builds"] if b["creature"] == cid]
     if not any(b["n"] == n for b in mine):
         return False, f"no build {n} of {cid} in run {run_id}"
-    restored = [  # restores since the latest build: which build's files the dir holds now
-        r
-        for r in st.get("restored", [])
-        if r["creature"] == cid and r.get("after_build") == mine[-1]["n"]
-    ]
-    on_disk = restored[-1]["build"] if restored else mine[-1]["n"]
-    if n == on_disk:
-        return True, f"build {n}'s files are already in {_build_dir(mine[-1])}"
-    if (
-        not restored
-    ):  # the latest build is about to be overwritten: keep it, so it can come back too
-        _snapshot(st, mine[-1])
+    _snapshot(
+        st, mine[-1]
+    )  # the latest build is about to be overwritten: keep it, so it can come back too
     snap = snapshot_dir(run_id, n)
     if not os.path.isdir(snap):
         return (
@@ -570,25 +571,7 @@ def restore(
         )
     dst = _build_dir(mine[-1])
     t0 = time.perf_counter()
-    for f in (cid + ".glb", *SNAP_FILES):
-        p = os.path.join(dst, f)
-        if os.path.exists(os.path.join(snap, f)):
-            shutil.copy2(os.path.join(snap, f), p)
-        elif os.path.exists(p):
-            os.remove(p)  # the later build's file would be mistaken for this one's
-    shutil.rmtree(os.path.join(dst, "qa"), ignore_errors=True)
-    if os.path.isdir(os.path.join(snap, "qa")):
-        shutil.copytree(os.path.join(snap, "qa"), os.path.join(dst, "qa"))
-    st.setdefault("restored", []).append(
-        {
-            "build": n,
-            "creature": cid,
-            "after_build": mine[-1]["n"],
-            "to": dst,
-            "at": time.strftime("%H:%M:%S"),
-        }
-    )
-    _save(st)
+    _copy_build(snap, dst, cid)
     return True, f"build {n} restored to {dst} in {time.perf_counter() - t0:.1f} s"
 
 
@@ -614,10 +597,8 @@ def main(argv: list[str]) -> int:
         ok, msg = start(rest[0], b, m)
         print(msg)
         return 0 if ok else 2
-    if cmd == "build" and len(rest) in (
-        2,
-        3,
-    ):  # optional 3rd: the build dir (build.py passes it)
+    # optional 3rd argument: the build dir (build.py passes it)
+    if cmd == "build" and len(rest) in (2, 3):
         ok, msg = record_build(*rest)
         print(msg)
         return 0 if ok else (6 if msg.startswith("PLAN") else 4)

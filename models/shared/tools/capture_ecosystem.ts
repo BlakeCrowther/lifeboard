@@ -99,8 +99,8 @@ const lap = (name: string) => {
 const page = await openHeadlessPage({
   prefix: "CAPTURE",
   failCode: 3,
-  width: W,
-  height: H,
+  width: swayOnly ? TILE_W : W /* no wide view: every frame at tile size */,
+  height: swayOnly ? TILE_H : H,
   chromeArgs: ["--hide-scrollbars", "--mute-audio"],
 });
 const q = new URLSearchParams({
@@ -141,41 +141,6 @@ const settle = () =>
 
 lap("load");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lb-frames-"));
-if (!swayOnly) {
-  await page.js(`Ecosystem.inspect.pose(null)`);
-  await sleep(800);
-  await settle();
-  await page.screenshot(path.join(out, "wide.png"));
-}
-/* turn and sway frames are shown as 480x360 and 320x240 tiles, so render them at 480x360, the wide view's aspect: on
-   software GL a frame costs about its pixel count, and 960x720 took ~18 s a shot */
-await page.resize(TILE_W, TILE_H);
-const turn: string[] = [];
-for (let i = 0; i < (swayOnly ? 0 : 4); i++) {
-  await page.js(
-    `Ecosystem.inspect.pose({yaw:${((i * Math.PI) / 2 + 0.5).toFixed(3)},frac:0.5})`,
-  );
-  await settle();
-  turn.push(await page.screenshot(path.join(tmp, `turn_${String(i)}.png`)));
-}
-lap("views");
-const sway: string[] = [];
-const sways =
-  !!S.motion
-    ?.sway; /* a static prop has no sway loop: its frames would all be the same picture */
-for (let i = 0; i < (sways ? frames : 0); i++) {
-  await page.js(
-    `Ecosystem.inspect.pose({yaw:0.5,frac:${(i / frames).toFixed(4)}})`,
-  );
-  await settle();
-  sway.push(
-    await page.screenshot(
-      path.join(tmp, `sway_${String(i).padStart(2, "0")}.png`),
-    ),
-  );
-}
-
-lap("sway frames");
 const montage = (
   files: string[],
   labels: string[],
@@ -206,14 +171,47 @@ const montage = (
   });
 const failOn = (e: unknown) =>
   page.fail(e instanceof Error ? e.message : String(e));
-if (turn.length)
+const wrote: string[] = [];
+/* turn and sway frames are shown as 480x360 and 320x240 tiles, so render them at 480x360, the wide view's aspect: on
+   software GL a frame costs about its pixel count, and 960x720 took ~18 s a shot */
+if (!swayOnly) {
+  await page.js(`Ecosystem.inspect.pose(null)`);
+  await sleep(800);
+  await settle();
+  await page.screenshot(path.join(out, "wide.png"));
+  await page.resize(TILE_W, TILE_H);
+  const turn: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.js(
+      `Ecosystem.inspect.pose({yaw:${((i * Math.PI) / 2 + 0.5).toFixed(3)},frac:0.5})`,
+    );
+    await settle();
+    turn.push(await page.screenshot(path.join(tmp, `turn_${String(i)}.png`)));
+  }
   await montage(
     turn,
     ["front", "right", "back", "left"],
     2,
     path.join(out, "turn.png"),
   ).catch(failOn);
-if (sway.length)
+  wrote.push("wide.png", "turn.png");
+  lap("views");
+}
+/* a static prop has no sway loop: its frames would all be the same picture */
+if (S.motion?.sway) {
+  const sway: string[] = [];
+  for (let i = 0; i < frames; i++) {
+    await page.js(
+      `Ecosystem.inspect.pose({yaw:0.5,frac:${(i / frames).toFixed(4)}})`,
+    );
+    await settle();
+    sway.push(
+      await page.screenshot(
+        path.join(tmp, `sway_${String(i).padStart(2, "0")}.png`),
+      ),
+    );
+  }
+  lap("sway frames");
   await montage(
     sway,
     sway.map((_, i) => `frame ${String(i + 1)} of ${String(frames)}`),
@@ -221,9 +219,9 @@ if (sway.length)
     path.join(out, "sway.png"),
     "320x240",
   ).catch(failOn);
-/* sway-check: how much the picture changes across the loop (only the candidate moves while posing). Mean absolute
+  wrote.push("sway.png");
+  /* sway-check: how much the picture changes across the loop (only the candidate moves while posing). Mean absolute
    pixel difference vs frame 1, 0..1 of full range, worst frame. Measured in the real Ecosystem, so it covers shader sway too. */
-if (sways) {
   const mae = (a: string, b: string) =>
     new Promise<number>((res) => {
       const p = spawn("compare", ["-metric", "MAE", a, b, "null:"]);
@@ -266,7 +264,5 @@ fs.rmSync(tmp, { recursive: true, force: true });
 fs.rmSync(wrap);
 if (errors.length)
   console.log("page console errors:\n  " + errors.slice(0, 5).join("\n  "));
-console.log(
-  `CAPTURE OK ${out}: ${[...(swayOnly ? [] : ["wide.png", "turn.png"]), ...(sways ? ["sway.png"] : [])].join(" ")}`,
-);
+console.log(`CAPTURE OK ${out}: ${wrote.join(" ")}`);
 process.exit(0);

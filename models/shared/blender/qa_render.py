@@ -321,24 +321,6 @@ cam = rig(L, C)
 # bodies fill the frame like the golden does
 r = play(objs, CLIPS[0]) if CLIPS else None
 s0 = r[0] if r else 1  # static scenery: no clips; sc.frame_set(s0)
-if LOOK:
-    stages = sorted(
-        (o for o in objs if o.type == "MESH" and o.name.startswith("stage_")),
-        key=lambda o: o.name,
-    )
-    for o in stages[:-1]:  # plants: the bloom stage alone (the last one)
-        o.hide_render = o.hide_viewport = True
-    sc.render.resolution_x = sc.render.resolution_y = 256
-    for i in range(4):
-        aim(cam, C, L, 45 + 90 * i, PITCH)
-        fit(cam, silhouette_pts(objs))
-        shot(f"{OUT}/look_{i}.png")
-    print("QA_RENDER LOOK DONE", OUT)
-    sys.exit(0)
-for i in range(8):
-    aim(cam, C, L, 360 * i / 8, PITCH)
-    fit(cam, silhouette_pts(objs))
-    shot(f"{OUT}/turn_{i}.png")
 # plants: a growth strip (each stage_<n> alone, side view, one shared framing so growth reads at true scale), then
 # the clip strips and onions show the bloom stage only (the union of five overlapping stages is unjudgeable)
 STG = {
@@ -353,6 +335,20 @@ def solo(keep):
         o.hide_render = o.hide_viewport = nm != keep
 
 
+if LOOK:  # four quick views for preflight; plants show the bloom stage alone, as the clip strips do
+    if STG:
+        solo(sorted(STG)[-1])
+    sc.render.resolution_x = sc.render.resolution_y = 256
+    for i in range(4):
+        aim(cam, C, L, 45 + 90 * i, PITCH)
+        fit(cam, silhouette_pts(objs))
+        shot(f"{OUT}/look_{i}.png")
+    print("QA_RENDER LOOK DONE", OUT)
+    sys.exit(0)
+for i in range(8):
+    aim(cam, C, L, 360 * i / 8, PITCH)
+    fit(cam, silhouette_pts(objs))
+    shot(f"{OUT}/turn_{i}.png")
 if STG:
     aim(cam, C, L, 0, 4)
     fit(cam, silhouette_pts(objs))

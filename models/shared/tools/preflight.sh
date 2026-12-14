@@ -2,7 +2,7 @@
 # Uncounted trial build + the code gates (size, bones, height, motion; swaying scenery: sway measured in the Ecosystem capture), so a counted build is only spent on a candidate
 # that already passes them, plus a look preview (4 quick turntable renders) so colours and outline can be checked without a full verify.
 # Usage: models/shared/tools/preflight.sh <spec.json> [--run <run_id>] [--out <build dir>] [--no-look]
-# Writes <build dir>/preview/ (QA in preview/qa, look preview preview/look.png). Build dir: --out, else the spec's own dir when the spec
+# Writes <build dir>/preview/ (QA in preview/qa; once the gates pass, the look preview preview/look.png). Build dir: --out, else the spec's own dir when the spec
 # is a dry run's (out/dryrun/<id>/spec.json), else out/<id>/; so a dry run never writes outside out/dryrun/<id>/.
 # Exit 0 when every automated gate passes, else 1 (3 = spec-check).
 set -uo pipefail
@@ -25,9 +25,10 @@ VERIFY_CODE_ONLY=1 "$ROOT/shared/tools/verify.sh" "$ID" "$PV/$ID.glb" "$SPEC" | 
 if python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d.get('kind')=='scenery' and (d.get('motion') or {}).get('sway') else 1)" "$SPEC"; then
   node "$ROOT/shared/tools/capture_ecosystem.ts" "$ID" --glb "$PV/$ID.glb" --spec "$SPEC" --sway-only | grep -E "sway-check|FAIL"
 fi
-if [[ -n $LOOK ]]; then   # look preview: the colours and outline a judge will see, ~20 s instead of a full verify's renders
+rm -f "$PV"/look_*.png "$PV/look.png"   # never leave an earlier candidate's preview beside this one
+grep -q '"pass": false' "$PV/qa/"*.json "$PV/qa/ecosystem/"*.json 2>/dev/null && { echo "PREFLIGHT FAIL: fix before a counted build"; exit 1; }
+if [[ -n $LOOK ]]; then   # look preview, once the gates pass: the colours and outline a judge will see, seconds instead of a full verify
   PITCH=$(python3 -c "import json,sys;print(30 if json.load(open(sys.argv[1])).get('kind')=='scenery' else 8)" "$SPEC")
-  rm -f "$PV"/look_*.png "$PV/look.png"
   python3 "$ROOT/shared/tools/timing.py" begin "$PV" preflight
   python3 "$ROOT/shared/tools/slots.py" -- "$BLENDER" -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$PV/$ID.glb" "$PV" --pitch "$PITCH" --look 2>&1 | grep -E "Error|Traceback"
   shopt -s nullglob; looks=("$PV"/look_*.png)
@@ -36,5 +37,4 @@ if [[ -n $LOOK ]]; then   # look preview: the colours and outline a judge will s
   else echo "PREFLIGHT look preview not rendered (the gates above still count)"; fi
   python3 "$ROOT/shared/tools/timing.py" lap "$PV" preflight look-preview
 fi
-grep -q '"pass": false' "$PV/qa/"*.json "$PV/qa/ecosystem/"*.json 2>/dev/null && { echo "PREFLIGHT FAIL: fix before a counted build"; exit 1; }
 echo "PREFLIGHT PASS: run the counted build (build.py --run)"; exit 0

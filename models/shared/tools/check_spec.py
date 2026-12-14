@@ -90,12 +90,13 @@ def main(path: str) -> dict[str, Any]:
         )  # flat props: their width
     if not 0.03 <= L <= MAX_LENGTH_M:
         fails.append(f"length_m {L} outside 0.03-{MAX_LENGTH_M:g}")
-    elif kind == "creature" and L > CREATURE_MAX_M:
-        fails.append(
-            f"length_m {L} over {CREATURE_MAX_M:g}: the Ecosystem's swim paths and spacing hold creatures up to that "
-            "(bigger ones never finish entering); brief a bigger species at that length (creature CONTRACT.md 'Space')"
-        )
     span = s["size"].get("span_m")
+    if kind == "creature" and max(L, span or 0) > CREATURE_MAX_M:
+        fails.append(
+            f"length_m/span_m {max(L, span or 0)} over {CREATURE_MAX_M:g}: the Ecosystem's swim paths and spacing hold "
+            "creatures up to that (bigger ones never finish entering); brief a bigger species at that size "
+            "(creature CONTRACT.md 'Space')"
+        )
     if span is not None and (
         kind != "creature"
         or s.get("symmetry", "bilateral") == "radial"
