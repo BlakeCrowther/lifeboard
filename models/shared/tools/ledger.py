@@ -9,7 +9,7 @@ Usage: python3 models/shared/tools/ledger.py start  <run_id> [--rounds 4] [--min
        python3 models/shared/tools/ledger.py plan   <run_id> <id> --fixes artifacts[,sway_readable] [--skip "reads_as: why"] "<what the next build changes>"
        python3 models/shared/tools/ledger.py best   <run_id> <id>     # the passing build to ship (highest mean, ties: newer) + its snapshot
        python3 models/shared/tools/ledger.py best   <run_id> <id> --below-bar   # budget spent, nothing passed: the best judged build (never empty-handed)
-       python3 models/shared/tools/ledger.py restore <run_id> <id> [<build>] [--below-bar]   # copy that build's snapshot back into its build dir (default: `best`'s)
+       python3 models/shared/tools/ledger.py restore <run_id> <id> [<build>] [--below-bar]   # copy that build's snapshot back into its build dir, and its spec into the spec file (default: `best`'s)
        python3 models/shared/tools/ledger.py status <run_id>
        python3 models/shared/tools/ledger.py wait   <run_id> <seconds>   # time queued for a build slot (slots.py records it)
 Run log: a judge recorded with --reply is filed under the latest build; judges tag each fix with the criterion it raises
@@ -186,9 +186,13 @@ def _snapshot(st: dict[str, Any], b: dict[str, Any]) -> None:
 
 
 def record_build(
-    run_id: str, creature_id: str, out_dir: str | None = None
+    run_id: str,
+    creature_id: str,
+    out_dir: str | None = None,
+    spec_path: str | None = None,
 ) -> tuple[bool, str]:
-    """Called by build.py --run before any Blender work, with the dir it builds into. Returns (ok, message).
+    """Called by build.py --run before any Blender work, with the dir it builds into and the spec it builds from.
+    Returns (ok, message).
     Snapshots the previous judged build first, since this build is about to overwrite it."""
     st = load_run(run_id)
     if st is None:
@@ -236,6 +240,7 @@ def record_build(
             "at_s": _now(),
             "minute": s["minutes_used"],
             **({"dir": os.path.abspath(out_dir)} if out_dir else {}),
+            **({"spec": os.path.abspath(spec_path)} if spec_path else {}),
         }
     )
     _save(st)
@@ -572,7 +577,18 @@ def restore(
     dst = _build_dir(mine[-1])
     t0 = time.perf_counter()
     _copy_build(snap, dst, cid)
-    return True, f"build {n} restored to {dst} in {time.perf_counter() - t0:.1f} s"
+    msg = f"build {n} restored to {dst}"
+    # the spec file the agent edits (a board spec lives outside the build dir)
+    src = mine[-1].get("spec")
+    snap_spec = os.path.join(snap, "spec.json")
+    if (
+        src
+        and os.path.exists(snap_spec)
+        and os.path.abspath(src) != os.path.join(os.path.abspath(dst), "spec.json")
+    ):
+        shutil.copyfile(snap_spec, src)
+        msg += f", its spec to {src}"
+    return True, f"{msg} in {time.perf_counter() - t0:.1f} s"
 
 
 def main(argv: list[str]) -> int:
@@ -597,8 +613,8 @@ def main(argv: list[str]) -> int:
         ok, msg = start(rest[0], b, m)
         print(msg)
         return 0 if ok else 2
-    # optional 3rd argument: the build dir (build.py passes it)
-    if cmd == "build" and len(rest) in (2, 3):
+    # optional 3rd and 4th arguments: the build dir and the spec (build.py passes them)
+    if cmd == "build" and 2 <= len(rest) <= 4:
         ok, msg = record_build(*rest)
         print(msg)
         return 0 if ok else (6 if msg.startswith("PLAN") else 4)
@@ -629,7 +645,7 @@ def main(argv: list[str]) -> int:
     if cmd == "restore" and 2 <= len(rest) <= 4:
         bb = "--below-bar" in rest
         args = [a for a in rest if a != "--below-bar"]
-        if len(args) == 3 and not args[2].isdigit():
+        if len(args) not in (2, 3) or (len(args) == 3 and not args[2].isdigit()):
             print(__doc__)
             return 2
         ok, msg = restore(

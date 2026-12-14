@@ -83,6 +83,10 @@ if ((S.kind ?? "creature") !== "scenery") {
 
 const out = path.join(path.dirname(glb), "qa", "ecosystem");
 fs.mkdirSync(out, { recursive: true });
+for (const f of ["wide.png", "turn.png", "sway.png", "sway-check.json"])
+  fs.rmSync(path.join(out, f), {
+    force: true,
+  }); /* an earlier candidate's image is never left beside this one's */
 const wrap = path.join(out, `${id}-glb.js`);
 fs.writeFileSync(
   wrap,

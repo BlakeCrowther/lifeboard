@@ -15,12 +15,14 @@ while (( $# )); do case $1 in
   --no-look) LOOK=; shift;;
   *) PASS+=("$1"); shift;;
 esac; done
-if [[ -z $BD ]]; then BD=$ROOT/out/$ID; [[ $(dirname "$SPEC") == "$ROOT/out/dryrun/$ID" ]] && BD=$ROOT/out/dryrun/$ID; fi
+OUT=$(mkdir -p "$ROOT/out" && cd "$ROOT/out" && pwd -P)   # resolved, so a symlinked out/ still matches the spec's path
+if [[ -z $BD ]]; then BD=$OUT/$ID; [[ $(dirname "$SPEC") == "$OUT/dryrun/$ID" ]] && BD=$OUT/dryrun/$ID; fi
 mkdir -p "$BD"; BD=$(cd "$BD" && pwd -P); PV=$BD/preview
 BLENDER=${BLENDER:-blender}
 "$BLENDER" -b --factory-startup --python "$ROOT/shared/blender/build.py" -- "$SPEC" "$PV" --preview ${PASS[@]+"${PASS[@]}"} 2>&1 | grep -E "^(BUILD|LEDGER)" ; rc=${PIPESTATUS[0]}
 [[ $rc -ne 0 ]] && { echo "PREFLIGHT build failed (exit $rc)"; exit $rc; }
-VERIFY_CODE_ONLY=1 "$ROOT/shared/tools/verify.sh" "$ID" "$PV/$ID.glb" "$SPEC" | grep -E "FAIL|automated gates"
+VERIFY_CODE_ONLY=1 "$ROOT/shared/tools/verify.sh" "$ID" "$PV/$ID.glb" "$SPEC" | grep -E "FAIL|automated gates|refusing"; rc=${PIPESTATUS[0]}
+[[ $rc -ne 0 ]] && { echo "PREFLIGHT FAIL: the code gates did not pass (verify.sh exit $rc)"; exit 1; }
 # swaying scenery: the motion is measured in the real Ecosystem (shader sway can't be seen in Blender)
 if python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d.get('kind')=='scenery' and (d.get('motion') or {}).get('sway') else 1)" "$SPEC"; then
   node "$ROOT/shared/tools/capture_ecosystem.ts" "$ID" --glb "$PV/$ID.glb" --spec "$SPEC" --sway-only | grep -E "sway-check|FAIL"
@@ -30,7 +32,8 @@ grep -q '"pass": false' "$PV/qa/"*.json "$PV/qa/ecosystem/"*.json 2>/dev/null &&
 if [[ -n $LOOK ]]; then   # look preview, once the gates pass: the colours and outline a judge will see, seconds instead of a full verify
   PITCH=$(python3 -c "import json,sys;print(30 if json.load(open(sys.argv[1])).get('kind')=='scenery' else 8)" "$SPEC")
   python3 "$ROOT/shared/tools/timing.py" begin "$PV" preflight
-  python3 "$ROOT/shared/tools/slots.py" -- "$BLENDER" -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$PV/$ID.glb" "$PV" --pitch "$PITCH" --look 2>&1 | grep -E "Error|Traceback"
+  RUN=; for ((i=0; i<${#PASS[@]}; i++)); do [[ ${PASS[i]} == --run ]] && RUN=${PASS[i+1]:-}; done
+  python3 "$ROOT/shared/tools/slots.py" ${RUN:+--run "$RUN"} -- "$BLENDER" -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$PV/$ID.glb" "$PV" --pitch "$PITCH" --look 2>&1 | grep -E "Error|Traceback"
   shopt -s nullglob; looks=("$PV"/look_*.png)
   if (( ${#looks[@]} )) && magick montage "${looks[@]}" -tile "${#looks[@]}x1" -geometry 256x256+2+2 -background '#0b2230' "$PV/look.png"; then
     rm -f "${looks[@]}"; echo "PREFLIGHT look preview: $PV/look.png"

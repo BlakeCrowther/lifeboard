@@ -76,8 +76,11 @@ const MODELS = path.resolve(
    or (slow movers) every NOSE_STEP moved; NOSE_SAMPLES of them before it can pass */
 const TICK_STEP = 0.004,
   NOSE_STEP = 0.02,
-  NOSE_SAMPLES = 10;
-const MIN_WATCH_S = 20; /* the ground and error checks still get this long however fast the rest is answered */
+  NOSE_SAMPLES = 10,
+  EARLY_SAMPLES =
+    2 *
+    NOSE_SAMPLES; /* ending the watch early needs twice the samples a pass needs, so one stray turn can't decide it */
+const MIN_WATCH_S = 30; /* the ground and error checks still get this long however fast the rest is answered */
 const SHOT_MS = 120000; /* playwright's 30 s screenshot default fails a slow software-GL frame, not the creature */
 const message = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).split("\n")[0] ?? "";
@@ -287,7 +290,7 @@ try {
   const answered = () =>
     Date.now() - t0 > MIN_WATCH_S * 1000 &&
     st.loops.has("idle") &&
-    heading().n >= NOSE_SAMPLES &&
+    heading().n >= EARLY_SAMPLES &&
     st.back;
   while (Date.now() - t0 < secs * 1000 && !answered()) {
     const now = (Date.now() - t0) / 1000;
