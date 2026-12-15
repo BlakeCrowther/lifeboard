@@ -163,6 +163,38 @@ Size and shape. A probe of the eagle ray at 0.2-1 m found the cap's real cause: 
 
 **Next**, each scored against this baseline: relief and edges (the style change, a baked normal map, creases and lower subdivision); and two alternatives from the research, a skeleton-graph body builder and an image-to-3D feasibility test.
 
+### Relief and edges run (2026-12-14)
+
+**Result: the style change fixed the filefish, the case it was made for, but did not move the benchmark as a whole.** Run label `relief` (`models/benchmark/results/relief.json`), scored pairwise against the baseline: 2 wins of 8 (goal 6), 4 ties, 2 losses. Trait hit rate 61% (unchanged), blind identity 3 of 8 (unchanged), 7 of 8 passing every code gate.
+
+What changed in the pipeline: `STYLE.md`'s form lock now allows coarse relief and real corners where the species has them (eye, mouth and palette locks unchanged). A spec's `surface` block (checked by `check_spec.py`) asks for `relief` (rough, granular, scaled or ridged; features at least 1.5% of body length), which `build.py` puts on every part but the eyes and mouth and `lib.bake_to_single_material` bakes to a half-size tangent-space normal map, and for `edges` (`subdiv` caps each part's subdivision, `crease_deg` creases cage edges, `sharp_deg` (45-90) shades edges flat, never on the face; all in `lib.apply_surface` and `lib.sharpen`). Archetypes can call `lib.crease` and `lib.relief` themselves.
+
+| Case                 | Pairwise (new-base-tie) | Traits | Identity | `surface` the builder chose                            | Judge panel       |
+| -------------------- | ----------------------- | ------ | -------- | ------------------------------------------------------ | ----------------- |
+| Planehead filefish   | **3-0-0 win**           | 3 of 5 | 0 of 3   | granular relief, creased keels, straight-edged outline | pass, 2.83 → 3.33 |
+| Caribbean reef squid | 0-0-3                   | 3 of 5 | 3 of 3   | none (smooth skin)                                     | pass, 3.17        |
+| Blue crab            | 0-0-3                   | 1 of 5 | 3 of 3   | granular carapace, sharp edges                         | fail, 2.50        |
+| Spotted eagle ray    | 0-0-3                   | 4 of 5 | 2 of 3   | edges only, pointed wing tips                          | pass, 3.17        |
+| Sea oats             | 0-0-3                   | 3 of 4 | 0 of 3   | ridged blades, keeled spikelets                        | pass, 3.57        |
+| Glasswort            | **3-0-0 win**           | 4 of 4 | 0 of 3   | creased bead joints, no relief                         | pass, 3.71        |
+| Drift algae mat      | 0-2-1 loss              | 3 of 4 | 0 of 3   | rough heap                                             | pass, 3.0         |
+| Oyster cluster       | 1-2-0 loss              | 1 of 4 | 0 of 3   | strong rough relief (0.8)                              | pass, 3.0         |
+
+The filefish now shows both traits it lacked ("rough, finely textured skin" and the angular outline); every pairwise judge picked it for its "rough, granular, shagreen-like skin". Its builder needed two more things than the style change: creases along the dorsal and ventral ridges, and a straight-edged body profile (smoothstep interpolation had rounded it into an oval). Ties came from builds the judges called "near-identical" at sheet size: relief on a crab or a grass blade is a few pixels. The oyster's strong rough relief read as "jagged shards and broken shading", and the drift mat's builder changed the heap shape, which judges liked less.
+
+What the builders found about the new tools:
+
+- Low `sharp_deg` (30 on the crab, 50 on glasswort) shaded claws and bead pinches as dark facets; both builders raised or dropped it and the scores rose. Use 60 or more, and only on real corners.
+- Relief strength around 0.35-0.5 read as texture; 0.45 at size 0.02 read as "orange peel" on the filefish, and 0.8 on the oyster read as artifacts.
+- `crease_deg` and `subdiv` do nothing on an archetype with no subdivision (the crab); only `sharp_deg` acts there.
+- The ledger's polish snapshot copied `out/<id>/` even for a dry run, so restoring the best build cost a rebuild (fixed: `ledger.py` snapshots the folder that holds the build).
+
+Minutes per model fell to a median of 14.7 (from 34.2), but that is not this change: the baseline ran before the faster QA renders, and builders lost 1-16 minutes a build queuing for a slot, which the ledger does not count. page-test's feed check times out on this machine for the eagle ray in both the baseline and this run (software GL at about 1 fps), so the ray's page-test failure is the machine, not the model.
+
+The baseline's renders were rebuilt for the pairwise sheets from its frozen specs and generators (the first run's `models/out/` does not travel), on the same library with no `surface`, so they match the baseline builds.
+
+**Next:** a surface criterion for the judges, sheets with a close-up crop so relief can be judged at all, and the speed fixes above.
+
 ## Order
 
 Next quick wins, then items 10 and 11, then 9, then 12 and 13, then 14, then 15 and 16, then 17 and 18 (as in the epic). Item 9 follows the tapered-fin and sulk fixes on purpose.
