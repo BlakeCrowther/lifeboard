@@ -564,7 +564,7 @@ describe("dropping a task into another Today section", () => {
 });
 
 describe("placing a dropped task in its bucket's whole order", () => {
-  /* Today shows a, b; the River (folded) holds c, d: the saved order keeps every row, not only the list dropped in */
+  /* the list dropped in shows a, b; c, d are in another urgent list (Overdue, Slipped): the saved order keeps every row, not only the list dropped in */
   const order = ["a", "b", "c", "d"];
   it("goes before the row it landed above, hidden rows kept", () => {
     expect(placeBeside(order, "d", "a", null)).toEqual(["d", "a", "b", "c"]);

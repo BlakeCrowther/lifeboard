@@ -144,7 +144,6 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .group-l .ct{font-weight:600;color:var(--muted);letter-spacing:0;font-size:12.5px}
 .group-l.hot{color:var(--ink)}
 .empty{color:var(--muted);padding:10px 0;margin:0}
-.river .hint{color:var(--muted);font-size:.92em;margin:8px 0 2px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--sunk);color:var(--soft);white-space:nowrap}
 .chip.hot{background:var(--hot);color:var(--ink)}
 .btn{min-height:44px;padding:0 15px;border-radius:var(--r-s);background:var(--sunk);color:var(--text);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
@@ -189,11 +188,16 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .tmeta svg.i{--s:13px}
 .act{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r-s);color:var(--muted)}
 .act:hover{background:var(--sunk);color:var(--text)}
-.grip{cursor:grab;touch-action:pan-y;color:var(--muted);width:44px;-webkit-user-select:none;user-select:none}
+.grip{cursor:grab;touch-action:none;color:var(--muted);width:44px;-webkit-user-select:none;user-select:none}
 .grip:active{color:var(--text);background:var(--sunk)}
 .listbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.listbar .sortc{margin:0 0 0 auto}
 .sortc{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sortc select{width:auto;min-height:44px;font-size:14.5px;font-weight:600;padding:0 30px 0 12px;border-radius:var(--r);background-color:var(--sunk);box-shadow:none;color:var(--soft)}
+/* a long press on a row lifts it: no text selection or callout under the finger */
+.task:not(.nogrip)>.tmain{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Today: the last row that closes the ring; below it is bonus */
+.task.pace-end{border-bottom:2px dashed var(--line2)}
+.pace-hint{color:var(--muted);font-size:.92em;margin:8px 0 2px}
 .task.dragging{transition:none;border-radius:var(--r-s);background:var(--sunk);outline:2px dashed var(--line2);outline-offset:-2px}
 .task.dragging>*{visibility:hidden}
 .drag-ghost{position:fixed;left:0;top:0;z-index:60;margin:0;list-style:none;pointer-events:none;background:var(--raise);border-radius:var(--r-s);box-shadow:var(--lift);opacity:.96;will-change:transform}

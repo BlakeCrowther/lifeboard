@@ -137,12 +137,10 @@ function eggMark(
     words,
   };
 }
-/** After the ring line: what went past the pace, and what is left in the river (SPEC.md Ring %). */
-const riverLine = (over: number, river: number): string =>
+/** After the ring line: what went past the pace, and how many bonus tasks are left below the pace line (SPEC.md Ring %). */
+const bonusLine = (over: number, bonus: number): string =>
   (over ? ` ${String(over)} more past your pace.` : "") +
-  (river
-    ? ` ${String(river)} more ${river === 1 ? "waits" : "wait"} in the river.`
-    : "");
+  (bonus ? ` ${String(bonus)} bonus left below the line.` : "");
 
 export function weekRings(): string {
   const tally = boardRingTally(),
@@ -159,7 +157,7 @@ export function weekRings(): string {
     n0 = t0.done,
     left = t0.target - t0.done,
     over = ringOverflow(t0),
-    river = Math.max(0, t0.committed - Math.max(t0.done, t0.target));
+    bonus = Math.max(0, t0.committed - Math.max(t0.done, t0.target));
   const grew = lastDoneToday != null && n0 > lastDoneToday;
   lastDoneToday = n0;
   const msg = !t0.committed
@@ -168,7 +166,7 @@ export function weekRings(): string {
         left <= 0 ? voice.ringClosed : voice.ringOpen,
         n0,
         t0.target,
-      ) + riverLine(over, river);
+      ) + bonusLine(over, bonus);
   const closed = left <= 0 && t0.committed > 0;
   if (grew && closed) {
     stampedDay = ringCloseStamps() ? clock.today : null;

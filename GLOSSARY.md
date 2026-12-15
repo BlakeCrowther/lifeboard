@@ -49,7 +49,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Committed**: a task counts toward a day once that day arrives with the task due (or it's put on today). Recorded in `tasks.committed_days`; never before the task was created.
 - **Ring**: a day's done ÷ the smaller of its pace and committed. Drawn as a ring per day on Today.
 - **Pace**: the median tasks you finished on committed days over the last 28 days (3 to 8; 4 for a new board). Fixed for each day when it starts; the ring closes at it.
-- **River**: everything past the pace: today's extra tasks and the backlog. It never counts against the ring.
+- **Pace line** (was the River): the dashed line in Today's list after what is left of the pace. Tasks below it, and the backlog, are bonus: they never count against the ring.
 - **Overflow**: tasks finished past a full ring. Each adds a little Growth, drawn as a second arc on the ring.
 - **Commit lock** (`checks/ui_prefs.commitLock`): how long after a task lands on today you can still move it off without it counting as missed.
 - **Age**: days since a task was first committed. Pushing it later never resets it.
