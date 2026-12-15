@@ -6,7 +6,10 @@ Goal: any week's surprise resident looks like it belongs in the same world as th
 
 ## Locked (judge fails on violations)
 
-- **Form:** stylized-real. Smooth subdivided surfaces, soft rounded silhouettes, slightly oversized heads/eyes (~1.15×), no hard-faceted low-poly, no realistic micro-detail (no scale normal maps, no pores).
+- **Form:** stylized-real, slightly oversized heads/eyes (~1.15×). Surfaces are smooth unless the real species is not:
+  - **Relief**: a species whose real skin, shell or crust is rough, granular, scaled or ridged (a filefish's sandpaper, a crab's granules, an oyster's layers) shows it as **coarse relief**, baked to a normal map (spec `surface.relief`: features at least 1.5% of body length, so they read at card size). Never relief on the eyes or the mouth.
+  - **Edges**: a species with real corners (keels, ridges, carapace rims and spines, a diamond or leaf outline, a jointed stem) keeps them: creased edges or a lower subdivision level (spec `surface.edges`). Everything else stays soft and rounded.
+  - Not allowed: an all-over faceted low-poly look, realistic micro-detail (pores, single micro-scales, photo textures), relief or creases a smooth species doesn't have.
 - **Eyes:** shared eye asset `lib.eye()`: glossy near-black sphere, single highlight, diameter 8–12% of body height (default 10%, `spec.eye.ratio`).
 - **Mouth:** visible at card size: real geometry from the shared `lib.mouth()` (dark recessed lip slit, or round opening; `palette.lip` else `palette.accent`, pushed dark), never hidden behind appendages, opening/closing on feed bites. An accent lip line (`lib.accent_line`) may frame it. Gives every creature the same "face".
 - **Materials:** Principled BSDF only. Base color baked, roughness 0.25–0.55, clearcoat 0–0.6 (from `spec.material.{roughness,coat}`, default 0.35/0.35, clamped). No emission except bioluminescent species (night-only, accent ≤ 10% surface).
@@ -25,7 +28,7 @@ The style lock keeps every model in one _world_; `biomes.json` `look` + `identit
 
 ## Free (let it ride)
 
-Species, body plan, proportions within anatomy, color choices inside the palette range, pattern design, idle personality (lazy hover vs. busy flicker), feed technique.
+Species, body plan, proportions within anatomy, surface relief and sharp edges where the species has them (above), color choices inside the palette range, pattern design, idle personality (lazy hover vs. busy flicker), feed technique.
 
 ## Golden references
 
