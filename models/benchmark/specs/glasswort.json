@@ -1,0 +1,59 @@
+{
+  "kind": "plant",
+  "id": "glasswort",
+  "name": "Glasswort",
+  "lore": "A candelabra of beads that blushes red at the tips.",
+  "biome": 0,
+  "rarity": "common",
+  "archetype": "glasswort",
+  "based_on": "spray",
+  "plot": "benchmark",
+  "habit": "Benchmark habit",
+  "gen": 1,
+  "season": "winter",
+  "reference": "Salicornia (glasswort, pickleweed), saltmarsh succulent: leafless stems made of jointed, bead-like fleshy segments pinched at every node; upright branching in opposite pairs like a small candelabra; glossy, plump surface; green body turning red at the tips. Winter finish: the cold has already blushed the upper segments orange and the tips red.",
+  "size": {
+    "height_m": 0.12
+  },
+  "shape": {
+    "stage_heights": [0.07, 0.3, 0.6, 0.85, 1.0],
+    "joint": {
+      "aspect": 0.5,
+      "pinch": 0.45,
+      "taper": 0.8
+    },
+    "candelabra": {
+      "angle_deg": 38,
+      "curl_deg": 50,
+      "arm_taper": 0.85
+    },
+    "seed_ratio": 0.035
+  },
+  "palette": {
+    "main": ["#4f9e4a", "#79c257"],
+    "accent": "#e0432c",
+    "disc": "#f08a38",
+    "seed": "#d8c391"
+  },
+  "material": {
+    "roughness": 0.28,
+    "coat": 0.5
+  },
+  "motion": {
+    "sway": {
+      "frames": 96,
+      "cycles": 2,
+      "amp_deg": 5
+    },
+    "tend": {
+      "frames": 48,
+      "lift_deg": 8,
+      "stretch": 0.12,
+      "open": 0.2
+    }
+  },
+  "budget": {
+    "tris": 6000,
+    "texture": 512
+  }
+}

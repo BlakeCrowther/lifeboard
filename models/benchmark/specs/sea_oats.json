@@ -1,0 +1,67 @@
+{
+  "kind": "plant",
+  "id": "sea_oats",
+  "name": "Sea Oats",
+  "lore": "Winter straw that nods and rattles on the dune edge.",
+  "biome": 0,
+  "rarity": "common",
+  "archetype": "sea_oats",
+  "based_on": "blade_clump",
+  "reference": "Uniola paniculata: clump of long arching strap blades; bloom = tall arching culm bowing under a heavy nodding panicle of flat, overlapping, straw-gold spikelets; winter: blades bleached tan at the tips, seed heads dried to pale gold",
+  "plot": "benchmark",
+  "gen": 1,
+  "habit": "Benchmark habit",
+  "size": {
+    "height_m": 0.2
+  },
+  "shape": {
+    "stage_heights": [0.06, 0.3, 0.6, 0.85, 1.0],
+    "blades": {
+      "count": 8,
+      "width_ratio": 0.075,
+      "thick_ratio": 0.014,
+      "pitch_deg": 76,
+      "droop_deg": 42,
+      "spread": 0.04,
+      "vary": 0.35,
+      "tip_taper": 0.85,
+      "reach": 0.6
+    },
+    "spike": {
+      "count": 1,
+      "length_ratio": 0.32,
+      "radius_ratio": 0.055,
+      "spikelets": 24,
+      "lean": 0.14,
+      "droop_deg": 85
+    },
+    "seed_ratio": 0.035
+  },
+  "palette": {
+    "main": ["#8a9a4a", "#9aa856"],
+    "accent": "#d9aa3c",
+    "disc": "#e2b543",
+    "seed": "#e9d3a6"
+  },
+  "material": {
+    "roughness": 0.5,
+    "coat": 0.08
+  },
+  "motion": {
+    "sway": {
+      "frames": 96,
+      "cycles": 2,
+      "amp_deg": 7
+    },
+    "tend": {
+      "frames": 48,
+      "lift_deg": 14,
+      "stretch": 0.2,
+      "open": 0.2
+    }
+  },
+  "budget": {
+    "tris": 4500,
+    "texture": 1024
+  }
+}

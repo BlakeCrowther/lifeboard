@@ -1,0 +1,59 @@
+{
+  "kind": "scenery",
+  "id": "drift_algae_mat",
+  "name": "Drift algae mat",
+  "lore": "Loose seaweed that piles up when the lagoon is left alone.",
+  "biome": 0,
+  "rarity": "common",
+  "archetype": "tangle",
+  "reference": "Drift macroalgae mat on lagoon sand (Laurencia / Gracilaria tangles, as in Florida Bay and the Indian River Lagoon): a low, loose heap of round, wiry, much-branched stems, matted and dark olive-brown in the middle, rusty red-brown at the stem ends, smothering the sand",
+  "size": {
+    "height_m": 0.04,
+    "footprint_m": 0.32
+  },
+  "shape": {
+    "heap": {
+      "radius_ratio": 0.26,
+      "knobs": 0.45,
+      "cover": 26,
+      "lobes": 0.25,
+      "cover_width": 1.2
+    },
+    "stems": {
+      "count": 12,
+      "radius_ratio": 0.09,
+      "reach": 0.85,
+      "wander": 1.0,
+      "forks": 2,
+      "fork_deg": 35,
+      "segs": 7,
+      "twigs": 2
+    }
+  },
+  "palette": {
+    "main": ["#66501f", "#8f3e1f"],
+    "accent": "#4a3b12"
+  },
+  "material": {
+    "roughness": 0.45,
+    "coat": 0.0
+  },
+  "motion": {
+    "sway": {
+      "mode": "shader",
+      "amp": 0.15,
+      "period_s": 7,
+      "lift": 0.85,
+      "personality": "heavy, slow surge: the whole heap rocks a little with the current while loose stem ends lift and trail behind it"
+    }
+  },
+  "pass_through": true,
+  "budget": {
+    "tris": 3000,
+    "texture": 512
+  },
+  "sit": {
+    "mode": "drape",
+    "why": "a loose, soft heap settles onto whatever it lands on, so it should hug sand bumps rather than sit on them as a rigid lid"
+  }
+}

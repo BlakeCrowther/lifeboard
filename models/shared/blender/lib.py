@@ -973,28 +973,18 @@ def shader_sway(
 
 
 def silhouette_renders(prefix: str, L: float, res: int = 384) -> list[str]:
-    """Blockout check: flat black silhouettes on white, orthographic side (-Y) and top (+Z) views."""
+    """Blockout check: flat black silhouettes on white, orthographic side (-Y) and top (+Z) views. Workbench, flat
+    single colour: a silhouette needs no lighting, and EEVEE took ~20 s a view on a machine without a GPU."""
     sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.engine = "BLENDER_WORKBENCH"
     sc.render.resolution_x = sc.render.resolution_y = res
     sc.view_settings.view_transform = "Standard"
+    sh = sc.display.shading
+    sh.light, sh.color_type, sh.single_color = "FLAT", "SINGLE", (0, 0, 0)
+    sh.background_type = "WORLD"
     w = bpy.data.worlds.new("sil")
+    w.color = (1, 1, 1)
     sc.world = w
-    w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
-    blk = bpy.data.materials.new("sil")
-    blk.use_nodes = True
-    blk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
-        0,
-        0,
-        0,
-        1,
-    )
-    blk.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
-    for o in sc.objects:
-        if o.type == "MESH":
-            o.data.materials.clear()
-            o.data.materials.append(blk)
     cd = bpy.data.cameras.new("s")
     cd.type = "ORTHO"
     cd.ortho_scale = L * 1.4

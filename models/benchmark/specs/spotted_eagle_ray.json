@@ -1,0 +1,89 @@
+{
+  "kind": "creature",
+  "id": "spotted_eagle_ray",
+  "name": "Spotted eagle ray",
+  "lore": "Flies through the shallows on slow wings.",
+  "biome": 0,
+  "rarity": "rare",
+  "archetype": "spotted_eagle_ray",
+  "based_on": "streamlined_swimmer",
+  "locomotion": "swim",
+  "reference": "Aetobatus narinari: flat diamond-shaped disc with wide pointed wings, head and duck-bill snout sticking out in front of the wings, white spots on a dark back, very long thin whip tail",
+  "size": {
+    "length_m": 0.5,
+    "height_ratio": 0.1,
+    "width_ratio": 1.0
+  },
+  "palette": {
+    "main": ["#223d5a", "#f2f2ea", "#ece9dc"],
+    "accent": "#ff9f43",
+    "lip": "#3a1c10"
+  },
+  "pattern": {
+    "type": "spots",
+    "density": 13,
+    "spot_size": 0.23
+  },
+  "parts": {
+    "wings": "diamond",
+    "snout": "duck_bill",
+    "tail": "whip",
+    "dorsal": "tiny"
+  },
+  "eye": {
+    "ratio": 0.12
+  },
+  "material": {
+    "roughness": 0.4,
+    "coat": 0.3
+  },
+  "motion": {
+    "idle": {
+      "frames": 96,
+      "cycles": 3,
+      "amp_deg": 17,
+      "chain_lag_frames": 3,
+      "personality": "slow, graceful underwater flying: wing beats roll out from the body to the pointed tips, the whip tail trailing in a lazy S"
+    },
+    "feed": {
+      "frames": 72,
+      "technique": "wings flare up, one hard downstroke drives the body forward and the nose down, the duck-bill snout digs at the sand, two crunching bites, wings settle",
+      "reach_ratio": 0.12
+    },
+    "sulk": {
+      "frames": 120,
+      "cycles": 1,
+      "energy": 0.3,
+      "droop_deg": 28,
+      "frown": 0.8,
+      "technique": "wings droop steeply down like a closed cloak, nose tipped down, whip tail hanging limp, a slow tired wing twitch, sinks low, mouth corners down"
+    }
+  },
+  "rest": {
+    "on": "sand",
+    "pose": "lie",
+    "share": 0.3,
+    "bout_s": [12, 28],
+    "why": "Eagle rays settle onto open sand between bouts of cruising the flats, lying flat with wings relaxed and gills pumping."
+  },
+  "ecosystem": {
+    "depth": "mid",
+    "anchor": "sand",
+    "shelter": "rock",
+    "schooling": false
+  },
+  "budget": {
+    "tris": 9000,
+    "texture": 1024
+  },
+  "notes": {
+    "path": "novel (spotted_eagle_ray, own generator based on streamlined_swimmer): species fixed by the case; candidates bucktooth parrotfish (struck: swimmer, failed beak), dugong (struck: torpedo swimmer), green sea turtle (struck: flippers + shell need a walker rig), queen conch (struck: spiral shell breaks bilateral contract), spotted eagle ray (kept: flat flapping swimmer, no flat disc body plan in the library). Its whip tail echoes the lagoon's long thin leaning blades.",
+    "traits": [
+      "flat diamond disc with wide pointed wings that flap in a rolling wave",
+      "head raised behind a flat duck-bill snout that projects ahead of the wings",
+      "white spots on the dark back, white belly",
+      "very long thin whip tail with a tiny dorsal fin at its base"
+    ],
+    "rest": "rays lie on the sand between cruising bouts"
+  }
+}

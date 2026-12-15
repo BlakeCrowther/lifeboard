@@ -1,0 +1,79 @@
+{
+  "kind": "creature",
+  "id": "planehead_filefish",
+  "name": "Planehead Filefish",
+  "lore": "A blade of grass with an attitude. Locks its spine to wedge in.",
+  "biome": 0,
+  "rarity": "rare",
+  "archetype": "planehead_filefish",
+  "based_on": "streamlined_swimmer",
+  "locomotion": "swim",
+  "reference": "Stephanolepis hispidus: deep leaf-shaped olive-green body mottled with sand-tan blotches, one tall slender dorsal spine above the eye, small upturned mouth, soft rounded tail with a warm-orange wash",
+  "notes": {
+    "path": "novel (generator copy of streamlined_swimmer): candidates parrotfish (struck: beak failed before), spotted eagle ray (struck: glider flat body, large wings), lined seahorse (struck: upright), green sea turtle (struck: shell/limbs too heavy for budget), queen conch (struck: asymmetric) -> planehead filefish, a drifting leaf with a spine",
+    "traits": [
+      "tall raked dorsal spine above the eye",
+      "deep compressed leaf-shaped body",
+      "mottled camouflage skin",
+      "small upturned mouth"
+    ],
+    "rest": "hangs in the blades, but keeps drifting: no rest"
+  },
+  "size": { "length_m": 0.2, "height_ratio": 0.62, "width_ratio": 0.35 },
+  "shape": {
+    "profile": [
+      [0, 0.0],
+      [0.03, 0.3],
+      [0.1, 0.62],
+      [0.22, 0.86],
+      [0.36, 1.0],
+      [0.5, 0.96],
+      [0.64, 0.8],
+      [0.78, 0.55],
+      [0.9, 0.36],
+      [1.0, 0.3]
+    ]
+  },
+  "palette": {
+    "main": ["#5f8a3c", "#d9bd6a", "#a8b852"],
+    "accent": "#ff9f43",
+    "fins": "#8fae5a"
+  },
+  "pattern": { "type": "mottle", "scale": 16 },
+  "parts": {
+    "dorsal": "rounded",
+    "tail": "rounded",
+    "pectoral": "paddle",
+    "anal": "rounded",
+    "spine": { "height_ratio": 0.36 }
+  },
+  "motion": {
+    "idle": {
+      "frames": 84,
+      "cycles": 3,
+      "amp_deg": 8,
+      "chain_lag_frames": 3,
+      "personality": "slow sculling drift like a leaf, rippling its soft fins, pausing nose-up in the blades"
+    },
+    "feed": {
+      "frames": 60,
+      "technique": "tilts nose down, creeps forward, tiny picking nips, a quick flick back, settle",
+      "reach_ratio": 0.2
+    },
+    "sulk": {
+      "frames": 108,
+      "cycles": 1,
+      "energy": 0.3,
+      "droop_deg": 15,
+      "frown": 0.8,
+      "technique": "folds its spine low, fins clamped, nose sags, body sinks and fades to a limp leaf"
+    }
+  },
+  "ecosystem": {
+    "depth": "low",
+    "anchor": "kelp",
+    "shelter": "kelp",
+    "schooling": false
+  },
+  "budget": { "tris": 9000, "texture": 1024 }
+}

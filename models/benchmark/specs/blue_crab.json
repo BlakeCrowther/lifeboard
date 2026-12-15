@@ -1,0 +1,76 @@
+{
+  "kind": "creature",
+  "id": "blue_crab",
+  "name": "Atlantic Blue Crab",
+  "lore": "Sideways sprinter with a spine on every shoulder.",
+  "biome": 0,
+  "rarity": "rare",
+  "archetype": "blue_crab",
+  "based_on": "ragged_sea_hare",
+  "locomotion": "crawl",
+  "symmetry": "radial",
+  "reference": "Callinectes sapidus: a wide, flat, olive-green carapace with a bumpy granular surface that ends in a long sharp spine on each side, two blue-tinted claws with orange-tipped fingers held forward, three bent-kneed walking legs per side, and a rearmost pair of flattened paddle legs",
+  "notes": {
+    "path": "novel (blue_crab, own generator based on ragged_sea_hare, first legged crawler in the library and in this biome): candidates bucktooth parrotfish (struck: failed beak), green sea turtle (struck: shell + flippers, too big), queen conch (struck: spiral shell breaks bilateral contract), dugong (struck: streamlined_swimmer covers it), Atlantic blue crab (kept: forced species, a legged crawler no archetype covers)",
+    "traits": [
+      "wide carapace ending in a long sharp spine on each side",
+      "two blue-tinted claws held forward",
+      "rearmost legs flattened into paddles",
+      "bumpy, granular carapace surface",
+      "jointed walking legs, bent at the knees, three or four per side"
+    ],
+    "symmetry": "radial: a crab's spine-to-spine width is about its length, so the bilateral 'longest axis is X' rule can't hold; radial's footprint-aspect rule (0.67-1.5) is the closest fit, and the front is still +X",
+    "rest": "blue crabs settle on the sand between scuttles, claws folded"
+  },
+  "size": { "length_m": 0.22, "height_ratio": 0.2, "width_ratio": 1.0 },
+  "palette": {
+    "main": ["#6f8f4a", "#2f7fc4", "#8f9a42", "#ece8d8"],
+    "accent": "#ff9f43",
+    "lip": "#3a2a1a"
+  },
+  "pattern": { "type": "granular", "speckle": 0.55, "mottle": 0.6 },
+  "parts": {
+    "carapace": { "granule": 0.02 },
+    "spines": { "length_ratio": 0.26 },
+    "walking_legs": { "per_side": 3 },
+    "paddles": { "length_ratio": 0.3 }
+  },
+  "eye": { "ratio": 0.12 },
+  "material": { "roughness": 0.45, "coat": 0.3 },
+  "motion": {
+    "idle": {
+      "frames": 84,
+      "cycles": 3,
+      "amp_deg": 11,
+      "chain_lag_frames": 4,
+      "personality": "wary and busy: claws held up and slowly flexing, eyestalks swiveling, walking legs shuffling in place, paddles fanning"
+    },
+    "feed": {
+      "frames": 72,
+      "technique": "crouches, lunges forward with both claws, one claw pinches the food and carries it in to the mouth, two quick chews of the mouthparts, claws settle back",
+      "reach_ratio": 0.2
+    },
+    "sulk": {
+      "frames": 108,
+      "cycles": 1,
+      "energy": 0.3,
+      "droop_deg": 20,
+      "frown": 0.9,
+      "technique": "sinks onto bent legs, both claws tucked in tight under the front, eyestalks lowered, barely breathing, mouth corners down"
+    }
+  },
+  "ecosystem": {
+    "depth": "low",
+    "anchor": "rock",
+    "shelter": "rock",
+    "schooling": false
+  },
+  "rest": {
+    "on": "sand",
+    "pose": "lie",
+    "share": 0.35,
+    "bout_s": [12, 28],
+    "why": "Blue crabs sit still on the sand between scuttles, half settled into it with the claws folded in front."
+  },
+  "budget": { "tris": 9000, "texture": 1024 }
+}
