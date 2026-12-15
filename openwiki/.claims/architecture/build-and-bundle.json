@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:241e671fe6f62db9add979568cff4178952df7f82456872f23c3f023b35ab2db",
+  "pageVersion": "sha256:40d6861b19fe1b3411aa24154d306c54824a40cdc66f84223de985289c904f0d",
   "claims": [
     {
       "id": "claim_90a30e23fd764c0b9bc8c284fb1e7001",
@@ -31,7 +31,7 @@
           "version": "repo-lines-v1:sha256:ac667c9c900852f2b23e81a9232ebc064ee9d0b9a5c3d125e09725fba68f4739:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE2ZWU0MjczMDFjNzJiZTNjZTBiMmRlYWExYTYyYzgwNWQ5ODU4ODc0ZGRjM2Q4OGIwOTA1YmQxMzgyZDRiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZiZjgxYzlmZWVjODhiODAxMWMxODgzN2M1ZWI1YzRiNzgyMTQ2OWU1MjUzZmQ0ODg3MjgyYTkwZTcxYjNiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJlZjVhOWM5OTFmZmVmNTUyNTUyNTdiMWI5OWQyYzVmMmJkNjk2ODg1ZjZkYzQ5YWNiOGI4NTg5OTk2YzM5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjE3MTA2MDY1MjdmNjUyYTgzOTJmYWI1NWEyZTUyOGE1NWJjM2UxNmVjZjZmN2QxYjE3MGQzMmEyYzcyY2ZkYyJ9"
         },
         {
-          "resource": "repo://index.html#L1185-L1185",
+          "resource": "repo://index.html#L1297-L1297",
           "version": "repo-lines-v1:sha256:a072f5d81739d96ae844a07f71ba19424a12f50ed57d44ad11178be15ab46751:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA3MmY1ZDgxNzM5ZDk2YWU4NDRhMDdmNzFiYTE5NDI0YTEyZjUwZWQ1N2Q0NGFkMTExNzhiZTE1YWI0Njc1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA3MmY1ZDgxNzM5ZDk2YWU4NDRhMDdmNzFiYTE5NDI0YTEyZjUwZWQ1N2Q0NGFkMTExNzhiZTE1YWI0Njc1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU3MWNiZDk2ZDkxOWM3ZThkOWUwYzAzMjZjZDgzMmE4ZDM1MDQxNjQyMGQwOTdlYTg2NmMwNmU4YjQ5NTEyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM0MTE5N2I3MjEyMGE1ODQ1MThkYzRlN2IwNGU4YjBkMjdkY2UxY2FhZTA3YTJlNmJlYzdiNTJlNjQzNTNjMiJ9"
         },
         {
@@ -42,11 +42,11 @@
     },
     {
       "id": "claim_3476fcc3433d42bb8c39e9d8975b5cc1",
-      "statement": "A one-shot build fails with exit code 1 when dist/app.js exceeds 330000 bytes; game chunks that load later are not counted.",
+      "statement": "A one-shot build fails with exit code 1 when dist/app.js exceeds 360000 bytes; game chunks that load later are not counted.",
       "evidence": [
         {
-          "resource": "repo://tools/build.ts#L40-L52",
-          "version": "repo-lines-v1:sha256:e691150a32be7ce9d133f4fafa697ce2bd5dac353bc395f8a0a38249d17abddd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYmIxZWNiNWMwOTgyYWMzN2RmNTBiNDVmOGMzNjlmNTA0ZmMxYzg0ZTdjNWExM2YwNjI0MzU0MzQ5MjgxM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5N2RjYWZhODc1MzBiYzhjYmEwOWY2N2ZlYmM3NTczOTYxZTBhM2JiZGYwOGVhNmI0NTg4MjU2MzA3NDYyMTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://tools/build.ts#L37-L54",
+          "version": "repo-lines-v1:sha256:00126a32d770fb33a32bb917f7e1385209e85bf2189c8cfe8111a1fae68965a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4N2FlYjcxODI0MDhhNjU0MjIxZjAzZTVhN2RmZWFkMjBkMDE0NDhiNmE4NzNkMTk4OGE1ZDczODAxMzk0MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3OGMxMWJkMzBjMWJlNjM0NTQzMDBlMjhhMmRjN2NiYjdjNDEzYWU1N2E5MjUyMzAzY2EzNGNjMzVkMDEzYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -83,6 +83,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-13T21:23:12.556Z"
   }
 }

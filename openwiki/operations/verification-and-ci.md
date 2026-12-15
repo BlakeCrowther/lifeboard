@@ -5,7 +5,7 @@ description: What pnpm verify runs and in what order, the GitHub Actions workflo
 tags: [verify, ci, testing, ui-smoke, evals, github-actions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
   - id: openwiki-source-4320a40cc58d6de85374b359
     resource: repo://.github/workflows/verify.yml
@@ -19,7 +19,7 @@ sources:
     resource: repo://tools/verify.sh
   - id: openwiki-source-fbadcd8591b65031efaaedce
     resource: repo://vitest.config.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Verification and CI
@@ -52,7 +52,7 @@ generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 
 ## UI smoke test
 
-`tests/e2e/ui-smoke.ts` serves the repo root from a throwaway local server, opens `index.html` in headless Chromium with the synthetic board data from `tests/e2e/fixture.ts` and `dist/fake-db.js` (the in-memory db, see [Data layer](../architecture/data-layer.md)) injected, clicks every tab, and runs one db-writing action per tab. It fails on any page error, console error or failed local request, then checks that owner data stays in the board: the greeting uses `checks/profile.name`, an existing board gets no starter tasks and an empty board gets them. It also checks that tips are on by default and off when `checks/ui_prefs.tips` is false, and that `checks/profile.demo` shows the Demo badge and title only on a demo board. It serves through the shared static server (`models/shared/tools/static-server.ts`), needs a fresh `dist/` and has a 120 second timeout so a hang cannot stall verify.
+`tests/e2e/ui-smoke.ts` serves the repo root from a throwaway local server, opens `index.html` in headless Chromium with the synthetic board data from `tests/e2e/fixture.ts` and `dist/fake-db.js` (the in-memory db, see [Data layer](../architecture/data-layer.md)) injected, clicks every tab, and runs one db-writing action per tab. It fails on any page error, console error or failed local request, then checks that owner data stays in the board: the greeting uses `checks/profile.name`, an existing board gets no starter tasks and an empty board gets them. It also checks that tips are on by default and off when `checks/ui_prefs.tips` is false, and that `checks/profile.demo` shows the Demo badge and title only on a demo board. It serves through the shared static server (`models/shared/tools/static-server.ts`), needs a fresh `dist/` and has a 240 second timeout so a hang cannot stall verify. It also covers flows that only a browser shows: breaking a task into steps, the Settings sheet keeping one height across pages at phone and desktop sizes, dragging a task across the Today board at phone width, tab-list keys, board time and frozen days.
 
 ## Doc frontmatter
 

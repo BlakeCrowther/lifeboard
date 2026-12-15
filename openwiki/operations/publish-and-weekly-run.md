@@ -5,17 +5,21 @@ description: How the board is published as a claude.ai Artifact, the live-versus
 tags: [publish, artifact, daily-routine, scheduled-task, setup, game-status]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
-  - id: openwiki-source-6f091932ffd2503ba5403498
-    resource: repo://.claude/scheduled/daily-routine.md
+  - id: openwiki-source-315fa17a1c028bc5fb79742a
+    resource: repo://.agents/skills/check-in/SKILL.md
+  - id: openwiki-source-8d2a0eb4425e3450d4fb360b
+    resource: repo://.agents/skills/daily-routine/schedule.md
+  - id: openwiki-source-3b113cdf3c37e734e5994b9c
+    resource: repo://.agents/skills/improvement-scout/SKILL.md
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-9005c3a4fb20b3672372b9c0
     resource: repo://setup.sh
   - id: openwiki-source-6cd1f358e4b527ced9a43d84
     resource: repo://src/packages/ui/game/game.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Publishing and the daily routine
@@ -38,7 +42,7 @@ The live artifact can drift if it is edited directly. Before changing either, re
 
 ## The daily routine
 
-`.claude/scheduled/daily-routine.md` is a **template**; nothing runs until `lifeboard-setup` registers it as a scheduled task. It replaces the retired weekly run (`weekly-visitor`).
+Scheduled-task templates sit beside their skill as `schedule.md`. `.agents/skills/daily-routine/schedule.md` is a **template**; nothing runs until `lifeboard-setup` registers it as a scheduled task. It replaces the retired weekly run (`weekly-visitor`).
 
 - **When:** a nightly cron (default midnight, 00:00 in the owner's zone). The `daily-routine` skill reads `checks/game_status` first and stops after that one read when the board's queue is empty and tonight is not the night before the board's week starts. It runs either as a cloud session whose environment setup runs `./setup.sh` (nothing has to be awake) or on a Mac, which must be awake with the Claude app running because Blender is a local app.
 - **What it runs:** only what the queue lists: a new biome (`biome-brief`), its scenery (`scenery-make`), the species the pool needs (`creature-make`), garden plants (`season-seeds`) and the riddle (`riddle-write`); on the night before the week starts it also makes the week's arrival and writes the week's summary ([3D model pipeline](../models/model-pipeline.md)). Each build starts a run ledger first, so the budget is enforced by code rather than by the agent counting.
@@ -47,6 +51,15 @@ The live artifact can drift if it is edited directly. Before changing either, re
 
 Other skills in `.agents/skills/` support the run: `biome-brief` and `scenery-make` when the Ecosystem reaches a new biome, `lesson-make` for lessons, `game-reset` to restart the game after a backup, and `break-setup` for the [break overlay](../integrations/break-overlay.md).
 
+## Other scheduled passes
+
+Both are optional and off unless the owner turns them on at setup; each has its own `schedule.md`.
+
+- **Check-in** (`check-in` skill): reads the board and the owner's saved connections (`checks/connections`), adds suggested tasks keyed by `tasks.origin_key` so one source never makes two, and ends with a nudge. The board is its only task list, so it keeps no state between runs. Any always-on agent can run it.
+- **Improvement scout** (`improvement-scout` skill, weekly): scores a few improvement ideas and files only the ones the owner approves, as GitHub issues or, for a copy with no remote, board list items.
+
+`lifeboard-update` compares the templates in the incoming changes and offers to update a registered task whose prompt or cron changed. Setup also offers to install the board as a desktop app and open it at login (`tools/app-login.ts`, a macOS login item).
+
 ## How the routine learns the game state
 
-The page tells the routine what it needs through the db. After each render the board calls `writeGameStatus`, which writes `checks/game_status` (only when its content changes) with the Ecosystem's biome, phase and bleach state, the current visitor, the garden's season, and `garden.needs`: the plots whose current or next plant has no 3D model yet (a new habit, or a plant that was just pressed). `daily-routine` reads this to decide whether a biome is finished and a new one must be designed, and `season-seeds` builds a plant for each plot in `needs`. The derivation behind these values is in [Game derivation](../game/game-derivation.md), and the call site is described in [Board UI](../architecture/board-ui.md). The board must be opened once after a change for fresh status to exist; a model shipped by the run appears once the model files are published because the page reads `roster.json` at runtime ([Ecosystem and Garden rendering](../game/ecosystem-and-garden.md)).
+The page tells the routine what it needs through the db. After each render the board calls `writeGameStatus`, which writes `checks/game_status` (only when its content changes) with the Ecosystem's biome, phase and bleach state, the current visitor, the garden's season, the board's work `queue`, the `nudge` block (read by `board-nudge` and the check-in), and `garden.needs`: the plots whose current or next plant has no 3D model yet (a new habit, or a plant that was just pressed). `daily-routine` reads this to decide whether a biome is finished and a new one must be designed, and `season-seeds` builds a plant for each plot in `needs`. The derivation behind these values is in [Game derivation](../game/game-derivation.md), and the call site is described in [Board UI](../architecture/board-ui.md). The board must be opened once after a change for fresh status to exist; a model shipped by the run appears once the model files are published because the page reads `roster.json` at runtime ([Ecosystem and Garden rendering](../game/ecosystem-and-garden.md)).
