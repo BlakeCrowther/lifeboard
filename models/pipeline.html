@@ -814,6 +814,7 @@
             "checks": {
               "shape-check": [
                 "length matches spec ±15%",
+                "a body much wider than long has spec.size.span_m",
                 "span matches spec.size.span_m ±15%",
                 "origin near body center",
                 "radially symmetric about Z (centred, footprint aspect 0.67-1.5)",
@@ -1066,7 +1067,7 @@
           s: "mesh, rig, size",
           owner: "qa_structural.py + &lt;kind&gt;/qa.py",
           gate: "shape-check",
-          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec (length along X, <code>span_m</code> across; no longest-axis rule), origin, rig health, eyes and mouth placement, fin taper.",
+          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec (length along X, <code>span_m</code> across, required once a body is 1.25x wider than long; no longest-axis rule), origin, rig health, eyes and mouth placement, fin taper.",
           fail: "→ build",
         },
         motion: {

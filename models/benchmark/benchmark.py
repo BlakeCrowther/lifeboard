@@ -195,8 +195,9 @@ def _views(qa: str) -> list[str]:
     return [v for v in views if os.path.exists(v)]
 
 
-def _row(qa: str, out_png: str) -> bool:
-    v = _views(qa)
+def _row(qa: str, out_png: str, only: set[str] | None = None) -> bool:
+    """One row of a build's views; with only, just the views whose file names are in it."""
+    v = [p for p in _views(qa) if only is None or os.path.basename(p) in only]
     if not v:
         return False
     _magick(
@@ -233,11 +234,12 @@ def cmd_sheets(label: str, base: str | None) -> None:
             )
         if base:
             bqa = os.path.join(bench_dir(base), c["id"], "qa")
-            ident = os.path.join(
-                sd, f"identity_{code}.png"
-            )  # this run's row, already rendered above
-            old = os.path.join(sd, "_old.png")
-            if os.path.exists(ident) and _row(bqa, old):
+            # both rows show the same views, so a base rendered without close-ups can't tell the judge which is new
+            both = {os.path.basename(p) for p in _views(qa)} & {
+                os.path.basename(p) for p in _views(bqa)
+            }
+            ident, old = os.path.join(sd, "_new.png"), os.path.join(sd, "_old.png")
+            if _row(qa, ident, both) and _row(bqa, old, both):
                 new_first = (
                     rng.random() < 0.5
                 )  # order at random; the key says which is new

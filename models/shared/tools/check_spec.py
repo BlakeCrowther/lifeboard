@@ -220,7 +220,7 @@ def surface_fails(s: dict[str, Any]) -> list[str]:
             fails.append(f"surface.relief.pattern must be {'|'.join(RELIEF_PATTERNS)}")
         if not num(r, "size", 0.03, 0.015, 0.25):
             fails.append(
-                "surface.relief.size 0.015-0.25 of body length (coarse: no pores or micro-scales, STYLE)"
+                "surface.relief.size 0.015-0.25 of body length, or span when wider (coarse: no pores or micro-scales, STYLE)"
             )
         if not num(r, "strength", 0.5, 0.1, 1):
             fails.append("surface.relief.strength 0.1-1")

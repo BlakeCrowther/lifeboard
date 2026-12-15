@@ -26,6 +26,13 @@ def shape_check() -> None:
     # The head's direction is checked by the length (X extent) above and the mouth in the +X half below; a body wider
     # than long gives its side-to-side extent, checked here (CONTRACT.md "Body plans").
     span = spec["size"].get("span_m")
+    if not span and not RADIAL:
+        check(
+            "shape-check",
+            "a body much wider than long has spec.size.span_m",
+            dim.y <= 1.25 * dim.x,
+            f"Y {dim.y:.3f} m vs X {dim.x:.3f} m: set size.span_m so the checks scale by the span (CONTRACT.md)",
+        )
     if span and not RADIAL:
         check(
             "shape-check",

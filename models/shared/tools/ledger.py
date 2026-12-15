@@ -89,11 +89,17 @@ def _climbing(st: dict[str, Any]) -> bool:
     """The run's latest judged build beat every earlier judged build's mean of medians by BONUS_GAIN. Such a run is
     still improving, so the budget gives it one more judge round and BONUS_MINUTES (summary()); a run stuck at one score
     never gets them, and the bonus is one round, never more."""
-    graded = _graded(st)
+    if not st["judges"]:
+        return False
+    graded = _graded(
+        st, st["judges"][-1]["creature"]
+    )  # one model's builds: scores of two models don't compare
     if len(graded) < 2:
         return False
     means = [_judge(js)[1] for _, js in sorted(graded.items())]
-    return means[-1] >= max(means[:-1]) + BONUS_GAIN
+    return (
+        round(means[-1] - max(means[:-1]), 2) >= BONUS_GAIN
+    )  # means are rounded: 2.6 + 0.2 is not 2.8 in floats
 
 
 def _rounds(st: dict[str, Any]) -> int:
