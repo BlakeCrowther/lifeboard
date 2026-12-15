@@ -187,7 +187,7 @@ What the builders found about the new tools:
 - Low `sharp_deg` (30 on the crab, 50 on glasswort) shaded claws and bead pinches as dark facets; both builders raised or dropped it and the scores rose. Use 60 or more, and only on real corners.
 - Relief strength around 0.35-0.5 read as texture; 0.45 at size 0.02 read as "orange peel" on the filefish, and 0.8 on the oyster read as artifacts.
 - `crease_deg` and `subdiv` do nothing on an archetype with no subdivision (the crab); only `sharp_deg` acts there.
-- The ledger's polish snapshot copied `out/<id>/` even for a dry run, so restoring the best build cost a rebuild (fixed: `ledger.py` snapshots the folder that holds the build).
+- The ledger's polish snapshot copied `out/<id>/` even for a dry run, so restoring the best build cost a rebuild (fixed on main: build.py records its build folder in the ledger, and `ledger.py restore` puts any judged build back).
 
 Minutes per model fell to a median of 14.7 (from 34.2), but that is not this change: the baseline ran before the faster QA renders, and builders lost 1-16 minutes a build queuing for a slot, which the ledger does not count. page-test's feed check times out on this machine for the eagle ray in both the baseline and this run (software GL at about 1 fps), so the ray's page-test failure is the machine, not the model.
 
