@@ -5,10 +5,12 @@ description: How the lifeboard page boots, turns db changes into a rebuilt board
 tags: [ui, rendering, state, events, writes]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
   - id: openwiki-source-d2cac64cc584449d3b6aa075
     resource: repo://src/packages/db/lib/store.ts
+  - id: openwiki-source-57f4932011c4b811783a312a
+    resource: repo://src/packages/ui/actions/task-actions.ts
   - id: openwiki-source-f7dd78b8b449b9aadaf1985f
     resource: repo://src/packages/ui/app/events.ts
   - id: openwiki-source-3e6af8ae4f0af87fcea5db2b
@@ -17,12 +19,18 @@ sources:
     resource: repo://src/packages/ui/board-model.ts
   - id: openwiki-source-e2b54b1cf8eab0d11416762b
     resource: repo://src/packages/ui/boot.ts
+  - id: openwiki-source-6ec8552fcd1881b718d0682e
+    resource: repo://src/packages/ui/drop-target.ts
   - id: openwiki-source-ee24f7bf6380615445e5dae5
     resource: repo://src/packages/ui/game/game-modules.ts
   - id: openwiki-source-6cd1f358e4b527ced9a43d84
     resource: repo://src/packages/ui/game/game.ts
+  - id: openwiki-source-7a10fb1e71d1d585d1b65f23
+    resource: repo://src/packages/ui/list-kinds.ts
   - id: openwiki-source-0b4d45a2fae88932666a129b
     resource: repo://src/packages/ui/shared/artifact-runtime.ts
+  - id: openwiki-source-6d8c5966d03f574679b7e986
+    resource: repo://src/packages/ui/shared/break-app.ts
   - id: openwiki-source-b3fb656e5a9b8c67bbae1da4
     resource: repo://src/packages/ui/shared/prefs.ts
   - id: openwiki-source-4a1933b34e15b010199e0dc1
@@ -33,7 +41,13 @@ sources:
     resource: repo://src/packages/ui/shared/tips.ts
   - id: openwiki-source-f144850195b9698a69da561b
     resource: repo://src/packages/ui/shared/writes.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+  - id: openwiki-source-d704a3a949ea448169347620
+    resource: repo://src/packages/ui/sheet/settings.ts
+  - id: openwiki-source-5762cec4263881e5bd533ac9
+    resource: repo://src/packages/ui/sheet/sheet-ask.ts
+  - id: openwiki-source-14f7c7bd34684d64e3c65186
+    resource: repo://src/packages/ui/today/board.ts
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Board UI (`ui` package)
@@ -50,9 +64,10 @@ generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 | `shared/refresh.ts` | `refreshBoard`: rebuild model and profile from the store |
 | `shared/redraw.ts` | `render` / `scheduleRender` / `catchUp` registry |
 | `shared/writes.ts` | `runWrite`, undo toasts, task bodies and recurring successors |
-| `app/` | render loop, the delegated event handlers, navigation, drag-to-reorder |
+| `list-kinds.ts`, `drop-target.ts` | Pure rules for the Lists tab (including the Pantry) and for dropping a task on another section |
+| `app/` | render loop, the delegated event handlers, navigation, drag-to-reorder, tab-list keys |
 | `today/`, `plan/`, `lists/`, `life/`, `grow/` | one view per tab |
-| `sheet/` | the add/edit sheet and the per-task chat |
+| `sheet/` | the add/edit sheet, Fill in, Break into steps, Settings and the per-task chat |
 | `game/` | on-demand game hooks and lessons |
 
 ## Boot sequence
@@ -89,7 +104,22 @@ The display popover holds the theme, Ecosystem, Garden and Tips switches. Board 
 
 ## Events
 
-`app/events.ts` installs one listener per event type. Controls carry `data-act` (clicks), `data-form` (submits) or a name the sheet watches, and a large `switch` on `data-act` dispatches them. Escape closes the sheet, then the Today ring's task list (and, with the game on, the lessons deck, habit view or keepsake inspector); Tab is trapped inside an open sheet. Drag-to-reorder uses pointer events and saves the bucket order on drop.
+`app/events.ts` installs one listener per event type. Controls carry `data-act` (clicks), `data-form` (submits) or a name the sheet watches, and a large `switch` on `data-act` dispatches them. Escape closes the sheet; on Today with a past day's ring open it returns to today; with the game on it also closes the lessons deck, habit view or keepsake inspector. Tab is trapped inside an open sheet, and `app/tab-keys.ts` gives every `role="tablist"` arrow, Home and End keys.
+
+## Today week board and dragging
+
+Under the rings, Today lays tasks out as columns: Now (overdue, slipped, today, river and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). On a wide screen the columns sit side by side; on a narrow one they are a swipeable row with chips to jump between them, and the swipe position survives redraws.
+
+`app/drag.ts` moves a task by its grip with pointer events. Dropping within a list saves the order; dropping in another section also gives the task that section's date (`dropDates` in `drop-target.ts`, then `moveToSection`). Overdue and Slipped can only be dragged out of. The saved order is the whole bucket's order from the model, not only the rows of the list on screen, because those sections are slices of one urgent list. Arrow keys on a grip move the task one step the same way (`moveTask`).
+
+## Sheets: Fill in, Break into steps, Settings
+
+- **New task.** One text input; dates, times and repeats read by `quick-add.ts` show as chips. **Fill in** asks Claude in the page for the fields and, for larger work, steps (`sheet/fill-task.ts`). Nothing is added until the owner presses Add.
+- **Break into steps.** `sheet/split.ts` asks Claude for steps under one task, which the owner edits before they become child tasks. With no Claude in the page the owner writes the steps by hand. The tree rules are in [Domain logic](./domain-logic.md).
+- **In-page Claude asks** share `sheet/sheet-ask.ts`: busy while running, a plain error on failure, and a redraw only if that sheet is still open.
+- **Settings.** `sheet/settings.ts` is split into pages (side menu on wide screens, dropdown on phones) with a search across all of them. Its Break page reads and steers the break app when the board runs in its desktop app (`shared/break-app.ts`; see [Break overlay app](../integrations/break-overlay.md)).
+
+The Lists tab's kinds are defined in `list-kinds.ts`. The Pantry is a `list_items` list; `splitByPantry` compares a recipe's ingredients with it so adding them to Groceries skips what is on hand. The match is deliberately strict, so a miss only adds an extra grocery item.
 
 ## Writes and undo
 

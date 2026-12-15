@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e665fbb00fd5ab5a20926a1e23707ad279a6bb18d0d340d05c2ee64230b5e1f5",
+  "pageVersion": "sha256:d8292c7977a2cd042bf12f59f6dd1f426a246279bfcec8163de68fd2e42c3e52",
   "claims": [
     {
       "id": "claim_c294c0a7442c49a5bf25458436aea544",
@@ -86,21 +86,21 @@
     },
     {
       "id": "claim_d9f4a07dca564a8aada1599f8330f9d6",
-      "statement": "ringTally counts per date the tasks committed to it and not finished before it plus everything finished on it, and uses the effective date when a task has no committed days; ringPercent is done over committed capped at 1 and null when nothing was committed.",
+      "statement": "ringTally counts per date the tasks committed to it and not finished before it plus everything finished on it (less finished tasks past an optional cap, which become extra), using the effective date when a task has no committed days; ringPercent is done over the day's target capped at 1 and null when the target is zero.",
       "evidence": [
         {
-          "resource": "repo://src/packages/tasks/lib/commitment.ts#L20-L45",
-          "version": "repo-lines-v1:sha256:77c94094550978d141c558ed561a82cf01d737bea4b496ba5ee85fd7c1b66fa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZDk3ZDEyNDgyYTgzYzZhYTQzZWFiMzNkMjM2NWJjOGEwZDgyMDJlZjUzOGRjZjc4YmM1YzQ3ZDVlNTRhYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZjg5ZGU0Mzg1OWE5NDFiYWY3MTVkYjdlODU1OTRmZjdmNThiNmU2NWMxZmFjMjYxYmRkM2ViNzg2YWYxYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ODE1MzI4MzBiYzNjNWIyYjI5MWYyNjM3Y2M2OWQwM2QxM2Q0YTcxMDI5ODQxZTgyMjkwZjkxY2M5ZTk2ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzOGZkZDVjZTJhMmU1ZDYwNzQxMzgwMTM0MWQzZmM0YWQ4Yzg0NWQ0NGFhMmJmOWQzN2U4NzhhZGZiYThkZmEifQ"
+          "resource": "repo://src/packages/tasks/lib/commitment.ts#L39-L97",
+          "version": "repo-lines-v1:sha256:b183cd46905b96ab32ef46c382e0e3b559f6920179e58e8b841c5b5c8e350519:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZDk3ZDEyNDgyYTgzYzZhYTQzZWFiMzNkMjM2NWJjOGEwZDgyMDJlZjUzOGRjZjc4YmM1YzQ3ZDVlNTRhYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5NjE3ZWFiYTYwNjk3NjI4Y2Y4Yjc0NjJlNzcyZDUwMmI5N2M4OGFkMjY5MWM0ZDUzODRhZDE2MzViMjM2YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxNGM4MzU0NzMxMWFiM2JlMTM5YzVlMWI3MTJlNzJhM2ZjMTA1ZjQ5NDk0ZDc4N2QzYjgyMzljMDllZjIwYWUifQ"
         }
       ]
     },
     {
       "id": "claim_903857cffbf04c889632b5433e20d9df",
-      "statement": "Task age counts days from the first committed day, so rescheduling never resets it, and is 0 for tasks not yet committed.",
+      "statement": "Task age counts days from the first committed day, or an earlier inherited start day for a step, so rescheduling never resets it, and is 0 for tasks not yet committed.",
       "evidence": [
         {
-          "resource": "repo://src/packages/tasks/lib/commitment.ts#L47-L65",
-          "version": "repo-lines-v1:sha256:5db135a0467bc9c9ada266e0898c6358b0581a880b446cd212553d46611d0d7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkYmZkNzdmYjEwZTQxMjFhMDZjOGIxNzcxZmZmNmMzZThhNDQ3Njg4Y2FjMmIwOThiMDFmMThhMGEyZjczZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4OGY2YTIzYzliMDAwMTBmZjYwNTMzMGRkNmVhY2JiY2MxZTE3ZjQ4ZDkyY2RiODgwODIyOTZhYmM2OWRiZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZjI2MmU3ZWU3ZjQ3YzFhZTQxMDRjODRkMzUxNDc4OTRhODhiMWYxMDhlZTZiMjIwNmM5MjBjYTc4ZmRjZGIifQ"
+          "resource": "repo://src/packages/tasks/lib/commitment.ts#L105-L123",
+          "version": "repo-lines-v1:sha256:4400c3e43929a04b5583d3a4385a4a9f9870dad8fdffb821f23b5c89fd5cd8ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlOTg0NjEwNDAwMmRlZTYwMzEwYjMzNTMxYmRjY2IyM2Q1MTBlNmQ4OWQwYjVmMjkxODU5YzMwMzY4ZDE1MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMDA1ZDE2NTljN2Q1NzQwMTI4NzY4NTRkZWFlNTViYTMwYmJhZGI5NzAwMGQ3ZDk4N2NkODY0NzEyODRlY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZjI2MmU3ZWU3ZjQ3YzFhZTQxMDRjODRkMzUxNDc4OTRhODhiMWYxMDhlZTZiMjIwNmM5MjBjYTc4ZmRjZGIifQ"
         }
       ]
     },
@@ -109,7 +109,7 @@
       "statement": "missedTaskStatus classifies a missed day's task as done late, moved, overdue or slipped.",
       "evidence": [
         {
-          "resource": "repo://src/packages/tasks/lib/commitment.ts#L79-L99",
+          "resource": "repo://src/packages/tasks/lib/commitment.ts#L137-L157",
           "version": "repo-lines-v1:sha256:995f95ce4181838775fa4f21df9060884228ecdb262c49fc55eda6f2606bc38f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNjhkMjNmNmE0OGYwMTU3NTVhMzZjOTJkOTBmYmM3MzI0ZjI0NDlhODVmZTg4MzIzYzYwNDE0ZjU0ZTAxNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MjIyMzdlNjY0NmRmODZiNjU1MzNiZDE0NDM4YjUyZTNhYTc3NTIxYzM5MzliZWRmOGEwYTBmM2QxNzg3MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -127,10 +127,30 @@
           "version": "repo-lines-v1:sha256:6acbfb2197603d723b290186cd085d236ae7780955ac29204c3b77f2ef2885c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YmFlY2VlMzk4Yjg0NjAxODA4OWU0MzY2NjhmYzNkNTI3OGQxMTUwNGE1NDllYzZjMDViYzA4YTg5OGU3NGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxODVkNzkwMGFlNjNlYzIyZDM3MGMxZGE0YzUwMzU5MGVjZGExODUyMDNjYzhlNjBkY2IxZDEzYmZjNmY2OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyMzBjYmRhZjAxZTllNWFjZTY3NDRmY2FmODgxMTYwYWJlYzE1OTU3MzU4ZjJkZTAzM2FmMTlkNDA3OTAwN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1NzM0YWI0NTMxODJjNGFjMDYyMjQ5OTBmMDcwNjBjYjNhOWU5Y2RlNmIyNzMzMjAzZGM4ZTdiOTA1NzJmYmYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_0d3af73df1dc449fb6291862cab80ee4",
+      "statement": "A task with children is a container that leavesOf excludes, and ticking a child closes or reopens its ancestors.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/tasks/lib/tree.ts#L1-L72",
+          "version": "repo-lines-v1:sha256:b86b16ebeec4c0fda6f18d7b650d58aae2b0ad7c864749289f2fd5b56b19fd2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNmY0NzYwNWY3YmY3MmVkY2M0Y2RjNDZhYTZjYzdhZTFiY2QzMTZlNTAxOGVkODc3OTg0ZDcxMjJhYjg4NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkYTYyNDJmMDI5MzIzYjBlMjQxNTZlMGM2YjRmN2ZmYWI2MjQwYTY0ZDI0ZjExZDUyZGNlMDk4NjE0MzA2ZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bfce6589af454b2eac9d3e41303ab7e5",
+      "statement": "A day's pace is derived in the game package from the days before it, and a frozen day keeps its stored pace.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/game/lib/pace.ts",
+          "version": "repo-file-v1:sha256:425d9121150abea576739666676e8286ec218e10d2ded9c315ddc9af43059a01"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-13T21:23:12.556Z"
   }
 }

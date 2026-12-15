@@ -5,12 +5,14 @@ description: The pure, DOM-free packages that define a board day, recurring-task
 tags: [dates, recurrence, tasks, habits, ring, pure-functions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
   - id: openwiki-source-b9c532a64390202aefeb8c31
     resource: repo://src/packages/dates/lib/board-clock.ts
   - id: openwiki-source-cc04528ee2a1b79341d3afe8
     resource: repo://src/packages/dates/lib/calendar-dates.ts
+  - id: openwiki-source-a2cece7a00e5fdff4b7b5baa
+    resource: repo://src/packages/game/lib/pace.ts
   - id: openwiki-source-87d51b094249dcdea2f2d5ed
     resource: repo://src/packages/habits/lib/habit-stats.ts
   - id: openwiki-source-5a1b5c8b401febe76b24e1f0
@@ -19,7 +21,9 @@ sources:
     resource: repo://src/packages/tasks/lib/commitment.ts
   - id: openwiki-source-c6b3ef602b2cd54c4af107ab
     resource: repo://src/packages/tasks/lib/task-dates.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+  - id: openwiki-source-687d21562b076e288579594e
+    resource: repo://src/packages/tasks/lib/tree.ts
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Domain logic: dates, recurrence, tasks, habits
@@ -47,8 +51,10 @@ Numeric rule fields may arrive as strings from the db, so every read goes throug
 
 - **Effective date and state.** A task's effective date is the earlier of its do date (`due_date`) and `deadline_date`. A task is *overdue* when its deadline passed, or its do date passed with no deadline; it is *slipped* when the do date passed but the deadline is still ahead.
 - **Ordering and buckets.** `bucketTasks` splits open tasks into `urgent` (effective date today or earlier), `week` (within 7 days), `later` and `none`. The urgent list puts hand-ordered tasks first, then overdue ones, then by date; the other lists sort by date then manual order, with creation time as the final tiebreak.
-- **Commitment and the ring.** A task is *committed* to each date in `committed_days`; with none recorded, its effective date stands in. `ringTally` counts, per date, tasks committed to it that were not finished before it, plus everything finished on it (a task added and finished the same day adds one to both sides). `ringPercent` is done ÷ committed capped at 1, and `null` when nothing was committed so empty days stay neutral.
-- **Age.** `taskAge` counts days since the first committed day and rescheduling never resets it; a task not yet committed, or committed in the future, has age 0. `missedTaskStatus` classifies what a missed day became: done late, moved, overdue or slipped.
+- **Commitment and the ring.** A task is *committed* to each date in `committed_days`; with none recorded, its effective date stands in. `ringTally` counts, per date, tasks committed to it that were not finished before it, plus everything finished on it (a task added and finished the same day adds one to both sides). Optional caps move quick wins, or many steps of one parent, past the cap into `extra`, which counts only as overflow.
+- **Pace, river and overflow.** A day's ring has a `target`: `ringTally` sets it to `committed`, and the game package narrows it to the day's *pace* (`game/lib/pace.ts`, derived from the days before, so it is fixed when the day starts; frozen days keep the pace they were frozen with). `ringPercent` is done ÷ target capped at 1, and `null` when nothing was committed so empty days stay neutral. `ringOverflow` is what was finished past a full ring. The *river* is the Today list's look for tasks past the pace; it changes no numbers. Rules and numbers are in [SPEC.md](../../SPEC.md).
+- **Age.** `taskAge` counts days since the first committed day and rescheduling never resets it; a step keeps its parent's age through `age_from`; a task not yet committed, or committed in the future, has age 0. `pushCount` counts the days a task left behind. `missedTaskStatus` classifies what a missed day became: done late, moved, overdue or slipped.
+- **Task tree.** A task may sit under one parent (`parent_id`), at most `TREE_DEPTH` levels (project, task, step). A task with children is a *container*: `leavesOf` drops it from rings, the game and age, and `containerChanges` says which ancestors close or reopen when a step is ticked. `spaceSteps` picks do dates for new steps against a deadline and the pace, passing a full day's step to a later one. The in-page flow is in [Board UI](./board-ui.md).
 - The UI side effects of commitment (recording `committed_days` at midnight, the commit lock) live in `ui/shared/commitments.ts` ([Board UI](./board-ui.md)).
 
 ## habits
