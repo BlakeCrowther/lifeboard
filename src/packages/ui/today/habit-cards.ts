@@ -14,7 +14,7 @@ import {
 import { escapeHtml, plural } from "../shared/format.ts";
 import { lastWeekCheck } from "../shared/habit-weeks.ts";
 import { icon } from "../shared/icons.ts";
-import { gardenOn } from "../shared/prefs.ts";
+import { gardenOn, isFoldOpen } from "../shared/prefs.ts";
 import { goLink, sectionHeader } from "../shared/sections.ts";
 import { tipGarden, tipRow } from "../shared/tips.ts";
 import { viewState } from "../shared/state.ts";
@@ -300,7 +300,13 @@ export function gardenHabits(
           statusOf(viewing, viewingPlot),
         )
       : "";
-  return `${modal}<section class="sec z-now habitsec">${sectionHeader("Habits", goLink("History", "grow/habits"), 2, `${String(done)}/${String(total)}`)}
+  /* a row that scrolls sideways, sorted by what needs attention; Show all wraps every tile into view */
+  const all = isFoldOpen("habits:all", false),
+    showAll =
+      hs.length > 3
+        ? `<button class="link hall" data-act="habits-all" aria-expanded="${String(all)}">${all ? "Show less" : `Show all ${String(hs.length)}`}</button>`
+        : "";
+  return `${modal}<section class="sec z-now habitsec${all ? " all" : ""}">${sectionHeader("Habits", showAll + goLink("History", "grow/habits"), 2, `${String(done)}/${String(total)}`)}
     <div class="card gcard"><p class="gwh"><span>${escapeHtml(season)}</span>${g.season.opens ? "" : `<span class="muted">ends ${garden.formatShortDate(g.season.ends)}</span>`}</p>${tiles}</div><p class="wmsg">${escapeHtml(lastWeekLine() + msg)}</p>${tipRow(tipGarden())}</section>`;
 }
 

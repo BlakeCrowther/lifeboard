@@ -1,7 +1,9 @@
-/* The task board under the rings: Now, Tomorrow, This week and Later as columns. Side by side on a wide screen; on a
-   narrow one a sideways-swiping row of cards (the next one peeks in) with chips to jump between them. */
+/* The task board inside the ring card: Now, Tomorrow, This week and Later as columns, with a pill each in the ring card.
+   A pill shows or hides its column (Now always shows); the columns shown share the width on a wide screen, Now taking
+   what the hidden ones leave, and stack under Now on a phone. Dropping a task on a pill moves it there, shown or not. */
 import { escapeHtml } from "../shared/format.ts";
 import { reducedMotion } from "../shared/media.ts";
+import { isFoldOpen, setFoldOpen } from "../shared/prefs.ts";
 
 export interface BoardColumn {
   /** the column's element id is `bc-<key>` */
@@ -19,20 +21,31 @@ export interface BoardColumn {
   body: string;
 }
 
+/* the columns shown besides Now are device prefs (a phone and a desktop can want different boards): fold `board:<key>` */
+const SHOWN_DEFAULT = new Set(["tomorrow", "week"]);
+export const columnShown = (key: string): boolean =>
+  key === "now" || isFoldOpen("board:" + key, SHOWN_DEFAULT.has(key));
+/** Shows or hides a column (never Now); true when it changed. */
+export function toggleColumn(key: string): boolean {
+  if (key === "now") return false;
+  setFoldOpen("board:" + key, !columnShown(key));
+  return true;
+}
+
 export function taskBoard(cols: BoardColumn[]): string {
   const chips = cols
-    .map(
-      (c) =>
-        `<button class="bchip ${c.tier}" data-act="board-go" data-val="${c.key}" aria-controls="bc-${c.key}">${escapeHtml(c.title)} <b class="num">${String(c.count)}</b>${c.late ? '<i class="bdot" aria-hidden="true"></i>' : ""}</button>`,
-    )
+    .map((c) => {
+      const on = columnShown(c.key);
+      return `<button class="bchip ${c.tier}" data-act="board-go" data-val="${c.key}" aria-controls="bc-${c.key}" aria-pressed="${String(on)}"${c.key === "now" ? ' aria-disabled="true"' : ""} title="${c.key === "now" ? "Now always shows" : `${on ? "Hide" : "Show"} ${escapeHtml(c.title)}. Drop a task here to move it`}">${escapeHtml(c.title)} <b class="num">${String(c.count)}</b>${c.late ? '<i class="bdot" aria-hidden="true"></i>' : ""}</button>`;
+    })
     .join("");
   const columns = cols
     .map(
       (c) =>
-        `<section class="bcol ${c.tier}" id="bc-${c.key}" data-key="${c.key}" aria-labelledby="bc-${c.key}-h"><div class="bcol-h"><h3 id="bc-${c.key}-h"><span class="bt">${escapeHtml(c.title)}</span> <span class="ct num">${String(c.count)}</span>${c.late ? ` <span class="lt">${c.late}</span>` : ""}</h3>${c.sub ? `<p class="bs">${c.sub}</p>` : ""}${c.action ?? ""}</div>${c.body}</section>`,
+        `<section class="bcol ${c.tier}" id="bc-${c.key}" data-key="${c.key}" aria-labelledby="bc-${c.key}-h"${columnShown(c.key) ? "" : " hidden"}><div class="bcol-h"><h3 id="bc-${c.key}-h"><span class="bt">${escapeHtml(c.title)}</span> <span class="ct num">${String(c.count)}</span>${c.late ? ` <span class="lt">${c.late}</span>` : ""}</h3>${c.sub ? `<p class="bs">${c.sub}</p>` : ""}${c.action ?? ""}</div>${c.body}</section>`,
     )
     .join("");
-  return `<section class="tboard" aria-label="Tasks by when"><div class="bchips" role="group" aria-label="Jump to a column">${chips}</div><div class="board">${columns}</div></section>`;
+  return `<section class="tboard" aria-label="Tasks by when"><div class="bchips" role="group" aria-label="Show or hide columns">${chips}</div><div class="board">${columns}</div></section>`;
 }
 
 /* the swipe position survives redraws (ticking a task in Tomorrow must not jump back to Now) */

@@ -397,13 +397,12 @@ async function main(): Promise<void> {
       errors.push(`new task sheet: ${message(e)}`);
     }
 
-    /* on a phone the board's columns sit side by side off screen: a task dragged and held at the board's right side
-       swipes it to Tomorrow and drops there; one dragged onto a column's chip lands in that column */
+    /* the board sits in the ring card: a pill shows or hides its column, and a task dropped on a pill lands in that
+       column, shown or hidden */
     try {
       const restore = page.viewportSize();
       await page.setViewportSize({ width: 400, height: 844 });
       await click('[data-act="tab"][data-val="today"]');
-      await click('.bchip[data-val="now"]');
       await page.waitForTimeout(600);
       const id = await page.$eval(
         "#bc-now .task:has([data-drag])",
@@ -415,9 +414,21 @@ async function main(): Promise<void> {
           (c, task) => !!c.querySelector(`.task[data-id="${task}"]`),
           id,
         );
-      const pick = async (): Promise<{ x: number; y: number }> => {
+      const shown = (key: string): Promise<boolean> =>
+        page.$eval(`#bc-${key}`, (c) => !(c as HTMLElement).hidden);
+      const laterShown = await shown("later");
+      await click('.bchip[data-val="later"]');
+      await page.waitForTimeout(300);
+      if ((await shown("later")) === laterShown)
+        errors.push("board: the Later pill should show or hide its column");
+      if (!(await shown("later"))) {
+        await click('.bchip[data-val="later"]');
+        await page.waitForTimeout(300);
+      }
+      await click('.bchip[data-val="later"]');
+      await page.waitForTimeout(300);
+      const pick = async (): Promise<void> => {
         const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
-        /* mid-screen, clear of the bottom bar and the page's edge scrolling */
         await grip.evaluate((el) => {
           el.scrollIntoView({ block: "center" });
         });
@@ -427,47 +438,25 @@ async function main(): Promise<void> {
         await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
         await page.mouse.down();
         await page.mouse.move(r.x, r.y + 12, { steps: 3 });
-        return { x: r.x, y: r.y };
       };
-      const at = await pick();
-      await page.mouse.move(392, at.y + 20, { steps: 6 });
-      /* held at the side, the board swipes one column at a time; the task lands in whichever column is in view
-         when it is let go (on a slow runner that can be past Tomorrow) */
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector(".bchip[aria-current]")
-            ?.getAttribute("data-val") !== "now",
-        undefined,
-        { timeout: 5000 },
-      );
-      await page.mouse.move(200, at.y + 20);
-      await page.mouse.up();
-      await page.waitForTimeout(400);
-      const shown = await page.$eval(
-        ".bchip[aria-current]",
-        (c) => c.getAttribute("data-val") ?? "",
-      );
-      if (!(await inColumn(shown)))
-        errors.push(
-          `drag: held at the board's side, the task should land in the column swiped to (${shown})`,
+      for (const to of ["tomorrow", "later"]) {
+        await pick();
+        const chip = await page
+          .locator(`.bchip[data-val="${to}"]`)
+          .boundingBox();
+        if (!chip) throw new Error(`no ${to} pill`);
+        await page.mouse.move(
+          chip.x + chip.width / 2,
+          chip.y + chip.height / 2,
+          { steps: 8 },
         );
-      const to = shown === "week" ? "tomorrow" : "week";
-      await click(`.bchip[data-val="${shown}"]`);
-      await page.waitForTimeout(600);
-      /* the chip is measured after the pick, which scrolls the page */
-      await pick();
-      const chip = await page.locator(`.bchip[data-val="${to}"]`).boundingBox();
-      if (!chip) throw new Error(`no ${to} chip`);
-      await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2, {
-        steps: 8,
-      });
-      await page.mouse.up();
-      await page.waitForTimeout(400);
-      if (!(await inColumn(to)))
-        errors.push(
-          `drag: dropped on the ${to} chip, the task should land in that column`,
-        );
+        await page.mouse.up();
+        await page.waitForTimeout(500);
+        if (!(await inColumn(to)))
+          errors.push(
+            `drag: dropped on the ${to} pill${to === "later" ? " (its column hidden)" : ""}, the task should land in that column`,
+          );
+      }
       if (restore) await page.setViewportSize(restore);
     } catch (e) {
       errors.push(`drag across the board: ${message(e)}`);
