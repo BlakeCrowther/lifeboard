@@ -670,7 +670,9 @@
         the same loop but can't stop early. Each judged build is snapshotted
         (glb, report, QA) when the next one starts, so
         <code>ledger.py restore</code> brings an earlier build back in seconds
-        instead of a rebuild and re-verify.
+        instead of a rebuild and re-verify. A run still climbing (its latest
+        judged build beat every earlier one by 0.2 or more) gets one more round
+        and 10 more minutes; a run stuck at one score never does.
       </div>
       <div class="callout">
         <h4>Never empty-handed</h4>
@@ -791,6 +793,7 @@
                 "anatomy",
                 "style_match",
                 "artifacts",
+                "surface_read",
                 "idle_readable",
                 "feed_readable"
               ],
@@ -811,8 +814,7 @@
             "checks": {
               "shape-check": [
                 "length matches spec ±15%",
-                "span matches spec.size.span_m ±15%, head still along X (X not shorter than Z)",
-                "longest axis is X (head/tail along X)",
+                "span matches spec.size.span_m ±15%",
                 "origin near body center",
                 "radially symmetric about Z (centred, footprint aspect 0.67-1.5)",
                 "symmetric about XZ plane",
@@ -864,6 +866,7 @@
                 "anatomy",
                 "style_match",
                 "artifacts",
+                "surface_read",
                 "growth_readable",
                 "sway_readable",
                 "tend_readable"
@@ -911,6 +914,7 @@
                 "reads_as",
                 "style_match",
                 "artifacts",
+                "surface_read",
                 "sway_readable"
               ],
               "floor": 3,
@@ -1062,7 +1066,7 @@
           s: "mesh, rig, size",
           owner: "qa_structural.py + &lt;kind&gt;/qa.py",
           gate: "shape-check",
-          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec, origin, rig health, eyes and mouth placement, fin taper.",
+          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec (length along X, <code>span_m</code> across; no longest-axis rule), origin, rig health, eyes and mouth placement, fin taper.",
           fail: "→ build",
         },
         motion: {
@@ -1091,9 +1095,9 @@
           gate: "judge",
           what: {
             creature:
-              "Fresh judges see the contact sheet (card-size row first), turntable and motion strips, plus the golden's sheet as anchor.",
+              "Fresh judges see the contact sheet (card-size row first), turntable, 3x close-ups of head and mid-body (for <code>surface_read</code>), motion strips, plus the golden's sheet as anchor.",
             plant:
-              "Fresh judges see the contact sheet (growth strip) and sway/tend motion panels, plus the golden's sheet.",
+              "Fresh judges see the contact sheet (growth strip, 3x close-ups of the top and middle) and sway/tend motion panels, plus the golden's sheet.",
             scenery:
               "Fresh judges see the prop in the real Ecosystem first (wide, turn, sway frames from capture_ecosystem.ts), then the contact sheet, plus the golden's Ecosystem image.",
           },
@@ -1229,7 +1233,7 @@
         {
           id: "relief scale",
           t: "Relief can vanish or turn to noise",
-          b: "Relief reads on a close fish (the filefish's sandpaper) but not on the crab's legs at sheet size, and strong rough relief on small shells read as jagged artifacts. Judges have no surface criterion; low <code>sharp_deg</code> (30-50) shaded pinches and claws as dark facets.",
+          b: 'Judges now see 3x close-ups and score <code>surface_read</code>, so relief can earn points (relief vs baseline went from 2 to 4 of 8 pairwise wins on the same builds). The close-ups expose bad relief too: sea oats\' rough seed head lost as "faceted, burnt", and the crab\'s granules still read only "partly". Low <code>sharp_deg</code> (30-50) shaded pinches and claws as dark facets.',
         },
         {
           id: "creature floor",

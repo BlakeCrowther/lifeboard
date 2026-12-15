@@ -21,7 +21,12 @@
     "symmetry": "bilateral with size.span_m (2026-12-15): the crab is wider than long, so span_m is its spine-to-spine (Y) extent and length_m its front-to-back (X) extent. The baseline and relief runs built it as radial, because the old 'longest axis is X' rule could not hold for a crab.",
     "rest": "blue crabs settle on the sand between scuttles, claws folded"
   },
-  "size": { "length_m": 0.18, "span_m": 0.22, "height_ratio": 0.2, "width_ratio": 1.0 },
+  "size": {
+    "length_m": 0.18,
+    "span_m": 0.22,
+    "height_ratio": 0.2,
+    "width_ratio": 1.0
+  },
   "palette": {
     "main": ["#6f8f4a", "#2f7fc4", "#8f9a42", "#ece8d8"],
     "accent": "#ff9f43",

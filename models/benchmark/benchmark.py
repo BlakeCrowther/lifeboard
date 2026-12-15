@@ -189,7 +189,9 @@ def _views(qa: str) -> list[str]:
     top, and mid-body) that show surface the turntable averages away."""
     r = os.path.join(qa, "renders")
     views = [os.path.join(r, f"turn_{i}.png") for i in (0, 1, 2, 5)]
-    views += [os.path.join(r, f) for f in ("stage_4.png", "close_head.png", "close_body.png")]
+    views += [
+        os.path.join(r, f) for f in ("stage_4.png", "close_head.png", "close_body.png")
+    ]
     return [v for v in views if os.path.exists(v)]
 
 

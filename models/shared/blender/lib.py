@@ -401,7 +401,10 @@ def measure_eyes(parts: dict[str, Obj]) -> None:
         x, _, ez = e["at"]
         spans = []
         for inv, tree in trees:
-            o, d = inv @ Vector((x, 0, 10.0)), (inv.to_3x3() @ Vector((0, 0, -1))).normalized()
+            o, d = (
+                inv @ Vector((x, 0, 10.0)),
+                (inv.to_3x3() @ Vector((0, 0, -1))).normalized(),
+            )
             zs = []
             for _ in range(32):  # every crossing of the vertical line, top down
                 hit = tree.ray_cast(o, d)[0]
@@ -413,7 +416,12 @@ def measure_eyes(parts: dict[str, Obj]) -> None:
         if not spans:
             e["head_depth_m"] = e["head_ratio"] = None
             continue
-        lo, hi = min(spans, key=lambda s: 0 if s[0] <= ez <= s[1] else min(abs(ez - s[0]), abs(ez - s[1])))
+        lo, hi = min(
+            spans,
+            key=lambda s: (
+                0 if s[0] <= ez <= s[1] else min(abs(ez - s[0]), abs(ez - s[1]))
+            ),
+        )
         e["head_depth_m"] = round(hi - lo, 5)
         e["head_ratio"] = round(e["diameter_m"] / max(hi - lo, 1e-6), 3)
 

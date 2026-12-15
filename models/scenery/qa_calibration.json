@@ -11,7 +11,13 @@
     "sway_readable": 3
   },
   "pass_rule": {
-    "criteria": ["reads_as", "style_match", "artifacts", "surface_read", "sway_readable"],
+    "criteria": [
+      "reads_as",
+      "style_match",
+      "artifacts",
+      "surface_read",
+      "sway_readable"
+    ],
     "floor": 3,
     "bar": null,
     "judges": 3,

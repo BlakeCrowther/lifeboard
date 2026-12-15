@@ -208,7 +208,9 @@ def close_ups(objs, cam, size):
         aim(cam, c, size, y, pt)  # looks straight at c
         bpy.context.view_layer.update()
         loc = cam.location.copy()
-        fit(cam, pts)  # clip range for the whole model (it also slides the camera: put it back on c)
+        fit(
+            cam, pts
+        )  # clip range for the whole model (it also slides the camera: put it back on c)
         cam.location = loc
         cam.data.ortho_scale = size * MARGIN / CLOSE_ZOOM
         shot(f"{OUT}/close_{name}.png")

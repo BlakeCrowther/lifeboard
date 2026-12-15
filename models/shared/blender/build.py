@@ -123,7 +123,9 @@ with T("model"):
 with T("material"):
     arch.material(spec, parts)
     surface_meta = lib.apply_surface(parts, surface, check_spec.body_length(spec))
-lib.measure_eyes(parts)  # head depth at each eye, for the eye-size record (build_meta.json eyes[])
+lib.measure_eyes(
+    parts
+)  # head depth at each eye, for the eye-size record (build_meta.json eyes[])
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
 with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
     mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))

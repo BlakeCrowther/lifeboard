@@ -80,7 +80,9 @@ EXTRA_BUILDS = (
 
 
 BONUS_GAIN = 0.2  # a judged build whose mean of medians beats every earlier one's by this much is still climbing
-BONUS_MINUTES = 10  # what a climbing run gets on top of its minutes, with one more judge round
+BONUS_MINUTES = (
+    10  # what a climbing run gets on top of its minutes, with one more judge round
+)
 
 
 def _climbing(st: dict[str, Any]) -> bool:

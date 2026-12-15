@@ -7,7 +7,7 @@ Goal: any week's surprise resident looks like it belongs in the same world as th
 ## Locked (judge fails on violations)
 
 - **Form:** stylized-real, slightly oversized heads/eyes (~1.15×). Surfaces are smooth unless the real species is not:
-  - **Relief**: a species whose real skin, shell or crust is rough, granular, scaled or ridged (a filefish's sandpaper, a crab's granules, an oyster's layers) shows it as **coarse relief**, baked to a normal map (spec `surface.relief`: features at least 1.5% of body length, so they read at card size). Never relief on the eyes or the mouth.
+  - **Relief**: a species whose real skin, shell or crust is rough, granular, scaled or ridged (a filefish's sandpaper, a crab's granules, an oyster's layers) shows it as **coarse relief**, baked to a normal map (spec `surface.relief`: features at least 1.5% of body length, so they read at card size). Never relief on the eyes or the mouth. Judges read it from the 3x close-ups on every sheet (`surface_read`); at turntable size a granule is about a pixel.
   - **Edges**: a species with real corners (keels, ridges, carapace rims and spines, a diamond or leaf outline, a jointed stem) keeps them: creased edges or a lower subdivision level (spec `surface.edges`). Everything else stays soft and rounded.
   - Not allowed: an all-over faceted low-poly look, realistic micro-detail (pores, single micro-scales, photo textures), relief or creases a smooth species doesn't have.
 - **Eyes:** shared eye asset `lib.eye()`: glossy near-black sphere, single highlight, diameter 8–12% of body height (default 10%, `spec.eye.ratio`).

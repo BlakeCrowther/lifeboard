@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import judge_verdict as jv
@@ -79,6 +80,13 @@ ok, msg = ledger.restore(
 assert ok, msg
 assert open(os.path.join(build_dir, "clownfish.glb")).read() == "two"
 
+
+def budget(run_id: str) -> dict[str, Any]:
+    st = ledger.load_run(run_id)
+    assert st, run_id
+    return ledger.summary(st)
+
+
 run = "selfcheck-bonus"
 ledger.start(run, rounds=2, minutes=30)
 for n, reply in ((1, poor), (2, good)):
@@ -86,12 +94,13 @@ for n, reply in ((1, poor), (2, good)):
         assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "fix")[0]
     assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
     judge(run, n, reply)
-s = ledger.summary(ledger.load_run(run))
+s = budget(run)
 assert s["climbing_bonus"] and s["rounds_max"] == 3 and s["minutes_max"] == 40, s
 assert not s["exhausted"], "a climbing run must get its bonus round"
 assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "polish")[0]
 assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
-judge(run, 3, good)  # no better than build 2: no longer climbing, so the bonus is gone and the run is spent
-s = ledger.summary(ledger.load_run(run))
+# no better than build 2: no longer climbing, so the bonus is gone and the run is spent
+judge(run, 3, good)
+s = budget(run)
 assert not s["climbing_bonus"] and s["exhausted"], s
 print("ledger snapshot and climbing-bonus self-check ok")

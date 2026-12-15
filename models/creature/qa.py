@@ -33,7 +33,9 @@ def shape_check() -> None:
             abs(dim.y - span) <= 0.15 * span,
             f"Y {dim.y:.3f} m vs span {span}; dims {tuple(round(d, 3) for d in dim)}",
         )
-        L = max(L, dim.y)  # scale for the checks below and motion-check: a crab's legs move relative to its span
+        L = max(
+            L, dim.y
+        )  # scale for the checks below and motion-check: a crab's legs move relative to its span
     ctr = (mn + mx) / 2
     check(
         "shape-check",

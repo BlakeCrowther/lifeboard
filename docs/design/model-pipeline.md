@@ -195,6 +195,27 @@ The baseline's renders were rebuilt for the pairwise sheets from its frozen spec
 
 **Next:** a surface criterion for the judges, sheets with a close-up crop so relief can be judged at all, and the speed fixes above.
 
+### Binding limits loosened (2026-12-15)
+
+**Result: with close-ups on the sheets, the relief run beats the baseline on 4 of 8 pairwise (was 2), on the same builds and the same Sonnet judges.** Run label `closeups` (`models/benchmark/results/closeups.json`): the relief run's own .glb files and the baseline rebuilt from frozen specs, re-rendered with two 3x close-ups (head or top, and mid-body), re-judged by 9 fresh judges. Traits 58% (61% before), identity 3 of 8 (unchanged).
+
+| Case            | Before (turntable only) | With close-ups | Why it moved                                                 |
+| --------------- | ----------------------- | -------------- | ------------------------------------------------------------ |
+| Drift algae mat | loss 0-2-1              | **win 3-0**    | "finer, more tangled strands" readable up close              |
+| Oyster cluster  | loss 1-2-0              | **win 3-0**    | "rough, irregular, frilly shells" (judges still note shards) |
+| Sea oats        | tie                     | loss 0-3       | the relief on its seed head reads "faceted, burnt" up close  |
+| Others          | 2 wins, 3 ties          | the same       | squid, crab and ray judged "near-identical" in both          |
+
+Close-ups expose bad relief as readily as they reward good relief, which is what a judge should do. The crab's "granular carapace" is still "partly" for every judge, so its granules are too weak, not invisible. The squid's "big eyes" trait counted for the first time (the head crop shows its eye ring), which is evidence for the eye change below.
+
+What changed:
+
+- **Close-ups**: `qa_render.py` writes `close_head.png` (a creature's head from three-quarter front; a plant's or prop's top third) and `close_body.png` (mid-body from three-quarter above), each a third of the model's largest extent wide and centred on the vertices in that region. `verify.sh` adds them as a contact-sheet row; benchmark sheets add them as the last two tiles. About 10 s per model.
+- **`surface_read`** in every kind's `pass_rule`: scored from the close-ups against the spec's `surface` block, `null` when the spec has none (smooth species, every golden), so existing medians and bars stand.
+- **Shape rule**: shape-check no longer requires "longest axis is X". It forced the crab into `radial` and made briefers strike the lined seahorse and the bay scallop. Direction is still checked (X extent = `length_m`, mouth in the +X half); `span_m` bodies scale motion checks by their span. The benchmark crab is now bilateral, 0.18 m long with a 0.22 m span, from the same generator.
+- **Budget**: a run whose latest judged build beat every earlier one by 0.2 (mean of medians) gets one more round and 10 minutes (`ledger.py` `_climbing`). The relief run's median model took 14.7 minutes, and the only case that used all four rounds (the crab) was stuck at 2.50, so a flat raise would have bought nothing there; the two scenery props, which ran 41-57 minutes, are the cases that time cuts off.
+- **Eye size**: `build_meta.json` `eyes[]` now records the measured head depth at each eye (`lib.measure_eyes`). Today's eyes are 14-22% of head depth on every creature but the stalk-eyed crab; the rule itself (8-12% of a body height each generator passes in) is unchanged pending the owner's choice between keeping it, widening it, measuring against head depth, or leaving size to the judges.
+
 ## Order
 
 Next quick wins, then items 10 and 11, then 9, then 12 and 13, then 14, then 15 and 16, then 17 and 18 (as in the epic). Item 9 follows the tapered-fin and sulk fixes on purpose.
