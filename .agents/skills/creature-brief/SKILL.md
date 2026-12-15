@@ -30,7 +30,7 @@ Terms (creature, body plan, archetype, safe/novel path, golden): see `models/REA
    - Record the choice and the struck candidates in the spec's `notes.path` (one line), so the report can show it.
    - Either way the species gets its **own generator** (model-build: copy the closest archetype to `archetypes/<id>.py`, set `archetype: "<id>"`, `based_on: "<source>"`). So "can the archetype express it?" is now "how far is it from the closest generator?": list in `notes.traits` the 2–4 species traits the copy must add (e.g. "parrot beak", "tall spiny dorsal", "5 wide bars"). Never drop a defining trait to fit existing code.
 3. **Write the reference line**: binomial name + 2–4 identifying traits, at least one of them the biome-specific one (the shape or color that ties it to `look`). The judge checks the renders against this sentence.
-4. **Size** in real meters (card readability is the runtime's job). **Palette** 2–4 mains + accent inside STYLE ranges (check_spec enforces HSV).
+4. **Size** in real meters (card readability is the runtime's job), `length_m` at most 0.3 (spec-check; the Ecosystem's paths and spacing hold nothing bigger, creature CONTRACT "Space"): brief a bigger species at 0.3. A body wider than long (a crab) stays `bilateral` and sets `size.span_m`, its left-right extent (CONTRACT "Body plans"). **Palette** 2–4 mains + accent inside STYLE ranges (check_spec enforces HSV).
 5. **Motion** (makes each loop unique):
    - `idle.frames` 48–144 and `cycles` (whole number). Bigger/calmer animals → longer, fewer cycles; small/busy → shorter, more cycles. Must differ from every roster creature (check_spec enforces).
    - `amp_deg`, `chain_lag_frames`, one-line `personality`.

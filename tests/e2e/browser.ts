@@ -1,9 +1,10 @@
-/* Shared boilerplate for the Playwright checks: the repo root, Chromium (CHROMIUM_PATH honored), and a static server
+/* Shared boilerplate for the Playwright checks: the repo root, Chromium (chromePath(), as the model tools find it), and a static server
    over the repo on a free port. */
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright";
+import { chromePath } from "../../models/shared/tools/headless-page.ts";
 import { createStaticServer } from "../../models/shared/tools/static-server.ts";
 
 export const ROOT = path.resolve(
@@ -12,12 +13,10 @@ export const ROOT = path.resolve(
   "..",
 );
 
-export const launchChromium = (): Promise<Browser> =>
-  chromium.launch(
-    process.env["CHROMIUM_PATH"]
-      ? { executablePath: process.env["CHROMIUM_PATH"] }
-      : {},
-  );
+export const launchChromium = async (): Promise<Browser> => {
+  const executablePath = await chromePath();
+  return chromium.launch(executablePath ? { executablePath } : {});
+};
 
 /** Serves ROOT on 127.0.0.1 at a free port; `base` is its origin, `close` stops it. */
 export async function startServer(): Promise<{
