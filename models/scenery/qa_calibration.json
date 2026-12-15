@@ -11,11 +11,11 @@
     "sway_readable": 3
   },
   "pass_rule": {
-    "criteria": ["reads_as", "style_match", "artifacts", "sway_readable"],
+    "criteria": ["reads_as", "style_match", "artifacts", "surface_read", "sway_readable"],
     "floor": 3,
     "bar": null,
     "judges": 3,
-    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar is null: judged absolute, every median >= floor (golden_medians mean 3.75). A static prop scores sway_readable null; it is left out."
+    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar is null: judged absolute, every median >= floor (golden_medians mean 3.75). A static prop scores sway_readable null; it is left out. 2026-12-15: surface_read added (judged from the 3x close-ups against the spec's surface block; null when the spec has none, so smooth species and the golden are scored as before)."
   },
   "status": "Re-judged 2026-11-20 after the shader-sway rebuild (run scenery-eelgrass_tuft-2026-11-20, build 2), sonnet median-of-3 on the Ecosystem capture: mean 3.75; bar stays absolute (every median >= floor). Judges anchor on ecosystem_wide first (the Ecosystem's own lighting), contact for structure and scale."
 }

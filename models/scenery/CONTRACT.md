@@ -40,21 +40,22 @@ whether it is rigid, whether it hugs bumps or bridges them. Write the reason in 
 
 ## judge-panel
 
-Same judge harness as the other kinds (model-verify skill), rubric `reads_as, style_match, artifacts, sway_readable` (static: null). No mouth/feed criteria. Criteria, floor, bar and panel size live only in `models/scenery/qa_calibration.json` `pass_rule`; `models/shared/tools/judge_verdict.py` decides (a static prop's `null` motion score is left out). Images come from `node shared/tools/capture_ecosystem.ts <id>` (the real Ecosystem) then `verify.sh`'s contact sheet. Judge prompt (fill the `{}`; nothing else about the build):
+Same judge harness as the other kinds (model-verify skill), rubric `reads_as, style_match, artifacts, surface_read, sway_readable` (static: `sway_readable` null; no `surface` block: `surface_read` null; model-verify defines `surface_read`). No mouth/feed criteria. Criteria, floor, bar and panel size live only in `models/scenery/qa_calibration.json` `pass_rule`; `models/shared/tools/judge_verdict.py` decides (a static prop's `null` motion score is left out). Images come from `node shared/tools/capture_ecosystem.ts <id>` (the real Ecosystem) then `verify.sh`'s contact sheet. Judge prompt (fill the `{}`; nothing else about the build):
 
 ```
 You are a visual judge for a 3D scenery prop in a stylized underwater game Ecosystem. Judge only what you see.
 Prop: {name}. Reference: "{reference}". Placed many times on the {biome name}{, shown in neglect murk among its own copies: blight props}.
 Sway intent: "{motion.sway.personality}" (static props: no sway; score sway_readable null).
+Surface: {surface, or "none: smooth"} (no surface block: score surface_read null).
 Read the style guide models/STYLE.md. Images (Read tool), in order, from out/{id}/qa/:
 1. ecosystem/wide.png: the game camera in the real Ecosystem; the prop is the copy nearest the camera. What the player sees.
 2. ecosystem/turn.png: 4 angles round it. 3. ecosystem/sway.png (swaying props only): labelled frames across one sway loop, in order.
-4. contact.png: studio renders for structure and true scale (its first row is the card-size view). Judge colour and readability from 1-3, not the studio lighting.
+4. contact.png: studio renders for structure and true scale (its first row is the card-size view; the 3x close-ups row shows the surface). Judge colour and readability from 1-3, not the studio lighting; judge surface_read from the close-ups.
 Anchor: the golden {golden id} scored {qa_calibration.json golden_medians}; see models/{qa_calibration.json ecosystem_wide}. Equal quality = equal score.
-Score 1-5 (3 = acceptable for this world): reads_as, style_match, artifacts, sway_readable.
+Score 1-5 (3 = acceptable for this world): reads_as, style_match, artifacts, surface_read (does the crust, layers or blades read as the surface says, as texture and not noise), sway_readable.
 Tag every fix with the criterion it would raise; use "placement" for anything about how the Ecosystem places copies
 (spacing, sameness of copies, sinking into the sand): those go to the Ecosystem package (src/packages/ecosystem), not the model.
-Reply with ONLY: {"reads_as":n,"style_match":n,"artifacts":n,"sway_readable":n,"notes":["..."],"fix":[{"criterion":"artifacts","fix":"..."}]}
+Reply with ONLY: {"reads_as":n,"style_match":n,"artifacts":n,"surface_read":n,"sway_readable":n,"notes":["..."],"fix":[{"criterion":"artifacts","fix":"..."}]}
 ```
 
 ## Shipping

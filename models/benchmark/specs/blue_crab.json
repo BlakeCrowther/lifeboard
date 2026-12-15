@@ -8,7 +8,6 @@
   "archetype": "blue_crab",
   "based_on": "ragged_sea_hare",
   "locomotion": "crawl",
-  "symmetry": "radial",
   "reference": "Callinectes sapidus: a wide, flat, olive-green carapace with a bumpy granular surface that ends in a long sharp spine on each side, two blue-tinted claws with orange-tipped fingers held forward, three bent-kneed walking legs per side, and a rearmost pair of flattened paddle legs",
   "notes": {
     "path": "novel (blue_crab, own generator based on ragged_sea_hare, first legged crawler in the library and in this biome): candidates bucktooth parrotfish (struck: failed beak), green sea turtle (struck: shell + flippers, too big), queen conch (struck: spiral shell breaks bilateral contract), dugong (struck: streamlined_swimmer covers it), Atlantic blue crab (kept: forced species, a legged crawler no archetype covers)",
@@ -19,10 +18,10 @@
       "bumpy, granular carapace surface",
       "jointed walking legs, bent at the knees, three or four per side"
     ],
-    "symmetry": "radial: a crab's spine-to-spine width is about its length, so the bilateral 'longest axis is X' rule can't hold; radial's footprint-aspect rule (0.67-1.5) is the closest fit, and the front is still +X",
+    "symmetry": "bilateral with size.span_m (2026-12-15): the crab is wider than long, so span_m is its spine-to-spine (Y) extent and length_m its front-to-back (X) extent. The baseline and relief runs built it as radial, because the old 'longest axis is X' rule could not hold for a crab.",
     "rest": "blue crabs settle on the sand between scuttles, claws folded"
   },
-  "size": { "length_m": 0.22, "height_ratio": 0.2, "width_ratio": 1.0 },
+  "size": { "length_m": 0.18, "span_m": 0.22, "height_ratio": 0.2, "width_ratio": 1.0 },
   "palette": {
     "main": ["#6f8f4a", "#2f7fc4", "#8f9a42", "#ece8d8"],
     "accent": "#ff9f43",

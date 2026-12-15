@@ -1,9 +1,11 @@
 """judge-panel inputs: fixed-rig QA renders of a model .glb for the visual judge.
 Usage: blender -b --factory-startup --python qa_render.py -- <file.glb> <outdir> [golden1.glb golden2.glb ...]
-         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]] [--look]
+         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]] [--look] [--close front|top]
 --look: only look_0..3.png, four turntable angles (plants: the bloom stage) at 256 px, for preflight.sh's look preview
   (colours and outline before a counted build); nothing else is rendered.
-Writes: turn_0..7.png (turntable), idle_0..5.png, feed_0..5.png,
+Writes: turn_0..7.png (turntable), close_head.png + close_body.png (3x close-ups for the surface read: the head, or with
+  --close top a plant's or prop's top third, from three-quarter front; and mid-body from three-quarter above),
+  idle_0..5.png, feed_0..5.png,
   onion_{idle,feed}_0..5.png (elevated 3/4 view; 0 opaque, 1..5 transparent, overlaid by verify.sh),
   panel_new.png + panel_<golden>.png (each alone, side view, SAME ortho scale = true relative size),
   panel_mag_<golden>.png + panels.json when the new creature is < 50% of that golden's length (magnified to its length),
@@ -51,6 +53,11 @@ CARD_SCALE = 1.0  # --card-scale: the runtime's extra display scale for this mod
 if "--card-scale" in argv:
     i = argv.index("--card-scale")
     CARD_SCALE = float(argv[i + 1])
+    del argv[i : i + 2]
+CLOSE = "front"  # --close: where close_head.png looks. creature: the head (+X third); plant and scenery: the top third
+if "--close" in argv:
+    i = argv.index("--close")
+    CLOSE = argv[i + 1]
     del argv[i : i + 2]
 LOOK = "--look" in argv
 argv = [a for a in argv if a != "--look"]
@@ -177,6 +184,34 @@ def frames_pts(objs, frames):
         sc.frame_set(f)
         out += silhouette_pts(objs, 1500)
     return out
+
+
+CLOSE_ZOOM = 3  # close-ups frame a third of the model's largest extent: relief features (>= 1.5% of length) span ~15 px
+
+
+def close_ups(objs, cam, size):
+    """Two 3x close-ups so judges can read surface (relief, granules, creases), which averages out to flat colour at
+    turntable size. Each is centred on the centroid of the visible vertices in its region, so it lands on the body, not
+    on empty space: close_head.png looks at the head (+X third; with --close top, the top third) from three-quarter front,
+    close_body.png at the whole body's centroid from three-quarter above (a flat body like a ray shows its back)."""
+    pts = silhouette_pts(objs)
+    if not pts:
+        return
+    if CLOSE == "top":
+        top = max(p.z for p in pts)
+        region, yaw, pitch = [p for p in pts if p.z >= top - size / 3], 20, 15
+    else:
+        front = max(p.x for p in pts)
+        region, yaw, pitch = [p for p in pts if p.x >= front - size / 3], 50, 15
+    for name, sel, y, pt in (("head", region, yaw, pitch), ("body", pts, 15, 35)):
+        c = sum(sel, Vector()) / len(sel)
+        aim(cam, c, size, y, pt)  # looks straight at c
+        bpy.context.view_layer.update()
+        loc = cam.location.copy()
+        fit(cam, pts)  # clip range for the whole model (it also slides the camera: put it back on c)
+        cam.location = loc
+        cam.data.ortho_scale = size * MARGIN / CLOSE_ZOOM
+        shot(f"{OUT}/close_{name}.png")
 
 
 def setup_render(res=384):
@@ -349,6 +384,9 @@ for i in range(8):
     aim(cam, C, L, 360 * i / 8, PITCH)
     fit(cam, silhouette_pts(objs))
     shot(f"{OUT}/turn_{i}.png")
+if STG:
+    solo(sorted(STG)[-1])  # close-ups show the bloom stage
+close_ups(objs, cam, max(L, (mx - mn).z))
 if STG:
     aim(cam, C, L, 0, 4)
     fit(cam, silhouette_pts(objs))

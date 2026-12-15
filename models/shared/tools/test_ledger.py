@@ -1,6 +1,6 @@
 """Self-check for the run ledger's build snapshots: every judged build is kept when the next build starts, and
 `restore` puts an earlier one back in its build dir (glb, report, qa) and its spec back in the board's spec file,
-without a rebuild.
+without a rebuild. Also the climbing bonus: a run whose latest judged build beat every earlier one gets one more round.
 Usage: python3 models/shared/tools/test_ledger.py   (exit 0 ok; touches only a temp dir)"""
 
 import atexit
@@ -78,4 +78,20 @@ ok, msg = ledger.restore(
 )  # and back: the latest build was kept before it was overwritten
 assert ok, msg
 assert open(os.path.join(build_dir, "clownfish.glb")).read() == "two"
-print("ledger snapshot self-check ok")
+
+run = "selfcheck-bonus"
+ledger.start(run, rounds=2, minutes=30)
+for n, reply in ((1, poor), (2, good)):
+    if n > 1:
+        assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "fix")[0]
+    assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
+    judge(run, n, reply)
+s = ledger.summary(ledger.load_run(run))
+assert s["climbing_bonus"] and s["rounds_max"] == 3 and s["minutes_max"] == 40, s
+assert not s["exhausted"], "a climbing run must get its bonus round"
+assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "polish")[0]
+assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
+judge(run, 3, good)  # no better than build 2: no longer climbing, so the bonus is gone and the run is spent
+s = ledger.summary(ledger.load_run(run))
+assert not s["climbing_bonus"] and s["exhausted"], s
+print("ledger snapshot and climbing-bonus self-check ok")

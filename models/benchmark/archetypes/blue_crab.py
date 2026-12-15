@@ -1,10 +1,10 @@
 """Based on: ragged_sea_hare
 Species generator: blue_crab (Callinectes sapidus). A legged crawler: wide flat carapace with a granular (bumpy) surface
 and a long sharp lateral spine each side, two blue claws held forward (orange finger tips), three bent-kneed walking legs
-per side and a rearmost pair of flattened swimming paddles. Front is +X; the footprint is spine-to-spine wide, so the spec
-uses symmetry "radial" (CONTRACT "Body plans": footprint aspect 0.67-1.5, no longest-axis rule).
+per side and a rearmost pair of flattened swimming paddles. Front is +X; the body is wider than long, so the spec is
+bilateral with size.span_m (CONTRACT "Body plans"; older specs used symmetry "radial" and length_m for the span).
 
-Everything is in units of the spec's size.length_m (L): the full spine-to-spine span.
+Everything is in units of L, the full spine-to-spine span: the spec's size.span_m (else size.length_m).
 Spec fields used (all optional except size/palette/motion):
   parts.carapace {granule (bump height / L, default 0.012)}   parts.spines {length_ratio}
   parts.walking_legs {per_side (3)}   parts.paddles {length_ratio}
@@ -60,7 +60,7 @@ def _prof(pts, t):
 
 
 def _L(spec):
-    return spec["size"]["length_m"]
+    return spec["size"].get("span_m") or spec["size"]["length_m"]
 
 
 def _p(spec, key, field, default):

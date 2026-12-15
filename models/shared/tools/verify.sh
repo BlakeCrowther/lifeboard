@@ -9,6 +9,7 @@
 #   <kind>/specs/examples/<id>.json, <glb dir>/spec.json, out/dryrun/<id>/spec.json.
 #   contact.png rows, top to bottom: card-size view (creature and scenery only: the model at the pixel size the user sees
 #   on the Ecosystem card, 1x beside the same pixels enlarged, idle then sulk; scale from shared/card_view.json), turntable,
+#   3x close-ups (head or top, and mid-body: the surface a judge can't see at turntable size),
 #   growth stages (plant), one strip per clip, motion onion-skins, side-by-side with each golden. Plants have no card-size
 #   row: the garden package draws them normalised per plot, not at the Ecosystem's metres-to-pixels scale.
 set -uo pipefail
@@ -73,23 +74,27 @@ if [[ -n ${VERIFY_CODE_ONLY:-} ]]; then   # preflight.sh: the code gates only; n
 echo "== judge-panel renders"
 CLIPS=$(python3 -c "import json;s=json.load(open('$SPEC'));k=s.get('kind','creature');print({'plant':'sway_4,tend','scenery':'sway' if (s.get('motion') or {}).get('sway') else ''}.get(k,'idle,feed,sulk'))")
 PITCH=$(python3 -c "import json;print(30 if json.load(open('$SPEC')).get('kind')=='scenery' else 8)")   # scenery: see the top face (sand dollar petals)
+CLOSE=$([[ $KIND == creature ]] && echo front || echo top)   # close_head.png: a creature's head; a plant's or prop's top third
 # card-size view inputs: "<px per metre> <extra display scale> <note>"; empty for plants (no Ecosystem-card size).
 # Scenery shows its smallest biomes.json placement (the worst case); card_view.py reads both biome formats.
 CARD=$(python3 "$ROOT/shared/tools/card_view.py" "$ROOT" "$SPEC")
 CARD_ARGS=(); CARD_PPM=; CARD_SCALE=; CARD_NOTE=
 [[ -n $CARD ]] && { read -r CARD_PPM CARD_SCALE CARD_NOTE <<< "$CARD"; CARD_ARGS=(--card-px-per-m "$CARD_PPM" --card-scale "$CARD_SCALE"); }
-rm -f "$OUT"/renders/card_size* "$OUT/row_card.png"   # a crashed render must not leave a stale card row behind
+rm -f "$OUT"/renders/card_size* "$OUT"/renders/close_*.png "$OUT/row_card.png" "$OUT/row_close.png"   # a crashed render must not leave a stale row behind
 # golden source: the contract build out/<gid>/<gid>.glb if present (true meters), else the roster's shipped glb
 GOLD=$(python3 -c "
 import json,os,sys;sys.path.insert(0,'$ROOT/shared/tools');import model_files;r=json.load(open(model_files.resolve('roster.json')))
 print(' '.join(next(p for p in ('$ROOT/out/%s/%s.glb'%(c['id'],c['id']),str(model_files.resolve(c['glb']))) if os.path.exists(p)) for c in r['models'] if c.get('golden') and c['id']!='$ID' and c.get('kind','creature')==json.load(open('$SPEC')).get('kind','creature')))")
-blender -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$GLB" "$OUT/renders" $GOLD --clips "$CLIPS" --pitch "$PITCH" ${CARD_ARGS[@]+"${CARD_ARGS[@]}"} ${QA_LEGACY_FRAMING:+--legacy-framing} 2>&1 | grep -E "QA_RENDER|Error|Traceback" || true
+blender -b --factory-startup --python "$ROOT/shared/blender/qa_render.py" -- "$GLB" "$OUT/renders" $GOLD --clips "$CLIPS" --pitch "$PITCH" --close "$CLOSE" ${CARD_ARGS[@]+"${CARD_ARGS[@]}"} ${QA_LEGACY_FRAMING:+--legacy-framing} 2>&1 | grep -E "QA_RENDER|Error|Traceback" || true
 tstage judge-renders
 shopt -s nullglob
 turns=("$OUT"/renders/turn_*.png)
 if (( ${#turns[@]} )); then
   magick montage "$OUT"/renders/turn_*.png -tile 8x1 -geometry 192x192+2+2 -background '#0b2230' "$OUT/row_turn.png"
   CL=(); [[ -n $CLIPS ]] && IFS=, read -r -a CL <<< "$CLIPS"; rows=("$OUT/row_turn.png"); mot=()
+  if [[ -f $OUT/renders/close_head.png ]]; then   # 3x close-ups: surface (relief, granules, creases) that the turntable averages away
+    magick montage -label "$([[ $CLOSE == top ]] && echo top || echo head), 3x close-up" "$OUT/renders/close_head.png" -label "mid-body from above, 3x close-up" "$OUT/renders/close_body.png" \
+      -tile 2x1 -geometry 384x384+4+4 -background '#0b2230' -fill white -pointsize 16 "$OUT/row_close.png" && rows+=("$OUT/row_close.png"); fi
   stg=("$OUT"/renders/stage_[0-9].png)   # nullglob: empty unless the model has growth stages (a bare `ls` lists cwd)
   if (( ${#stg[@]} )); then   # plants: growth strip, seed -> bloom at one scale
     magick montage "$OUT"/renders/stage_[0-9].png -tile 5x1 -geometry 256x256+2+2 -background '#0b2230' "$OUT/row_stages.png"; rows+=("$OUT/row_stages.png"); fi

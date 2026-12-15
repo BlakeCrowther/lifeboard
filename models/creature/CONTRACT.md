@@ -13,13 +13,14 @@ Every shipped creature is one `.glb` that satisfies all of this. `models/shared/
 |                     | bilateral (default)                          | `radial` (jelly, starfish, anemone, urchin…)                                                               |
 | ------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | "length"            | extent along X                               | max horizontal extent (max of X, Y)                                                                        |
-| ✓ longest axis is X | checked, unless `size.span_m` is set (below) | skipped                                                                                                    |
+| ✓ span              | `size.span_m` when set (below)               | skipped                                                                                                    |
 | ✓ symmetry          | about the XZ plane (Y centred)               | about the Z axis: bbox centred in X and Y, footprint aspect X/Y 0.67–1.5                                   |
 | forward / head      | +X                                           | +X = the mouth/feeding direction; or `spec.mouth: "underside"` = mouth below centre near the vertical axis |
 | ✓ mouth position    | +X half of bbox                              | `front`: +X half; `underside`: below centre, ≤ 25% length from the Z axis                                  |
 | ✓ feed reach        | mouth moves ≥ 5% length in +X                | `underside`: mouth moves ≥ 5% length in any direction                                                      |
 
-- **Wider than long** (a crab): a bilateral body may set `size.span_m`, its left-right (Y) extent, 1–3× `length_m`. Shape-check then checks the span (±15%) instead of "longest axis is X"; the head still points +X and X must not be shorter than 0.8× Z. Use it rather than `radial` for a crab: the body is still mirror-symmetric with a front.
+- **Any proportions.** There is no "longest axis is X" rule (dropped 2026-12-15: it forced crabs into radial and would fail a seahorse or a tall-finned angelfish, both taller than long). The head's direction is checked by the X extent matching `length_m` and the mouth sitting in the +X half; a model built along the wrong axis fails those.
+- **Wider than long** (a crab): a bilateral body sets `size.span_m`, its left-right (Y) extent, 1–3× `length_m`; shape-check checks the span (±15%), and the scale-relative checks (origin, mouth, motion speed and amplitude) measure against the span, the larger extent. Use it rather than `radial` for a crab: the body is still mirror-symmetric with a front.
 
 - ✓ Origin at the body's center of mass, roughly mid-body; all transforms applied (location 0, rotation 0, scale 1).
 - No root motion: the creature animates in place. Swimming paths, turning and approach-to-food are the runtime's job.

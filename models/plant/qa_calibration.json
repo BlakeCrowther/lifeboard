@@ -18,6 +18,7 @@
       "anatomy",
       "style_match",
       "artifacts",
+      "surface_read",
       "growth_readable",
       "sway_readable",
       "tend_readable"
@@ -25,7 +26,7 @@
     "floor": 3,
     "bar": 3.25,
     "judges": 3,
-    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar = mean of golden_medians (3.86) - 0.6 (owner, 2026-11-24: the -0.3 margin, 3.56, failed plants at 3.43 whose every median met the floor; sonnet judges cluster on 3). When the golden or judge_model changes, re-judge the golden with a full panel, rewrite golden_medians and recompute bar with the same margin."
+    "note": "Rule (judge_verdict.py): per criterion the median of the judges' scores; pass when every median >= floor and, unless bar is null, the mean of the medians >= bar. bar = mean of golden_medians (3.86) - 0.6 (owner, 2026-11-24: the -0.3 margin, 3.56, failed plants at 3.43 whose every median met the floor; sonnet judges cluster on 3). When the golden or judge_model changes, re-judge the golden with a full panel, rewrite golden_medians and recompute bar with the same margin. 2026-12-15: surface_read added (judged from the 3x close-ups against the spec's surface block; null when the spec has none, so smooth species and the golden are scored as before)."
   },
   "status": "Sonnet recalibration (2026-11-19): golden median-of-3 mean 3.86 -> bar 3.56 (opus said 3.29 -> 2.99).",
   "open_fix_notes": [

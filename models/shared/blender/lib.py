@@ -363,9 +363,59 @@ def eye(
     o = sphere(name, d / 2, at, segs)
     o.data.materials.append(eye_material())
     EYES.append(
-        {"name": name, "diameter_m": d, "body_height_m": body_height, "ratio": frac}
+        {
+            "name": name,
+            "diameter_m": d,
+            "body_height_m": body_height,
+            "ratio": frac,
+            "at": [round(c, 5) for c in at],
+        }
     )
     return o
+
+
+def measure_eyes(parts: dict[str, Obj]) -> None:
+    """Head depth at each eye, measured on the real geometry (not the body_height an archetype passes to eye()): the
+    vertical extent of the head through the midline at the eye's X, i.e. the span of solid that a vertical line at
+    (eye x, 0) crosses nearest the eye's height (fins, eyes and mouth left out). A stalked eye above a crab's carapace
+    gets the carapace's depth there. Adds head_depth_m and head_ratio (diameter / head depth) to every EYES record.
+    Run after the archetype's model() and before finalize() joins the parts."""
+    from mathutils.bvhtree import BVHTree
+
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    skip = {r["name"] for r in FLAT_PARTS} | {e["name"] for e in EYES}
+    solids = [
+        o
+        for k, o in parts.items()
+        if o is not None
+        and o.type == "MESH"
+        and not _is_face(k)
+        and not _is_face(o.name)
+        and o.name not in skip
+    ]
+    trees = [(o.matrix_world.inverted(), BVHTree.FromObject(o, dg)) for o in solids]
+    for e in EYES:
+        if "at" not in e:
+            continue
+        x, _, ez = e["at"]
+        spans = []
+        for inv, tree in trees:
+            o, d = inv @ Vector((x, 0, 10.0)), (inv.to_3x3() @ Vector((0, 0, -1))).normalized()
+            zs = []
+            for _ in range(32):  # every crossing of the vertical line, top down
+                hit = tree.ray_cast(o, d)[0]
+                if hit is None:
+                    break
+                zs.append((inv.inverted() @ hit).z)
+                o = hit + d * 1e-5
+            spans += [(zs[i + 1], zs[i]) for i in range(0, len(zs) - 1, 2)]
+        if not spans:
+            e["head_depth_m"] = e["head_ratio"] = None
+            continue
+        lo, hi = min(spans, key=lambda s: 0 if s[0] <= ez <= s[1] else min(abs(ez - s[0]), abs(ez - s[1])))
+        e["head_depth_m"] = round(hi - lo, 5)
+        e["head_ratio"] = round(e["diameter_m"] / max(hi - lo, 1e-6), 3)
 
 
 MOUTHS = []  # filled by mouth(); build.py writes it (plus the joined part:mouth vertex count) to build_meta.json

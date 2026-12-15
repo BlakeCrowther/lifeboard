@@ -185,10 +185,11 @@ def _magick(*args: str) -> None:
 
 
 def _views(qa: str) -> list[str]:
-    """Unlabelled views of a build: four turntable angles, plus the bloom stage for plants."""
+    """Unlabelled views of a build: four turntable angles, the bloom stage for plants, then the two 3x close-ups (head or
+    top, and mid-body) that show surface the turntable averages away."""
     r = os.path.join(qa, "renders")
     views = [os.path.join(r, f"turn_{i}.png") for i in (0, 1, 2, 5)]
-    views += sorted(glob.glob(os.path.join(r, "stage_4.png")))
+    views += [os.path.join(r, f) for f in ("stage_4.png", "close_head.png", "close_body.png")]
     return [v for v in views if os.path.exists(v)]
 
 
@@ -276,6 +277,9 @@ def cmd_sheets(label: str, base: str | None) -> None:
     print(prompts(label, base))
 
 
+CLOSE_NOTE = "the last two tiles of a row, when present, are 3x close-ups of the head (a plant's or prop's top) and mid-body"
+
+
 def prompts(label: str, base: str | None) -> str:
     """The three judge prompts (README.md "Judges"). Each judge is a fresh agent on benchmark.json's judge_model."""
     d = bench_dir(label)
@@ -284,12 +288,12 @@ def prompts(label: str, base: str | None) -> str:
     ident = sorted(key["identity"])
     p = [
         f"== identity (blind; fresh judge each, x{BENCH['judges']})",
-        "Each image shows one stylized 3D model of a real organism or natural object, from four angles. "
+        f"Each image shows one stylized 3D model of a real organism or natural object, from four angles; {CLOSE_NOTE}. "
         "Look at each image with the Read tool, then for each code list your top three guesses of what it is (common names, most specific you can). "
         f"Images: {', '.join(os.path.join(sd, f'identity_{c}.png') for c in ident)}. "
         'Reply with only JSON: {"<code>": ["guess 1", "guess 2", "guess 3"], ...}.',
         f"== traits (named; fresh judge each, x{BENCH['judges']})",
-        "Each image shows a stylized 3D model (four angles) meant to be the named species. For each listed trait, say whether it is clearly visible "
+        f"Each image shows a stylized 3D model (four angles; {CLOSE_NOTE}) meant to be the named species. For each listed trait, say whether it is clearly visible "
         "(yes), partly or only up close (partly), or missing (no). Judge only what the images show. Cases: "
         + json.dumps(
             {
@@ -306,7 +310,7 @@ def prompts(label: str, base: str | None) -> str:
     if base and key["pairwise"]:
         p += [
             f"== pairwise (named; fresh judge each, x{BENCH['judges']})",
-            "Each image shows two stylized 3D models of the same species, A on top and B below, four angles each. For each, pick the one that "
+            f"Each image shows two stylized 3D models of the same species, A on top and B below, four angles each ({CLOSE_NOTE}). For each, pick the one that "
             "looks more like the real species (shape, proportions, surface, signature features) while staying clean (no holes, floating parts or "
             "broken shading). Cases: "
             + json.dumps(
