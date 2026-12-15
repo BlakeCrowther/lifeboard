@@ -52,6 +52,7 @@ def main(path: str) -> dict[str, Any]:
     fails += [f"missing {k}" for k in need if k not in s]
     if fails:
         return {"gate": "spec-check", "pass": False, "fails": fails}
+    fails += surface_fails(s)
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,31}", s["id"]):
         fails.append("id must be snake_case 3-32 chars")
     fn = os.path.basename(path)
@@ -81,11 +82,7 @@ def main(path: str) -> dict[str, Any]:
             fails.append(
                 f"locomotion {s['locomotion']} not allowed in biome {b['name']} ({b['locomotion']})"
             )
-    L = s["size"].get("length_m", s["size"].get("height_m", 0))
-    if kind == "scenery":
-        L = max(
-            s["size"].get("height_m", 0), s["size"].get("footprint_m", 0)
-        )  # flat props: their width
+    L = body_length(s)
     if not 0.03 <= L <= 3:
         fails.append(f"length_m {L} outside 0.03-3")
     pal = s["palette"]
@@ -159,6 +156,69 @@ REST_ON = {
     "cling": {"rock", "branch", "prop"},
     "hang": {"branch", "prop"},
 }
+
+
+RELIEF_PATTERNS = (
+    "rough",
+    "granular",
+    "scaled",
+    "ridged",
+)  # lib._relief_height draws these
+
+
+def body_length(s: dict[str, Any]) -> float:
+    """The spec's body length in metres: length (else height); scenery takes its footprint when wider (flat props)."""
+    sz = s["size"]
+    if s.get("kind") == "scenery":
+        return max(sz.get("height_m", 0), sz.get("footprint_m", 0))
+    return sz.get("length_m", sz.get("height_m", 0))
+
+
+def surface_fails(s: dict[str, Any]) -> list[str]:
+    """STYLE.md Form: coarse relief (a baked normal map) and creases where the species has them; never micro-detail."""
+    sf = s.get("surface")
+    if sf is None:
+        return []
+    if not isinstance(sf, dict):
+        return ["surface must be an object {relief, edges}"]
+    fails = []
+    r, e = sf.get("relief"), sf.get("edges")
+
+    def num(d: dict[str, Any], k: str, default: float, lo: float, hi: float) -> bool:
+        v = d.get(k, default)
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+    if r is not None and not isinstance(r, dict):
+        fails.append(
+            "surface.relief must be an object {pattern, size, strength, parts?}"
+        )
+    elif r is not None:
+        if r.get("pattern") not in RELIEF_PATTERNS:
+            fails.append(f"surface.relief.pattern must be {'|'.join(RELIEF_PATTERNS)}")
+        if not num(r, "size", 0.03, 0.015, 0.25):
+            fails.append(
+                "surface.relief.size 0.015-0.25 of body length (coarse: no pores or micro-scales, STYLE)"
+            )
+        if not num(r, "strength", 0.5, 0.1, 1):
+            fails.append("surface.relief.strength 0.1-1")
+        if not isinstance(r.get("parts", []), list):
+            fails.append("surface.relief.parts must be a list of part names")
+    if e is not None and not isinstance(e, dict):
+        fails.append("surface.edges must be an object {subdiv, crease_deg, sharp_deg}")
+    elif e is not None:
+        if e.get("subdiv", 1) not in (0, 1, 2) or isinstance(e.get("subdiv"), bool):
+            fails.append("surface.edges.subdiv must be 0, 1 or 2")
+        if not num(e, "crease_deg", 45, 15, 90):
+            fails.append("surface.edges.crease_deg 15-90")
+        if not num(e, "sharp_deg", 60, 45, 90):
+            fails.append(
+                "surface.edges.sharp_deg 45-90 (lower shades rounded parts as facets; 60+ is usual)"
+            )
+    if (r or e) and len(str(sf.get("why", "")).split()) < 4:
+        fails.append(
+            "surface.why: what the real species' skin or outline is like (relief and edges only where it has them)"
+        )
+    return fails
 
 
 def _rest(s: dict[str, Any]) -> list[str]:

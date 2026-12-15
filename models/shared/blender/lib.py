@@ -530,6 +530,155 @@ def subsurf(o: Obj, levels: int) -> bpy.types.Modifier:
     return m
 
 
+# ---------------- surface: relief and edges (STYLE.md "Form") ----------------
+# build.py calls apply_surface() with the spec's `surface` (absent: smooth, as before). check_spec.py validates it
+# (and owns RELIEF_PATTERNS): relief is coarse (features >= 1.5% of body length, readable at card size).
+
+
+def _is_face(name: str) -> bool:
+    """Eye and mouth parts (and their materials): the shared face stays the same in every model, so no relief or creases."""
+    return name.startswith(("eye", "mouth")) or name in {d["name"] for d in MOUTHS}
+
+
+def crease(
+    o: Obj, where=None, min_angle_deg: float | None = None, value: float = 1.0
+) -> int:
+    """Crease edges of a subdivision cage so subdivision keeps them sharp (keels, ridges, carapace rims, spines).
+    where(midpoint_world) -> bool picks edges by position; min_angle_deg picks edges whose two faces meet at least
+    that far from flat. Both given: an edge must pass both. Call before finalize(). Returns the edges creased."""
+    me = o.data
+    attr = me.attributes.get("crease_edge") or me.attributes.new(
+        "crease_edge", "FLOAT", "EDGE"
+    )
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    mw = o.matrix_world
+    hits = []
+    for e in bm.edges:
+        if min_angle_deg is not None:
+            if (
+                len(e.link_faces) != 2
+                or math.degrees(
+                    e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0)
+                )
+                < min_angle_deg
+            ):
+                continue
+        if where is not None and not where(mw @ ((e.verts[0].co + e.verts[1].co) / 2)):
+            continue
+        hits.append(e.index)
+    bm.free()
+    for i in hits:
+        attr.data[i].value = value
+    return len(hits)
+
+
+def _stretch(nt: NodeTree, v: Socket) -> Socket:
+    """Noise and wave textures sit mostly in 0.3-0.7: stretch that to 0-1 so `strength` means the same for every pattern."""
+    r = nt.nodes.new("ShaderNodeMapRange")
+    r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = 0.3, 0.7
+    nt.links.new(v, r.inputs["Value"])
+    return r.outputs["Result"]
+
+
+def _relief_height(nt: NodeTree, pattern: str, size: float) -> Socket:
+    """A height field in object space with features about `size` metres across."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    if pattern == "rough":  # sandpaper, shagreen: fine even noise
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 1 / size
+        n.inputs["Detail"].default_value = 2
+        out = _stretch(nt, n.outputs["Fac"])
+    elif pattern in (
+        "granular",
+        "scaled",
+    ):  # granules: round bumps; scales: plates with sunken seams
+        n = nt.nodes.new("ShaderNodeTexVoronoi")
+        n.inputs["Scale"].default_value = 1 / size
+        if pattern == "scaled":
+            n.feature = "DISTANCE_TO_EDGE"
+            out = n.outputs["Distance"]
+        else:
+            inv = nt.nodes.new("ShaderNodeMath")
+            inv.operation = "SUBTRACT"
+            inv.inputs[0].default_value = 1
+            nt.links.new(n.outputs["Distance"], inv.inputs[1])
+            out = inv.outputs[0]
+    else:  # ridged: growth lines, layered shell edges
+        n = nt.nodes.new("ShaderNodeTexWave")
+        n.inputs["Scale"].default_value = 1 / size
+        n.inputs["Distortion"].default_value = 4
+        out = _stretch(nt, n.outputs["Fac"])
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    return out
+
+
+def relief(
+    m: bpy.types.Material, pattern: str, size: float, strength: float = 0.5
+) -> None:
+    """Coarse surface relief on a material: a bump from `pattern` (RELIEF_PATTERNS) with features `size` metres across.
+    bake_to_single_material() bakes it into a normal map, so it ships as a texture, not as geometry. Skips a material
+    whose normal is already driven."""
+    nt = m.node_tree
+    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if b is None or _normal_driven(m):
+        return
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    bump.inputs[
+        "Distance"
+    ].default_value = size  # height 0-1 spans one feature size: slopes near 45 degrees
+    nt.links.new(_relief_height(nt, pattern, size), bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+
+
+def apply_surface(parts: dict[str, Obj], surface: dict, length: float) -> dict:
+    """The spec's `surface` (STYLE "Form") on the built parts, after arch.material() and before finalize(), never on
+    the eyes or mouth. edges.subdiv caps every part's subdivision (a lower level keeps the cage's corners, so angular
+    species stay angular); edges.crease_deg creases subdivided parts; relief bumps every part's materials (or only
+    relief.parts), with features relief.size x `length` (body length) across. Returns what it did, for build_meta."""
+    edges, r = surface.get("edges") or {}, surface.get("relief")
+    body = {pn: o for pn, o in parts.items() if not _is_face(pn)}
+    creased = 0
+    for o in body.values():
+        sub = [m for m in o.modifiers if m.type == "SUBSURF"]
+        for m in sub:
+            if "subdiv" in edges:
+                m.levels = m.render_levels = min(m.levels, edges["subdiv"])
+        if sub and "crease_deg" in edges:
+            creased += crease(o, min_angle_deg=edges["crease_deg"])
+    done = []
+    if r:
+        size = float(r.get("size", 0.03)) * length
+        only = set(r.get("parts") or body)
+        for pn, o in body.items():
+            if pn in only:
+                for m in o.data.materials:
+                    if m and not _is_face(m.name):
+                        relief(m, r["pattern"], size, float(r.get("strength", 0.5)))
+                done.append(pn)
+    return {"relief_parts": done, "creased_edges": creased}
+
+
+def sharpen(o: Obj, angle_deg: float) -> None:
+    """Shade edges sharper than angle_deg flat (marks them sharp; glTF export splits normals there), so a crease
+    reads as an edge instead of a smooth-shaded blur. Everything gentler stays smooth, and so does the face (eye and
+    mouth parts, by their finalize() `part:` vertex groups)."""
+    me = o.data
+    me.set_sharp_from_angle(angle=math.radians(angle_deg))
+    face = {
+        vg.index for vg in o.vertex_groups if _is_face(vg.name.removeprefix("part:"))
+    }
+    sharp = me.attributes.get("sharp_edge")
+    if not face or sharp is None:
+        return
+    in_face = [any(g.group in face for g in v.groups) for v in me.vertices]
+    for e in me.edges:
+        if in_face[e.vertices[0]] or in_face[e.vertices[1]]:
+            sharp.data[e.index].value = False
+
+
 def finalize(parts: Sequence[Obj], name: str, tri_budget: int) -> Obj:
     """parts: {part_name: obj}. Tags verts with 'part:<name>' groups, applies modifiers/transforms, joins,
     cleans, decimates to budget. Returns the single mesh object (origin at world 0).
@@ -715,6 +864,21 @@ def accent_line(
     nt.links.new(mix.outputs["Result"], bc)
 
 
+def _normal_driven(m: bpy.types.Material) -> bool:
+    return bool(m and m.node_tree) and any(
+        n.type == "BSDF_PRINCIPLED" and n.inputs["Normal"].is_linked
+        for n in m.node_tree.nodes
+    )
+
+
+def _save(img: bpy.types.Image, png: str | None) -> None:
+    if png:
+        img.filepath_raw = png
+        img.file_format = "PNG"
+        img.save()
+    img.pack()
+
+
 def bake_to_single_material(
     o: Obj,
     name: str,
@@ -723,7 +887,8 @@ def bake_to_single_material(
     coat: float = 0.35,
     out_png: str | None = None,
 ) -> bpy.types.Image:
-    """Smart-UV the mesh, bake diffuse color of all its materials into one image, swap to one PBR material."""
+    """Smart-UV the mesh, bake diffuse color of all its materials into one image, swap to one PBR material. When any
+    material carries relief (a driven Normal input), also bake a tangent-space normal map and wire it in."""
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
@@ -732,7 +897,8 @@ def bake_to_single_material(
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(name + "_color", size, size)
-    for m in o.data.materials:
+    mats = [m for m in o.data.materials if m and m.node_tree]
+    for m in mats:
         n = m.node_tree.nodes.new("ShaderNodeTexImage")
         n.image = img
         m.node_tree.nodes.active = n
@@ -748,15 +914,31 @@ def bake_to_single_material(
     bk.use_pass_indirect = False
     bk.margin = 8
     bpy.ops.object.bake(type="DIFFUSE")
-    if out_png:
-        img.filepath_raw = out_png
-        img.file_format = "PNG"
-        img.save()
-    img.pack()
+    _save(img, out_png)
+    nrm = None
+    if any(_normal_driven(m) for m in mats):
+        # relief (`relief()`) bakes to a tangent-space normal map at half the colour size: coarse relief needs no more
+        nrm = bpy.data.images.new(
+            name + "_normal", max(size // 2, 256), max(size // 2, 256)
+        )
+        nrm.colorspace_settings.name = "Non-Color"
+        for m in mats:
+            n = m.node_tree.nodes.new("ShaderNodeTexImage")
+            n.image = nrm
+            m.node_tree.nodes.active = n
+        bk.normal_space = "TANGENT"
+        bpy.ops.object.bake(type="NORMAL")
+        _save(nrm, out_png and out_png.replace("_color.png", "_normal.png"))
     m, nt, b = principled(name, (1, 1, 1, 1), rough, coat)
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = img
     nt.links.new(t.outputs[0], b.inputs["Base Color"])
+    if nrm:
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = nrm
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tn.outputs[0], nm.inputs["Color"])
+        nt.links.new(nm.outputs[0], b.inputs["Normal"])
     o.data.materials.clear()
     o.data.materials.append(m)
     sc.render.engine = "BLENDER_EEVEE"
