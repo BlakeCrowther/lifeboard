@@ -23,6 +23,7 @@ export const LIFE_AREAS: readonly Area[] = [
 export const GROW_VIEWS: Area[] = [
   { id: "habits", label: "Habits", icon: "flame" },
   { id: "goals", label: "Goals", icon: "target" },
+  { id: "memory", label: "Memory", icon: "book" },
 ];
 export const COLLECTION_VIEW: Area = {
   id: "collection",

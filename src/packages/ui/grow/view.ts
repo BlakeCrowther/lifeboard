@@ -1,4 +1,5 @@
-/* The Grow tab: Habits (stats band, records, logbook), Goals (a line per quarter), and with the game on, Collection. */
+/* The Grow tab: Habits (stats band, records, logbook), Goals (a line per quarter), Memory (Claude's memory, memory.ts),
+   and with the game on, Collection. */
 import { loadedGarden } from "../game/game-modules.ts";
 import { currentGame, gameRun, listenKeepsakes } from "../game/game.ts";
 import { GROW_VIEWS } from "../shared/areas.ts";
@@ -10,6 +11,7 @@ import { gameOn } from "../shared/prefs.ts";
 import { areaHeader, sectionHeader } from "../shared/sections.ts";
 import { model, viewState } from "../shared/state.ts";
 import { groupTasks } from "../shared/task-row.ts";
+import { loadMemory, loadedMemory } from "./memory-loader.ts";
 import { gameLogbook, growBand, recordsCard } from "./records.ts";
 
 function habitsBody(): string {
@@ -81,7 +83,12 @@ export function viewGrow(): string {
   const view = viewState.growView;
   let body: string;
   if (view === "collection") body = collectionBody();
-  else if (view === "habits") {
+  else if (view === "memory") {
+    loadMemory();
+    body =
+      loadedMemory()?.memoryBody() ??
+      '<div class="card pad" style="margin-top:14px"><p class="empty">Loading memory…</p></div>';
+  } else if (view === "habits") {
     body = habitsBody();
     const hidden = model.hiddenHabits;
     if (hidden.length)

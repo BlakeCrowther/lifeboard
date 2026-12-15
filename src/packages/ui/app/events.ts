@@ -35,6 +35,7 @@ import {
   openLessons,
   pickLessonChoice,
 } from "../game/lessons.ts";
+import { loadedMemory } from "../grow/memory-loader.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
 import { isBuyListTag, isValidException } from "../board-model.ts";
@@ -992,6 +993,7 @@ function onClick(e: MouseEvent): void {
       render();
       break;
     default:
+      if (act.startsWith("mem-")) loadedMemory()?.memoryClick(act, b);
       break;
   }
 }
@@ -1007,6 +1009,7 @@ function onSubmit(e: SubmitEvent): void {
       f.querySelector(`[name=${name}]`);
   const text = (name: string): string => field(name)?.value.trim() ?? "";
   if (kind === "sheet") submitSheet(f);
+  else if (kind === "mem-edit") loadedMemory()?.memorySubmit(f);
   else if (kind === "groc") {
     const v = text("name");
     if (!v) return;
@@ -1059,6 +1062,10 @@ function onSubmit(e: SubmitEvent): void {
 
 function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
+  if (target.id === "memQ") {
+    loadedMemory()?.memorySearch(target.value);
+    return;
+  }
   const sheet = viewState.sheet;
   if (!sheet || !target.closest("#sheet")) return;
   if (target.id === "thBrief") {
