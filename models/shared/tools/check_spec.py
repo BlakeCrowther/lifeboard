@@ -16,6 +16,8 @@ RARITY = {
     "scenery": {"common"},
 }
 TRIS = {"common": 8000, "rare": 12000, "exotic": 20000}
+MAX_LENGTH_M = 3  # props and plants
+CREATURE_MAX_M = 0.3  # largest creature the Ecosystem's paths and spacing hold (creature CONTRACT.md "Space")
 
 
 def hsv(hexc: str) -> tuple[float, float, float]:
@@ -83,8 +85,23 @@ def main(path: str) -> dict[str, Any]:
                 f"locomotion {s['locomotion']} not allowed in biome {b['name']} ({b['locomotion']})"
             )
     L = body_length(s)
-    if not 0.03 <= L <= 3:
-        fails.append(f"length_m {L} outside 0.03-3")
+    if not 0.03 <= L <= MAX_LENGTH_M:
+        fails.append(f"length_m {L} outside 0.03-{MAX_LENGTH_M:g}")
+    span = s["size"].get("span_m")
+    if kind == "creature" and max(L, span or 0) > CREATURE_MAX_M:
+        fails.append(
+            f"length_m/span_m {max(L, span or 0)} over {CREATURE_MAX_M:g}: the Ecosystem's swim paths and spacing hold "
+            "creatures up to that (bigger ones never finish entering); brief a bigger species at that size "
+            "(creature CONTRACT.md 'Space')"
+        )
+    if span is not None and (
+        kind != "creature"
+        or s.get("symmetry", "bilateral") == "radial"
+        or not L <= span <= 3 * L
+    ):
+        fails.append(
+            "size.span_m: creatures with bilateral symmetry only, 1-3x length_m (a body wider than long)"
+        )
     pal = s["palette"]
     mains = pal.get("main", [])
     if not 1 <= len(mains) <= 4:

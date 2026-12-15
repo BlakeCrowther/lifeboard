@@ -25,6 +25,7 @@ else skip "typecheck, lint, build, vitest" "run pnpm bootstrap"; fi
 run "eval graders (self-test)" pnpm -s eval --self-test
 run "biomes.json valid (check_biome.py)" python3 models/shared/tools/check_biome.py
 run "model gate self-checks (check_spec, judge_verdict)" sh -c "python3 models/shared/tools/test_check_spec.py && python3 models/shared/tools/test_judge_verdict.py"
+run "run ledger snapshots and restore (test_ledger.py)" python3 models/shared/tools/test_ledger.py
 if [ "$(uname -s)" = Linux ] && command -v xvfb-run >/dev/null && command -v openbox >/dev/null && command -v xdotool >/dev/null && [ -d node_modules/electron ]; then
   run "break overlay e2e (Electron, Xvfb)" tests/e2e/break-overlay.sh
 else skip "break overlay e2e" "Linux with xvfb-run, openbox, xdotool (apt-get install xvfb openbox xdotool)"; fi

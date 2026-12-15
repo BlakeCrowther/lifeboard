@@ -3,19 +3,23 @@ Agents must not count builds or minutes in their heads; every build goes through
 The judge-panel result is recorded here.
 
 Usage: python3 models/shared/tools/ledger.py start  <run_id> [--rounds 4] [--minutes 30]
-       python3 models/shared/tools/ledger.py build  <run_id> <creature_id>      # exit 4 + "BUDGET EXHAUSTED" when spent
+       python3 models/shared/tools/ledger.py build  <run_id> <creature_id> [<build dir>]   # exit 4 + "BUDGET EXHAUSTED" when spent
        python3 models/shared/tools/ledger.py judge  <run_id> <creature_id> <agent_id> [--reply '<judge JSON>'|@file|-]   (- = stdin)   # exit 5 if agent_id already judged
        python3 models/shared/tools/ledger.py notes  <run_id> [<id>]   # every judged build's medians + every fix, by the criterion it raises
        python3 models/shared/tools/ledger.py plan   <run_id> <id> --fixes artifacts[,sway_readable] [--skip "reads_as: why"] "<what the next build changes>"
        python3 models/shared/tools/ledger.py best   <run_id> <id>     # the passing build to ship (highest mean, ties: newer) + its snapshot
        python3 models/shared/tools/ledger.py best   <run_id> <id> --below-bar   # budget spent, nothing passed: the best judged build (never empty-handed)
+       python3 models/shared/tools/ledger.py restore <run_id> <id> [<build>] [--below-bar]   # copy that build's snapshot back into its build dir, and its spec into the spec file (default: `best`'s)
        python3 models/shared/tools/ledger.py status <run_id>
        python3 models/shared/tools/ledger.py wait   <run_id> <seconds>   # time queued for a build slot (slots.py records it)
 Run log: a judge recorded with --reply is filed under the latest build; judges tag each fix with the criterion it raises
 (or "placement" for runtime placement, which plans ignore). After a build is judged, the next build is refused (exit 6,
 PLAN NEEDED) until `plan` names the criteria it fixes; `plan` refuses unless one of the build's lowest-median criteria is
 fixed or skipped with a reason. A plan after a passing build (judge_verdict.py's verdict under the kind's pass_rule) is a polish round (max 2;
-retries after a failed build don't count) and first snapshots the build (out/<id>/ or out/dryrun/<id>/) to out/runs/<run_id>/build<N>/.
+retries after a failed build don't count).
+Snapshots: before a counted build overwrites the build dir, the previous judged build's glb, spec, build_meta, timing,
+report.json and qa/ (code-gate results, renders, contact sheet) are copied to out/runs/<run_id>/build<N>/, passing or not,
+so `restore` puts any judged build back in seconds instead of a rebuild and re-verify.
 Budget: judge rounds (a round = a counted build that judges saw), wall-clock minutes less time queued for a build slot
 (slots.py), at most rounds+2 counted builds, and
 at most 5 uncounted preflight trial builds between counted ones. Tokens go to judge rounds, so rounds are the limit.
@@ -142,8 +146,54 @@ def add_wait(run_id: str, seconds: float) -> tuple[bool, str]:
     )
 
 
-def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
-    """Called by build.py --run before any Blender work. Returns (ok, message)."""
+SNAP_FILES = ("spec.json", "build_meta.json", "timing.json", "report.json")
+
+
+def _build_dir(b: dict[str, Any]) -> str:
+    """Where a build wrote its files: recorded by build.py, else (older runs) out/<id>/."""
+    return b.get("dir") or os.path.join(os.path.dirname(RUNS), b["creature"])
+
+
+def snapshot_dir(run_id: str, n: int) -> str:
+    return os.path.join(RUNS, run_id, f"build{n}")
+
+
+def _copy_build(src: str, dst: str, cid: str) -> None:
+    """Make dst hold src's build: the glb, SNAP_FILES and qa/ (a file src lacks is removed from dst, so a later build's
+    file is never mistaken for this one's). qa/optimized.glb is left out: export-check remakes it."""
+    os.makedirs(dst, exist_ok=True)
+    for f in (cid + ".glb", *SNAP_FILES):
+        if os.path.exists(os.path.join(src, f)):
+            shutil.copy2(os.path.join(src, f), dst)
+        elif os.path.exists(os.path.join(dst, f)):
+            os.remove(os.path.join(dst, f))
+    shutil.rmtree(os.path.join(dst, "qa"), ignore_errors=True)
+    if os.path.isdir(os.path.join(src, "qa")):
+        shutil.copytree(
+            os.path.join(src, "qa"),
+            os.path.join(dst, "qa"),
+            ignore=shutil.ignore_patterns("optimized.glb"),
+        )
+
+
+def _snapshot(st: dict[str, Any], b: dict[str, Any]) -> None:
+    """Keep build b's files in out/runs/<run>/build<n>/, once, while its build dir still holds them."""
+    snap = snapshot_dir(st["run_id"], b["n"])
+    if not os.path.isdir(snap) and os.path.exists(
+        os.path.join(_build_dir(b), b["creature"] + ".glb")
+    ):
+        _copy_build(_build_dir(b), snap, b["creature"])
+
+
+def record_build(
+    run_id: str,
+    creature_id: str,
+    out_dir: str | None = None,
+    spec_path: str | None = None,
+) -> tuple[bool, str]:
+    """Called by build.py --run before any Blender work, with the dir it builds into and the spec it builds from.
+    Returns (ok, message).
+    Snapshots the previous judged build first, since this build is about to overwrite it."""
     st = load_run(run_id)
     if st is None:
         return (
@@ -175,6 +225,13 @@ def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
             False,
             f"BUDGET EXHAUSTED: {lim}, {s['minutes_used']}/{s['minutes_max']:g} min",
         )
+    prev = next(
+        (b for b in reversed(st["builds"]) if b["creature"] == creature_id), None
+    )
+    if prev and any(
+        j.get("build") == prev["n"] and j.get("reply") for j in st["judges"]
+    ):
+        _snapshot(st, prev)  # its dir is about to be overwritten
     st["builds"].append(
         {
             "n": len(st["builds"]) + 1,
@@ -182,6 +239,8 @@ def record_build(run_id: str, creature_id: str) -> tuple[bool, str]:
             "at": time.strftime("%H:%M:%S"),
             "at_s": _now(),
             "minute": s["minutes_used"],
+            **({"dir": os.path.abspath(out_dir)} if out_dir else {}),
+            **({"spec": os.path.abspath(spec_path)} if spec_path else {}),
         }
     )
     _save(st)
@@ -285,21 +344,6 @@ def _medians(js: list[dict[str, Any]]) -> tuple[dict[str, float], float]:
     ]
     med = {k: statistics.median(j["reply"].get(k, 0) for j in js) for k in keys}
     return med, round(sum(med.values()) / max(1, len(med)), 2)
-
-
-def _build_dir(cid: str) -> str:
-    """Where the model's latest build lives: out/<id>/ or, for a dry run, out/dryrun/<id>/ (whichever has the newer
-    <id>.glb; out/<id>/ can exist for a dry run too, holding only preflight's preview/)."""
-    dirs = [
-        os.path.join(MODELS, "out", cid),
-        os.path.join(MODELS, "out", "dryrun", cid),
-    ]
-    built = [d for d in dirs if os.path.exists(os.path.join(d, cid + ".glb"))]
-    return max(
-        built,
-        key=lambda d: os.path.getmtime(os.path.join(d, cid + ".glb")),
-        default=dirs[0],
-    )
 
 
 def _kind(cid: str) -> str | None:
@@ -434,14 +478,6 @@ def plan(
             False,
             f"PLAN REFUSED: {polish} polish rounds used (plans after a passing build); run `ledger.py best` and ship",
         )
-    snap = None
-    if passed:
-        src = _build_dir(cid)
-        snap = os.path.join(RUNS, run_id, f"build{last}")
-        if os.path.isdir(src) and not os.path.exists(snap):
-            shutil.copytree(src, snap, ignore=shutil.ignore_patterns("preview"))
-        if not os.path.isdir(snap):
-            snap = None
     st.setdefault("plans", []).append(
         {
             "after_build": last,
@@ -451,7 +487,6 @@ def plan(
             "summary": summary,
             "mean": mean,
             "passed": passed,
-            "snapshot": snap,
             "at": time.strftime("%H:%M:%S"),
         }
     )
@@ -463,8 +498,8 @@ def plan(
     )
     return (
         True,
-        f"plan after build {last} recorded, {kind} (fixes {fixes or '-'}; skips {list(skips) or '-'})"
-        + (f"; passing build {last} snapshotted to {snap}" if snap else ""),
+        f"plan after build {last} recorded, {kind} (fixes {fixes or '-'}; skips {list(skips) or '-'}); "
+        f"build {last} is snapshotted when the next build starts",
     )
 
 
@@ -492,12 +527,17 @@ def best(run_id: str, cid: str, below_bar: bool = False) -> tuple[bool, str]:
     if not rows:
         return False, "no judged build" if below_bar else "no passing build"
     mean, b = max(rows)
-    snap = os.path.join(RUNS, run_id, f"build{b}")
-    latest = st["builds"][-1]["n"] if st["builds"] else 0
+    snap = snapshot_dir(run_id, b)
+    latest = max((x["n"] for x in st["builds"] if x["creature"] == cid), default=0)
+    entry = next((x for x in st["builds"] if x["n"] == b), {"creature": cid})
     where = (
-        f"{os.path.relpath(_build_dir(cid), MODELS)}/ (latest build)"
+        f"{_build_dir(entry)} (latest build)"
         if b == latest
-        else (snap if os.path.isdir(snap) else "MISSING SNAPSHOT")
+        else (
+            f"{snap} (restore it: ledger.py restore {run_id} {cid} {b})"
+            if os.path.isdir(snap)
+            else "MISSING SNAPSHOT"
+        )
     )
     return True, json.dumps(
         {
@@ -507,6 +547,48 @@ def best(run_id: str, cid: str, below_bar: bool = False) -> tuple[bool, str]:
             **({"below_bar": True} if below_bar else {}),
         }
     )
+
+
+def restore(
+    run_id: str, cid: str, n: int | None = None, below_bar: bool = False
+) -> tuple[bool, str]:
+    """Put a snapshotted build back into the dir the run builds into, replacing what is there (its qa/ too), so
+    model-ship can take it without a rebuild. Default build: `best`'s (with below_bar, `best --below-bar`'s)."""
+    st = load_run(run_id)
+    if st is None:
+        return False, f"unknown run {run_id}"
+    if n is None:
+        ok, msg = best(run_id, cid, below_bar)
+        if not ok:
+            return False, msg
+        n = int(json.loads(msg)["build"])
+    mine = [b for b in st["builds"] if b["creature"] == cid]
+    if not any(b["n"] == n for b in mine):
+        return False, f"no build {n} of {cid} in run {run_id}"
+    _snapshot(
+        st, mine[-1]
+    )  # the latest build is about to be overwritten: keep it, so it can come back too
+    snap = snapshot_dir(run_id, n)
+    if not os.path.isdir(snap):
+        return (
+            False,
+            f"no snapshot of build {n} ({snap}); only judged builds are snapshotted",
+        )
+    dst = _build_dir(mine[-1])
+    t0 = time.perf_counter()
+    _copy_build(snap, dst, cid)
+    msg = f"build {n} restored to {dst}"
+    # the spec file the agent edits (a board spec lives outside the build dir)
+    src = mine[-1].get("spec")
+    snap_spec = os.path.join(snap, "spec.json")
+    if (
+        src
+        and os.path.exists(snap_spec)
+        and os.path.abspath(src) != os.path.join(os.path.abspath(dst), "spec.json")
+    ):
+        shutil.copyfile(snap_spec, src)
+        msg += f", its spec to {src}"
+    return True, f"{msg} in {time.perf_counter() - t0:.1f} s"
 
 
 def main(argv: list[str]) -> int:
@@ -531,7 +613,8 @@ def main(argv: list[str]) -> int:
         ok, msg = start(rest[0], b, m)
         print(msg)
         return 0 if ok else 2
-    if cmd == "build" and len(rest) == 2:
+    # optional 3rd and 4th arguments: the build dir and the spec (build.py passes them)
+    if cmd == "build" and 2 <= len(rest) <= 4:
         ok, msg = record_build(*rest)
         print(msg)
         return 0 if ok else (6 if msg.startswith("PLAN") else 4)
@@ -557,6 +640,17 @@ def main(argv: list[str]) -> int:
         return 0 if ok else 6
     if cmd == "best" and len(rest) in (2, 3) and rest[2:] in ([], ["--below-bar"]):
         ok, msg = best(rest[0], rest[1], below_bar=rest[2:] == ["--below-bar"])
+        print(msg)
+        return 0 if ok else 2
+    if cmd == "restore" and 2 <= len(rest) <= 4:
+        bb = "--below-bar" in rest
+        args = [a for a in rest if a != "--below-bar"]
+        if len(args) not in (2, 3) or (len(args) == 3 and not args[2].isdigit()):
+            print(__doc__)
+            return 2
+        ok, msg = restore(
+            args[0], args[1], int(args[2]) if len(args) == 3 else None, bb
+        )
         print(msg)
         return 0 if ok else 2
     if cmd == "judge":

@@ -13,7 +13,7 @@ A fixed set of eight models that every change to the model pipeline is scored on
 | `drift_algae_mat`      | scenery  | environment | Existing prop with a known defect (a plate under the heap)                    |
 | `oyster_cluster`       | scenery  | environment | New: rough, layered, rock-like surface                                        |
 
-`benchmark.json` holds the cases, what a blind judge may call each one (`identify_as`) and the traits that must show. `specs/` holds the frozen specs and `archetypes/` the generators the baseline builders wrote for them (the drift mat uses the library's `tangle`). The four new cases start from a one-line brief; their spec is written by the baseline run and then copied into `specs/`, so every later run builds from the same design and differences come from the pipeline, not the brief.
+`benchmark.json` holds the cases, what a blind judge may call each one (`identify_as`) and the traits that must show. `specs/` holds the frozen specs and `archetypes/` the generators the baseline builders wrote for them (the drift mat uses the library's `tangle`). The four new cases start from a one-line brief; their spec is written by the baseline run and then copied into `specs/`, so every later run builds from the same design and differences come from the pipeline, not the brief. One change since the baseline: the eagle ray's `length_m` went from 0.5 to 0.3 when spec-check got the creature size cap (creature `CONTRACT.md` "Space"); at 0.5 m it never finished swimming into the Ecosystem, so its page-test could not pass. Judge views are framed to the silhouette, so the sheets are unchanged apart from the card-size row.
 
 ## Metrics
 

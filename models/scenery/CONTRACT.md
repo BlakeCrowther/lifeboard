@@ -48,7 +48,7 @@ Prop: {name}. Reference: "{reference}". Placed many times on the {biome name}{, 
 Sway intent: "{motion.sway.personality}" (static props: no sway; score sway_readable null).
 Read the style guide models/STYLE.md. Images (Read tool), in order, from out/{id}/qa/:
 1. ecosystem/wide.png: the game camera in the real Ecosystem; the prop is the copy nearest the camera. What the player sees.
-2. ecosystem/turn.png: 4 angles round it. 3. ecosystem/sway.png: labelled frames across one sway loop, in order.
+2. ecosystem/turn.png: 4 angles round it. 3. ecosystem/sway.png (swaying props only): labelled frames across one sway loop, in order.
 4. contact.png: studio renders for structure and true scale (its first row is the card-size view). Judge colour and readability from 1-3, not the studio lighting.
 Anchor: the golden {golden id} scored {qa_calibration.json golden_medians}; see models/{qa_calibration.json ecosystem_wide}. Equal quality = equal score.
 Score 1-5 (3 = acceptable for this world): reads_as, style_match, artifacts, sway_readable.

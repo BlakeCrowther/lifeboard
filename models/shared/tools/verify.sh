@@ -3,7 +3,7 @@
 # Usage: models/shared/tools/verify.sh <id> [path/to/<id>.glb] [path/to/spec.json]
 #   VERIFY_RUN=<run_id>: queued time for a build slot is credited to that run. VERIFY_CODE_ONLY=1 stops after the code checks (no judge renders, no contact sheet): what preflight.sh runs.
 #   Any kind (spec.kind, default creature): shared gates + the kind's models/<kind>/qa.py.
-#   The glb must sit directly in models/out/<id>/, its preview/ (preflight.sh) or models/out/dryrun/<id>/ (any file name; a relative path is tried from
+#   The glb must sit directly in models/out/<id>/ or models/out/dryrun/<id>/, or either's preview/ (preflight.sh) (any file name; a relative path is tried from
 #   the cwd, then from models/). Anything else exits 2, so QA output always lands in that folder's qa/ and never beside a
 #   shipped asset. Default glb: models/out/<id>/<id>.glb. Spec search: arg 3, the board's <kind>/specs/<id>.json (shared/tools/model-files.ts),
 #   <kind>/specs/examples/<id>.json, <glb dir>/spec.json, out/dryrun/<id>/spec.json.
@@ -21,8 +21,8 @@ GLB=${2:-$ROOT/out/$ID/$ID.glb}; SPEC=${3:-}
 GDIR=$(cd "$(dirname "$GLB")" 2>/dev/null && pwd -P)
 [[ -f $GLB && -n $GDIR ]] || { echo "glb not found: $GLB"; exit 2; }
 OUTDIR=$(cd "$ROOT/out" 2>/dev/null && pwd -P)   # physical, so a symlinked out/ still matches
-if [[ $GDIR != "$OUTDIR/$ID" && $GDIR != "$OUTDIR/$ID/preview" && $GDIR != "$OUTDIR/dryrun/$ID" ]]; then
-  echo "refusing $GLB: the glb must be directly in models/out/$ID/, models/out/$ID/preview/ or models/out/dryrun/$ID/ (QA output goes to that folder's qa/); copy it there first"; exit 2; fi
+if [[ ! $GDIR =~ ^"$OUTDIR"/(dryrun/)?"$ID"(/preview)?$ ]]; then
+  echo "refusing $GLB: the glb must be directly in models/out/$ID/ or models/out/dryrun/$ID/, or the preview/ in either (QA output goes to that folder's qa/); copy it there first"; exit 2; fi
 if [[ -z $SPEC ]]; then
   # a spec written by a brief lands in models/board/ before the board has a roster, so search every layer
   for c in "$ROOT"/board/{creature,plant,scenery}/specs/$ID.json "$ROOT"/starter/{creature,plant,scenery}/specs/$ID.json "$ROOT"/{creature,plant,scenery}/specs/$ID.json "$ROOT"/{creature,plant,scenery}/specs/examples/$ID.json "$GDIR/spec.json" "$ROOT/out/dryrun/$ID/spec.json"; do

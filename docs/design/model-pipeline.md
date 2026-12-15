@@ -136,16 +136,32 @@ The misses are the diagnosis above: surface texture and hard outlines fail every
 
 **Where the time goes** (gulf pipefish, cloud CPU without a GPU): judge renders 631 s in EEVEE, now 41 s in Cycles at 16 samples with denoising and the same picture; the blockout silhouettes 40 s, now 1.5 s in Workbench; page-test 118 s. Builders lost 2-22 minutes each waiting for one of two build slots. Every build now writes `timing.json`.
 
-**Builder findings**, each a candidate fix:
+**Builder findings**, each a candidate fix (the first four are done, see "Speed fixes" below):
 
-- The ledger keeps only `report.json` for each build, so going back to an earlier, better build costs a full rebuild and verify.
-- `preflight.sh` has no look preview, so seeing the colours costs a full verify; it also runs page-test without the Chromium path and writes outside the dry-run folder.
-- `capture_ecosystem.ts` takes 10 minutes or more on software GL; page-test's screenshot timeout and "moves nose-first" threshold fail slow crawlers at low frame rates.
-- Hidden size cap: page-test's display scale and keep-clear padding reject creatures longer than about 0.5 m, while `check_spec.py` allows 3 m. The "longest axis is X" rule cannot fit a crab wider than it is long.
+- ~~The ledger keeps only `report.json` for each build, so going back to an earlier, better build costs a full rebuild and verify.~~
+- ~~`preflight.sh` has no look preview, so seeing the colours costs a full verify; it also runs page-test without the Chromium path and writes outside the dry-run folder.~~
+- ~~`capture_ecosystem.ts` takes 10 minutes or more on software GL; page-test's screenshot timeout and "moves nose-first" threshold fail slow crawlers at low frame rates.~~
+- ~~Hidden size cap: page-test's display scale and keep-clear padding reject creatures longer than about 0.5 m, while `check_spec.py` allows 3 m. The "longest axis is X" rule cannot fit a crab wider than it is long.~~
 - Spec fields some archetypes ignore (sea oats' `spike.droop_deg`); the plant kit has no per-vertex colour and its tend clip cannot differ from sway.
 - `lib.py` has no segmented-limb or pincer helper, so legs and claws read as cones; the eye-size clamp makes eyes tiny on wide or thin bodies; the 400 KB export cap is reached at about 8,000 triangles.
 
-**Next**, each scored against this baseline: relief and edges (the style change, a baked normal map, creases and lower subdivision); the speed fixes above; and two alternatives from the research, a skeleton-graph body builder and an image-to-3D feasibility test.
+**Speed fixes** (2026-12-14). Every benchmark case was built, verified and preflighted on the old and the new tooling in the same 4-CPU cloud sandbox without a GPU (seconds, one run each):
+
+| Stage                                    | Old              | New           | Change                                                                                                                                             |
+| ---------------------------------------- | ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scenery Ecosystem capture, swaying prop  | 311              | 136           | turn and sway frames render at 480x360, the size they are shown at (a 960x720 frame took about 18 s); one animation frame of settle instead of two |
+| Scenery Ecosystem capture, static prop   | 276              | 44            | no sway frames for a prop that doesn't sway                                                                                                        |
+| Preflight, swaying prop                  | 324              | 102           | `--sway-only`: preflight needs the sway check, not the judges' views                                                                               |
+| Creature verify (page-test inside)       | 166-198 (135)    | 143-161 (112) | page-test's watch ends once every behaviour check has its answer (twice the heading samples a pass needs), not before 30 s                         |
+| Creature preflight                       | 144-152          | 136-149       | page-test as above; most of what is left is two page loads and the 70-80 s watch on a 1-2 fps renderer                                             |
+| Seeing a candidate's colours and outline | a full verify    | 2-3           | preflight renders a four-view look preview, `preview/look.png`                                                                                     |
+| Going back to an earlier, better build   | rebuild + verify | under 1       | the ledger snapshots every judged build (glb, spec, report, `qa/`) when the next one starts; `ledger.py restore` puts one back, spec included      |
+
+Builds, plants and the judge renders took the same time before and after. Quality holds: the judge renders match (contact sheets the same to within 0.03% of a pixel value), every case's gates came out the same, and six fresh sonnet judges shown the old and new scenery captures side by side (A/B order mixed) all answered "same", with equal scores. Preflight also finds a Chromium on its own (`chromePath()` in `headless-page.ts`, shared with page-test: `CHROMIUM_PATH`, playwright's, then a shared Playwright browser dir) and keeps a dry run's preview in `out/dryrun/<id>/preview/`.
+
+Size and shape. A probe of the eagle ray at 0.2-1 m found the cap's real cause: at 0.5 m and up a copy never finishes swimming in (it stops on its "arrived" distance, which keep-clear spacing of half a body length won't let it reach), so it never roams or feeds; 0.3-0.4 m pass only some runs. Lifting it means scaling the paths and spacing with body length in the Ecosystem, a game change of its own; for now spec-check fails a creature over 0.3 m (creature `CONTRACT.md` "Space") and the benchmark ray is 0.3 m. A crab-shaped body stays bilateral and sets `size.span_m`, which shape-check checks in place of "longest axis is X". Not changed: page-test's nose-first gate is noisy near its 80% line (the squid scored 77-78% on both the old and the new tooling).
+
+**Next**, each scored against this baseline: relief and edges (the style change, a baked normal map, creases and lower subdivision); and two alternatives from the research, a skeleton-graph body builder and an image-to-3D feasibility test.
 
 ### Relief and edges run (2026-12-14)
 
@@ -171,7 +187,7 @@ What the builders found about the new tools:
 - Low `sharp_deg` (30 on the crab, 50 on glasswort) shaded claws and bead pinches as dark facets; both builders raised or dropped it and the scores rose. Use 60 or more, and only on real corners.
 - Relief strength around 0.35-0.5 read as texture; 0.45 at size 0.02 read as "orange peel" on the filefish, and 0.8 on the oyster read as artifacts.
 - `crease_deg` and `subdiv` do nothing on an archetype with no subdivision (the crab); only `sharp_deg` acts there.
-- The ledger's polish snapshot copied `out/<id>/` even for a dry run, so restoring the best build cost a rebuild (fixed: `ledger.py` snapshots the folder that holds the build).
+- The ledger's polish snapshot copied `out/<id>/` even for a dry run, so restoring the best build cost a rebuild (fixed on main: build.py records its build folder in the ledger, and `ledger.py restore` puts any judged build back).
 
 Minutes per model fell to a median of 14.7 (from 34.2), but that is not this change: the baseline ran before the faster QA renders, and builders lost 1-16 minutes a build queuing for a slot, which the ledger does not count. page-test's feed check times out on this machine for the eagle ray in both the baseline and this run (software GL at about 1 fps), so the ray's page-test failure is the machine, not the model.
 

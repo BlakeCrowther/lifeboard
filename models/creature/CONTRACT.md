@@ -5,18 +5,21 @@ Every shipped creature is one `.glb` that satisfies all of this. `models/shared/
 ## Space
 
 - ✓ Units: meters, Blender scene unit scale 1. Body length = `spec.size.length_m` ±15%.
+- ✓ Size cap: `length_m` (and `span_m`) at most 0.3 m (spec-check, `CREATURE_MAX_M` in `shared/tools/check_spec.py`). The Ecosystem's swim paths (ellipses with radii of 0.12-0.34 m) and keep-clear spacing (half a body length off rocks, sand and other copies) were sized for 0.2-0.25 m bodies. Measured with page-test on the eagle ray (2026-12-14): 0.2 m passes; 0.3-0.4 m pass only some runs (shoved sideways, or slow back from food); 0.5-1 m never finish swimming in, so they never roam or feed. Brief a bigger species at 0.3 m or less; lifting the cap means scaling the paths and spacing with body length in `src/packages/ecosystem/lib/creatures.ts`.
 - ✓ Axes (Blender): head points **+X**, up is **+Z**, left/right symmetric about XZ plane. (glTF export converts to +Y up; runtime treats glTF +X as forward.)
 
 ### Body plans (`spec.symmetry`, default `bilateral`)
 
-|                     | bilateral (default)            | `radial` (jelly, starfish, anemone, urchin…)                                                               |
-| ------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| "length"            | extent along X                 | max horizontal extent (max of X, Y)                                                                        |
-| ✓ longest axis is X | checked                        | skipped                                                                                                    |
-| ✓ symmetry          | about the XZ plane (Y centred) | about the Z axis: bbox centred in X and Y, footprint aspect X/Y 0.67–1.5                                   |
-| forward / head      | +X                             | +X = the mouth/feeding direction; or `spec.mouth: "underside"` = mouth below centre near the vertical axis |
-| ✓ mouth position    | +X half of bbox                | `front`: +X half; `underside`: below centre, ≤ 25% length from the Z axis                                  |
-| ✓ feed reach        | mouth moves ≥ 5% length in +X  | `underside`: mouth moves ≥ 5% length in any direction                                                      |
+|                     | bilateral (default)                          | `radial` (jelly, starfish, anemone, urchin…)                                                               |
+| ------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| "length"            | extent along X                               | max horizontal extent (max of X, Y)                                                                        |
+| ✓ longest axis is X | checked, unless `size.span_m` is set (below) | skipped                                                                                                    |
+| ✓ symmetry          | about the XZ plane (Y centred)               | about the Z axis: bbox centred in X and Y, footprint aspect X/Y 0.67–1.5                                   |
+| forward / head      | +X                                           | +X = the mouth/feeding direction; or `spec.mouth: "underside"` = mouth below centre near the vertical axis |
+| ✓ mouth position    | +X half of bbox                              | `front`: +X half; `underside`: below centre, ≤ 25% length from the Z axis                                  |
+| ✓ feed reach        | mouth moves ≥ 5% length in +X                | `underside`: mouth moves ≥ 5% length in any direction                                                      |
+
+- **Wider than long** (a crab): a bilateral body may set `size.span_m`, its left-right (Y) extent, 1–3× `length_m`. Shape-check then checks the span (±15%) instead of "longest axis is X"; the head still points +X and X must not be shorter than 0.8× Z. Use it rather than `radial` for a crab: the body is still mirror-symmetric with a front.
 
 - ✓ Origin at the body's center of mass, roughly mid-body; all transforms applied (location 0, rotation 0, scale 1).
 - No root motion: the creature animates in place. Swimming paths, turning and approach-to-food are the runtime's job.

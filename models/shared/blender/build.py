@@ -16,6 +16,7 @@ for a static model (scenery without sway): no armature, no actions."""
 import importlib.util
 import json
 import os
+import shutil
 import sys
 
 import bpy
@@ -48,22 +49,32 @@ if not spec_report["pass"]:
     sys.exit(3)
 spec = json.load(open(argv[0]))
 sid = spec["id"]
+out = (
+    argv[1]
+    if len(argv) > 1
+    else os.path.join(ROOT, "out", sid, *(["preview"] if preview else []))
+)
 if run_id:
     import ledger
 
-    ok, msg = (ledger.record_preview if preview else ledger.record_build)(run_id, sid)
+    # record_build also snapshots the last judged build, before this one overwrites it
+    ok, msg = (
+        ledger.record_preview(run_id, sid)
+        if preview
+        else ledger.record_build(run_id, sid, out, argv[0])
+    )
     print("LEDGER", msg)
     if not ok:
         sys.exit(6 if msg.startswith("PLAN") else 4)
 import slots  # noqa: E402  one Blender job per build slot; queued time is credited back to the run ledger
 
 _slot = slots.acquire(run_id)
-out = (
-    argv[1]
-    if len(argv) > 1
-    else os.path.join(ROOT, "out", sid, *(["preview"] if preview else []))
-)
 os.makedirs(out, exist_ok=True)
+# keep the spec this build was made from beside it, so a snapshot (ledger.py restore) pairs the glb with its own spec
+if not os.path.exists(os.path.join(out, "spec.json")) or not os.path.samefile(
+    argv[0], os.path.join(out, "spec.json")
+):
+    shutil.copyfile(argv[0], os.path.join(out, "spec.json"))
 import timing  # noqa: E402  per-stage wall clock -> out/timing.json (shared/tools/timing.py)
 
 T = timing.Stages(out, "build")
