@@ -207,13 +207,20 @@ EYE_SIZE = {
 def eye_fails(eye: dict[str, Any]) -> list[str]:
     """STYLE "Eyes": eye.size is the diameter as a share of the head depth at the eye (mount "head", the default) or of
     body length (mount "stalk"); a size that isn't the default says why (the species' real eye, in a sentence)."""
+    if not isinstance(eye, dict):
+        return ["eye must be an object"]
     mount = eye.get("mount", "head")
-    if mount not in EYE_SIZE:
+    if not isinstance(mount, str) or mount not in EYE_SIZE:
         return ["eye.mount must be head|stalk"]
     out = []
     _, lo, hi, what = EYE_SIZE[mount]
     if "size" in eye:
-        if not lo <= eye["size"] <= hi:
+        size = eye["size"]
+        if (
+            isinstance(size, bool)
+            or not isinstance(size, (int, float))
+            or not lo <= size <= hi
+        ):
             out.append(f"eye.size {lo}-{hi} of {what} (STYLE)")
         if not eye.get("why"):
             out.append("eye.size needs eye.why: what the real species' eye is like")

@@ -377,23 +377,40 @@ def eye(
     return o
 
 
-def _head_depth(trees: list, x: float, ez: float) -> float | None:
-    """Vertical extent of solid through the midline at X = x: the span that a vertical line at (x, 0) crosses nearest
-    the height ez (inside it, or else closest to it). None when the line misses every part."""
+def _ray_spans(
+    trees: list, origin: Vector, direction: Vector
+) -> list[tuple[float, float]]:
+    """Solid along a ray, as (enter, exit) distances from origin, merged across every part: a crest or snout lying
+    over the head joins it rather than standing in for it. Each part's crossings pair up in order (enter, exit; a
+    generated part's face winding can't be trusted for in or out); an odd last crossing is dropped."""
     spans = []
     for mw, inv, tree in trees:
-        o, d = (
-            inv @ Vector((x, 0, 10.0)),
-            (inv.to_3x3() @ Vector((0, 0, -1))).normalized(),
-        )
-        zs = []
-        for _ in range(32):  # every crossing of the vertical line, top down
+        o, d = inv @ origin, (inv.to_3x3() @ direction).normalized()
+        ts = []
+        for _ in range(64):
             hit = tree.ray_cast(o, d)[0]
             if hit is None:
                 break
-            zs.append((mw @ hit).z)
+            ts.append(((mw @ hit) - origin).dot(direction))
             o = hit + d * 1e-5
-        spans += [(zs[i + 1], zs[i]) for i in range(0, len(zs) - 1, 2)]
+        spans += [(ts[i], ts[i + 1]) for i in range(0, len(ts) - 1, 2)]
+    merged = []
+    for lo, hi in sorted(spans):
+        if merged and lo <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    return merged
+
+
+def _head_depth(trees: list, x: float, ez: float) -> float | None:
+    """Vertical extent of solid through the midline at X = x: the span that a vertical line at (x, 0) crosses nearest
+    the height ez (inside it, or else closest to it). None when the line misses every part."""
+    top = 10.0
+    spans = [
+        (top - b, top - a)
+        for a, b in _ray_spans(trees, Vector((x, 0, top)), Vector((0, 0, -1)))
+    ]
     if not spans:
         return None
     lo, hi = min(
@@ -438,12 +455,24 @@ def size_eyes(
         e.update(mount=mount, size=size, basis_m=basis and round(basis, 5))
         if not basis:
             continue  # shape-check fails it: the eye is not on a head
-        k = size * basis / e["diameter_m"]
+        k = size * basis / max(e["diameter_m"], 1e-6)
         c = Vector(e["at"])
-        for n in [e["name"], *e["around"]]:
-            o = bpy.data.objects[n]
-            o.location = c + (o.location - c) * k
+        shift = Vector()
+        if trees and abs(c.y) > 1e-6:
+            # keep how deep the eye sits: its centre is s inside the head's side, so it moves out by (1 - k) s
+            n = Vector((0, 1 if c.y > 0 else -1, 0))
+            far = c + n
+            inside = [a for a, b in _ray_spans(trees, far, -n)]
+            if inside:
+                s_in = (
+                    inside[0] - 1
+                )  # negative: the centre is below the surface by -s_in
+                shift = n * (s_in * (k - 1))
+        for name in [e["name"], *e["around"]]:
+            o = bpy.data.objects[name]
+            o.location = c + shift + (o.location - c) * k
             o.scale = o.scale * k
+        e["at"] = [round(v, 5) for v in c + shift]
         e["diameter_m"] = round(size * basis, 5)
 
 

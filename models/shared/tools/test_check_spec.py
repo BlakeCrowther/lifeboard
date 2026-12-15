@@ -51,4 +51,8 @@ assert eye_fails(
     {"mount": "stalk", "size": 0.18, "why": EYE_WHY}
 )  # a head share on a stalk
 assert eye_fails({"mount": "tentacle"})
+# malformed eye blocks fail with a message, never a traceback
+assert eye_fails({"size": "0.2", "why": EYE_WHY})
+assert eye_fails({"size": None, "why": EYE_WHY})
+assert eye_fails({"mount": ["head"]})
 print("test_check_spec: ok")
