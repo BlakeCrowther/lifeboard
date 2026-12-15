@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skeleton-graph vs baseline: model comparison</title>
+<meta name="claude:search" content="Lifeboard model pipeline benchmark: baseline creature builds vs skeleton-graph builder, side by side, with judge verdicts, traits and TripoSR image-to-3D test">
+<style>
+:root{color-scheme:light dark;
+--ink:light-dark(#10201c,#eaf3ee);--muted:light-dark(#4a5d57,#a9bdb5);
+--bg:light-dark(#ffffff,#0d1714);--card:light-dark(#f6faf4,#15221e);--line:light-dark(#d8e4dc,#2a3a35);
+--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--win:light-dark(#0a6b4f,#7fdcb4);--lose:light-dark(#c2412c,#ff8f7d)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.2;margin:0 0 .5em}
+header{background:var(--green);color:#fff;padding:40px 20px 32px}
+header .wrap{max-width:1100px;margin:auto}
+header h1{font-size:clamp(28px,4vw,42px)}
+header p{color:var(--lime);max-width:760px;margin:.4em 0}
+main{max-width:1100px;margin:auto;padding:24px 20px 60px}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0 0}
+.score div{background:rgba(255,255,255,.08);border-radius:10px;padding:12px 14px}
+.score b{display:block;font:700 24px "Inter Tight",Inter,sans-serif;color:#fff}
+.score span{color:var(--lime);font-size:14px}
+section.case{border-top:1px solid var(--line);padding:32px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;margin-left:8px;vertical-align:middle}
+.tag.win{background:var(--win);color:var(--bg)}.tag.lose{background:var(--lose);color:var(--bg)}
+.row{margin:14px 0}
+.row h3{font-size:15px;color:var(--muted);margin:0 0 6px}
+.views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.views figure{margin:0}
+.views img{width:100%;height:auto;display:block;border-radius:8px;cursor:zoom-in}
+.views figcaption{font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:640px){.views{grid-template-columns:repeat(2,1fr)}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h4{margin:0 0 8px;font:700 15px "Inter Tight",Inter,sans-serif}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.y{color:var(--win);font-weight:600}.n{color:var(--lose);font-weight:600}.p{color:var(--muted)}
+q{font-style:italic}
+.note{color:var(--muted);font-size:14px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw}
+dialog img{max-width:96vw;max-height:90vh;border-radius:10px}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+.tsr img{width:100%;border-radius:10px;cursor:zoom-in}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Skeleton-graph builder vs today's pipeline</h1>
+<p>The same three species, built once by the current pipeline (baseline) and once by the experimental skeleton-graph builder. Every image is the exact render the judges scored, at the size they saw it. Click any image to enlarge.</p>
+<p>Verdict: <strong>not a win.</strong> The new builder won 2 of 3 head-to-heads but hit fewer named traits (6 of 15 vs 9 of 15) and identified no better.</p>
+<div class="score">
+<div><b>2 / 3</b><span>head-to-head wins (goal: 6 of 8)</span></div>
+<div><b>6 vs 9</b><span>traits seen, of 15 (graph vs baseline)</span></div>
+<div><b>2 vs 2</b><span>species named blind, of 3</span></div>
+<div><b>~29 vs 33</b><span>median active minutes</span></div>
+</div>
+</div></header>
+<main>
+<p class="note">How to read the judge results. <b>Head-to-head</b>: three judges see both builds side by side, labelled A and B at random, and pick which looks more like the named species. <b>Traits</b>: three judges see one build with five traits from the spec and answer yes, partly or no; only a majority "yes" counts. <b>Blind identity</b>: three judges see one build with no name and give three guesses; a hit is the species in the first guess.</p>
+
+<section class="case" id="filefish">
+<h2>Planehead filefish ("Gilbert") <span class="tag win">graph won 3–0</span></h2>
+<div class="row"><h3>Baseline (current pipeline)</h3><div class="views">
+<figure><img src="img/baseline_planehead_filefish_0.webp" alt="Baseline filefish, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/baseline_planehead_filefish_1.webp" alt="Baseline filefish, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/baseline_planehead_filefish_2.webp" alt="Baseline filefish, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/baseline_planehead_filefish_5.webp" alt="Baseline filefish, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="row"><h3>Skeleton-graph builder</h3><div class="views">
+<figure><img src="img/graph_planehead_filefish_0.webp" alt="Graph filefish, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/graph_planehead_filefish_1.webp" alt="Graph filefish, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/graph_planehead_filefish_2.webp" alt="Graph filefish, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/graph_planehead_filefish_5.webp" alt="Graph filefish, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="grid2">
+<div class="box"><h4>Why the judges picked the graph build</h4><ul>
+<li><q>Mottled green/tan pattern, a more compressed rhomboid body and tall first dorsal spine; the baseline is a plain round blob with sparse specks.</q></li>
+<li><q>Mottled brown-green camo, more elongated laterally compressed body, tall dorsal spine and small mouth read as a filefish.</q></li>
+<li><q>Laterally compressed body, mottled camouflage and tall dorsal spine read as a filefish; the baseline is a round blob.</q></li>
+</ul></div>
+<div class="box"><h4>Traits</h4><table>
+<tr><th>Trait</th><th>Baseline</th><th>Graph</th></tr>
+<tr><td>Angular diamond outline, not an oval</td><td class="n">no</td><td class="p">partly</td></tr>
+<tr><td>Tall spine raked back above the eye</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Rough, sandpaper skin</td><td class="n">no</td><td class="n">no</td></tr>
+<tr><td>Mottled olive and tan camouflage</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Small pointed, upturned snout</td><td class="n">no</td><td class="n">no</td></tr>
+</table>
+<p class="note">Blind guesses for the graph build: Moorish idol, Moorish idol, pufferfish (0 of 3). Baseline got 1 of 3. Neither build reads as a filefish without the name.</p></div>
+</div>
+</section>
+
+<section class="case" id="crab">
+<h2>Blue crab <span class="tag win">graph won 3–0</span></h2>
+<div class="row"><h3>Baseline (current pipeline)</h3><div class="views">
+<figure><img src="img/baseline_blue_crab_0.webp" alt="Baseline crab, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/baseline_blue_crab_1.webp" alt="Baseline crab, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/baseline_blue_crab_2.webp" alt="Baseline crab, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/baseline_blue_crab_5.webp" alt="Baseline crab, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="row"><h3>Skeleton-graph builder</h3><div class="views">
+<figure><img src="img/graph_blue_crab_0.webp" alt="Graph crab, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/graph_blue_crab_1.webp" alt="Graph crab, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/graph_blue_crab_2.webp" alt="Graph crab, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/graph_blue_crab_5.webp" alt="Graph crab, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="grid2">
+<div class="box"><h4>Why the judges picked the graph build</h4><ul>
+<li><q>Jointed, arched walking legs, lateral spines, paddle swimmer legs and raised claws; the baseline's legs are straight cone spikes that read as a centipede.</q></li>
+<li><q>Flat wide carapace with lateral spines, blue claws and paddle swimming legs; the baseline has stiff peg-like spiky legs and a lumpy body.</q></li>
+<li><q>Curved walking legs, slender claws and lateral spines with paddle legs; the baseline has stiff spike legs and lumpy claws.</q></li>
+</ul></div>
+<div class="box"><h4>Traits</h4><table>
+<tr><th>Trait</th><th>Baseline</th><th>Graph</th></tr>
+<tr><td>Wide carapace with a long spine each side</td><td class="y">yes</td><td class="p">partly</td></tr>
+<tr><td>Two blue-tinted claws held forward</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Rearmost legs flattened into paddles</td><td class="y">yes</td><td class="p">partly</td></tr>
+<tr><td>Bumpy, granular carapace</td><td class="n">no</td><td class="n">no</td></tr>
+<tr><td>Jointed walking legs, bent at the knees</td><td class="n">no</td><td class="p">partly</td></tr>
+</table>
+<p class="note">The odd one out: head to head, every judge preferred the graph crab, yet scored alone it hit fewer traits. The "partly" answers are the difference, and they cost it because only a clear "yes" counts. Blind identity: 3 of 3 for both.</p></div>
+</div>
+</section>
+
+<section class="case" id="ray">
+<h2>Spotted eagle ray <span class="tag lose">baseline won 2–1</span></h2>
+<div class="row"><h3>Baseline (current pipeline)</h3><div class="views">
+<figure><img src="img/baseline_spotted_eagle_ray_0.webp" alt="Baseline ray, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/baseline_spotted_eagle_ray_1.webp" alt="Baseline ray, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/baseline_spotted_eagle_ray_2.webp" alt="Baseline ray, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/baseline_spotted_eagle_ray_5.webp" alt="Baseline ray, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="row"><h3>Skeleton-graph builder</h3><div class="views">
+<figure><img src="img/graph_spotted_eagle_ray_0.webp" alt="Graph ray, side view"><figcaption>side</figcaption></figure>
+<figure><img src="img/graph_spotted_eagle_ray_1.webp" alt="Graph ray, three-quarter view"><figcaption>three-quarter</figcaption></figure>
+<figure><img src="img/graph_spotted_eagle_ray_2.webp" alt="Graph ray, front view"><figcaption>front</figcaption></figure>
+<figure><img src="img/graph_spotted_eagle_ray_5.webp" alt="Graph ray, rear three-quarter view"><figcaption>rear three-quarter</figcaption></figure>
+</div></div>
+<div class="grid2">
+<div class="box"><h4>What the judges said</h4><ul>
+<li>For baseline: <q>Distinct projecting head and snout, spotted dorsal disc, long whip tail and clean shading; the graph build is flat and sheet-like with blown-out white shading.</q></li>
+<li>For baseline: <q>Distinct rounded head with snout, broad pointed wings, long whip tail and white spots on blue-grey.</q></li>
+<li>For graph: <q>Flat, wide-spanning wings with white spots and a long whip tail read as an eagle ray; the baseline looks like a dolphin with small fins.</q></li>
+</ul></div>
+<div class="box"><h4>Traits</h4><table>
+<tr><th>Trait</th><th>Baseline</th><th>Graph</th></tr>
+<tr><td>Flat diamond disc, wide pointed wings</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Head and snout ahead of the wings</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>White spots on a dark back</td><td class="y">yes</td><td class="p">partly</td></tr>
+<tr><td>Very long, thin whip tail</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Wings flap up and down</td><td class="n">no</td><td class="n">no</td></tr>
+</table>
+<p class="note">"Wings flap" can't be judged from still renders at all, so both builds miss it. The graph ray also failed one automated check (it sinks 13–24 cm below the floor in the page test), so it would not have shipped.</p></div>
+</div>
+</section>
+
+<section class="case" id="tsr">
+<h2>Image-to-3D test (TripoSR, on CPU)</h2>
+<p>TripoSR turns one picture into a 3D mesh in about a minute on this machine. As inputs I used the baseline's own renders (side and three-quarter views), so the output can be compared with the model it came from. Each sheet shows the input on the left and five views of the mesh TripoSR made from it.</p>
+<div class="grid2 tsr">
+<figure><img src="img/tsr_ff.webp" alt="TripoSR output from filefish renders"><figcaption class="note">Filefish: from the side view it guessed a thin, flat body (correct); from the three-quarter view it got puffier.</figcaption></figure>
+<figure><img src="img/tsr_cr.webp" alt="TripoSR output from crab and ray renders"><figcaption class="note">Ray: wings and tail come through well. Crab: legs fuse into one spiky mat.</figcaption></figure>
+</div>
+<p class="note">What it can't do on its own: the meshes are 20k–110k triangles with colour painted on the vertices, with no eyes, no mouth and no skeleton. All of that would still have to be added by our own pipeline, which is most of the work.</p>
+</section>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+const d=document.getElementById('zoom'),zi=d.querySelector('img');
+document.querySelectorAll('main img').forEach(i=>i.addEventListener('click',()=>{zi.src=i.src;zi.alt=i.alt;d.showModal()}));
+d.addEventListener('click',()=>d.close());
+</script>
+</body>
+</html>
