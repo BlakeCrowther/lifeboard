@@ -5,7 +5,7 @@ description: Collection schemas and validation, the live store with optimistic w
 tags: [db, store, zod, optimistic-writes, undo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
   - id: openwiki-source-8fe86d54865d37498642d252
     resource: repo://evals/lesson-make/grade.ts
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/packages/db/lib/store.ts
   - id: openwiki-source-d900da1b5328cb072fb99287
     resource: repo://src/packages/db/lib/validate.ts
-generated: { by: "claude-code", at: "2026-11-22T17:23:06.062Z" }
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Data layer (`db` package)
@@ -39,6 +39,10 @@ The `db` package defines the shape of every stored document and the only code th
 `lib/schemas.ts` holds one zod schema per collection (tasks, habits, habit_sessions, lists, goals, logs, checks, snapshots, countdowns, game_state, keepsakes, sources, lessons, lesson_answers, visitors_met, …). Documents are `looseObject`s: unknown extra fields are allowed so older docs keep working, but known fields must have the right type, and optional fields may be missing or null. Numeric rule fields accept anything that coerces to an integer in range (`"3"` as well as `3`), because stored rules always have. Recurrence rules are a discriminated union over eight kinds (`interval`, `monthly_*`, `yearly_*`). A lesson's rungs must be non-empty and a `recall` rung needs an answer string. The schemas import `zod/mini` because the full build bundles every locale and would blow the first-load budget (see [Build and bundle](./build-and-bundle.md)).
 
 `validate(collection, doc)` returns the first problem in schema order as a short reason (`missing <field>`, `bad <field>`, `unknown collection`, `not an object`) or `null`. Recurrence rules get their own message through `ruleError`. The schema collection names are also the code names: `buy_list_items` is `buyListItems` in code ([GLOSSARY.md](../../GLOSSARY.md)).
+
+### Fixed-shape check values
+
+A few `checks` docs have a fixed `value` shape, held in `CHECK_VALUE_SCHEMAS` (riddles, and the connections the check-in skill reads) and checked by `validateCheckValue`, which returns `null` for any other doc id. A connection records only a kind, the owner's label, a status and who added it. Task documents also carry the task-tree fields (`parent_id`, `age_from`, `time_box`, `split_snoozed`), and frozen day records carry the day's `pace` and `extra` ([Domain logic](./domain-logic.md)); `pace` is missing on days frozen before paces existed.
 
 ### Store collections vs optional collections
 

@@ -5,7 +5,7 @@ description: How strict TypeScript in src/ is bundled by esbuild into dist/, whi
 tags: [build, esbuild, bundle, dev-server]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-13T21:23:12.556Z
 sources:
   - id: openwiki-source-70d20c615440765c1162734d
     resource: repo://capture.html
@@ -19,12 +19,12 @@ sources:
     resource: repo://tools/build.ts
   - id: openwiki-source-d914a7d6a9b91f470f74a6d6
     resource: repo://tools/dev.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 ---
 
 # Build and bundle
 
-`pnpm build` runs `tools/build.ts` (Node strips the types, so it runs directly); `dist/` is gitignored and must be fresh before anything is published or smoke-tested (see [Publishing and the weekly run](../operations/publish-and-weekly-run.md) and [Verification and CI](../operations/verification-and-ci.md)).
+`pnpm build` runs `tools/build.ts` (Node strips the types, so it runs directly), which first installs the themes (the bundle imports the generated list); `dist/` is gitignored and must be fresh before anything is published or smoke-tested (see [Publishing and the weekly run](../operations/publish-and-weekly-run.md) and [Verification and CI](../operations/verification-and-ci.md)).
 
 ## Outputs
 
@@ -44,7 +44,7 @@ generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
 
 ## Size budget
 
-After a one-shot build, `tools/build.ts` fails the build (exit 1) if `dist/app.js` exceeds 330 000 bytes. The budget guards the board's first load: a dependency that drags in locales or a duplicate copy of itself shows up here first. Game chunks load later and are not counted. The `db` schemas import `zod/mini` for the same reason (the full zod build bundles every locale). The budget is meant to be raised deliberately, never to get a change past it.
+After a one-shot build, `tools/build.ts` fails the build (exit 1) if `dist/app.js` exceeds 360 000 bytes. The budget guards the board's first load: a dependency that drags in locales or a duplicate copy of itself shows up here first. Game chunks load later and are not counted. The `db` schemas import `zod/mini` for the same reason (the full zod build bundles every locale). The budget is meant to be raised deliberately, never to get a change past it.
 
 ## fake-db and capture bundles
 

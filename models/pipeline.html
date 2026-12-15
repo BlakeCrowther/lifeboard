@@ -541,16 +541,16 @@
         at each gate. Pick a kind; click any stage to jump to its details.
       </p>
       <p class="meta">
-        Last reviewed: 2026-12-14 (judge images render with Cycles on the CPU
+        Last reviewed: 2026-12-15 (judge images render with Cycles on the CPU
         and blockout silhouettes with Workbench, about 15x faster on a machine
         without a GPU; build and verify write each stage's seconds to
         <code>timing.json</code>; <code>models/benchmark/</code> scores pipeline
-        changes on a fixed eight-model set; earlier, 2026-12-08:
-        <code>publish-set --starter</code> maps only the starter set, for a demo
-        board; a nightly daily routine starts every run, and only for what the
-        board queued in <code>checks/game_status.queue</code>; the routine's
-        report follows the board's Voice, the owner's or else the theme's,
-        wording only; <code>judge_verdict.py --report</code> writes the
+        changes on a fixed eight-model set; <code>publish-set --starter</code>
+        maps only the starter set, for a demo board; a nightly daily routine
+        starts every run, and only for what the board queued in
+        <code>checks/game_status.queue</code>; the routine's report follows the
+        board's Voice, the owner's or else the theme's, wording only;
+        <code>judge_verdict.py --report</code> writes the
         <code>report.json</code> model-ship requires, failing it when a code
         gate failed; creatures are made by <code>creature-make</code>, one per
         species the pool needs; a board's models live in

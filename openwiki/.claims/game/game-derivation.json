@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5ab3e85ddc8fcd2ca8aef554de8eca9c62859910db91aec46eb15a8022ed841f",
+  "pageVersion": "sha256:5089c1d8da54d989057a2eda9f61ddc54d4b1fdde574c4fe6308723481e5f794",
   "claims": [
     {
       "id": "claim_5b5cbb9aa7214a71923a17489f3c9e3d",
-      "statement": "Game state is derived from db history on every load by a pure function, with the open mapping choices (tide from the Today ring, neutral empty days, visitor selection, finished-weeks-only garden, seeded rolls) documented in the derivation file header.",
+      "statement": "Game state is derived from db history on every load by a pure function, with the open mapping choices (tide from the paced ring or frozen day, neutral empty days, arrivals, finished-weeks-only garden, seeded rolls) documented in the derivation file header.",
       "evidence": [
         {
           "resource": "repo://src/packages/game/derive.ts#L1-L2",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://src/packages/game/lib/derive-game.ts#L1-L18",
-          "version": "repo-lines-v1:sha256:e43967773ed4a7f6cf0154d529e3c798c4f1b9365dd5cfdcb1e190c380c5083c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5MzMyZDQ5ODdjNGNkNzM1MzQwNmU1ZWYxYmMwZWQ2YmIyMzQ0YjQ2OWU3ZDAyMzVkOGUwN2ZlYTViOWZmMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMzFmZWFmZmJkMWM5YWJlYWZmYTFmOTQwYjNlZmI2ZTVhOTcyMjBiYjI1OWU3NzE0NmVjZDZkNTMyODU3OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNjliOTFkMDUzNWYxODhkNmI3NWMwNzljMThiNGZhZTM3ZmQwNzQ1NWUwYzNiNzBhODljZGNiOThkMmU0NmMifQ"
+          "version": "repo-lines-v1:sha256:2f685b701cddf602b806244cbc73553f0bccf3ee736307dd39a9f9b390f7a0bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5MzMyZDQ5ODdjNGNkNzM1MzQwNmU1ZWYxYmMwZWQ2YmIyMzQ0YjQ2OWU3ZDAyMzVkOGUwN2ZlYTViOWZmMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNWYwZGMwMGQ0NDMwYTMzNDA3M2EzZmJjN2JhZTAyMGVkNTU2OGRkNDViMDM1ZDBmZDljNGRmOTY2YzQ3YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNjliOTFkMDUzNWYxODhkNmI3NWMwNzljMThiNGZhZTM3ZmQwNzQ1NWUwYzNiNzBhODljZGNiOThkMmU0NmMifQ"
         }
       ]
     },
@@ -41,7 +41,7 @@
       "statement": "Cloudiness sums each open task's murk weight (1 when overdue, else a share per push, capped at 1) over cloudyAt and caps at 1, while blight counts open tasks past the blight age over blightAt, also capped at 1.",
       "evidence": [
         {
-          "resource": "repo://src/packages/game/lib/reef.ts#L186-L203",
+          "resource": "repo://src/packages/game/lib/reef.ts#L201-L218",
           "version": "repo-lines-v1:sha256:84d047f70337c74da779f03ae03a9f8dd183ee556c6c328d6ebedaee2edd1f51:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMTA0MDgzMTc2MzEwYjM2MWRmMjAwZTJhMDZhNjhlNDUzN2M4MjBiYTgyZTAzM2I0Mjg1ZWRmNDYzYjkxOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYjY2YjJjODRhNjk3ZDE3ZWY5NWQ4NDI2ZDgzZDZjNGZmZmRkMWYyNWM0MDRhZDg3OGRmNzY2Zjk3OTBkMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -51,14 +51,24 @@
       "statement": "The balance sim runs the game package against seeded personas with CLI overrides applied directly to RULES and an optional arrivals dump.",
       "evidence": [
         {
-          "resource": "repo://tools/sim.ts#L1-L50",
-          "version": "repo-lines-v1:sha256:db2460e7b8018ab4377ad714d0e638c4e6804a6daf7712f9f20eed7c1ca38315:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZmRiZDNlNDQwYzEyODExYTEwMWVhMDI0YzllNjE2NzE1ZDYyMTJkMjg0ZmUyYzEyODI0OTRmYTcyNWYzZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNjIzMDFkN2Y2YjY1OTcxMzUzZjBlODIyZDY2OTBiMDEwYzNhNjg5NTNjMWJkZWY2NGZlMzdkMmNiZWU5ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmZjQ4NzM2OTA5NTEwMjE3NzVlMWIyZjMzNmRmZTlhMWU3Yzk0OGJlODVkNWZiZTQ4ZDY1OTY0ZmNlYjY3ODgifQ"
+          "resource": "repo://tools/sim.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:ab5504de79dba7177460974ffa9a6b38ea09bee6bfaab64b0e26ae4eb3be5de4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZmRiZDNlNDQwYzEyODExYTEwMWVhMDI0YzllNjE2NzE1ZDYyMTJkMjg0ZmUyYzEyODI0OTRmYTcyNWYzZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWM3NDY3NWM5NmQ4NWY4NmMzMGE1YWE2ODI2ZjFjNWY1ZTgwNTc2MTExMjA4NmFhOTNjNjgyMDU2NDNjZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_807da9bac6bf4144968760f29ae89f1d",
+      "statement": "A past day with a frozen result is scored from that result alone, so later task edits cannot change it, and today is never frozen.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/game/lib/day-history.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:fa64485a39bdffa0b96dae473328e4c42cd5fad4e446876b89ea251adfadbf20:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY0MTQ3MTRmMGU5YTljNjc5ZDUyOGVmMTdmNzhjODAyYzNjMmZiOTAxOGExMDZhNGZhZTE0NzE0N2M0NzIwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQwZjRjNmMxODdhNjZjZjQwOWNhN2Q5NWZiNDI3NTQ2YWI5YjIyOGFhNTQwYTc3OTg3YmE5MWNiODg1YzM1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgyZTA0MWE0MzI2ZWRhZGQ3MjQxZmRlNTFhMDJjMGNhMWQzMTYxYWM0MDQxNDUxM2E2ZjVkNmI2Yzg1Y2JhOCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-13T21:23:12.556Z"
   }
 }
