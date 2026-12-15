@@ -122,7 +122,7 @@ with T("model"):
     parts = arch.model(spec)
 with T("material"):
     arch.material(spec, parts)
-    surface_meta = lib.apply_surface(parts, surface, check_spec.body_length(spec))
+    surface_meta = lib.apply_surface(parts, surface, check_spec.scale_length(spec))
 lib.measure_eyes(
     parts
 )  # head depth at each eye, for the eye-size record (build_meta.json eyes[])

@@ -89,11 +89,11 @@ def budget(run_id: str) -> dict[str, Any]:
 
 run = "selfcheck-bonus"
 ledger.start(run, rounds=2, minutes=30)
-for n, reply in ((1, poor), (2, good)):
-    if n > 1:
-        assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "fix")[0]
-    assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
-    judge(run, n, reply)
+assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
+judge(run, 1, poor)
+assert ledger.plan(run, "clownfish", [rule["criteria"][0]], {}, "fix")[0]
+assert ledger.record_build(run, "clownfish", build_dir, board_spec)[0]
+judge(run, 2, good)
 s = budget(run)
 assert s["climbing_bonus"] and s["rounds_max"] == 3 and s["minutes_max"] == 40, s
 assert not s["exhausted"], "a climbing run must get its bonus round"

@@ -382,6 +382,8 @@ def measure_eyes(parts: dict[str, Obj]) -> None:
     Run after the archetype's model() and before finalize() joins the parts."""
     from mathutils.bvhtree import BVHTree
 
+    if not EYES:
+        return
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     skip = {r["name"] for r in FLAT_PARTS} | {e["name"] for e in EYES}
@@ -394,13 +396,14 @@ def measure_eyes(parts: dict[str, Obj]) -> None:
         and not _is_face(o.name)
         and o.name not in skip
     ]
-    trees = [(o.matrix_world.inverted(), BVHTree.FromObject(o, dg)) for o in solids]
+    trees = [
+        (o.matrix_world, o.matrix_world.inverted(), BVHTree.FromObject(o, dg))
+        for o in solids
+    ]
     for e in EYES:
-        if "at" not in e:
-            continue
         x, _, ez = e["at"]
         spans = []
-        for inv, tree in trees:
+        for mw, inv, tree in trees:
             o, d = (
                 inv @ Vector((x, 0, 10.0)),
                 (inv.to_3x3() @ Vector((0, 0, -1))).normalized(),
@@ -410,7 +413,7 @@ def measure_eyes(parts: dict[str, Obj]) -> None:
                 hit = tree.ray_cast(o, d)[0]
                 if hit is None:
                     break
-                zs.append((inv.inverted() @ hit).z)
+                zs.append((mw @ hit).z)
                 o = hit + d * 1e-5
             spans += [(zs[i + 1], zs[i]) for i in range(0, len(zs) - 1, 2)]
         if not spans:

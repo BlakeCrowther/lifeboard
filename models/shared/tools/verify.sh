@@ -74,7 +74,7 @@ if [[ -n ${VERIFY_CODE_ONLY:-} ]]; then   # preflight.sh: the code gates only; n
 echo "== judge-panel renders"
 CLIPS=$(python3 -c "import json;s=json.load(open('$SPEC'));k=s.get('kind','creature');print({'plant':'sway_4,tend','scenery':'sway' if (s.get('motion') or {}).get('sway') else ''}.get(k,'idle,feed,sulk'))")
 PITCH=$(python3 -c "import json;print(30 if json.load(open('$SPEC')).get('kind')=='scenery' else 8)")   # scenery: see the top face (sand dollar petals)
-CLOSE=$([[ $KIND == creature ]] && echo front || echo top)   # close_head.png: a creature's head; a plant's or prop's top third
+CLOSE=$([[ $KIND == creature ]] && echo head || echo top)   # close_head.png: a creature's head; a plant's or prop's top third
 # card-size view inputs: "<px per metre> <extra display scale> <note>"; empty for plants (no Ecosystem-card size).
 # Scenery shows its smallest biomes.json placement (the worst case); card_view.py reads both biome formats.
 CARD=$(python3 "$ROOT/shared/tools/card_view.py" "$ROOT" "$SPEC")
@@ -93,7 +93,7 @@ if (( ${#turns[@]} )); then
   magick montage "$OUT"/renders/turn_*.png -tile 8x1 -geometry 192x192+2+2 -background '#0b2230' "$OUT/row_turn.png"
   CL=(); [[ -n $CLIPS ]] && IFS=, read -r -a CL <<< "$CLIPS"; rows=("$OUT/row_turn.png"); mot=()
   if [[ -f $OUT/renders/close_head.png ]]; then   # 3x close-ups: surface (relief, granules, creases) that the turntable averages away
-    magick montage -label "$([[ $CLOSE == top ]] && echo top || echo head), 3x close-up" "$OUT/renders/close_head.png" -label "mid-body from above, 3x close-up" "$OUT/renders/close_body.png" \
+    magick montage -label "$CLOSE, 3x close-up" "$OUT/renders/close_head.png" -label "mid-body from above, 3x close-up" "$OUT/renders/close_body.png" \
       -tile 2x1 -geometry 384x384+4+4 -background '#0b2230' -fill white -pointsize 16 "$OUT/row_close.png" && rows+=("$OUT/row_close.png"); fi
   stg=("$OUT"/renders/stage_[0-9].png)   # nullglob: empty unless the model has growth stages (a bare `ls` lists cwd)
   if (( ${#stg[@]} )); then   # plants: growth strip, seed -> bloom at one scale

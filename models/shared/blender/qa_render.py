@@ -1,6 +1,6 @@
 """judge-panel inputs: fixed-rig QA renders of a model .glb for the visual judge.
 Usage: blender -b --factory-startup --python qa_render.py -- <file.glb> <outdir> [golden1.glb golden2.glb ...]
-         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]] [--look] [--close front|top]
+         [--clips a,b] [--pitch deg] [--card-px-per-m n [--card-scale s]] [--look] [--close head|top]
 --look: only look_0..3.png, four turntable angles (plants: the bloom stage) at 256 px, for preflight.sh's look preview
   (colours and outline before a counted build); nothing else is rendered.
 Writes: turn_0..7.png (turntable), close_head.png + close_body.png (3x close-ups for the surface read: the head, or with
@@ -54,7 +54,7 @@ if "--card-scale" in argv:
     i = argv.index("--card-scale")
     CARD_SCALE = float(argv[i + 1])
     del argv[i : i + 2]
-CLOSE = "front"  # --close: where close_head.png looks. creature: the head (+X third); plant and scenery: the top third
+CLOSE = "head"  # --close head|top: where close_head.png looks. creature: the head (+X third); plant and scenery: the top third
 if "--close" in argv:
     i = argv.index("--close")
     CLOSE = argv[i + 1]
@@ -171,10 +171,15 @@ def fit(cam, pts, legacy_scale=1.5):
     loc = cam.location
     cam.location = loc + right * (cx - loc.dot(right)) + up * (cy - loc.dot(up))
     cam.data.ortho_scale = max(w, h, 1e-4) * MARGIN
-    depth = max(zs) - min(zs)
-    cam.data.clip_start = max(1e-4, (min(zs) - cam.location.dot(fwd)) * 0.5)
-    cam.data.clip_end = (max(zs) - cam.location.dot(fwd)) + depth + 1.0
+    set_clip(cam, min(zs), max(zs))
     return cam.data.ortho_scale
+
+
+def set_clip(cam, z0, z1):
+    """Clip range for a model spanning z0..z1 along the camera's forward axis (with room for motion)."""
+    fwd = cam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    cam.data.clip_start = max(1e-4, (z0 - cam.location.dot(fwd)) * 0.5)
+    cam.data.clip_end = (z1 - cam.location.dot(fwd)) + (z1 - z0) + 1.0
 
 
 def frames_pts(objs, frames):
@@ -199,19 +204,18 @@ def close_ups(objs, cam, size):
         return
     if CLOSE == "top":
         top = max(p.z for p in pts)
-        region, yaw, pitch = [p for p in pts if p.z >= top - size / 3], 20, 15
+        head = ([p for p in pts if p.z >= top - size / 3], 20, 15)
     else:
         front = max(p.x for p in pts)
-        region, yaw, pitch = [p for p in pts if p.x >= front - size / 3], 50, 15
-    for name, sel, y, pt in (("head", region, yaw, pitch), ("body", pts, 15, 35)):
-        c = sum(sel, Vector()) / len(sel)
-        aim(cam, c, size, y, pt)  # looks straight at c
+        head = ([p for p in pts if p.x >= front - size / 3], 50, 15)
+    for name, (sel, yaw, pitch) in (("head", head), ("body", (pts, 15, 35))):
+        aim(
+            cam, sum(sel, Vector()) / len(sel), size, yaw, pitch
+        )  # looks straight at the region's centroid
         bpy.context.view_layer.update()
-        loc = cam.location.copy()
-        fit(
-            cam, pts
-        )  # clip range for the whole model (it also slides the camera: put it back on c)
-        cam.location = loc
+        fwd = cam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+        zs = [p.dot(fwd) for p in pts]
+        set_clip(cam, min(zs), max(zs))  # the whole model stays inside the clip range
         cam.data.ortho_scale = size * MARGIN / CLOSE_ZOOM
         shot(f"{OUT}/close_{name}.png")
 
@@ -326,8 +330,7 @@ def card_size_views(objs, cam, C, L):
         + up * ((y0 + y1) / 2 - cam.location.dot(up))
     )
     cam.data.ortho_scale = max(W, H) / ppm  # ortho_scale spans the larger canvas side
-    cam.data.clip_start = max(1e-4, (z0 - cam.location.dot(fwd)) * 0.5)
-    cam.data.clip_end = (z1 - cam.location.dot(fwd)) + (z1 - z0) + 1.0
+    set_clip(cam, z0, z1)
     sc.render.resolution_x, sc.render.resolution_y = W, H
     for label, clip, f in poses:
         if clip:

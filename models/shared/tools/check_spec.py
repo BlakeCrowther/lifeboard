@@ -191,6 +191,12 @@ def body_length(s: dict[str, Any]) -> float:
     return sz.get("length_m", sz.get("height_m", 0))
 
 
+def scale_length(s: dict[str, Any]) -> float:
+    """The size scale-relative things use (relief, motion, shape tolerances): the body length, or the span when a body
+    is wider than long (a crab's span_m, creature CONTRACT.md "Body plans")."""
+    return max(body_length(s), s["size"].get("span_m") or 0)
+
+
 def surface_fails(s: dict[str, Any]) -> list[str]:
     """STYLE.md Form: coarse relief (a baked normal map) and creases where the species has them; never micro-detail."""
     sf = s.get("surface")
