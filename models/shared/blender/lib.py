@@ -343,9 +343,6 @@ def sphere(name: str, radius: float, at: Vec3, segs: int = 16) -> Obj:
 
 
 EYES = []  # filled by eye(); build.py writes it to build_meta.json so shape-check can check eye size after the join
-# STYLE "Eyes": diameter as a fraction of the measured head depth at the eye (mount "head"), or of the body's scale length
-# for an eye raised clear of the body on a stalk (mount "stalk"), where head depth means nothing. (default, min, max)
-EYE_SIZE = {"head": (0.18, 0.10, 0.60), "stalk": (0.04, 0.02, 0.06)}
 
 
 def eye_material() -> bpy.types.Material:
@@ -406,18 +403,19 @@ def _head_depth(trees: list, x: float, ez: float) -> float | None:
     return hi - lo
 
 
-def size_eyes(parts: dict[str, Obj], eye_spec: dict, scale_length: float) -> None:
+def size_eyes(
+    parts: dict[str, Obj], mount: str, size: float, scale_length: float
+) -> None:
     """Size every eye from the spec (STYLE "Eyes"), on the real geometry rather than a number the archetype passes:
     mount "head": diameter = eye.size x the head depth at the eye (_head_depth; fins, eyes, their rings and the mouth
-    left out); mount "stalk": eye.size x the body's scale length. Each eye and its `around` parts scale about the eye's
+    left out); mount "stalk" (an eye raised clear of the body, where head depth means nothing): eye.size x the body's
+    scale length. Sizes and bounds: check_spec.EYE_SIZE. Each eye and its `around` parts scale about the eye's
     centre. Records mount, size, basis_m (the depth or length it was sized against) and the new diameter_m in EYES.
     Run after the archetype's model() and before finalize() joins the parts."""
     from mathutils.bvhtree import BVHTree
 
     if not EYES:
         return
-    mount = eye_spec.get("mount", "head")
-    size = eye_spec.get("size", EYE_SIZE[mount][0])
     trees = []
     if mount == "head":
         bpy.context.view_layer.update()

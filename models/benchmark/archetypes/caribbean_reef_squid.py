@@ -225,9 +225,9 @@ def model(spec):
     eu = 0.095
     for side, sgn in (("eyeL", 1), ("eyeR", -1)):
         ex, ey = _x(eu) * L, sgn * hw * _r(spec, eu)
-        ring = lib.sphere("ring" + side[-1], 0.0053, (ex, ey * 0.99, 0.14 * hh), 12)
+        ring = lib.sphere("eyeRing" + side[-1], 0.0053, (ex, ey * 0.99, 0.14 * hh), 12)
         ring.scale = (1, 0.3, 1)
-        parts["ring" + side[-1]] = ring
+        parts["eyeRing" + side[-1]] = ring
         parts[side] = lib.eye(
             side, 2 * hh, (ex, ey * 0.95, 0.14 * hh), 0.12, 12, around=[ring]
         )
@@ -329,7 +329,7 @@ def material(spec, parts):
             continue  # eyes and mouth come with their own material
         if n.startswith("fin"):
             o.data.materials.append(fm)
-        elif n.startswith("ring"):
+        elif n.startswith("eyeRing"):
             o.data.materials.append(ring_m)
         else:
             o.data.materials.append(m)

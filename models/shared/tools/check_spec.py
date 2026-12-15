@@ -196,10 +196,12 @@ def scale_length(s: dict[str, Any]) -> float:
     return max(body_length(s), s["size"].get("span_m") or 0)
 
 
+# STYLE "Eyes": an eye's diameter as a share of what it is sized against, per mount: (default, min, max, what). The
+# build sizes eyes from it (lib.size_eyes) and spec-check bounds eye.size by it.
 EYE_SIZE = {
-    "head": (0.10, 0.60),
-    "stalk": (0.02, 0.06),
-}  # lib.EYE_SIZE's bounds (STYLE "Eyes")
+    "head": (0.18, 0.10, 0.60, "head depth at the eye"),
+    "stalk": (0.04, 0.02, 0.06, "body length"),
+}
 
 
 def eye_fails(eye: dict[str, Any]) -> list[str]:
@@ -209,12 +211,10 @@ def eye_fails(eye: dict[str, Any]) -> list[str]:
     if mount not in EYE_SIZE:
         return ["eye.mount must be head|stalk"]
     out = []
-    lo, hi = EYE_SIZE[mount]
+    _, lo, hi, what = EYE_SIZE[mount]
     if "size" in eye:
         if not lo <= eye["size"] <= hi:
-            out.append(
-                f"eye.size {lo}-{hi} of {'head depth' if mount == 'head' else 'body length'} (STYLE)"
-            )
+            out.append(f"eye.size {lo}-{hi} of {what} (STYLE)")
         if not eye.get("why"):
             out.append("eye.size needs eye.why: what the real species' eye is like")
     return out

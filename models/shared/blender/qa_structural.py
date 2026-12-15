@@ -124,7 +124,6 @@ if meta_p is None:
 else:
     meta = json.load(open(meta_p))
     eyes = meta.get("eyes", [])
-    sizes = meta.get("eye_size", {})
     if not eyes:
         check(
             "shape-check",
@@ -132,25 +131,15 @@ else:
             True,
             "no lib.eye() calls",
         )
-    for e in eyes:
-        if "mount" not in e:  # built before eyes were sized from the spec
-            check(
-                "shape-check",
-                f"eye {e['name']} sized by build.py",
-                False,
-                "rebuild with blender/build.py",
-            )
-            continue
-        _, lo, hi = sizes.get(e["mount"], (0, 0, 0))
-        basis = "head depth at the eye" if e["mount"] == "head" else "body length"
-        r = e["diameter_m"] / e["basis_m"] if e.get("basis_m") else None
+    for e in eyes:  # build.py sized each eye from the spec (lib.size_eyes); spec-check bounds eye.size
         check(
             "shape-check",
-            f"eye {e['name']} diameter {lo:.0%}-{hi:.0%} of {basis}",
-            r is not None and lo - 1e-6 <= r <= hi + 1e-6,
-            f"{r:.3f}"
-            if r is not None
-            else 'no solid head under the eye at its X (a stalked eye: spec eye.mount "stalk")',
+            f"eye {e['name']} sized against the {'head under it' if e.get('mount', 'head') == 'head' else 'body length'}",
+            bool(e.get("basis_m")),
+            f"{e['size']} x {e['basis_m']} m"
+            if e.get("basis_m")
+            else 'no solid head under the eye at its X (eyes on stalks: spec eye.mount "stalk"), '
+            "or built before eyes were sized (rebuild with blender/build.py)",
         )
 if arms:
     a = arms[0]
