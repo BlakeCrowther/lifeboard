@@ -139,8 +139,7 @@ def main(path: str) -> dict[str, Any]:
         fails.append("symmetry must be bilateral|radial")
     if s.get("mouth", "front") not in {"front", "underside"}:
         fails.append("mouth must be front|underside")
-    if "eye" in s and not 0.08 <= s["eye"].get("ratio", 0.1) <= 0.12:
-        fails.append("eye.ratio 0.08-0.12 (STYLE)")
+    fails += eye_fails(s.get("eye") or {})
     mat = s.get("material", {})
     if not 0.25 <= mat.get("roughness", 0.35) <= 0.55:
         fails.append("material.roughness 0.25-0.55 (STYLE)")
@@ -195,6 +194,30 @@ def scale_length(s: dict[str, Any]) -> float:
     """The size scale-relative things use (relief, motion, shape tolerances): the body length, or the span when a body
     is wider than long (a crab's span_m, creature CONTRACT.md "Body plans")."""
     return max(body_length(s), s["size"].get("span_m") or 0)
+
+
+EYE_SIZE = {
+    "head": (0.10, 0.60),
+    "stalk": (0.02, 0.06),
+}  # lib.EYE_SIZE's bounds (STYLE "Eyes")
+
+
+def eye_fails(eye: dict[str, Any]) -> list[str]:
+    """STYLE "Eyes": eye.size is the diameter as a share of the head depth at the eye (mount "head", the default) or of
+    body length (mount "stalk"); a size that isn't the default says why (the species' real eye, in a sentence)."""
+    mount = eye.get("mount", "head")
+    if mount not in EYE_SIZE:
+        return ["eye.mount must be head|stalk"]
+    out = []
+    lo, hi = EYE_SIZE[mount]
+    if "size" in eye:
+        if not lo <= eye["size"] <= hi:
+            out.append(
+                f"eye.size {lo}-{hi} of {'head depth' if mount == 'head' else 'body length'} (STYLE)"
+            )
+        if not eye.get("why"):
+            out.append("eye.size needs eye.why: what the real species' eye is like")
+    return out
 
 
 def surface_fails(s: dict[str, Any]) -> list[str]:

@@ -343,7 +343,9 @@ def sphere(name: str, radius: float, at: Vec3, segs: int = 16) -> Obj:
 
 
 EYES = []  # filled by eye(); build.py writes it to build_meta.json so shape-check can check eye size after the join
-EYE_RANGE = (0.08, 0.12)  # STYLE: eye diameter as a fraction of body height
+# STYLE "Eyes": diameter as a fraction of the measured head depth at the eye (mount "head"), or of the body's scale length
+# for an eye raised clear of the body on a stalk (mount "stalk"), where head depth means nothing. (default, min, max)
+EYE_SIZE = {"head": (0.18, 0.10, 0.60), "stalk": (0.04, 0.02, 0.06)}
 
 
 def eye_material() -> bpy.types.Material:
@@ -354,11 +356,16 @@ def eye_material() -> bpy.types.Material:
 
 
 def eye(
-    name: str, body_height: float, at: Vec3, frac: float = 0.10, segs: int = 16
+    name: str,
+    body_height: float,
+    at: Vec3,
+    frac: float = 0.10,
+    segs: int = 16,
+    around: list[Obj] | None = None,
 ) -> Obj:
-    """Shared STYLE eye: glossy near-black sphere, diameter = frac x body height (clamped to EYE_RANGE).
-    body_height = the creature's full body depth/height in meters (not counting fins/outgrowths)."""
-    frac = min(max(frac, EYE_RANGE[0]), EYE_RANGE[1])
+    """Shared STYLE eye: glossy near-black sphere at `at`. frac x body_height only sets its first size: size_eyes() then
+    sizes it from the spec (eye.size x the measured head depth), so an archetype places eyes and never decides their
+    size. `around`: parts that belong to the eye (a pale ring) and are scaled with it, about its centre."""
     d = frac * body_height
     o = sphere(name, d / 2, at, segs)
     o.data.materials.append(eye_material())
@@ -366,67 +373,80 @@ def eye(
         {
             "name": name,
             "diameter_m": d,
-            "body_height_m": body_height,
-            "ratio": frac,
             "at": [round(c, 5) for c in at],
+            "around": [a.name for a in around or []],
         }
     )
     return o
 
 
-def measure_eyes(parts: dict[str, Obj]) -> None:
-    """Head depth at each eye, measured on the real geometry (not the body_height an archetype passes to eye()): the
-    vertical extent of the head through the midline at the eye's X, i.e. the span of solid that a vertical line at
-    (eye x, 0) crosses nearest the eye's height (fins, eyes and mouth left out). A stalked eye above a crab's carapace
-    gets the carapace's depth there. Adds head_depth_m and head_ratio (diameter / head depth) to every EYES record.
+def _head_depth(trees: list, x: float, ez: float) -> float | None:
+    """Vertical extent of solid through the midline at X = x: the span that a vertical line at (x, 0) crosses nearest
+    the height ez (inside it, or else closest to it). None when the line misses every part."""
+    spans = []
+    for mw, inv, tree in trees:
+        o, d = (
+            inv @ Vector((x, 0, 10.0)),
+            (inv.to_3x3() @ Vector((0, 0, -1))).normalized(),
+        )
+        zs = []
+        for _ in range(32):  # every crossing of the vertical line, top down
+            hit = tree.ray_cast(o, d)[0]
+            if hit is None:
+                break
+            zs.append((mw @ hit).z)
+            o = hit + d * 1e-5
+        spans += [(zs[i + 1], zs[i]) for i in range(0, len(zs) - 1, 2)]
+    if not spans:
+        return None
+    lo, hi = min(
+        spans,
+        key=lambda s: 0 if s[0] <= ez <= s[1] else min(abs(ez - s[0]), abs(ez - s[1])),
+    )
+    return hi - lo
+
+
+def size_eyes(parts: dict[str, Obj], eye_spec: dict, scale_length: float) -> None:
+    """Size every eye from the spec (STYLE "Eyes"), on the real geometry rather than a number the archetype passes:
+    mount "head": diameter = eye.size x the head depth at the eye (_head_depth; fins, eyes, their rings and the mouth
+    left out); mount "stalk": eye.size x the body's scale length. Each eye and its `around` parts scale about the eye's
+    centre. Records mount, size, basis_m (the depth or length it was sized against) and the new diameter_m in EYES.
     Run after the archetype's model() and before finalize() joins the parts."""
     from mathutils.bvhtree import BVHTree
 
     if not EYES:
         return
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    skip = {r["name"] for r in FLAT_PARTS} | {e["name"] for e in EYES}
-    solids = [
-        o
-        for k, o in parts.items()
-        if o is not None
-        and o.type == "MESH"
-        and not _is_face(k)
-        and not _is_face(o.name)
-        and o.name not in skip
-    ]
-    trees = [
-        (o.matrix_world, o.matrix_world.inverted(), BVHTree.FromObject(o, dg))
-        for o in solids
-    ]
+    mount = eye_spec.get("mount", "head")
+    size = eye_spec.get("size", EYE_SIZE[mount][0])
+    trees = []
+    if mount == "head":
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        skip = {r["name"] for r in FLAT_PARTS} | {
+            n for e in EYES for n in [e["name"], *e["around"]]
+        }
+        trees = [
+            (o.matrix_world, o.matrix_world.inverted(), BVHTree.FromObject(o, dg))
+            for k, o in parts.items()
+            if o is not None
+            and o.type == "MESH"
+            and not _is_face(k)
+            and not _is_face(o.name)
+            and o.name not in skip
+        ]
     for e in EYES:
         x, _, ez = e["at"]
-        spans = []
-        for mw, inv, tree in trees:
-            o, d = (
-                inv @ Vector((x, 0, 10.0)),
-                (inv.to_3x3() @ Vector((0, 0, -1))).normalized(),
-            )
-            zs = []
-            for _ in range(32):  # every crossing of the vertical line, top down
-                hit = tree.ray_cast(o, d)[0]
-                if hit is None:
-                    break
-                zs.append((mw @ hit).z)
-                o = hit + d * 1e-5
-            spans += [(zs[i + 1], zs[i]) for i in range(0, len(zs) - 1, 2)]
-        if not spans:
-            e["head_depth_m"] = e["head_ratio"] = None
-            continue
-        lo, hi = min(
-            spans,
-            key=lambda s: (
-                0 if s[0] <= ez <= s[1] else min(abs(ez - s[0]), abs(ez - s[1]))
-            ),
-        )
-        e["head_depth_m"] = round(hi - lo, 5)
-        e["head_ratio"] = round(e["diameter_m"] / max(hi - lo, 1e-6), 3)
+        basis = scale_length if mount == "stalk" else _head_depth(trees, x, ez)
+        e.update(mount=mount, size=size, basis_m=basis and round(basis, 5))
+        if not basis:
+            continue  # shape-check fails it: the eye is not on a head
+        k = size * basis / e["diameter_m"]
+        c = Vector(e["at"])
+        for n in [e["name"], *e["around"]]:
+            o = bpy.data.objects[n]
+            o.location = c + (o.location - c) * k
+            o.scale = o.scale * k
+        e["diameter_m"] = round(size * basis, 5)
 
 
 MOUTHS = []  # filled by mouth(); build.py writes it (plus the joined part:mouth vertex count) to build_meta.json

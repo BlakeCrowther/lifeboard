@@ -225,16 +225,12 @@ def model(spec):
     eu = 0.095
     for side, sgn in (("eyeL", 1), ("eyeR", -1)):
         ex, ey = _x(eu) * L, sgn * hw * _r(spec, eu)
-        parts[side] = lib.eye(
-            side,
-            2 * hh,
-            (ex, ey * 0.95, 0.14 * hh),
-            spec.get("eye", {}).get("ratio", 0.12),
-            12,
-        )
         ring = lib.sphere("ring" + side[-1], 0.0053, (ex, ey * 0.99, 0.14 * hh), 12)
         ring.scale = (1, 0.3, 1)
         parts["ring" + side[-1]] = ring
+        parts[side] = lib.eye(
+            side, 2 * hh, (ex, ey * 0.95, 0.14 * hh), 0.12, 12, around=[ring]
+        )
     # ---- mouth: dark slit at the centre of the crown, facing forward ----
     parts["mouth"] = lib.mouth(
         spec,

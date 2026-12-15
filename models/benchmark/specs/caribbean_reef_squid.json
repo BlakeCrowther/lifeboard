@@ -49,7 +49,7 @@
     "spot_size": 0.28,
     "flecks": 0.5
   },
-  "eye": { "ratio": 0.12 },
+  "eye": { "size": 0.28, "why": "reef squid have very large eyes for their size, ringed in pale skin" },
   "material": { "roughness": 0.35, "coat": 0.45 },
   "motion": {
     "idle": {

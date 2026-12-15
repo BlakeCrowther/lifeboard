@@ -777,7 +777,8 @@
             "one armature",
             "build_meta.json present (eye size record)",
             "eyes: none tagged eyeL/eyeR (allowed only if body plan has no eyes)",
-            "eye L/R diameter min-max of body height",
+            "eye L/R sized by build.py",
+            "eye L/R diameter min-max of …",
             "bones <= rarity limit",
             "<= 4 influences per vertex",
             "weights normalized",
@@ -1067,7 +1068,7 @@
           s: "mesh, rig, size",
           owner: "qa_structural.py + &lt;kind&gt;/qa.py",
           gate: "shape-check",
-          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec (length along X, <code>span_m</code> across, required once a body is 1.25x wider than long; no longest-axis rule), origin, rig health, eyes and mouth placement, fin taper.",
+          what: "Measures the mesh at rest: triangle and texture budgets, size vs spec (length along X, <code>span_m</code> across, required once a body is 1.25x wider than long; no longest-axis rule), origin, rig health, eye size against the measured head depth (sized by the build from <code>eye.size</code>), eyes and mouth placement, fin taper.",
           fail: "→ build",
         },
         motion: {

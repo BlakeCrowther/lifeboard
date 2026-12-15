@@ -39,7 +39,7 @@
     "walking_legs": { "per_side": 3 },
     "paddles": { "length_ratio": 0.3 }
   },
-  "eye": { "ratio": 0.12 },
+  "eye": { "mount": "stalk", "size": 0.04, "why": "small dark eyes on short stalks above the carapace front" },
   "material": { "roughness": 0.45, "coat": 0.3 },
   "motion": {
     "idle": {

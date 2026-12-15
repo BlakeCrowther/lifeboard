@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_spec import surface_fails
+from check_spec import eye_fails, surface_fails
 
 WHY = "sandpaper skin and sharp keels"
 assert surface_fails({}) == []
@@ -36,4 +36,19 @@ assert surface_fails({"surface": {"why": WHY, "edges": [1]}})
 assert surface_fails(
     {"surface": {"why": WHY, "relief": {"pattern": "rough", "size": "0.02"}}}
 )
+# eyes (STYLE "Eyes"): a share of head depth, or of body length on a stalk; a non-default size says why
+EYE_WHY = "large eyes ringed in pale skin"
+assert eye_fails({}) == []
+assert (
+    eye_fails({"ratio": 0.1}) == []
+)  # older specs: ignored, the build sizes from head depth
+assert eye_fails({"size": 0.28, "why": EYE_WHY}) == []
+assert eye_fails({"size": 0.28})  # no why
+assert eye_fails({"size": 0.7, "why": EYE_WHY})  # bigger than the head allows
+assert eye_fails({"size": 0.05, "why": EYE_WHY})  # a speck
+assert eye_fails({"mount": "stalk", "size": 0.04, "why": "eyes on short stalks"}) == []
+assert eye_fails(
+    {"mount": "stalk", "size": 0.18, "why": EYE_WHY}
+)  # a head share on a stalk
+assert eye_fails({"mount": "tentacle"})
 print("test_check_spec: ok")
