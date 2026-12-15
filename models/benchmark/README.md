@@ -45,6 +45,15 @@ The tranche's goal (December 2026): beat the baseline on at least 6 of 8 pairwis
 
 `results/baseline.json` holds the first run (2026-12-14: sonnet builders and judges on a 4-CPU cloud sandbox without a GPU). The design doc `docs/design/model-pipeline.md` ("Quality and speed tranche") reads it: what each case missed and how an opus judge compared.
 
+## Runs
+
+| Label      | Date       | What changed                                                        | Pairwise vs baseline | Traits | Identity |
+| ---------- | ---------- | ------------------------------------------------------------------- | -------------------- | ------ | -------- |
+| `baseline` | 2026-12-14 | none                                                                | n/a                  | 61%    | 3 of 8   |
+| `relief`   | 2026-12-14 | `STYLE.md` allows relief and edges; spec `surface`, normal-map bake | 2 of 8               | 61%    | 3 of 8   |
+
+`models/out/` does not travel between machines. To compare against a run whose builds are gone, rebuild its renders from the frozen specs and generators (`prepare`, then `build.py` and `verify.sh` per case without `--run`, then `collect <label>`): that is the baseline's final build as long as the library has not changed what it makes from them.
+
 ## Minutes cap
 
 The minutes cap is 90 rather than the nightly 30 because a machine without a GPU (a cloud sandbox) renders the judge sheets in software and would run out of minutes before its second build; the cap is the same for every run, so runs stay comparable. Compare runs only when they used the same machine type, builder model and judge model.
