@@ -11,6 +11,7 @@
     "themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/themes.ts",
     "app-login": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/app-login.ts",
     "app-icon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/app-icon.ts",
+    "widgets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/widgets.ts",
     "themes:previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/theme-previews.ts",
     "test:themes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts",
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/build.ts",

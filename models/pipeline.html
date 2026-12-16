@@ -541,9 +541,12 @@
         at each gate. Pick a kind; click any stage to jump to its details.
       </p>
       <p class="meta">
-        Last reviewed: 2026-12-15 (judge images render with Cycles on the CPU
-        and blockout silhouettes with Workbench, about 15x faster on a machine
-        without a GPU; build and verify write each stage's seconds to
+        Last reviewed: 2026-12-16 (preflight refuses an id or a run with no gate
+        results; a daily run that starts before 06:00 counts as the night
+        before; the live-drift check compares file hashes first; judge images
+        render with Cycles on the CPU and blockout silhouettes with Workbench,
+        about 15x faster on a machine without a GPU; build and verify write each
+        stage's seconds to
         <code>timing.json</code>; <code>models/benchmark/</code> scores pipeline
         changes on a fixed eight-model set; <code>publish-set --starter</code>
         maps only the starter set, for a demo board; a nightly daily routine

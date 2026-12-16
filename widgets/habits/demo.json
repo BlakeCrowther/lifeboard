@@ -1,0 +1,64 @@
+{
+  "at": "",
+  "weekStart": "",
+  "weekEnd": "",
+  "board": "",
+  "habits": [
+    {
+      "name": "Read",
+      "daily": false,
+      "done": 3,
+      "target": 5,
+      "floor": 3
+    },
+    {
+      "name": "Run",
+      "daily": false,
+      "done": 1,
+      "target": 3,
+      "floor": 2
+    },
+    {
+      "name": "Meditate",
+      "daily": false,
+      "done": 4,
+      "target": 4,
+      "floor": 2
+    },
+    {
+      "name": "Drumming",
+      "daily": false,
+      "done": 0,
+      "target": 2,
+      "floor": 1
+    },
+    {
+      "name": "Stretch",
+      "daily": true,
+      "done": 1,
+      "target": 2,
+      "floor": 1
+    },
+    {
+      "name": "Journal",
+      "daily": false,
+      "done": 2,
+      "target": 3,
+      "floor": 1
+    },
+    {
+      "name": "Call a friend",
+      "daily": false,
+      "done": 0,
+      "target": 1,
+      "floor": 1
+    },
+    {
+      "name": "Cook at home",
+      "daily": false,
+      "done": 2,
+      "target": 4,
+      "floor": 2
+    }
+  ]
+}
