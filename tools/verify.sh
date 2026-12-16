@@ -14,6 +14,7 @@ run "public repo tracks no board models (check:public-board)" pnpm -s check:publ
 run "release notes for this version (check:release-notes)" pnpm -s check:release-notes
 run "themes valid and installed (themes --check)" pnpm -s themes --check
 run "no color outside a theme (check:theme-colors)" pnpm -s check:theme-colors
+run "iPhone widgets build in every theme (widgets --check)" pnpm -s widgets --check
 run "game rules vs SPEC.md" pnpm -s spec-check
 run "sim runs (balance report)" pnpm -s sim 20 8
 if [ -d node_modules/typescript ]; then

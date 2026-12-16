@@ -1,0 +1,60 @@
+{
+  "at": "",
+  "day": "",
+  "target": 5,
+  "egg": "rare",
+  "eggAtRisk": true,
+  "hungry": 2,
+  "warnAt": 18,
+  "lastChanceAt": 21,
+  "board": "",
+  "tasks": [
+    {
+      "title": "Renew the parking permit",
+      "note": "Due today",
+      "icon": "car"
+    },
+    {
+      "title": "Plan meals",
+      "note": "",
+      "icon": "fork-knife"
+    },
+    {
+      "title": "Walk Biscuit",
+      "note": "",
+      "icon": "heart"
+    },
+    {
+      "title": "Order printer ink",
+      "note": "",
+      "icon": "envelope"
+    },
+    {
+      "title": "Book the cabin",
+      "note": "Lake trip, step 2",
+      "icon": "house"
+    },
+    {
+      "title": "Assemble bookshelf",
+      "note": "",
+      "icon": "wrench"
+    },
+    {
+      "title": "Sort photo backups",
+      "note": "",
+      "icon": "star"
+    }
+  ],
+  "done": [
+    {
+      "title": "Water the plants",
+      "note": "",
+      "icon": "plant"
+    },
+    {
+      "title": "Reply to Sam",
+      "note": "",
+      "icon": "envelope"
+    }
+  ]
+}
