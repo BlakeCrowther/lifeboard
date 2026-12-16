@@ -1,5 +1,5 @@
 // Lifeboard Today: the next task on a card in the board's theme, the rest of today's tasks below, and what is at stake
-// tonight. Its data.json comes from the board (checks/game_status and today's committed tasks): see the widget-setup skill.
+// tonight. Its data.json comes from the board (checks/game_status and tasks due today or overdue): see the widget-setup skill.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
