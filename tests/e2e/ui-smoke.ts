@@ -403,6 +403,14 @@ async function main(): Promise<void> {
       const restore = page.viewportSize();
       await page.setViewportSize({ width: 400, height: 844 });
       await click('[data-act="tab"][data-val="today"]');
+      /* on a phone the Ecosystem sits right under the card, in view during the drag: software WebGL here draws it at a
+         few frames a second, which slows every pointer move by seconds. Out of the page, the scene pauses. */
+      await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.id = "no-scene";
+        style.textContent = ".today .les-wrap{display:none!important}";
+        document.head.append(style);
+      });
       await page.waitForTimeout(600);
       const id = await page.$eval(
         "#bc-now .task:has([data-drag])",
@@ -457,6 +465,9 @@ async function main(): Promise<void> {
             `drag: dropped on the ${to} title${to === "later" ? " (section folded)" : ""}, the task should land in that section`,
           );
       }
+      await page.evaluate(() => {
+        document.getElementById("no-scene")?.remove();
+      });
       if (restore) await page.setViewportSize(restore);
     } catch (e) {
       errors.push(`drag across the board: ${message(e)}`);
