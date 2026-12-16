@@ -43,7 +43,8 @@
     "main": ["#9fd84a", "#c8ec7a"],
     "accent": "#b2e04a",
     "disc": "#ff7f6b",
-    "seed": "#e9d3a6"
+    "seed": "#e9d3a6",
+    "why": "calibration plant: its palette predates the light/dark rule and the calibration scores depend on it"
   },
   "material": {
     "roughness": 0.4,

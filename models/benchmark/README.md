@@ -47,11 +47,16 @@ The tranche's goal (December 2026): beat the baseline on at least 6 of 8 pairwis
 
 ## Runs
 
-| Label      | Date       | What changed                                                        | Pairwise vs baseline | Traits | Identity |
-| ---------- | ---------- | ------------------------------------------------------------------- | -------------------- | ------ | -------- |
-| `baseline` | 2026-12-14 | none                                                                | n/a                  | 61%    | 3 of 8   |
-| `relief`   | 2026-12-14 | `STYLE.md` allows relief and edges; spec `surface`, normal-map bake | 2 of 8               | 61%    | 3 of 8   |
-| `closeups` | 2026-12-15 | the relief run's builds re-judged on sheets with 3x close-ups       | 4 of 8               | 58%    | 3 of 8   |
+| Label      | Date       | What changed                                                                                                                       | Pairwise vs baseline                                          | Traits | Identity |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ | -------- |
+| `baseline` | 2026-12-14 | none                                                                                                                               | n/a                                                           | 61%    | 3 of 8   |
+| `relief`   | 2026-12-14 | `STYLE.md` allows relief and edges; spec `surface`, normal-map bake                                                                | 2 of 8                                                        | 61%    | 3 of 8   |
+| `closeups` | 2026-12-15 | the relief run's builds re-judged on sheets with 3x close-ups                                                                      | 4 of 8                                                        | 58%    | 3 of 8   |
+| `shading`  | 2026-12-16 | `STYLE.md` "Shading" (`lib.shade`) and the light/dark palette rule; judged shaded vs unshaded, same specs (`results/shading.json`) | 6 of 8 vs unshaded (appeal, 5 judges); ray and drift mat lost | n/a    | n/a      |
+
+Tone-read (`shared/blender/measure_tones.py`) puts a number on how flat a model's colour is: CIE L\* spread and distinct tones over its renders. It is a cheap check before spending judges on a colour or shading change, not a judge: the filefish's shaded build reads no wider on it (countershading evens out top lighting) and still won 5 of 5 judges.
+
+The four plant and prop specs (`sea_oats`, `glasswort`, `oyster_cluster`, `drift_algae_mat`) got new `palette.main` on 2026-12-16 to pass the light/dark rule; the shading run's re-picks, judged in `results/shading.json`.
 
 `models/out/` does not travel between machines. To compare against a run whose builds are gone, rebuild its renders from the frozen specs and generators (`prepare`, then `build.py` and `verify.sh` per case without `--run`, then `collect <label>`): that is the baseline's final build as long as the library has not changed what it makes from them.
 

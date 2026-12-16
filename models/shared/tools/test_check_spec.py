@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_spec import eye_fails, surface_fails
+from check_spec import eye_fails, palette_fails, shading_fails, surface_fails
 
 WHY = "sandpaper skin and sharp keels"
 assert surface_fails({}) == []
@@ -55,4 +55,33 @@ assert eye_fails({"mount": "tentacle"})
 assert eye_fails({"size": "0.2", "why": EYE_WHY})
 assert eye_fails({"size": None, "why": EYE_WHY})
 assert eye_fails({"mount": ["head"]})
+
+# STYLE "Palette": a light and a dark main; near-identical mains (two greens 5 L* apart) fail
+assert palette_fails({"palette": {"main": ["#5f8a3c", "#d9bd6a"]}}) == []
+assert palette_fails({"palette": {"main": ["#8a9a4a", "#9aa856"]}})
+assert palette_fails(
+    {"palette": {"main": ["#5f8a3c"]}}
+)  # one main can't hold two tones
+# STYLE "Shading": optional block, ranges, and a reason to go flatter than the house look
+assert (
+    palette_fails(
+        {
+            "palette": {
+                "main": ["#8a9a4a", "#9aa856"],
+                "why": "shipped asset kept as built",
+            }
+        }
+    )
+    == []
+)
+assert shading_fails({}) == []
+assert shading_fails({"shading": {"strength": "0.3"}})  # a fail, not a TypeError
+assert shading_fails({"shading": {"ao": 0.5, "gradient": "sunlit"}}) == []
+assert shading_fails({"shading": {"ao": 2}})
+assert shading_fails({"shading": {"gradient": "sideways"}})
+assert shading_fails({"shading": {"strength": 0.2}})
+assert (
+    shading_fails({"shading": {"strength": 0.2, "why": "a flat graphic sticker look"}})
+    == []
+)
 print("test_check_spec: ok")
