@@ -1,6 +1,6 @@
 // Builds the board's iPhone widgets (widgets/today, widgets/habits) in a theme: fills the `theme:` block of each
 // widget.js from themes/<id>/theme.md (colors for light and dark mode, the daily and weekly session marks as widget
-// paths), raising any color that misses the widget's contrast floor. The widget-setup skill publishes the result.
+// paths, the flourish, section-header mark, icon style and rounded font where the theme has them), raising any color that misses the widget's contrast floor. The widget-setup skill publishes the result.
 //   node tools/widgets.ts <theme> [--demo] [--out <dir>]   writes <dir>/{today,habits}/ (default widgets/out/<theme>);
 //                                                          --demo adds data.json from widgets/*/demo.json, dated today
 //   node tools/widgets.ts --check                          builds every theme, fails on a problem or a stale template
@@ -13,7 +13,12 @@ import {
   sessionMarkPath,
   sessionMarkSpan,
 } from "../src/packages/themes/lib/session-marks.ts";
-import type { SessionMark } from "../src/packages/themes/lib/slots.ts";
+import type {
+  HeaderStyle,
+  IconStyle,
+  SessionMark,
+} from "../src/packages/themes/lib/slots.ts";
+import { widgetFlourish, type WidgetFlourish } from "./widget-flourish.ts";
 import { addDays, weekStartOf } from "../src/packages/dates/index.ts";
 import { hexRgb, luminance } from "../src/packages/themes/lib/schema.ts";
 import { baseTokens } from "../src/packages/themes/lib/theme-css.ts";
@@ -29,7 +34,7 @@ const WIDGETS = ["today", "habits"] as const;
 const START = "// theme:start",
   END = "// theme:end";
 
-type Step = (string | number)[];
+export type Step = (string | number)[];
 type Pair = { light: string; dark: string };
 interface Mark {
   /** the shape as widget Path steps, x and y from 0 to 1 */
@@ -54,7 +59,17 @@ export interface WidgetTheme {
   empty: Pair;
   daily: Mark;
   weekly: Mark;
+  /** the board's corner decoration, null for none */
+  flourish: WidgetFlourish | null;
+  /** the mark the board puts beside its section headers, and whether it follows the words */
+  header: { mark: HeaderMark | null; after: boolean };
+  /** the Phosphor style for the widget's own icons, from the theme's icon style; null = regular */
+  iconStyle: "fill" | "duotone" | "bold" | null;
+  /** "rounded" when the theme's body font is a rounded face; null = the system font. (Monospaced is too wide for the
+      widgets' rows, so a pixel or mono theme keeps the system font.) */
+  design: "rounded" | null;
 }
+type HeaderMark = "spark" | "leaf" | "play" | "dot" | "rule" | "sign";
 
 /* ---- colors ---- */
 const rgb = (c: string): [number, number, number] => {
@@ -270,6 +285,31 @@ export function widgetMark(mark: SessionMark): { d: Step[]; aspect: number } {
   return { d, aspect: round(h / 16) };
 }
 
+/* ---- the theme's look beyond color ---- */
+/* The board's section header marks (index.html [data-sect]); the widget keeps sentence case, as iOS widgets do. */
+const HEADERS: Record<HeaderStyle, WidgetTheme["header"]> = {
+  plain: { mark: null, after: false },
+  ember: { mark: "spark", after: false },
+  sprig: { mark: "leaf", after: false },
+  sign: { mark: "sign", after: false },
+  tag: { mark: null, after: false },
+  rule: { mark: "rule", after: true },
+  dim: { mark: "rule", after: true },
+  soft: { mark: null, after: false },
+  prompt: { mark: "play", after: false },
+  brush: { mark: "dot", after: true },
+};
+const ICON_STYLE: Record<IconStyle, WidgetTheme["iconStyle"]> = {
+  cutpaper: "duotone",
+  duotone: "duotone",
+  overprint: "duotone",
+  stamp: "fill",
+  patch: "fill",
+  flat: "fill",
+  pixel: "bold",
+  line: null,
+};
+
 /* ---- the theme block ---- */
 /** The page's default for each optional token, as CSS (`var(--x)` or a color-mix of two). */
 const TOKEN_DEFAULTS = new Map(
@@ -359,6 +399,12 @@ export function widgetTheme(theme: Theme): WidgetTheme {
     empty: both((m) => ink[m] + "40"),
     daily: mark("daily"),
     weekly: mark("weekly"),
+    flourish: widgetFlourish(theme.slots.flourish),
+    header: HEADERS[theme.slots.headers],
+    iconStyle: ICON_STYLE[theme.icons.style],
+    design: /Nunito"|Quicksand|Rounded/.test(theme.fonts.body)
+      ? "rounded"
+      : null,
   };
 }
 
@@ -381,6 +427,9 @@ export function widgetThemeProblems(w: WidgetTheme): string[] {
   }
   if (lum(w.card.dark) > 0.08)
     out.push(`dark: card ${w.card.dark} is too bright for a dark ground`);
+  for (const l of w.flourish?.layers ?? [])
+    if (l.d.length > 200 || l.d.length < 2)
+      out.push(`flourish layer has ${String(l.d.length)} path steps`);
   for (const s of ["daily", "weekly"] as const)
     if (w[s].d.length > 200 || w[s].d.length < 3)
       out.push(`${s} mark has ${String(w[s].d.length)} path steps`);

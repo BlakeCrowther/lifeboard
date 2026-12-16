@@ -16,11 +16,39 @@ const hourOf = (now, zone) => +formatOf("en-US", { timeZone: zone, hour: "numeri
 
 // The board's theme. `pnpm widgets <theme>` rewrites this block from themes/<id>/theme.md.
 // theme:start
-const THEME = {"id":"ember","name":"Ember","ground":{"light":"#FFFCF6","dark":"#32302D"},"ink":{"light":"#16130D","dark":"#F3EFE9"},"muted":{"light":"#6B6152","dark":"#B5B0A8"},"accent":{"light":"#B33F02","dark":"#FFA774"},"accent2":{"light":"#E0A526","dark":"#F0C04A"},"card":{"light":"#C44A04","dark":"#893404"},"onCard":{"light":"#FFFFFF","dark":"#FFFFFF"},"warn":{"light":"#C47D00","dark":"#FFB84D"},"empty":{"light":"#16130D40","dark":"#F3EFE940"},"daily":{"d":[["M",0.5,0],["C",0.5,0,0.063,0.45,0.063,0.65],["C",0.063,0.843,0.258,1,0.5,1],["C",0.742,1,0.938,0.843,0.938,0.65],["C",0.938,0.45,0.5,0,0.5,0],["Z"]],"aspect":1.25,"fill":{"light":"#4F8FB3","dark":"#4F8FB3"},"deep":{"light":"#1F5F8A","dark":"#8CC3E6"}},"weekly":{"d":[["M",0.5,0],["L",1,0.25],["L",1,0.75],["L",0.5,1],["L",0,0.75],["L",0,0.25],["Z"]],"aspect":1.25,"fill":{"light":"#E9A93A","dark":"#E9A93A"},"deep":{"light":"#D48A12","dark":"#D48A12"}}};
+const THEME = {"id":"ember","name":"Ember","ground":{"light":"#FFFCF6","dark":"#32302D"},"ink":{"light":"#16130D","dark":"#F3EFE9"},"muted":{"light":"#6B6152","dark":"#B5B0A8"},"accent":{"light":"#B33F02","dark":"#FFA774"},"accent2":{"light":"#E0A526","dark":"#F0C04A"},"card":{"light":"#C44A04","dark":"#893404"},"onCard":{"light":"#FFFFFF","dark":"#FFFFFF"},"warn":{"light":"#C47D00","dark":"#FFB84D"},"empty":{"light":"#16130D40","dark":"#F3EFE940"},"daily":{"d":[["M",0.5,0],["C",0.5,0,0.063,0.45,0.063,0.65],["C",0.063,0.843,0.258,1,0.5,1],["C",0.742,1,0.938,0.843,0.938,0.65],["C",0.938,0.45,0.5,0,0.5,0],["Z"]],"aspect":1.25,"fill":{"light":"#4F8FB3","dark":"#4F8FB3"},"deep":{"light":"#1F5F8A","dark":"#8CC3E6"}},"weekly":{"d":[["M",0.5,0],["L",1,0.25],["L",1,0.75],["L",0.5,1],["L",0,0.75],["L",0,0.25],["Z"]],"aspect":1.25,"fill":{"light":"#E9A93A","dark":"#E9A93A"},"deep":{"light":"#D48A12","dark":"#D48A12"}},"flourish":{"w":240,"h":240,"right":0,"top":0,"layers":[{"d":[["M",1,0],["L",1,0.886],["C",0.511,0.886,0.114,0.489,0.114,0],["Z"]],"tone":"accent2","opacity":0.08,"fill":true},{"d":[["M",1,0],["L",1,0.686],["C",0.621,0.686,0.314,0.379,0.314,0],["Z"]],"tone":"accent","opacity":0.07,"fill":true},{"d":[["M",1,0],["L",1,0.486],["C",0.732,0.486,0.514,0.268,0.514,0],["Z"]],"tone":"accent2","opacity":0.12,"fill":true},{"d":[["M",1,0],["L",1,0.286],["C",0.842,0.286,0.714,0.158,0.714,0],["Z"]],"tone":"accent","opacity":0.12,"fill":true}]},"header":{"mark":"spark","after":false},"iconStyle":"duotone","design":null};
 // theme:end
 const GROUND = THEME.ground, INK = THEME.ink, GRAY = THEME.muted, ACCENT = THEME.accent, CARD = THEME.card, LABEL = THEME.onCard;
 const LEFT = { maxWidth: "infinity", frameAlign: "leading", textAlign: "leading" };
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
+// The theme's look beyond color (THEME, from pnpm widgets): its corner flourish, its section headers, its icon style.
+// flourish: the board's faint corner shapes at scale k, in a slot of sw x sh pt that holds nothing else. The shapes are
+// placed as on the board from the corner of their container, bx right of and by above the slot's top right, and may run
+// past the slot into that corner, never under words.
+const flourish = (sw, sh, k, bx, by, onCard) => {
+  const f = THEME.flourish;
+  if (!f) return null;
+  const w = f.w * k, h = f.h * k, left = sw + bx - f.right * k - w, top = f.top * k - by, tone = n => (onCard && n === "ink" ? THEME.onCard : THEME[n]);
+  const fit = d => d.map(([c, ...v]) => [c, ...v.map((n, i) => (i % 2 ? (top + n * h) / sh : (left + n * w) / sw))]);
+  return ZStack({ width: sw, height: sh }, f.layers.map(l => Path({ d: fit(l.d), width: sw, height: sh, opacity: l.opacity,
+    ...(l.fill ? { fill: tone(l.tone) } : { stroke: tone(l.tone), lineWidth: Math.max(0.75, l.lineWidth * k), lineCap: l.lineCap }) })));
+};
+const MARKS = {
+  spark: () => Capsule({ width: 14, height: 4, fill: THEME.accent }),
+  leaf: () => Path({ d: [["M", 0, 1], ["Q", 0, 0, 1, 0], ["Q", 1, 1, 0, 1], ["Z"]], width: 9, height: 9, fill: THEME.accent, rotation: -12 }),
+  play: () => Path({ d: [["M", 0, 0], ["L", 1, 0.5], ["L", 0, 1], ["Z"]], width: 8, height: 10, fill: THEME.accent }),
+  sign: () => Path({ d: [["M", 0, 0], ["L", 0.65, 0], ["L", 1, 0.5], ["L", 0.65, 1], ["L", 0, 1], ["Z"]], width: 14, height: 10, fill: THEME.accent }),
+  dot: () => RoundedRectangle({ width: 7, height: 7, radius: 1, fill: THEME.accent2 }),
+  rule: () => Rectangle({ height: 1, maxWidth: "infinity", fill: THEME.empty }),
+};
+// a list header with the mark the board puts beside its section headers, before or after the words; bare: no mark
+const head = (words, font, bare) => {
+  const h = THEME.header, mark = h.mark && !bare ? MARKS[h.mark]() : null;
+  return HStack({ spacing: 6, maxWidth: "infinity", frameAlign: "leading" }, h.after ? null : mark,
+    Text(words, { font, weight: "semibold", color: THEME.ink, lineLimit: 1, minScale: 0.75, layoutPriority: 1 }), h.after ? mark : null);
+};
+const iconLook = (color, fill) => ({ color, ...(THEME.iconStyle ? { style: THEME.iconStyle } : {}), ...(THEME.iconStyle === "duotone" ? { fill } : {}) });
+const DESIGN = THEME.design ? { design: THEME.design } : {};
 const text = v => (typeof v === "string" ? v.trim() : "");
 const item = x => ({ title: text(x && x.title) });
 
@@ -46,16 +74,19 @@ const foot = (s, ctx, big) => {
   return HStack({ spacing: 4, ...LEFT }, Icon("egg", { font: 17, style: st.warn ? "fill" : undefined, color: LABEL, label: st.warn ? "Egg at risk" : "Egg" }),
     Text(big ? st.words : st.more ? st.more + " more" : "Safe", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1 }));
 };
-// the card: next up, then the stakes at its foot
+// the card: next up, then the stakes at its foot. With o.slot, the theme's flourish takes the card's top right corner
 const card = (s, ctx, x, o) => link(s, VStack({ align: "leading", spacing: 4, padding: 12, background: CARD, cornerRadius: "concentric", ...FULL, ...o.box },
-  o.label === false ? null : Text("Next up", { font: 15, weight: "semibold", color: LABEL }),
-  Text(x.title, { font: o.z, weight: "bold", color: LABEL, lineLimit: o.lines, minScale: 0.75, ...LEFT, privacy: true }),
+  HStack({ align: "top", spacing: 8, ...LEFT },
+    VStack({ align: "leading", spacing: 2, ...LEFT },
+      o.label === false ? null : Text("Next up", { font: 15, weight: "semibold", color: LABEL }),
+      Text(x.title, { font: o.z, weight: "bold", color: LABEL, lineLimit: o.lines, minScale: 0.75, ...LEFT, privacy: true })),
+    o.slot && THEME.flourish ? flourish(o.slot[0], o.slot[1], 0.35, o.slot[2], o.slot[3], true) : null),
   Spacer({ minLength: 0 }),
   foot(s, ctx, o.big)));
 
 // no data, a new day with no run yet, or all done: a calm card in the same place
 const calm = (ctx, head, words, icon) => VStack({ align: "leading", spacing: 6, ...FULL, padding: 4 },
-  Icon(icon, { font: ctx.family === "small" ? 28 : 34, style: "duotone", color: ACCENT, fill: THEME.accent2, label: head }),
+  Icon(icon, { font: ctx.family === "small" ? 28 : 34, ...iconLook(ACCENT, THEME.accent2), label: head }),
   Spacer({ minLength: 0 }),
   t(head, ctx.family === "small" ? 17 : 20, "bold", LEFT),
   t(words, 15, "regular", { color: GRAY, lineLimit: 2, ...LEFT }));
@@ -87,7 +118,7 @@ widget = {
     return isToday(s, ctx) && s.tasks.length > 0 && hourOf(ctx.now, ctx.timeZone) >= s.warnAt && stakes(s, ctx.now, ctx.timeZone).more > 0;
   },
   render(ctx) {
-    const s = ctx.state, f = ctx.family, H = ctx.height, root = { containerBackground: GROUND, tint: ACCENT, color: INK, lineGap: 3, ...FULL };
+    const s = ctx.state, f = ctx.family, H = ctx.height, root = { containerBackground: GROUND, tint: ACCENT, color: INK, lineGap: 3, ...DESIGN, ...FULL };
     if (!s.at) return VStack(root, calm(ctx, "No list yet", "Your board fills this soon.", "list-checks"));
     if (!isToday(s, ctx)) return VStack(root, calm(ctx, "New day", "Open your board to plan it.", "sun-horizon"));
     if (!s.tasks.length) return VStack(root, calm(ctx, s.done.length ? "All done" : "Clear day", s.done.length ? "Rest easy tonight." : "Add a task on your board.", "check-circle"));
@@ -109,8 +140,8 @@ widget = {
     }
     const xl = f === "extraLarge", n = xl ? 8 : 6, rh = xl ? 44 : 34, ch = H - 40 - 12 - 32 - n * rh;
     return VStack({ ...root, spacing: 12, padding: 4 },
-      card(s, ctx, next, { big: true, label: xl, z: xl ? 28 : 20, lines: xl ? 3 : 1, box: { height: ch, maxHeight: ch, spacing: 2, padding: { horizontal: 12, vertical: 10 }, margin: { horizontal: -4, top: -4 } } }),
-      List({ id: "rest", spacing: 0 }, Header({ height: 32 }, t(rest.length ? "Then " + rest.length + " more" : "Last one today", 17, "semibold", { minScale: 0.9, ...LEFT }),
+      card(s, ctx, next, { big: true, label: xl, z: xl ? 28 : 20, lines: xl ? 3 : 1, box: { height: ch, maxHeight: ch, spacing: 2, padding: { horizontal: 12, vertical: 10 }, margin: { horizontal: -4, top: -4 } }, slot: [64, xl ? 64 : 24, 12, 10] }),
+      List({ id: "rest", spacing: 0 }, Header({ height: 32 }, head(rest.length ? "Then " + rest.length + " more" : "Last one today", 17, old),
         old ? Text({ date: s.at, style: "relative", font: 15, color: GRAY, lineLimit: 1, fixedSize: true }) : null),
         after.map(([x, done]) => row(s, x, done, rh, 15))));
   },
