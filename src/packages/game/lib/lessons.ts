@@ -122,7 +122,8 @@ const emptySource = (): PoolSource => ({
 });
 
 /** How full the lesson pool is (SPEC.md Lessons "Pool"): plays every feeding forward with buildDeck and answerLesson,
-    passing every card, so the numbers are the most the pool can give. intervalsOf: a source's own intervals, if any. */
+    passing every card, so the numbers are the most the pool can give. intervalsOf: a source's own intervals, if any;
+    todayRoom: cards today's feedings still have room for (default the whole day). */
 export function poolStats(
   lessons: Lesson[],
   day: number,
@@ -132,6 +133,7 @@ export function poolStats(
     LessonRules,
     "feedings" | "perFeeding" | "intervals" | "lowFill"
   > = RULES.lessons,
+  todayRoom?: number,
   horizon = 14,
 ): PoolStats {
   const capacity =
@@ -166,7 +168,11 @@ export function poolStats(
     live.some((l) => l.state === "active") && d < day + 3650;
     d++
   ) {
-    const deck = buildDeck(live, d, capacity);
+    const deck = buildDeck(
+      live,
+      d,
+      d === day ? Math.min(capacity, todayRoom ?? capacity) : capacity,
+    );
     if (d < day + horizon) perDay.push(deck.length);
     for (const lesson of deck) {
       for (const s of both(lesson)) {

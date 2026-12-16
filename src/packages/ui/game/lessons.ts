@@ -101,6 +101,9 @@ function lessonRules(): LessonRules {
   for (const k of ["feedings", "perFeeding", "dayStart", "dayEnd"] as const) {
     if (v[k] != null && isFinite(Number(v[k]))) rules[k] = Number(v[k]);
   }
+  /* no room at all would hide lessons for good: the Ecosystem toggle is the way to turn them off */
+  rules.feedings = Math.max(1, Math.floor(rules.feedings));
+  rules.perFeeding = Math.max(1, Math.floor(rules.perFeeding));
   return rules;
 }
 /** Hours since midnight (with minutes as a fraction) at an instant, in the board's zone. */
@@ -133,11 +136,12 @@ const asGameLesson = (l: StoredLesson): Lesson => ({
   state: l.state,
 });
 
-/** Today's deck: due reviews then new lessons (game package buildDeck), from active sources, shuffled the same way all day. */
-function todaysDeck(): string[] {
-  const live = liveLessons();
-  const rules = lessonRules(),
-    feeding = feedingOf(hourOf(Date.now()), rules);
+/** Cards this feeding still has room for, and the later feedings' room today. */
+function roomNow(
+  live: StoredLesson[],
+  rules: LessonRules,
+): { feeding: number; today: number } {
+  const feeding = feedingOf(hourOf(Date.now()), rules);
   /* the cap is per feeding: cards answered earlier in this feeding (lesson touched today, same window) use it up */
   const used = live.filter(
     (l) =>
@@ -145,10 +149,20 @@ function todaysDeck(): string[] {
       dateOfInstant(l.updated_at) === clock.today &&
       feedingOf(hourOf(l.updated_at), rules) === feeding,
   ).length;
+  const left = Math.max(0, rules.perFeeding - used);
+  return {
+    feeding: left,
+    today: left + (rules.feedings - 1 - feeding) * rules.perFeeding,
+  };
+}
+
+/** Today's deck: due reviews then new lessons (game package buildDeck), from active sources, shuffled the same way all day. */
+function todaysDeck(): string[] {
+  const live = liveLessons();
   const ids = buildDeck(
     live.map(asGameLesson),
     dayNumber(clock.today),
-    Math.max(0, rules.perFeeding - used),
+    roomNow(live, lessonRules()).feeding,
   ).map((x) => String(x.id));
   let h = 0;
   for (const c of clock.today) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -180,20 +194,24 @@ export function lessonCard(): string {
 let poolMemo: { key: unknown[]; stats: PoolStats } | null = null;
 function poolNow(): PoolStats {
   const rules = lessonRules(),
+    live = liveLessons(),
+    room = roomNow(live, rules).today,
     key = [
       lessonRun.lessons,
       lessonRun.sources,
       clock.today,
       JSON.stringify(rules),
+      room,
     ];
   if (!poolMemo || key.some((k, i) => k !== poolMemo?.key[i]))
     poolMemo = {
       key,
       stats: poolStats(
-        liveLessons().map(asGameLesson),
+        live.map(asGameLesson),
         dayNumber(clock.today),
         (id) => lessonRun.sources[String(id)]?.intervals ?? undefined,
         rules,
+        room,
       ),
     };
   return poolMemo.stats;
@@ -249,12 +267,16 @@ function poolDays(p: PoolStats, days: 7 | 14): string {
 
 /** Today with nothing due: a quiet row (when the next card comes, Running low) that opens the pool summary. */
 function quietLessonCard(): string {
+  if (!Object.keys(lessonRun.lessons).length) return "";
   const p = poolNow(),
     k = p.perDay.findIndex((n) => n > 0);
+  /* a card due today but not now: this feeding's cards are done, the next feeding has more */
   const status =
     k < 0
       ? "Nothing due"
-      : `Nothing due · next card ${relativeDate(addDays(clock.today, k), clock.today)}`;
+      : k === 0
+        ? `Nothing due now · ${plural(p.perDay[0] ?? 0, "card")} at the next feeding`
+        : `Nothing due · next card ${relativeDate(addDays(clock.today, k), clock.today)}`;
   const open = lessonRun.poolOpen;
   const head = `<button class="les-h les-row" data-act="les-pool" aria-expanded="${String(open)}">${icon("book", 18)}<span class="les-t">Lessons</span><span class="les-hs">${escapeHtml(status)}</span>${p.low ? poolTag : ""}<span class="les-chev" aria-hidden="true">${icon("chevD", 16)}</span></button>`;
   const body = open
@@ -427,6 +449,7 @@ export async function answerCurrentLesson(
   }
   body.updated_at = Date.now();
   lessonRun.lessons[id] = { id, ...body };
+  poolMemo = null;
   const answer: CollectionDoc<"lesson_answers"> = {
     lesson_id: id,
     source_id: l.source_id,

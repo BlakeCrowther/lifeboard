@@ -52,6 +52,18 @@ describe("poolStats", () => {
     expect(poolStats(pool, 0).perDay.slice(0, 3)).toEqual([10, 10, 5]);
   });
 
+  it("today only gets the room its feedings have left", () => {
+    const pool = Array.from({ length: 12 }, (_, k) =>
+      lesson(`o${String(k)}`, 1, 0),
+    );
+    expect(
+      poolStats(pool, 0, undefined, RULES.lessons, 0).perDay.slice(0, 2),
+    ).toEqual([0, 10]);
+    expect(
+      poolStats(pool, 0, undefined, RULES.lessons, 5).perDay.slice(0, 2),
+    ).toEqual([5, 7]);
+  });
+
   it("counts graduated and dropped per source and uses a source's own intervals", () => {
     const pool = [
       lesson("q1", 0, 0, "active", "quotes"),

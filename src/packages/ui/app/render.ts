@@ -100,10 +100,8 @@ function syncGrowViews(): void {
   ] as const) {
     const i = GROW_VIEWS.findIndex((x) => x.id === view.id);
     if (on && i < 0) GROW_VIEWS.push(view);
-    else if (!on && i >= 0) {
-      GROW_VIEWS.splice(i, 1);
-      if (viewState.growView === view.id) viewState.growView = "habits";
-    }
+    else if (!on && i >= 0) GROW_VIEWS.splice(i, 1);
+    if (!on && viewState.growView === view.id) viewState.growView = "habits";
   }
 }
 /** The focused control as a selector key, so focus survives the redraw. */
