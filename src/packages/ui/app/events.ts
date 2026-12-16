@@ -753,6 +753,12 @@ function onClick(e: MouseEvent): void {
         );
       break;
     }
+    case "li-edit":
+      if (
+        (model.listItemsByKey[viewState.listKey] ?? []).some((x) => x.id === id)
+      )
+        openSheet({ kind: "item", list: viewState.listKey, id });
+      break;
     case "li-del":
       void deleteDoc("list_items", id, "Removed");
       break;
