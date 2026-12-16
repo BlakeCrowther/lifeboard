@@ -14,11 +14,15 @@ import {
   sessionMarkSpan,
 } from "../src/packages/themes/lib/session-marks.ts";
 import type {
+  Flourish,
   HeaderStyle,
   IconStyle,
   SessionMark,
 } from "../src/packages/themes/lib/slots.ts";
-import { widgetFlourish, type WidgetFlourish } from "./widget-flourish.ts";
+import {
+  FLOURISH_SHAPES,
+  type FlourishLayer,
+} from "../src/packages/themes/lib/flourish.ts";
 import { addDays, weekStartOf } from "../src/packages/dates/index.ts";
 import { hexRgb, luminance } from "../src/packages/themes/lib/schema.ts";
 import { baseTokens } from "../src/packages/themes/lib/theme-css.ts";
@@ -34,7 +38,7 @@ const WIDGETS = ["today", "habits"] as const;
 const START = "// theme:start",
   END = "// theme:end";
 
-export type Step = (string | number)[];
+type Step = (string | number)[];
 type Pair = { light: string; dark: string };
 interface Mark {
   /** the shape as widget Path steps, x and y from 0 to 1 */
@@ -272,17 +276,59 @@ export function absoluteSteps(path: string): Step[] {
 }
 
 const round = (v: number): number => Math.round(v * 1000) / 1000;
+/** SVG path data as widget Path steps, x and y in 0..1 of the box at x0, y0 that is w x h. */
+const normalizedSteps = (
+  path: string,
+  x0: number,
+  y0: number,
+  w: number,
+  h: number,
+): Step[] =>
+  absoluteSteps(path).map(([cmd, ...xy]) => [
+    cmd as string,
+    ...(xy as number[]).map((v, i) =>
+      round(i % 2 ? (v - y0) / h : (v - x0) / w),
+    ),
+  ]);
 /** A session mark as widget Path steps in its own box (x 2..18, y its span), and that box's height over width. */
 export function widgetMark(mark: SessionMark): { d: Step[]; aspect: number } {
   const [top, bottom] = sessionMarkSpan(mark),
     h = bottom - top;
-  const d = absoluteSteps(sessionMarkPath(mark)).map(([cmd, ...xy]) => [
-    cmd as string,
-    ...(xy as number[]).map((v, i) =>
-      round(i % 2 ? (v - top) / h : (v - 2) / 16),
-    ),
-  ]);
-  return { d, aspect: round(h / 16) };
+  return {
+    d: normalizedSteps(sessionMarkPath(mark), 2, top, 16, h),
+    aspect: round(h / 16),
+  };
+}
+
+/** The board's flourish (FLOURISH_SHAPES) as widget layers in its box of w x h board px, placed as on the board. */
+export interface WidgetFlourish {
+  w: number;
+  h: number;
+  right: number;
+  top: number;
+  layers: (Omit<FlourishLayer, "d"> & { d: Step[] })[];
+}
+/** The flourish as widget layers; null for none. */
+export function widgetFlourish(kind: Flourish): WidgetFlourish | null {
+  if (kind === "none") return null;
+  const {
+    view: [vw, vh],
+    w,
+    h,
+    right,
+    top,
+    layers,
+  } = FLOURISH_SHAPES[kind];
+  return {
+    w,
+    h,
+    right,
+    top,
+    layers: layers.map((l) => ({
+      ...l,
+      d: normalizedSteps(l.d, 0, 0, vw, vh),
+    })),
+  };
 }
 
 /* ---- the theme's look beyond color ---- */

@@ -33,11 +33,11 @@ const cells = (x, w) => {
   return HStack({ spacing: Math.round(w / 4) }, Array.from({ length: n }, (_, i) => cell(i < x.done ? (i < x.target ? "done" : "bonus") : i < x.floor ? "floor" : "open", w, mark)));
 };
 // The theme's look beyond color (THEME, from pnpm widgets): its corner flourish, its section headers, its icon style.
-// flourish: the board's faint corner shapes at scale k, in a slot of sw x sh pt that holds nothing else. The shapes are
+// flourish: the board's faint corner shapes at a third of their size, in a slot of sw x sh pt that holds nothing else. The shapes are
 // placed as on the board from the corner of their container, bx right of and by above the slot's top right, and may run
 // past the slot into that corner, never under words.
-const flourish = (sw, sh, k, bx, by, onCard) => {
-  const f = THEME.flourish;
+const flourish = (sw, sh, bx, by, onCard) => {
+  const f = THEME.flourish, k = 0.35;
   if (!f) return null;
   const w = f.w * k, h = f.h * k, left = sw + bx - f.right * k - w, top = f.top * k - by, tone = n => (onCard && n === "ink" ? THEME.onCard : THEME[n]);
   const fit = d => d.map(([c, ...v]) => [c, ...v.map((n, i) => (i % 2 ? (top + n * h) / sh : (left + n * w) / sw))]);
@@ -58,8 +58,7 @@ const head = (words, font, bare) => {
   return HStack({ spacing: 6, maxWidth: "infinity", frameAlign: "leading" }, h.after ? null : mark,
     Text(words, { font, weight: "semibold", color: THEME.ink, lineLimit: 1, minScale: 0.75, layoutPriority: 1 }), h.after ? mark : null);
 };
-const iconLook = (color, fill) => ({ color, ...(THEME.iconStyle ? { style: THEME.iconStyle } : {}), ...(THEME.iconStyle === "duotone" ? { fill } : {}) });
-const DESIGN = THEME.design ? { design: THEME.design } : {};
+const DESIGN = { design: THEME.design ?? undefined };
 const say = x => x.done + " of " + x.target;
 // the week so far: live (this week's data, not yet past its end), sessions counted toward targets, and the targets
 const tally = (s, ctx) => ({
@@ -117,14 +116,14 @@ widget = {
         list.map(x => row(s, x, h, f === "small", f !== "small"))));
     }
     const n = f === "extraLarge" ? 11 : 6, rh = Math.floor((H - 40 - 74 - 32) / n);
-    return VStack({ ...root, padding: { horizontal: 4, bottom: 4, top: 4 } }, VStack({ spacing: 0, ...FULL },
+    return VStack({ ...root, spacing: 0, padding: { horizontal: 4, bottom: 4, top: 4 } },
       HStack({ align: "top", spacing: 8, height: 74, ...LEFT, frameAlign: "topLeading" }, VStack({ align: "leading", spacing: 2, ...LEFT },
         t("Habits this week", 15, "regular", { color: GRAY }),
         HStack({ spacing: 8, ...LEFT }, t(done + " of " + goal, 34, "bold", { accentable: true, contentTransition: "numericText", minScale: 0.7, layoutPriority: 1 }),
           old ? Text({ date: s.at, style: "relative", font: 15, color: GRAY, lineLimit: 1 }) : t(count(left, "day") + " left", 15, "regular", { color: GRAY }))),
-        flourish(72, 74, 0.35, 20, 20, false)),
+        flourish(72, 74, 20, 20, false)),
       List({ id: "habits", spacing: 0 }, Header({ height: 32 }, head(count(s.habits.length, "habit"), 17)),
-        list.map(x => row(s, x, rh, false)))));
+        list.map(x => row(s, x, rh, false))));
   },
   lockScreen: {
     circular: ctx => {

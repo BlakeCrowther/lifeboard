@@ -22,11 +22,11 @@ const GROUND = THEME.ground, INK = THEME.ink, GRAY = THEME.muted, ACCENT = THEME
 const LEFT = { maxWidth: "infinity", frameAlign: "leading", textAlign: "leading" };
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 // The theme's look beyond color (THEME, from pnpm widgets): its corner flourish, its section headers, its icon style.
-// flourish: the board's faint corner shapes at scale k, in a slot of sw x sh pt that holds nothing else. The shapes are
+// flourish: the board's faint corner shapes at a third of their size, in a slot of sw x sh pt that holds nothing else. The shapes are
 // placed as on the board from the corner of their container, bx right of and by above the slot's top right, and may run
 // past the slot into that corner, never under words.
-const flourish = (sw, sh, k, bx, by, onCard) => {
-  const f = THEME.flourish;
+const flourish = (sw, sh, bx, by, onCard) => {
+  const f = THEME.flourish, k = 0.35;
   if (!f) return null;
   const w = f.w * k, h = f.h * k, left = sw + bx - f.right * k - w, top = f.top * k - by, tone = n => (onCard && n === "ink" ? THEME.onCard : THEME[n]);
   const fit = d => d.map(([c, ...v]) => [c, ...v.map((n, i) => (i % 2 ? (top + n * h) / sh : (left + n * w) / sw))]);
@@ -47,8 +47,8 @@ const head = (words, font, bare) => {
   return HStack({ spacing: 6, maxWidth: "infinity", frameAlign: "leading" }, h.after ? null : mark,
     Text(words, { font, weight: "semibold", color: THEME.ink, lineLimit: 1, minScale: 0.75, layoutPriority: 1 }), h.after ? mark : null);
 };
-const iconLook = (color, fill) => ({ color, ...(THEME.iconStyle ? { style: THEME.iconStyle } : {}), ...(THEME.iconStyle === "duotone" ? { fill } : {}) });
-const DESIGN = THEME.design ? { design: THEME.design } : {};
+const iconLook = (color, fill) => ({ color, style: THEME.iconStyle ?? undefined, fill: THEME.iconStyle === "duotone" ? fill : undefined });
+const DESIGN = { design: THEME.design ?? undefined };
 const text = v => (typeof v === "string" ? v.trim() : "");
 const item = x => ({ title: text(x && x.title) });
 
@@ -80,7 +80,7 @@ const card = (s, ctx, x, o) => link(s, VStack({ align: "leading", spacing: 4, pa
     VStack({ align: "leading", spacing: 2, ...LEFT },
       o.label === false ? null : Text("Next up", { font: 15, weight: "semibold", color: LABEL }),
       Text(x.title, { font: o.z, weight: "bold", color: LABEL, lineLimit: o.lines, minScale: 0.75, ...LEFT, privacy: true })),
-    o.slot && THEME.flourish ? flourish(o.slot[0], o.slot[1], 0.35, o.slot[2], o.slot[3], true) : null),
+    o.slot ? flourish(...o.slot, true) : null),
   Spacer({ minLength: 0 }),
   foot(s, ctx, o.big)));
 

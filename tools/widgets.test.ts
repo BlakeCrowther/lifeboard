@@ -6,12 +6,12 @@ import {
   lift,
   mix,
   themed,
+  widgetFlourish,
   widgetMark,
   widgetTheme,
   widgetThemeProblems,
 } from "./widgets.ts";
 import { loadThemes } from "./themes.ts";
-import { widgetFlourish } from "./widget-flourish.ts";
 
 describe("absoluteSteps", () => {
   it("turns relative, H/V and arc commands into absolute M L C Z", () => {
