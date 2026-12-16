@@ -91,6 +91,8 @@ export interface PoolSource {
   learning: number;
   graduated: number;
   dropped: number;
+  /** every lesson, whatever its state */
+  total: number;
   /** reviews left until every active lesson graduates, if each is passed when it comes up */
   reviewsLeft: number;
   /** the day of the last review; null when nothing is active */
@@ -102,12 +104,22 @@ export interface PoolStats extends PoolSource {
   perDay: number[];
   /** cards a day the board has room for (feedings × perFeeding) */
   capacity: number;
-  /** share of the next 7 days' room the pool fills, 0..1 */
-  weekFill: number;
-  /** weekFill under rules.lowFill, or nothing active: time to add a source */
+  /** cards in the next 7 days, against room for 7 × capacity */
+  weekCards: number;
+  /** the week fills under rules.lowFill of its room, or nothing is active: time to add a source */
   low: boolean;
   bySource: Record<string, PoolSource>;
 }
+
+const emptySource = (): PoolSource => ({
+  fresh: 0,
+  learning: 0,
+  graduated: 0,
+  dropped: 0,
+  total: 0,
+  reviewsLeft: 0,
+  lastDay: null,
+});
 
 /** How full the lesson pool is (SPEC.md Lessons "Pool"): plays every feeding forward with buildDeck and answerLesson,
     passing every card, so the numbers are the most the pool can give. intervalsOf: a source's own intervals, if any. */
@@ -124,26 +136,28 @@ export function poolStats(
 ): PoolStats {
   const capacity =
     Math.max(1, rules.feedings | 0) * Math.max(0, rules.perFeeding | 0);
-  const bySource: Record<string, PoolSource> = {};
-  const sourceOf = (lesson: Lesson): PoolSource =>
-    (bySource[String(lesson.sourceId)] ??= {
-      fresh: 0,
-      learning: 0,
-      graduated: 0,
-      dropped: 0,
-      reviewsLeft: 0,
-      lastDay: null,
-    });
+  const total = emptySource(),
+    bySource: Record<string, PoolSource> = {};
+  /* the pool's totals and its source's, counted together */
+  const both = (lesson: Lesson): PoolSource[] => [
+    total,
+    (bySource[String(lesson.sourceId)] ??= emptySource()),
+  ];
   const live: Lesson[] = [];
   for (const lesson of lessons) {
-    const source = sourceOf(lesson);
-    if (lesson.state === "graduated") source.graduated++;
-    else if (lesson.state === "dropped") source.dropped++;
-    else {
-      if (lesson.level > 0) source.learning++;
-      else source.fresh++;
-      live.push({ ...lesson });
+    const key =
+      lesson.state === "graduated"
+        ? "graduated"
+        : lesson.state === "dropped"
+          ? "dropped"
+          : lesson.level > 0
+            ? "learning"
+            : "fresh";
+    for (const s of both(lesson)) {
+      s[key]++;
+      s.total++;
     }
+    if (lesson.state === "active") live.push({ ...lesson });
   }
   const perDay: number[] = [];
   /* a deck only shrinks the active set, so this ends; the cap guards an empty room (perFeeding 0) */
@@ -155,9 +169,10 @@ export function poolStats(
     const deck = buildDeck(live, d, capacity);
     if (d < day + horizon) perDay.push(deck.length);
     for (const lesson of deck) {
-      const source = sourceOf(lesson);
-      source.reviewsLeft++;
-      source.lastDay = d;
+      for (const s of both(lesson)) {
+        s.reviewsLeft++;
+        s.lastDay = d;
+      }
       answerLesson(
         lesson,
         "advance",
@@ -167,25 +182,13 @@ export function poolStats(
     }
   }
   while (perDay.length < horizon) perDay.push(0);
-  const sum = (
-    key: "fresh" | "learning" | "graduated" | "dropped" | "reviewsLeft",
-  ): number => Object.values(bySource).reduce((n, s) => n + s[key], 0);
-  const lastDays = Object.values(bySource)
-    .map((s) => s.lastDay)
-    .filter((d): d is number => d != null);
-  const weekFill =
-    perDay.slice(0, 7).reduce((a, b) => a + b, 0) / (7 * capacity || 1);
+  const weekCards = perDay.slice(0, 7).reduce((a, b) => a + b, 0);
   return {
-    fresh: sum("fresh"),
-    learning: sum("learning"),
-    graduated: sum("graduated"),
-    dropped: sum("dropped"),
-    reviewsLeft: sum("reviewsLeft"),
-    lastDay: lastDays.length ? Math.max(...lastDays) : null,
+    ...total,
     perDay,
     capacity,
-    weekFill,
-    low: !live.length || weekFill < rules.lowFill,
+    weekCards,
+    low: !live.length || weekCards < rules.lowFill * 7 * capacity,
     bySource,
   };
 }

@@ -60,6 +60,7 @@ export {
   type ResidentStatus,
   type Residents,
 } from "./lib/residents.ts";
+export { dateOfDayNumber, dayNumber } from "./lib/day-history.ts";
 export {
   answerLesson,
   buildDeck,

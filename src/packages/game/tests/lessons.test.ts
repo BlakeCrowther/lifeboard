@@ -28,7 +28,7 @@ describe("poolStats", () => {
       reviewsLeft: 16,
     });
     expect(stats.perDay).toEqual([0, 0, 2, 0, 4, 1, 0, 0, 0, 5, 2, 0, 0, 0]);
-    expect(stats.weekFill).toBeCloseTo(7 / 70);
+    expect(stats.weekCards).toBe(7);
     expect(stats.low).toBe(true);
     /* b2: passed on day 5 (level 3, back in 21 days), graduates on day 26 */
     expect(stats.lastDay).toBe(26);
