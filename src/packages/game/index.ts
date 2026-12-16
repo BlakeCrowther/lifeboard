@@ -60,15 +60,19 @@ export {
   type ResidentStatus,
   type Residents,
 } from "./lib/residents.ts";
+export { dateOfDayNumber, dayNumber } from "./lib/day-history.ts";
 export {
   answerLesson,
   buildDeck,
   feedingOf,
   newLesson,
+  poolStats,
   rungOf,
   sourceDone,
   type Lesson,
   type LessonAction,
+  type PoolSource,
+  type PoolStats,
 } from "./lib/lessons.ts";
 export {
   BOARD_LOG_DAYS,

@@ -34,6 +34,7 @@ import {
   nextLesson,
   openLessons,
   pickLessonChoice,
+  togglePool,
 } from "../game/lessons.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
@@ -931,6 +932,9 @@ function onClick(e: MouseEvent): void {
       break;
     case "les-open":
       openLessons();
+      break;
+    case "les-pool":
+      togglePool();
       break;
     case "les-close":
       closeLessons();

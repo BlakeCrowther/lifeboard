@@ -29,5 +29,11 @@ export const COLLECTION_VIEW: Area = {
   label: "Collection",
   icon: "star",
 };
+/** Grow's lesson pool, while the Ecosystem is on (lessons only show then). */
+export const LESSONS_VIEW: Area = {
+  id: "lessons",
+  label: "Lessons",
+  icon: "book",
+};
 export const isTab = (id: string | undefined): id is Tab =>
   TABS.some((t) => t.id === id);
