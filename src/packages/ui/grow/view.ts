@@ -1,6 +1,8 @@
-/* The Grow tab: Habits (stats band, records, logbook), Goals (a line per quarter), and with the game on, Collection. */
+/* The Grow tab: Habits (stats band, records, logbook), Goals (a line per quarter), with the game on Collection, and with the
+   Ecosystem on Lessons (the pool). */
 import { loadedGarden } from "../game/game-modules.ts";
 import { currentGame, gameRun, listenKeepsakes } from "../game/game.ts";
+import { lessonPoolView } from "../game/lessons.ts";
 import { GROW_VIEWS } from "../shared/areas.ts";
 import { GOAL_CATEGORY_ICONS, type Goal } from "../board-model.ts";
 import { clock } from "../shared/clock.ts";
@@ -81,6 +83,7 @@ export function viewGrow(): string {
   const view = viewState.growView;
   let body: string;
   if (view === "collection") body = collectionBody();
+  else if (view === "lessons") body = lessonPoolView();
   else if (view === "habits") {
     body = habitsBody();
     const hidden = model.hiddenHabits;

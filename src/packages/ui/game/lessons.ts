@@ -4,18 +4,21 @@
    the card so the scene (creatures feeding) stays in view. */
 import { textOf } from "../shared/format.ts";
 import { dateOfInstant, timeZone } from "../../dates/clock.ts";
+import { relativeDate, weekdayOf } from "../../dates/index.ts";
 import { validate, type CollectionDoc } from "../../db/schema.ts";
 import {
   RULES,
   answerLesson,
   buildDeck,
   feedingOf,
+  poolStats,
   rungOf,
+  type Lesson,
   type LessonAction,
   type LessonRules,
 } from "../../game/index.ts";
 import { useDb } from "../shared/artifact-runtime.ts";
-import { clock } from "../shared/clock.ts";
+import { clock, weekdayShortName } from "../shared/clock.ts";
 import { escapeHtml, plural } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { ecosystemOn } from "../shared/prefs.ts";
@@ -42,6 +45,8 @@ export const lessonRun = {
   feedback: null as { rung: Rung; right: boolean } | null,
   /** cards answered this deck */
   answered: 0,
+  /** Today's quiet row (no cards due) shows the pool summary */
+  poolOpen: false,
 };
 const dayNumber = (date: string): number =>
   Math.round(Date.parse(date + "T00:00:00Z") / 864e5);
@@ -110,12 +115,24 @@ function hourOf(ms: number): number {
 const rungNow = (l: StoredLesson): Rung | undefined =>
   l.rungs[rungOf(l.level, l.rungs.length)];
 
-/** Today's deck: due reviews then new lessons (game package buildDeck), from active sources, shuffled the same way all day. */
-function todaysDeck(): string[] {
-  const live = Object.values(lessonRun.lessons).filter((l) => {
+/** Lessons of active sources: the only ones that reach a deck. */
+const liveLessons = (): StoredLesson[] =>
+  Object.values(lessonRun.lessons).filter((l) => {
     const s = lessonRun.sources[l.source_id];
     return s && (s.status || "active") === "active";
   });
+const asGameLesson = (l: StoredLesson): Lesson => ({
+  id: l.id,
+  sourceId: l.source_id,
+  format: "",
+  level: l.level,
+  due: dayNumber(l.due),
+  state: l.state,
+});
+
+/** Today's deck: due reviews then new lessons (game package buildDeck), from active sources, shuffled the same way all day. */
+function todaysDeck(): string[] {
+  const live = liveLessons();
   const rules = lessonRules(),
     feeding = feedingOf(hourOf(Date.now()), rules);
   /* the cap is per feeding: cards answered earlier in this feeding (lesson touched today, same window) use it up */
@@ -126,14 +143,7 @@ function todaysDeck(): string[] {
       feedingOf(hourOf(l.updated_at), rules) === feeding,
   ).length;
   const ids = buildDeck(
-    live.map((l) => ({
-      id: l.id,
-      sourceId: l.source_id,
-      format: "",
-      level: l.level,
-      due: dayNumber(l.due),
-      state: l.state,
-    })),
+    live.map(asGameLesson),
     dayNumber(clock.today),
     Math.max(0, rules.perFeeding - used),
   ).map((x) => String(x.id));
@@ -155,13 +165,113 @@ export function lessonCard(): string {
     n = lessonRun.deck
       ? lessonRun.deck.length - lessonRun.position
       : todaysDeck().length;
-  if (!open && !n) return "";
+  if (!open && !n) return quietLessonCard();
   const status = `<span class="les-hs">${open ? "Feeding the ecosystem below" : `${plural(n, "card")} ready · each one feeds the ecosystem`}</span>`;
   const head = open
     ? `<div class="les-h">${icon("book", 18)}<h3 class="les-t">Lessons</h3>${status}<button class="km-x les-x" data-act="les-close" aria-label="Close lessons"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`
     : `<button class="les-h les-row" data-act="les-open" aria-label="Start lessons: ${plural(n, "card")} ready">${icon("book", 18)}<span class="les-t">Lessons</span><span class="ct num">${String(n)}</span>${status}<span class="les-go" aria-hidden="true">Start${icon("chevR", 16)}</span></button>`;
   return `<section class="sec z-les" aria-label="Lessons"><div class="card les-in${open ? " on" : ""}">${head}${open ? lessonBody() : ""}</div></section>`;
 }
+/** The lesson pool (SPEC.md Lessons "Pool") from active sources, with the board's lesson rules. */
+function poolNow(): ReturnType<typeof poolStats> {
+  return poolStats(
+    liveLessons().map(asGameLesson),
+    dayNumber(clock.today),
+    (id) => lessonRun.sources[String(id)]?.intervals ?? undefined,
+    lessonRules(),
+  );
+}
+/** "Jan 11", or "today"/"tomorrow"/a weekday within the week. */
+const whenDay = (day: number): string =>
+  relativeDate(dateOfDayNumber(day), clock.today);
+const nextCardDay = (perDay: number[]): number | null => {
+  const k = perDay.findIndex((n) => n > 0);
+  return k < 0 ? null : dayNumber(clock.today) + k;
+};
+const poolTag = '<span class="chip hot les-low">Running low</span>';
+/** One line on how the pool stands: when it runs dry, or that it is empty. */
+function poolLine(p: ReturnType<typeof poolStats>): string {
+  if (p.lastDay == null)
+    return "No lessons are waiting. Add a source to bring them back.";
+  const fresh = p.fresh
+    ? `${plural(p.fresh, "new lesson")} still to start`
+    : "No new lessons are left";
+  return `${fresh}, and the last review is ${whenDay(p.lastDay)}. After that the deck stays empty until you add a source.`;
+}
+const ADD_HINT =
+  'To add more, tell Claude <b>"make lessons from …"</b> with a book, video or article.';
+function poolCounts(p: ReturnType<typeof poolStats>): string {
+  const tile = (n: number, label: string): string =>
+    `<div class="les-tile"><span class="les-n2 num">${String(n)}</span><span>${label}</span></div>`;
+  return `<div class="les-tiles">${tile(p.fresh, "New")}${tile(p.learning, "Learning")}${tile(p.graduated, "Graduated")}</div>`;
+}
+/** Cards per day as a row of day cells (Today) or bars against the day's room (Grow). */
+function poolDays(
+  p: ReturnType<typeof poolStats>,
+  days: number,
+  bars: boolean,
+): string {
+  const today = dayNumber(clock.today),
+    shown = p.perDay.slice(0, days);
+  const label = shown
+    .map((n, k) => (n ? `${plural(n, "card")} ${whenDay(today + k)}` : ""))
+    .filter(Boolean)
+    .join(", ");
+  const cells = shown
+    .map((n, k) => {
+      const wd = weekdayShortName(weekdayOf(dateOfDayNumber(today + k)));
+      return bars
+        ? `<div class="les-bar"><i style="height:${String(Math.min(100, Math.max(3, (n / p.capacity) * 100)))}%"${n ? ' class="on"' : ""}></i><span>${escapeHtml(wd.slice(0, 1))}</span></div>`
+        : `<div class="les-day"><b class="num${n ? " on" : ""}">${String(n)}</b><span>${escapeHtml(wd.slice(0, 2))}</span></div>`;
+    })
+    .join("");
+  return `<div class="${bars ? "les-bars" : "les-days"}" role="img" aria-label="Cards due: ${escapeHtml(label || "none")}">${cells}</div>`;
+}
+
+/** Today with nothing due: a quiet row (when the next card comes, Running low) that opens the pool summary. */
+function quietLessonCard(): string {
+  const p = poolNow(),
+    next = nextCardDay(p.perDay);
+  const status =
+    next == null ? "Nothing due" : `Nothing due · next card ${whenDay(next)}`;
+  const open = lessonRun.poolOpen;
+  const head = `<button class="les-h les-row" data-act="les-pool" aria-expanded="${String(open)}">${icon("book", 18)}<span class="les-t">Lessons</span><span class="les-hs">${escapeHtml(status)}</span>${p.low ? poolTag : ""}<span class="les-chev" aria-hidden="true">${icon("chevD", 16)}</span></button>`;
+  const body = open
+    ? `<div class="les-pool"><p class="les-pl">${escapeHtml(poolLine(p))}</p>${poolCounts(p)}<p class="les-sub">Next 7 days</p>${poolDays(p, 7, false)}<p class="les-pl">${ADD_HINT}</p><button class="link" data-act="go" data-to="grow/lessons">See the whole pool</button></div>`
+    : "";
+  return `<section class="sec z-les" aria-label="Lessons"><div class="card les-in les-quiet">${head}${body}</div></section>`;
+}
+
+/** Grow › Lessons: how full the pool is, the next 14 days against the day's room, and each source. */
+export function lessonPoolView(): string {
+  void listenLessons();
+  if (lessonRun.loaded !== 3)
+    return '<div class="card pad" style="margin-top:14px"><p class="empty">Loading lessons…</p></div>';
+  const p = poolNow();
+  const head = p.low
+    ? `<p class="dio-k">Running low</p><h3 class="dio-h">${p.lastDay == null ? "No lessons waiting" : `Lessons run dry after ${escapeHtml(whenDay(p.lastDay))}`}</h3>`
+    : `<p class="dio-k">Pool</p><h3 class="dio-h">${p.lastDay == null ? "No lessons waiting" : `Lessons until ${escapeHtml(whenDay(p.lastDay))}`}</h3>`;
+  const fill = Math.round(p.weekFill * 7 * p.capacity);
+  const health = `<section class="card pad les-health${p.low ? " low" : ""}" aria-label="Pool health">${head}<p class="les-pl">${escapeHtml(poolLine(p))} The next 7 days fill ${String(fill)} of ${String(7 * p.capacity)} card slots.</p><p class="les-pl">${ADD_HINT}</p></section>`;
+  const summary = `${poolCounts(p)}<p class="les-pl muted">${plural(p.reviewsLeft, "review")} left before every lesson graduates.</p>`;
+  const chart = `<section class="card pad" aria-label="Cards due, next 14 days"><div class="les-ch2"><h3 class="les-t">Cards due, next 14 days</h3><span class="les-sub">room for ${String(p.capacity)} a day</span></div>${poolDays(p, 14, true)}<p class="les-sub">The dashed line is a full day: every feeding's cards.</p></section>`;
+  const rows = Object.entries(p.bySource)
+    .map(([id, s]) => {
+      const src = lessonRun.sources[id],
+        total = s.fresh + s.learning + s.graduated + s.dropped || 1,
+        pct = (n: number): string => `${String((n / total) * 100)}%`;
+      return `<div class="les-src"><div class="les-ch2"><b>${escapeHtml(src?.title || id)}</b><span class="les-sub">${escapeHtml(src?.type ?? "")} · ${escapeHtml((src?.ladder ?? []).map((f) => (f === "tap" ? "Read" : f === "recall" ? "Recall" : "Apply")).join(" → "))}</span></div><div class="les-split" aria-hidden="true"><i class="g" style="width:${pct(s.graduated)}"></i><i class="l" style="width:${pct(s.learning)}"></i><i class="f" style="width:${pct(s.fresh)}"></i></div><p class="les-sub">${plural(s.fresh + s.learning + s.graduated + s.dropped, "lesson")}: ${String(s.fresh)} new, ${String(s.learning)} learning, ${String(s.graduated)} graduated${s.dropped ? `, ${String(s.dropped)} dropped` : ""}.${s.lastDay == null ? "" : ` Last review ${escapeHtml(whenDay(s.lastDay))}.`}</p></div>`;
+    })
+    .join("");
+  const sources = `<section class="card pad" aria-label="Sources"><h3 class="les-t">Sources</h3>${rows || '<p class="empty">No active sources.</p>'}</section>`;
+  return `<div class="les-grow"><div class="les-col">${health}${summary}</div><div class="les-col">${chart}${sources}</div></div>`;
+}
+
+export function togglePool(): void {
+  lessonRun.poolOpen = !lessonRun.poolOpen;
+  render();
+}
+
 const normalized = (v: unknown): string =>
   textOf(v)
     .normalize("NFD")

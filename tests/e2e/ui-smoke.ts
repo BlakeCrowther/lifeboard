@@ -786,6 +786,61 @@ async function main(): Promise<void> {
       "ui-smoke: riddle marker, riddle log line, queue and nudge checked",
     );
 
+    /* the lesson pool: with nothing due, Today keeps a quiet Lessons row (Running low) that opens the pool summary and
+       links to Grow › Lessons, which charts the next 14 days and lists each source */
+    {
+      const day = (offset: number): string =>
+        new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+      const rung = { format: "tap", prompt: "An idea" };
+      const pool = await openBoard(browser, "lesson pool", {
+        ...board,
+        sources: {
+          book: {
+            title: "A <i>Book</i>",
+            type: "book",
+            ladder: ["tap"],
+            status: "active",
+            created_at: 1,
+          },
+        },
+        lessons: Object.fromEntries(
+          [2, 4, 9].map((offset, k) => [
+            `book-0${String(k)}`,
+            {
+              source_id: "book",
+              level: 3,
+              due: day(offset),
+              state: "active",
+              rungs: [rung],
+              created_at: 1,
+            },
+          ]),
+        ),
+      });
+      try {
+        await pool.waitForSelector('[data-act="les-pool"]', {
+          timeout: 10000,
+        });
+        if (!(await pool.locator(".les-quiet .les-low").count()))
+          errors.push("a thin lesson pool should be tagged Running low");
+        await pool.locator('[data-act="les-pool"]').first().click();
+        if ((await pool.locator(".les-days .les-day").count()) !== 7)
+          errors.push("the open pool row should show the next 7 days");
+        await pool.locator('[data-act="go"][data-to="grow/lessons"]').click();
+        await pool.waitForSelector(".les-bars", { timeout: 5000 });
+        if ((await pool.locator(".les-bars .les-bar").count()) !== 14)
+          errors.push("Grow › Lessons should chart 14 days");
+        if (
+          !(await pool.locator(".les-src").getByText("A <i>Book</i>").count())
+        )
+          errors.push("Grow › Lessons should list the source, as text");
+      } catch (e) {
+        errors.push(`lesson pool: ${message(e)}`);
+      }
+      await pool.close();
+      console.log("ui-smoke: lesson pool row and Grow › Lessons checked");
+    }
+
     /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
        gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */
     const isoDay = (offset: number): string =>

@@ -10,6 +10,7 @@ import { boardListKinds, viewLists } from "../lists/view.ts";
 import { viewPlan } from "../plan/view.ts";
 import {
   COLLECTION_VIEW,
+  LESSONS_VIEW,
   GROW_VIEWS,
   LIFE_AREAS,
   TABS,
@@ -20,7 +21,7 @@ import { clock } from "../shared/clock.ts";
 import { recordCommitments } from "../shared/commitments.ts";
 import { escapeHtml, plural } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
-import { gameOn } from "../shared/prefs.ts";
+import { ecosystemOn, gameOn } from "../shared/prefs.ts";
 import { setRenderer } from "../shared/redraw.ts";
 import { refreshBoard } from "../shared/refresh.ts";
 import { freezeClosedDays } from "../shared/rings.ts";
@@ -91,14 +92,18 @@ export function onScroll(): void {
   if (barDisplay) barDisplay.tabIndex = show ? 0 : -1;
 }
 
-/** With the game on, Grow gets a third view: dioramas and pressed plants. */
+/** With the game on, Grow gets Collection (dioramas and pressed plants); with the Ecosystem on, Lessons (the pool). */
 function syncGrowViews(): void {
-  const i = GROW_VIEWS.findIndex((x) => x.id === COLLECTION_VIEW.id);
-  if (gameOn() && i < 0) GROW_VIEWS.push(COLLECTION_VIEW);
-  else if (!gameOn() && i >= 0) {
-    GROW_VIEWS.splice(i, 1);
-    if (viewState.growView === COLLECTION_VIEW.id)
-      viewState.growView = "habits";
+  for (const [view, on] of [
+    [COLLECTION_VIEW, gameOn()],
+    [LESSONS_VIEW, ecosystemOn()],
+  ] as const) {
+    const i = GROW_VIEWS.findIndex((x) => x.id === view.id);
+    if (on && i < 0) GROW_VIEWS.push(view);
+    else if (!on && i >= 0) {
+      GROW_VIEWS.splice(i, 1);
+      if (viewState.growView === view.id) viewState.growView = "habits";
+    }
   }
 }
 /** The focused control as a selector key, so focus survives the redraw. */
