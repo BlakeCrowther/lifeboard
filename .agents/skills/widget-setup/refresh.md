@@ -19,9 +19,9 @@ BOARD: artifact slug <board slug> (url <board url>). Zone <tz>. TODAY = today's 
 1. Read: checks/game_status (use value.nudge), tasks with committed_days array-contains TODAY, all habits, habit_sessions with date >= the WEEK's first day.
 
 2. TODAY widget, artifact slug <today widget slug>. Write data.json:
-{"at": now in UTC ISO 8601 with Z, "day": TODAY, "target": nudge.tasks.target, "egg": nudge.egg.rarity (or ""), "eggAtRisk": nudge.egg.atRisk === true, "hungry": nudge.residents.hungerTonight (or 0), "warnAt": nudge.dusk.warnAt (or 18), "lastChanceAt": nudge.dusk.lastChanceAt (or 21), "board": the board url above,
+{"at": now in UTC ISO 8601 with Z, "day": TODAY, "target": nudge.tasks.target, "egg": nudge.egg.rarity (or ""), "eggAtRisk": nudge.egg.atRisk === true, "warnAt": nudge.dusk.warnAt (or 18), "lastChanceAt": nudge.dusk.lastChanceAt (or 21), "board": the board url above,
  "tasks": the open ones (status not "done") sorted by urgent_sort_order ascending, "done": the done ones by completed_at}.
-Each task is {"title", "note", "icon"}. title: the task's typed_title or title, shortened by you to 22 characters or fewer, whole words, keeping its meaning. note: its category, plus " · every N weeks" / " · monthly" when it recurs, 26 characters at most. icon: one of plant, pill, coins, ticket, cat, diamond, house, heart, briefcase, book-open, barbell, users, gift, car, fork-knife, music-note, star, envelope, phone, wrench, circle (map the task's icon_key; coin -> coins; else circle). If nudge.day is not TODAY, take target from nudge anyway and eggAtRisk false.
+Each task is {"title"}: the task's typed_title or title, shortened by you to 22 characters or fewer, whole words, keeping its meaning. If nudge.day is not TODAY, take target from nudge anyway and eggAtRisk false.
 
 3. HABITS widget, artifact slug <habits widget slug>. Write data.json:
 {"at": same, "weekStart": the WEEK's first day, "weekEnd": its last day, "board": the board url, "habits": every habit by sort_order, each {"name": shortened to 16 characters or fewer, whole words, "daily": cadence === "day", "done": its habit_sessions this WEEK (a daily habit: TODAY only), "target": target_per_week, "floor": streak_floor_per_week}}.

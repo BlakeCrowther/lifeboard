@@ -192,7 +192,7 @@ export const themeSchema = z
   .strict();
 export type Theme = z.infer<typeof themeSchema>;
 
-const hexRgb = (hex: string): [number, number, number] | null => {
+export const hexRgb = (hex: string): [number, number, number] | null => {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m?.[1]) return null;
   const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
@@ -202,7 +202,7 @@ const hexRgb = (hex: string): [number, number, number] | null => {
     number,
   ];
 };
-const luminance = (rgb: [number, number, number]): number => {
+export const luminance = (rgb: [number, number, number]): number => {
   const [r, g, b] = rgb.map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;

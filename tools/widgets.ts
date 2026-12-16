@@ -14,6 +14,9 @@ import {
   sessionMarkSpan,
 } from "../src/packages/themes/lib/session-marks.ts";
 import type { SessionMark } from "../src/packages/themes/lib/slots.ts";
+import { addDays, weekStartOf } from "../src/packages/dates/index.ts";
+import { hexRgb, luminance } from "../src/packages/themes/lib/schema.ts";
+import { baseTokens } from "../src/packages/themes/lib/theme-css.ts";
 import {
   contrastRatio,
   DEFAULT_THEME_ID,
@@ -22,7 +25,7 @@ import {
 import { loadThemes } from "./themes.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const WIDGETS = ["today", "habits"] as const;
+const WIDGETS = ["today", "habits"] as const;
 const START = "// theme:start",
   END = "// theme:end";
 
@@ -54,11 +57,10 @@ export interface WidgetTheme {
 }
 
 /* ---- colors ---- */
-const rgb = (hex: string): number[] => {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m?.[1]) throw new Error(`not a hex color: ${hex}`);
-  const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgb = (c: string): [number, number, number] => {
+  const v = hexRgb(c);
+  if (!v) throw new Error(`not a hex color: ${c}`);
+  return v;
 };
 const hex = (c: number[]): string =>
   "#" +
@@ -73,7 +75,7 @@ export const mix = (a: string, b: string, t: number): string => {
   return hex(x.map((v, i) => v + ((y[i] ?? 0) - v) * t));
 };
 const ratio = (a: string, b: string): number => contrastRatio(a, b) ?? 0;
-const lum = (c: string): number => (ratio(c, "#000000") - 1) / 20;
+const lum = (c: string): number => luminance(rgb(c));
 
 /** fg, moved toward `toward` in steps until it has `min` contrast on bg. */
 export function lift(
@@ -269,6 +271,14 @@ export function widgetMark(mark: SessionMark): { d: Step[]; aspect: number } {
 }
 
 /* ---- the theme block ---- */
+/** The page's default for each optional token, as CSS (`var(--x)` or a color-mix of two). */
+const TOKEN_DEFAULTS = new Map(
+  baseTokens()
+    .shared.split(";")
+    .map(
+      (d) => [d.slice(2, d.indexOf(":")), d.slice(d.indexOf(":") + 1)] as const,
+    ),
+);
 const both = (f: (mode: "light" | "dark") => string): Pair => ({
   light: f("light"),
   dark: f("dark"),
@@ -276,24 +286,27 @@ const both = (f: (mode: "light" | "dark") => string): Pair => ({
 
 /** The widget colors and marks for one theme, each color raised to the widget's contrast floor where it falls short. */
 export function widgetTheme(theme: Theme): WidgetTheme {
+  /* a token as a hex color: the theme's own value, else the page's default for it (theme-css.ts baseTokens) */
   const tok = (mode: "light" | "dark", k: string): string => {
-    const p = theme[mode],
-      v =
-        p[k] ??
-        {
-          warn: p.accent2,
-          daily: p.accent,
-          "daily-ok": p.ink,
-          weekly: p.accent2,
-        }[k] ??
-        (k === "weekly-deep"
-          ? mix(p.accent2 ?? "", p.text ?? "", 0.24)
-          : undefined);
-    if (!v || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v))
+    const v = theme[mode][k] ?? TOKEN_DEFAULTS.get(k);
+    const ref = v && /^var\(--([\w-]+)\)$/.exec(v),
+      blend = v && /^color-mix\(in srgb,(.+) (\d+)%,(.+)\)$/.exec(v);
+    if (ref?.[1]) return tok(mode, ref[1]);
+    if (blend?.[1] && blend[3])
+      return mix(
+        cssColor(mode, blend[3]),
+        cssColor(mode, blend[1]),
+        Number(blend[2]) / 100,
+      );
+    if (!v || !hexRgb(v))
       throw new Error(
         `${theme.id} ${mode}.${k} is not a hex color: ${String(v)}`,
       );
     return hex(rgb(v));
+  };
+  const cssColor = (mode: "light" | "dark", v: string): string => {
+    const ref = /^var\(--([\w-]+)\)$/.exec(v);
+    return ref?.[1] ? tok(mode, ref[1]) : hex(rgb(v));
   };
   const ground = both((m) => tok(m, "surface")),
     ink = both((m) => tok(m, "text"));
@@ -319,10 +332,7 @@ export function widgetTheme(theme: Theme): WidgetTheme {
     ]),
     onDark = best(dark, ["#FFFFFF", tok("dark", "text"), tok("light", "on")]);
   const card = {
-    light:
-      ratio(onLight, lightCard) >= 4.5
-        ? lightCard
-        : lift(lightCard, onLight, 4.5, "#000000"),
+    light: lift(lightCard, onLight, 4.5, "#000000"),
     dark,
   };
   const mark = (slot: "daily" | "weekly"): Mark => ({
@@ -401,15 +411,12 @@ export function demoData(
   now = new Date(),
 ): string {
   const d = JSON.parse(source) as Record<string, unknown>,
-    day = new Date(today + "T00:00:00Z"),
-    monday = new Date(day.getTime() - ((day.getUTCDay() + 6) % 7) * 864e5);
+    monday = weekStartOf(today);
   d.at = now.toISOString();
   if ("day" in d) d.day = today;
   if ("weekStart" in d) {
-    d.weekStart = monday.toISOString().slice(0, 10);
-    d.weekEnd = new Date(monday.getTime() + 6 * 864e5)
-      .toISOString()
-      .slice(0, 10);
+    d.weekStart = monday;
+    d.weekEnd = addDays(monday, 6);
   }
   return JSON.stringify(d, null, 2) + "\n";
 }
@@ -419,7 +426,10 @@ const read = (widget: string, file: string): string =>
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2),
-    themes = loadThemes();
+    themes = loadThemes(),
+    def = themes.find((t) => t.id === DEFAULT_THEME_ID);
+  if (!def) throw new Error("no default theme");
+  const template = widgetTheme(def);
   if (args.includes("--check")) {
     const problems: string[] = [];
     for (const t of themes) {
@@ -431,10 +441,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         problems.push(`${t.id}: ${(e as Error).message}`);
       }
     }
-    const def = themes.find((t) => t.id === DEFAULT_THEME_ID);
     for (const w of WIDGETS) {
       const src = read(w, "widget.js");
-      if (def && themed(src, widgetTheme(def)) !== src)
+      if (themed(src, template) !== src)
         problems.push(
           `widgets/${w}/widget.js: its theme block is stale; run pnpm widgets --fix`,
         );
@@ -445,12 +454,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
     console.log(`widgets: ${String(themes.length)} themes ok`);
   } else if (args.includes("--fix")) {
-    const def = themes.find((t) => t.id === DEFAULT_THEME_ID);
-    if (!def) throw new Error("no default theme");
     for (const w of WIDGETS)
       writeFileSync(
         join(ROOT, "widgets", w, "widget.js"),
-        themed(read(w, "widget.js"), widgetTheme(def)),
+        themed(read(w, "widget.js"), template),
       );
     console.log(`widgets: template blocks set to ${def.id}`);
   } else {
@@ -463,10 +470,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       process.exit(1);
     }
     const o = args.indexOf("--out"),
-      out =
-        o >= 0 && args[o + 1]
-          ? (args[o + 1] ?? "")
-          : join(ROOT, "widgets/out", theme.id),
+      out = (o >= 0 && args[o + 1]) || join(ROOT, "widgets/out", theme.id),
       w = widgetTheme(theme),
       today = new Date().toLocaleDateString("en-CA");
     for (const name of WIDGETS) {

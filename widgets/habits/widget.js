@@ -33,6 +33,11 @@ const cells = (x, w) => {
   return HStack({ spacing: Math.round(w / 4) }, Array.from({ length: n }, (_, i) => cell(i < x.done ? (i < x.target ? "done" : "bonus") : i < x.floor ? "floor" : "open", w, mark)));
 };
 const say = x => x.done + " of " + x.target;
+// the week so far: live (this week's data, not yet past its end), sessions counted toward targets, and the targets
+const tally = (s, ctx) => ({
+  live: !!s.at && dayOf(ctx.now, ctx.timeZone) <= dayOf(s.weekEnd, ctx.timeZone),
+  done: s.habits.reduce((a, x) => a + Math.min(x.done, x.target), 0), goal: s.habits.reduce((a, x) => a + x.target, 0),
+});
 const link = (s, kid) => (s.board ? Link(s.board, kid) : kid);
 
 // a habit row. two: name and count over the cells (small, medium); else 1 line
@@ -60,8 +65,8 @@ widget = {
     s.weekEnd = d && typeof d.weekEnd === "string" ? d.weekEnd : "";
     s.board = d && typeof d.board === "string" && /^https:\/\//.test(d.board) ? d.board : "";
     s.habits = (d && Array.isArray(d.habits) ? d.habits : []).filter(x => x && typeof x.name === "string" && x.name.trim())
-      .map(x => ({ name: x.name.trim(), daily: x.daily === true, done: Math.min(num(x.done), 9), target: Math.min(Math.max(1, num(x.target)), 7), floor: num(x.floor) }))
-      .map(x => ({ ...x, floor: Math.min(x.floor, x.target) })).slice(0, 20);
+      .map(x => { const target = Math.min(Math.max(1, num(x.target)), 7); return { name: x.name.trim(), daily: x.daily === true, done: Math.min(num(x.done), 9), target, floor: Math.min(num(x.floor), target) }; })
+      .slice(0, 20);
   },
   // the new week, by the iPhone's clock
   timeline(ctx) {
@@ -70,12 +75,11 @@ widget = {
   },
   render(ctx) {
     const s = ctx.state, f = ctx.family, H = ctx.height, root = { containerBackground: GROUND, tint: THEME.weekly.fill, color: INK, lineGap: 3, ...FULL };
-    const today = dayOf(ctx.now, ctx.timeZone);
+    const { live, done, goal } = tally(s, ctx);
     if (!s.at) return VStack(root, calm(ctx, "No habits yet", "Your board fills this soon."));
-    if (!(today <= dayOf(s.weekEnd, ctx.timeZone))) return VStack(root, calm(ctx, "New week", "Every cell is open again."));
+    if (!live) return VStack(root, calm(ctx, "New week", "Every cell is open again."));
     if (!s.habits.length) return VStack(root, calm(ctx, "No habits", "Add one on the board."));
-    const done = s.habits.reduce((a, x) => a + Math.min(x.done, x.target), 0), goal = s.habits.reduce((a, x) => a + x.target, 0);
-    const left = dayOf(s.weekEnd, ctx.timeZone) - today + 1, old = ctx.now - s.at > 2 * 60 * 60000;
+    const left = dayOf(s.weekEnd, ctx.timeZone) - dayOf(ctx.now, ctx.timeZone) + 1, old = ctx.now - s.at > 2 * 60 * 60000;
     // habits whose floor is still open come first
     const list = [...s.habits].sort((a, b) => (a.done >= a.floor) - (b.done >= b.floor));
     if (f === "small" || f === "medium") {
@@ -95,23 +99,21 @@ widget = {
   },
   lockScreen: {
     circular: ctx => {
-      const s = ctx.state, ok = s.at && dayOf(ctx.now, ctx.timeZone) <= dayOf(s.weekEnd, ctx.timeZone) && s.habits.length;
-      const done = ok ? s.habits.reduce((a, x) => a + Math.min(x.done, x.target), 0) : 0, goal = ok ? s.habits.reduce((a, x) => a + x.target, 0) : 1;
-      return Gauge({ value: done, min: 0, max: goal, valueLabel: ok ? String(done) : "–", label: "Habits", style: "circularCapacity" });
+      const { live, done, goal } = tally(ctx.state, ctx), ok = live && goal > 0;
+      return Gauge({ value: ok ? done : 0, min: 0, max: ok ? goal : 1, valueLabel: ok ? String(done) : "–", label: "Habits", style: "circularCapacity" });
     },
     rectangular: ctx => {
-      const s = ctx.state, ok = s.at && dayOf(ctx.now, ctx.timeZone) <= dayOf(s.weekEnd, ctx.timeZone) && s.habits.length;
-      if (!ok) return VStack({ align: "leading", spacing: 0, ...LEFT }, Text("Habits", { font: 15, weight: "semibold" }), Text("New week", { font: 15, color: "secondary" }));
-      const done = s.habits.reduce((a, x) => a + Math.min(x.done, x.target), 0), goal = s.habits.reduce((a, x) => a + x.target, 0), open = s.habits.filter(x => x.done < x.floor).length;
+      const s = ctx.state, { live, done, goal } = tally(s, ctx);
+      if (!live || !goal) return VStack({ align: "leading", spacing: 0, ...LEFT }, Text("Habits", { font: 15, weight: "semibold" }), Text("New week", { font: 15, color: "secondary" }));
+      const open = s.habits.filter(x => x.done < x.floor).length;
       return VStack({ align: "leading", spacing: 0, ...LEFT },
         Text("Habits: " + done + " of " + goal, { font: 15, weight: "semibold", lineLimit: 1 }),
         Text(open ? count(open, "floor") + " still open" : "Every floor met", { font: 15, lineLimit: 1, minScale: 0.6, color: "secondary" }),
         Progress({ value: done, total: Math.max(1, goal) }));
     },
     inline: ctx => {
-      const s = ctx.state, ok = s.at && dayOf(ctx.now, ctx.timeZone) <= dayOf(s.weekEnd, ctx.timeZone) && s.habits.length;
-      const done = ok ? s.habits.reduce((a, x) => a + Math.min(x.done, x.target), 0) : 0, goal = ok ? s.habits.reduce((a, x) => a + x.target, 0) : 0;
-      return Text(ok ? "Habits " + done + " of " + goal : "Habits: new week", { lineLimit: 1, minScale: 0.6 });
+      const { live, done, goal } = tally(ctx.state, ctx);
+      return Text(live && goal ? "Habits " + done + " of " + goal : "Habits: new week", { lineLimit: 1, minScale: 0.6 });
     },
   },
 };

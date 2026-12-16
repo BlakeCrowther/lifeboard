@@ -21,9 +21,8 @@ const THEME = {"id":"ember","name":"Ember","ground":{"light":"#FFFCF6","dark":"#
 const GROUND = THEME.ground, INK = THEME.ink, GRAY = THEME.muted, ACCENT = THEME.accent, CARD = THEME.card, LABEL = THEME.onCard;
 const LEFT = { maxWidth: "infinity", frameAlign: "leading", textAlign: "leading" };
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
-const ICONS = ["plant", "pill", "coins", "ticket", "cat", "diamond", "house", "heart", "briefcase", "book-open", "barbell", "users", "gift", "car", "fork-knife", "music-note", "star", "envelope", "phone", "wrench"];
 const text = v => (typeof v === "string" ? v.trim() : "");
-const item = x => ({ title: text(x && x.title), note: text(x && x.note), icon: ICONS.includes(x && x.icon) ? x.icon : "circle" });
+const item = x => ({ title: text(x && x.title) });
 
 // What is at stake, worded for the hour: the egg needs `more` tasks before the day ends.
 const stakes = (s, now, zone) => {
@@ -37,11 +36,9 @@ const isToday = (s, ctx) => s.day !== "" && dayOf(s.day, ctx.timeZone) === dayOf
 
 const link = (s, kid) => (s.board ? Link(s.board, kid) : kid);
 // an open task has an empty ring, a done one a check. 1 size in a row: z
-const row = (s, x, done, h, z, note) => link(s, HStack({ spacing: 10, height: h, ...LEFT },
+const row = (s, x, done, h, z) => link(s, HStack({ spacing: 10, height: h, ...LEFT },
   Icon(done ? "check-circle" : "circle", { font: 17, style: done ? "fill" : undefined, color: done ? GRAY : ACCENT, label: done ? "Done" : "Open" }),
-  VStack({ align: "leading", spacing: 2, ...LEFT },
-    t(x.title, z, "semibold", { lineLimit: note && x.note ? 1 : h < 44 ? 1 : 2, color: done ? GRAY : INK, ...LEFT, privacy: true }),
-    note && x.note ? t(x.note, z, "regular", { color: GRAY, ...LEFT }) : null)));
+  t(x.title, z, "semibold", { lineLimit: h < 44 ? 1 : 2, color: done ? GRAY : INK, ...LEFT, privacy: true })));
 
 // the stakes line on the card: short in small and medium, whole in large
 const foot = (s, ctx, big) => {
@@ -65,7 +62,7 @@ const calm = (ctx, head, words, icon) => VStack({ align: "leading", spacing: 6, 
 
 widget = {
   layout: 2,
-  initialState: { at: 0, day: "", target: 0, egg: "", eggAtRisk: false, hungry: 0, warnAt: 18, lastChanceAt: 21, board: "", tasks: [], done: [] },
+  initialState: { at: 0, day: "", target: 0, egg: "", eggAtRisk: false, warnAt: 18, lastChanceAt: 21, board: "", tasks: [], done: [] },
   refreshMinutes: 60,
   async load(ctx) {
     const d = storage.get("data", null), s = ctx.state, at = d && typeof d.at === "string" ? Date.parse(d.at) : NaN;
@@ -74,7 +71,6 @@ widget = {
     s.target = d && Number.isFinite(d.target) ? d.target : 0;
     s.egg = d ? text(d.egg) : "";
     s.eggAtRisk = !!(d && d.eggAtRisk);
-    s.hungry = d && Number.isFinite(d.hungry) ? d.hungry : 0;
     s.warnAt = d && Number.isFinite(d.warnAt) ? d.warnAt : 18;
     s.lastChanceAt = d && Number.isFinite(d.lastChanceAt) ? d.lastChanceAt : 21;
     s.board = d && /^https:\/\//.test(text(d.board)) ? text(d.board) : "";
@@ -95,29 +91,28 @@ widget = {
     if (!s.at) return VStack(root, calm(ctx, "No list yet", "Your board fills this soon.", "list-checks"));
     if (!isToday(s, ctx)) return VStack(root, calm(ctx, "New day", "Open your board to plan it.", "sun-horizon"));
     if (!s.tasks.length) return VStack(root, calm(ctx, s.done.length ? "All done" : "Clear day", s.done.length ? "Rest easy tonight." : "Add a task on your board.", "check-circle"));
-    const [next, ...rest] = s.tasks, all = [...s.tasks.map(x => [x, false]), ...s.done.map(x => [x, true])];
+    const [next, ...rest] = s.tasks, after = [...rest.map(x => [x, false]), ...s.done.map(x => [x, true])];
     const old = ctx.now - s.at > 2 * 60 * 60000, age = Text({ date: s.at, style: "relative", font: 15, color: LABEL, lineLimit: 1 });
     if (f === "small") {
       // all card: 1 task fills a page, the next one first, then the rest on the page buttons
-      const one = ([x, done]) => VStack({ align: "leading", spacing: 2, height: H - 68, ...LEFT, frameAlign: "topLeading" },
+      const tail = foot(s, ctx, false), one = ([x, done]) => VStack({ align: "leading", spacing: 2, height: H - 68, ...LEFT, frameAlign: "topLeading" },
         Text(x.title, { font: 17, weight: "bold", color: LABEL, lineLimit: 3, ...LEFT, privacy: true }),
-        Spacer({ minLength: 0 }), old ? age : done ? Text("Done", { font: 15, weight: "semibold", color: LABEL }) : foot(s, ctx, false));
+        Spacer({ minLength: 0 }), old ? age : done ? Text("Done", { font: 15, weight: "semibold", color: LABEL }) : tail);
       return VStack({ ...root, containerBackground: CARD, color: LABEL, tint: LABEL, padding: { horizontal: 4, bottom: 4 } }, List({ id: "today", spacing: 0 },
-        Header({ height: 32 }, Text(s.tasks.length + " left", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1, minScale: 0.9, ...LEFT })), all.map(one)));
+        Header({ height: 32 }, Text(s.tasks.length + " left", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1, minScale: 0.9, ...LEFT })), [[next, false], ...after].map(one)));
     }
-    const after = [...rest.map(x => [x, false]), ...s.done.map(x => [x, true])];
     if (f === "medium") {
       const h = (H - 64) / 2;
       return HStack({ ...root, spacing: 16, padding: 4 },
         card(s, ctx, next, { z: 20, lines: 3, label: false, box: { width: 150, maxWidth: 150, margin: { leading: -4, vertical: -4 } } }),
-        VStack({ spacing: 0, ...FULL }, List({ id: "rest", spacing: 0 }, after.map(([x, done]) => row(s, x, done, h, 13, false)))));
+        VStack({ spacing: 0, ...FULL }, List({ id: "rest", spacing: 0 }, after.map(([x, done]) => row(s, x, done, h, 13)))));
     }
     const xl = f === "extraLarge", n = xl ? 8 : 6, rh = xl ? 44 : 34, ch = H - 40 - 12 - 32 - n * rh;
     return VStack({ ...root, spacing: 12, padding: 4 },
       card(s, ctx, next, { big: true, label: xl, z: xl ? 28 : 20, lines: xl ? 3 : 1, box: { height: ch, maxHeight: ch, spacing: 2, padding: { horizontal: 12, vertical: 10 }, margin: { horizontal: -4, top: -4 } } }),
       List({ id: "rest", spacing: 0 }, Header({ height: 32 }, t(rest.length ? "Then " + rest.length + " more" : "Last one today", 17, "semibold", { minScale: 0.9, ...LEFT }),
         old ? Text({ date: s.at, style: "relative", font: 15, color: GRAY, lineLimit: 1, fixedSize: true }) : null),
-        after.map(([x, done]) => row(s, x, done, rh, 15, false))));
+        after.map(([x, done]) => row(s, x, done, rh, 15))));
   },
   lockScreen: {
     circular: ctx => {

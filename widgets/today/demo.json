@@ -4,57 +4,38 @@
   "target": 5,
   "egg": "rare",
   "eggAtRisk": true,
-  "hungry": 2,
   "warnAt": 18,
   "lastChanceAt": 21,
   "board": "",
   "tasks": [
     {
-      "title": "Renew the parking permit",
-      "note": "Due today",
-      "icon": "car"
+      "title": "Renew the parking permit"
     },
     {
-      "title": "Plan meals",
-      "note": "",
-      "icon": "fork-knife"
+      "title": "Plan meals"
     },
     {
-      "title": "Walk Biscuit",
-      "note": "",
-      "icon": "heart"
+      "title": "Walk Biscuit"
     },
     {
-      "title": "Order printer ink",
-      "note": "",
-      "icon": "envelope"
+      "title": "Order printer ink"
     },
     {
-      "title": "Book the cabin",
-      "note": "Lake trip, step 2",
-      "icon": "house"
+      "title": "Book the cabin"
     },
     {
-      "title": "Assemble bookshelf",
-      "note": "",
-      "icon": "wrench"
+      "title": "Assemble bookshelf"
     },
     {
-      "title": "Sort photo backups",
-      "note": "",
-      "icon": "star"
+      "title": "Sort photo backups"
     }
   ],
   "done": [
     {
-      "title": "Water the plants",
-      "note": "",
-      "icon": "plant"
+      "title": "Water the plants"
     },
     {
-      "title": "Reply to Sam",
-      "note": "",
-      "icon": "envelope"
+      "title": "Reply to Sam"
     }
   ]
 }
