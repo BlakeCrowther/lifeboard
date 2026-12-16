@@ -65,10 +65,13 @@ export {
   buildDeck,
   feedingOf,
   newLesson,
+  poolStats,
   rungOf,
   sourceDone,
   type Lesson,
   type LessonAction,
+  type PoolSource,
+  type PoolStats,
 } from "./lib/lessons.ts";
 export {
   BOARD_LOG_DAYS,

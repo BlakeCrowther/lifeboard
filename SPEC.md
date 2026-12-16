@@ -253,6 +253,8 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Spaced repetition:** each lesson tracks its level. Advancing brings it back after `lessons.intervals = [3,7,21]` days for levels 1, 2 and 3; advancing past the last level **graduates** it. A source can set its own `intervals` (any length, e.g. quotes `[7,30,90]`, a language `[1,3,7,14]`); the lesson-make skill picks them by type. A missed Recall drops a level (never below the first rung) and comes back after that level's interval, or tomorrow on the first rung.
 
+**Pool:** spaced repetition thins a deck by design, so a board with no new lessons slowly goes quiet. `poolStats` (game package) plays every feeding forward, passing every card, and reports new, learning, graduated and dropped lessons, the reviews left, the day of the last review (when lessons run dry), cards per day for the next 14 days against the room (`feedings × perFeeding`), and the same per source. The pool is **low** when the next 7 days fill less than `lessons.lowFill = 0.25` of that room, or nothing is active: time to add a source with the lesson-make skill.
+
 **Where it shows:** a "N lessons ▾" chip on the ecosystem while any are due. Tapping it drops the deck over the water, one card at a time, about 2 minutes for 5 cards (a full-screen modal on phones). Each answered card feeds the scene. Nothing due: no chip.
 
 **Perfect lesson week:** finishing the deck every day Monday to Sunday guarantees a rare egg the next week. _Planned._
