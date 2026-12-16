@@ -555,5 +555,69 @@
       "calendar": "Personal",
       "color": "#2f9e6e"
     }
+  ],
+  "memoryNotes": [
+    {
+      "id": "mem-prefs",
+      "store": "account",
+      "path": "/preferences.md",
+      "title": "Preferences",
+      "body": "- Short answers first\n- Metric units\n- Coffee: black\n\nSee [[profile]].",
+      "kind": "memory",
+      "agoHours": 5
+    },
+    {
+      "id": "mem-profile",
+      "store": "account",
+      "path": "/profile.md",
+      "title": "Profile",
+      "body": "Sam lives in Lakeside with Biscuit the dog. Links: [[preferences]], [[cooking]].",
+      "kind": "memory",
+      "agoHours": 5
+    },
+    {
+      "id": "mem-cooking",
+      "store": "account",
+      "path": "/topics/cooking.md",
+      "title": "Cooking",
+      "body": "- Coffee: oat milk latte\n- Likes one-pot dinners\n- Pantry first: use up what is open",
+      "kind": "casual",
+      "agoHours": 5
+    },
+    {
+      "id": "mem-health",
+      "store": "account",
+      "path": "/areas/health.md",
+      "title": "Health",
+      "body": null,
+      "kind": "memory",
+      "agoHours": 5,
+      "links": ["/profile.md"]
+    },
+    {
+      "id": "mem-how",
+      "store": "project:Demo board",
+      "path": "/how-we-work.md",
+      "title": "How we work",
+      "body": "Prototype first. Run the checks before saying done.",
+      "kind": "memory",
+      "agoHours": 72
+    }
+  ],
+  "memorySuggestions": [
+    {
+      "id": "mem-sug-coffee",
+      "store": "account",
+      "path": "/preferences.md",
+      "kind": "cleanup",
+      "request": "Keep one coffee order",
+      "detail": {
+        "type": "contradiction",
+        "paths": ["/preferences.md", "/topics/cooking.md"],
+        "lines": ["Coffee: black", "Coffee: oat milk latte"],
+        "why": "Preferences and Cooking disagree."
+      },
+      "status": "open"
+    }
   ]
 }

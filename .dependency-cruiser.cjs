@@ -122,6 +122,14 @@ module.exports = {
       to: { path: `^${R}/ui/` },
     },
     {
+      name: "memory-imports-no-package",
+      comment:
+        "memory is pure graph math over memory_notes snapshots (links, backlinks, map layout): it imports no other package (ui reads it).",
+      severity: "error",
+      from: { path: `^${R}/memory/` },
+      to: { path: `^${R}/[^/]+/`, pathNot: `^${R}/memory/` },
+    },
+    {
       name: "themes-imports-no-package",
       comment:
         "themes is look-and-feel data and pure SVG/CSS strings: it imports no other package (ui and tools read it).",

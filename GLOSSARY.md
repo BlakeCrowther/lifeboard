@@ -103,6 +103,14 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Lesson** (`lessons`, answers in `lesson_answers`): one short card from a source, resurfacing on a spaced schedule. Its **ladder** is the sequence of formats it climbs as you get it right.
 - **Feeding**: one deck of lessons; a day has a few, spread across waking hours. Answering them feeds the Ecosystem's creatures; it never changes growth or points.
 
+## Memory
+
+- **Memory view** (Grow › Memory, `src/packages/ui/grow/memory.ts`): Claude's memory as the `memory-sync` skill last copied it to the board, with **Notes** (a list by store and a reader), **Map** (links between notes, clustered by store) and **Review** (cleanup ideas and the owner's edit requests). The page never reads or changes memory itself.
+- **Store** (`memory_notes.store`): where a note lives: `account` (Claude's memory across claude.ai), `project:<name>` (a claude.ai project's memory) or `claude-code:<repo>` (Claude Code's memory for a repo, on the owner's computer). Only a run that can reach a store syncs it or changes it.
+- **Title only**: a note whose folder isn't opted in (`checks/memory_sync`), synced with `body: null`, because anyone the board is shared with can read its database. Health and money start this way.
+- **Casual note** (`memory_notes.kind: "casual"`): one Claude may know but the owner doesn't want to curate; it never gets cleanup ideas.
+- **Cleanup idea** (`memory_suggestions` with `kind: "cleanup"`): a duplicate, contradiction or stale line the weekly memory review found. The owner keeps or dismisses it, like a Rule idea; a kept one is applied by the next run that reaches its store. An **edit request** (`kind: "edit"`) is the owner's own Suggest an edit.
+
 ## Agents and jobs
 
 - **Lifeboard Break**: an optional tray app for Linux, Windows and macOS (`break/desktop/`, Electron; skill `break-setup`) that covers every screen with the board during timed breaks. A break ends by **done** (time up or the page's `done()`), **skip**, **postpone** ("N more min") or **escape** (the shortcut); each end is a `logs` row with `kind: 'break'`.

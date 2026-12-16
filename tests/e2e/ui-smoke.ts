@@ -163,6 +163,19 @@ async function main(): Promise<void> {
             (await docs("goals")).some((g) => g["status"] === "completed"),
         ],
         [
+          "grow: keep a memory cleanup idea",
+          async () => {
+            await click('[data-act="tab"][data-val="grow"]');
+            await click('[data-act="grow"][data-val="memory"]');
+            await click('[data-act="mem-view"][data-val="review"]');
+            await click('[data-act="mem-keep"]');
+          },
+          async () =>
+            (await docs("memory_suggestions")).some(
+              (s) => s["status"] === "kept",
+            ),
+        ],
+        [
           "settings: set the commit lock",
           async () => {
             await click("#displayBtn");
