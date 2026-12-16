@@ -66,7 +66,7 @@ function itemRow(
     .join(" · ");
   return `<li class="item${x.done ? " done" : ""}"><button class="tick" data-act="${kind}-toggle" data-id="${x.id}" aria-pressed="${String(x.done)}" aria-label="${label}: ${escapeHtml(x.name)}"><span class="ring">${icon("check", 16)}</span></button>
     <span class="tmain"><span class="ttl">${externalLink(url, escapeHtml(x.name))}</span>${meta ? `<span class="tmeta"><span class="m">${meta}</span></span>` : ""}</span>
-    <button class="act" data-act="${kind}-del" data-id="${x.id}" aria-label="Remove ${escapeHtml(x.name)}">${icon("x", 18)}</button></li>`;
+    ${kind === "li" ? `<button class="act" data-act="li-edit" data-id="${x.id}" aria-label="Edit ${escapeHtml(x.name)}">${icon("edit", 18)}</button>` : ""}<button class="act" data-act="${kind}-del" data-id="${x.id}" aria-label="Remove ${escapeHtml(x.name)}">${icon("x", 18)}</button></li>`;
 }
 
 function groceriesBody(): string {
