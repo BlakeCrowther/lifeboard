@@ -9,6 +9,8 @@ The board's Memory view can't read memory: it shows a snapshot that a Claude run
 
 Tool names are generic: "the board's db tools" read and write the lifeboard artifact's database (with Claude: the artifact db tools, `db_list`, `db_get`, `db_query`, `db_write`); "the memory tools" are `memory_list`, `memory_read`, `memory_str_replace`, `memory_write`, `memory_append`.
 
+**Never sync into a demo board** (`checks/profile.demo` is true): its Memory view shows the made-up notes from `demo/seed.json`, and real memory must never land on a board that gets shown to others. Stop and say so.
+
 ## Stores, and who can reach them
 
 | Store (`memory_notes.store`) | What it is                                                                                                                               | Reached by                                                             |

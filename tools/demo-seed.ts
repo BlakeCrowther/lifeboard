@@ -63,6 +63,9 @@ interface Seed {
   wishItems?: { id: string; added: number; [field: string]: unknown }[];
   recipes?: { id: string; [field: string]: unknown }[];
   giftIdeas?: { id: string; [field: string]: unknown }[];
+  /** memory_notes for Grow > Memory: made-up notes about the demo owner, never real memory; `agoHours` sets synced_at */
+  memoryNotes?: { id: string; agoHours: number; [field: string]: unknown }[];
+  memorySuggestions?: { id: string; [field: string]: unknown }[];
   /** calendar events for Plan and Up next; `day` is a day offset, `start`/`end` are HH:MM in the profile's zone, and
       `days` makes an all-day event (that many days long) */
   events?: {
@@ -299,6 +302,14 @@ export function buildDocs(
         created_at: now - 10 * DAY_MS,
       }),
     ),
+  );
+  (seed.memoryNotes ?? []).forEach(({ id, agoHours, ...fields }) =>
+    ops.push(
+      set("memory_notes", id, { ...fields, synced_at: now - agoHours * 36e5 }),
+    ),
+  );
+  (seed.memorySuggestions ?? []).forEach(({ id, ...fields }) =>
+    ops.push(set("memory_suggestions", id, { ...fields, created_at: now })),
   );
   /* a saved calendar snapshot, as the check-in leaves one, so Plan and Up next show a schedule */
   if (seed.events?.length) {
