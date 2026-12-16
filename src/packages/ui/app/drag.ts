@@ -2,7 +2,9 @@
    marks where it will land: within its list, or in another Today section (a card marked data-drop), across the board's
    columns too. Held near the top or bottom of the screen the page scrolls; on a phone, held near a side of the board, or
    over a column's chip, the board swipes to the next column. Dropping saves the order, and in another section the task
-   takes that section's date. */
+   takes that section's date.
+   As in Notion and most list apps on a phone, the grip is a handle: a finger on it drags at once, and the page scrolls
+   from anywhere else. A long press on the row itself also lifts it, and the tap that ends the press opens nothing. */
 import { applyOrder, moveToSection } from "../actions/task-actions.ts";
 import {
   isDropSection,
@@ -34,8 +36,23 @@ interface Drag {
   since: number;
   swiped: number;
   frame: number;
+  /** false while a long press on the row waits for HOLD_MS (a swipe that starts there scrolls the page); the grip and a
+      mouse are armed at once */
+  armed: boolean;
+  hold: number;
 }
+const HOLD_MS = 350;
+/** how far a finger may drift while it waits for the hold, in pixels */
+const HOLD_SLOP = 10;
 let drag: Drag | null = null;
+/** a long press lifted a row: the click its finger ends with is swallowed */
+let pressed = false;
+/** The title of a task row that can be dragged (it has a grip), for a long press. */
+const rowBody = (el: Element | null): HTMLElement | null => {
+  const main = el?.closest<HTMLElement>(".tmain"),
+    li = main?.closest<HTMLElement>(".task");
+  return main && li?.querySelector("[data-drag]") ? main : null;
+};
 export const isDragging = (): boolean => !!drag;
 const BUCKETS: readonly string[] = ["urgent", "week", "later", "none"];
 const isBucket = (k: string | undefined): k is Bucket =>
@@ -51,6 +68,8 @@ const SECTION_BUCKET: Record<DropSection, Bucket> = {
   none: "none",
 };
 /** ms a drag must rest on a chip or a side of the board before the board swipes, and between swipes */
+const AFTER_DROP_MS = 400;
+let noClickUntil = 0;
 const DWELL = 300,
   SWIPE_GAP = 900;
 
@@ -58,7 +77,8 @@ function endDrag(): void {
   if (!drag) return;
   /* the last move may not have had its frame yet */
   if (drag.ghost) place(drag);
-  const { li, ghost, chip, from, frame } = drag;
+  const { li, ghost, chip, from, frame, hold } = drag;
+  clearTimeout(hold);
   cancelAnimationFrame(frame);
   ghost?.remove();
   chip?.classList.remove("over");
@@ -72,12 +92,15 @@ function endDrag(): void {
   const ul = onChip ?? drag.ul;
   drag = null;
   if (!moved) return;
+  /* the drop re-renders, and the click a browser sends after the release can land on whatever now sits under the finger
+     (another row's check circle): ignore clicks for a moment */
+  noClickUntil = performance.now() + AFTER_DROP_MS;
   const bucket = ul.dataset["bucket"];
   if (isBucket(bucket)) saveDrop(li, ul, from, bucket);
   catchUp();
 }
 
-/* a bucket shows as several lists (Overdue, Slipped, Today and the River are all urgent) and some rows are folded or
+/* a bucket shows as several lists (Overdue, Slipped and Today are all urgent) and some rows are folded or
    behind "Show more", so the order saved is the whole bucket's, with the task placed beside the row it landed next to */
 function saveDrop(
   li: HTMLElement,
@@ -142,7 +165,7 @@ function place(d: Drag): void {
        showing a past day) */
     chip =
       under
-        .map((el) => el.closest<HTMLElement>(".bchip"))
+        .map((el) => el.closest<HTMLElement>(".bhead"))
         .find(
           (c) =>
             c &&
@@ -254,19 +277,25 @@ function lift(d: Drag): void {
 
 export function listenForDrags(): void {
   document.addEventListener("pointerdown", (e) => {
-    const handle = (e.target as Element | null)?.closest<HTMLElement>(
-      "[data-drag]",
-    );
+    const target = e.target as Element | null,
+      touch = e.pointerType === "touch",
+      grip = target?.closest<HTMLElement>("[data-drag]"),
+      /* a long press on a row's title lifts it too, on touch only (a mouse clicks there) */
+      body = touch && !grip ? rowBody(target) : null,
+      handle = grip ?? body;
     if (!handle || e.button > 0) return;
     const li = handle.closest<HTMLElement>(".task"),
       ul = li?.parentElement;
     if (!li || !ul) return;
-    e.preventDefault();
-    try {
-      handle.setPointerCapture(e.pointerId);
-    } catch {
-      /* synthetic or ended pointer */
-    }
+    if (!body) e.preventDefault();
+    const capture = (): void => {
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic or ended pointer */
+      }
+    };
+    if (!body) capture();
     drag = {
       li,
       ul,
@@ -283,12 +312,50 @@ export function listenForDrags(): void {
       since: 0,
       swiped: 0,
       frame: 0,
+      armed: !body,
+      hold: 0,
     };
+    if (body) {
+      const d = drag;
+      d.hold = window.setTimeout(() => {
+        if (drag !== d) return;
+        d.armed = true;
+        pressed = true;
+        capture();
+        /* lift now, so the row rises under a still finger */
+        lift(d);
+      }, HOLD_MS);
+    }
+  });
+  /* once the hold has lifted the row, the page must not scroll under the finger */
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (drag?.armed && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener("contextmenu", (e) => {
+    const t = e.target as Element | null;
+    if (
+      t?.closest("[data-drag]") ||
+      (drag && !drag.armed && rowBody(t)) ||
+      pressed
+    )
+      e.preventDefault();
   });
   document.addEventListener("pointermove", (e) => {
     if (!drag) return;
     drag.x = e.clientX;
     drag.y = e.clientY;
+    if (!drag.armed) {
+      /* the finger moved before the hold: it is scrolling, not dragging */
+      if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > HOLD_SLOP) {
+        clearTimeout(drag.hold);
+        drag = null;
+      }
+      return;
+    }
     if (!drag.ghost) {
       if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 4) return;
       lift(drag);
@@ -300,8 +367,17 @@ export function listenForDrags(): void {
   document.addEventListener(
     "click",
     (e) => {
-      if ((e.target as Element | null)?.closest("[data-drag]"))
+      const t = e.target as Element | null;
+      if (
+        t?.closest("[data-drag]") ||
+        performance.now() < noClickUntil ||
+        (pressed && rowBody(t))
+      ) {
+        /* a drop, or the tap that ends a long press, opens nothing */
         e.stopPropagation();
+        e.preventDefault();
+      }
+      pressed = false;
     },
     true,
   );

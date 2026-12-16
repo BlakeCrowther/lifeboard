@@ -75,6 +75,13 @@ function daySummary(): DaySummary {
   };
 }
 /** '3 due · 2 events · next 4 PM' (the day strip and the scrolled header bar). */
+/** A folded board section's line: its first two task titles. */
+const peekOf = (ts: readonly { title: string }[]): string =>
+  ts
+    .slice(0, 2)
+    .map((t) => t.title)
+    .join(" · ");
+
 export function daySummaryHtml(): string {
   const x = daySummary();
   return `<span class="hotc${x.late ? " late" : ""}">${String(x.due)} due</span>${model.calendarSynced ? ` <span class="sep">·</span> <span>${plural(x.events, "event")}</span> <span class="sep">·</span> <span>${x.next ? "next " + x.next : "nothing later"}</span>` : ""}`;
@@ -106,12 +113,22 @@ export function viewToday(): string {
     urgent = b.urgent.filter((t) => !parents.has(t.id));
   const carried = urgent.filter((t) => eff(t) < today),
     dueToday = urgent.filter((t) => eff(t) >= today);
-  /* today's list holds what is left of the pace; the rest of today is the river (SPEC.md Ring %) */
+  /* today's list holds every task on today, in your order; a dashed line marks where what is left of the pace ends, and
+     anything below it is bonus (SPEC.md Ring %) */
   const tally = boardRingTally(),
     pace = todayPace(tally),
     slots = Math.max(0, pace - (tally[today]?.done ?? 0)),
-    todayNow = dueToday.slice(0, slots),
-    river = dueToday.slice(slots);
+    todayNow = dueToday,
+    extra = Math.max(0, dueToday.length - slots);
+  const todayRows = (): string =>
+    todayNow
+      .map((t, i) => {
+        const row = taskRow(t, { grip: true });
+        return i === slots - 1 && extra
+          ? row.replace('<li class="task', '<li class="task pace-end')
+          : row;
+      })
+      .join("");
   const late = carried.filter((t) => stateOf(t).overdue),
     slipped = carried.filter((t) => !stateOf(t).overdue);
   const moveAll = carried.length
@@ -151,20 +168,8 @@ export function viewToday(): string {
       id: "tasks",
       count: todayNow.length,
       summary: firstOf(todayNow),
-      body: `<div class="card" data-drop="today">${todayNow.length ? `<ul class="list" data-bucket="urgent">${rows(todayNow)}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : river.length ? "Ring closed. Anything from the river now is overflow." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
-    }) +
-    (river.length
-      ? fold("river", "River", {
-          tier: 2,
-          level: 4,
-          zone: "river",
-          id: "sec-river",
-          count: river.length,
-          summary: firstOf(river),
-          openByDefault: false,
-          body: `<div class="card" data-drop="today"><p class="hint">Past your pace of ${String(pace)}. Take one if you have room; none of it counts against today.</p><ul class="list" data-bucket="urgent">${rows(river)}</ul></div>`,
-        })
-      : "");
+      body: `<div class="card" data-drop="today">${todayNow.length ? `<ul class="list" data-bucket="urgent">${todayRows()}</ul>${extra ? `<p class="hint pace-hint">${slots ? `Above the line closes your ring (pace ${String(pace)}).` : "Ring closed."} Anything below it is bonus and never counts against today. Drag to reorder.</p>` : ""}` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
+    });
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
   const sortKey = (t: BoardTask): string => effectiveDateOf(t) || "9999";
@@ -282,6 +287,7 @@ export function viewToday(): string {
           count: carried.length + dueToday.length,
           late: late.length ? `${String(late.length)} late` : "",
           tier: "now",
+          peek: peekOf([...carried, ...dueToday]),
           body: due + suggestions,
         },
     {
@@ -290,6 +296,7 @@ export function viewToday(): string {
       sub: escapeHtml(weekdayName(weekdayOf(tomorrowDate))),
       count: tomorrowTasks.length,
       tier: "soon",
+      peek: peekOf(tomorrowTasks),
       body: tomorrow,
     },
     {
@@ -298,6 +305,7 @@ export function viewToday(): string {
       sub: `${weekdayShortName(weekdayOf(addDays(today, 2)))} to ${weekdayShortName(weekdayOf(addDays(today, 7)))}`,
       count: weekTasks.length,
       tier: "soon",
+      peek: peekOf(weekTasks),
       body: week,
     },
     {
@@ -306,6 +314,7 @@ export function viewToday(): string {
       sub: `from ${escapeHtml(dayLabel(addDays(today, 8)))}`,
       count: b.later.length + b.none.length,
       tier: "later",
+      peek: peekOf([...b.later, ...b.none]),
       body: later,
     },
   ]);
@@ -384,5 +393,5 @@ export function viewToday(): string {
         })
       : "";
   return `<div class="daystrip"><h2 class="sr" id="ltitle">${greeting()}${hiName}. ${longDate(today)}</h2><span class="greet" aria-hidden="true">${greeting()}${hiName}.</span><span class="d">${dayLabel(today)}</span><span class="sep">·</span>${daySummaryHtml()}</div>
-    <div class="today"><div class="col a">${upNext}${weekRings()}</div>${board}<div class="col b">${ecosystemOn() ? `<div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}${boardLogFeed()}</div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
+    <div class="today"><div class="col a">${upNext}</div><div class="tcard">${weekRings()}${board}</div><div class="col b">${ecosystemOn() ? `<div class="ecocol"><div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}</div><div class="logwrap">${boardLogFeed()}</div></div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
 }

@@ -69,6 +69,7 @@ import {
   gameOn,
   saveBoardPrefs,
   saveDevicePrefs,
+  isFoldOpen,
   setFoldOpen,
   setHardMode,
   setMode,
@@ -130,7 +131,7 @@ import {
 } from "../sheet/split.ts";
 import { fillTask, keepTaskForm } from "../sheet/fill-task.ts";
 import { toggleTip } from "../shared/tips.ts";
-import { goToColumn, listenForBoard } from "../today/board.ts";
+import { goToColumn, listenForBoard, toggleColumn } from "../today/board.ts";
 import { shownDay } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
 import { go, readHash } from "./navigation.ts";
@@ -625,8 +626,14 @@ function onClick(e: MouseEvent): void {
       render();
       goToColumn("now");
       break;
+    case "habits-all":
+      setFoldOpen("habits:all", !isFoldOpen("habits:all", false));
+      render();
+      break;
+    /* a section title in the ring card opens or folds that section */
     case "board-go":
-      goToColumn(val);
+      toggleColumn(val);
+      render();
       break;
     case "exp":
       viewState.expanded[val] = !viewState.expanded[val];
