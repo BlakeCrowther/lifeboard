@@ -7,8 +7,9 @@
 # Exit 0 when every automated gate passes, else 1 (3 = spec-check).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"   # models/
+[[ -f "${1:-}" ]] || { echo "PREFLIGHT FAIL: '${1:-}' is not a spec file (usage: preflight.sh <spec.json>, not an id)"; exit 2; }
 SPEC=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1"); shift
-ID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['id'])" "$SPEC")
+ID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['id'])" "$SPEC") || { echo "PREFLIGHT FAIL: no id in $SPEC"; exit 2; }
 BD=; LOOK=1; PASS=()
 while (( $# )); do case $1 in
   --out) BD=$2; shift 2;;
@@ -28,6 +29,7 @@ if python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d.ge
   node "$ROOT/shared/tools/capture_ecosystem.ts" "$ID" --glb "$PV/$ID.glb" --spec "$SPEC" --sway-only | grep -E "sway-check|FAIL"
 fi
 rm -f "$PV"/look_*.png "$PV/look.png"   # never leave an earlier candidate's preview beside this one
+ls "$PV/qa/"*.json >/dev/null 2>&1 || { echo "PREFLIGHT FAIL: no gate results in $PV/qa"; exit 1; }
 grep -q '"pass": false' "$PV/qa/"*.json "$PV/qa/ecosystem/"*.json 2>/dev/null && { echo "PREFLIGHT FAIL: fix before a counted build"; exit 1; }
 if [[ -n $LOOK ]]; then   # look preview, once the gates pass: the colours and outline a judge will see, seconds instead of a full verify
   PITCH=$(python3 -c "import json,sys;print(30 if json.load(open(sys.argv[1])).get('kind')=='scenery' else 8)" "$SPEC")
