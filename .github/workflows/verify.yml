@@ -4,8 +4,16 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same PR makes the older run pointless; main runs always finish.
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The checks run as parallel jobs (the UI smoke test alone was most of the old single job); the `verify` job at the end
+# gathers them under the one required status name.
 jobs:
-  verify:
+  checks:
+    name: checks (lint, types, unit, python, docs)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,9 +23,73 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: astral-sh/setup-uv@v5
+      - run: corepack enable && pnpm install
+      # everything in tools/verify.sh except the browser and Electron checks, which the jobs below run
+      - run: VERIFY_SKIP_E2E=1 pnpm verify
+
+  browser:
+    name: browser (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # UI smoke scenarios are split into independent shards (UI_SMOKE_SHARD, see tests/e2e/ui-smoke.ts)
+          - name: UI smoke 1
+            smoke: a2
+          - name: UI smoke 2
+            smoke: a3,c
+          - name: UI smoke 3
+            smoke: a1,a4
+          - name: UI smoke 4, garden flicker, theme walk
+            smoke: b,d
+            others: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: corepack enable && pnpm install
+      - id: pw
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - run: pnpm exec playwright install chromium
+      - run: pnpm -s build
+      - run: UI_SMOKE_SHARD=${{ matrix.smoke }} node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts
+      - if: matrix.others
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts
+      - if: matrix.others
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts
+
+  break-overlay:
+    name: break overlay e2e (Electron, Xvfb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
       # virtual display, window manager and real key events for the break overlay e2e (tests/e2e/break-overlay.sh)
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool
-      - run: pnpm bootstrap
+      - run: corepack enable && pnpm install
       # Ubuntu blocks Electron's user-namespace sandbox; the setuid helper is the fix break:install tells Linux users to apply
       - run: helper="$(dirname "$(node -p "require('electron')" | tail -n 1)")/chrome-sandbox" && sudo chown root:root "$helper" && sudo chmod 4755 "$helper"
-      - run: pnpm verify
+      - run: tests/e2e/break-overlay.sh
+
+  # The one status the branch rules know: passes only when every job above passed.
+  verify:
+    if: always()
+    needs: [checks, browser, break-overlay]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}'
+          test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success && test "${{ needs.break-overlay.result }}" = success

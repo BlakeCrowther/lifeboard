@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs every cheap check, keeps going after a failure, prints a table, exits 1 if any failed.
 # Optional steps that need a missing tool are SKIPped, not failed.
+# VERIFY_SKIP_E2E=1 leaves out the browser and Electron checks (CI runs them as their own parallel jobs, see .github/workflows/verify.yml).
 cd "$(dirname "$0")/.." || exit 2
 rows=(); fail=0
 run() { # name, cmd...
@@ -27,13 +28,17 @@ run "eval graders (self-test)" pnpm -s eval --self-test
 run "biomes.json valid (check_biome.py)" python3 models/shared/tools/check_biome.py
 run "model gate self-checks (check_spec, judge_verdict)" sh -c "python3 models/shared/tools/test_check_spec.py && python3 models/shared/tools/test_judge_verdict.py"
 run "run ledger snapshots and restore (test_ledger.py)" python3 models/shared/tools/test_ledger.py
-if [ "$(uname -s)" = Linux ] && command -v xvfb-run >/dev/null && command -v openbox >/dev/null && command -v xdotool >/dev/null && [ -d node_modules/electron ]; then
+if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "break overlay e2e" "VERIFY_SKIP_E2E"
+elif [ "$(uname -s)" = Linux ] && command -v xvfb-run >/dev/null && command -v openbox >/dev/null && command -v xdotool >/dev/null && [ -d node_modules/electron ]; then
   run "break overlay e2e (Electron, Xvfb)" tests/e2e/break-overlay.sh
 else skip "break overlay e2e" "Linux with xvfb-run, openbox, xdotool (apt-get install xvfb openbox xdotool)"; fi
 run "model pipeline map current" python3 models/shared/tools/render_pipeline_map.py --check
-if [ -d node_modules/playwright ]; then run "UI smoke (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts; else skip "UI smoke" "run pnpm bootstrap"; fi
-if [ -d node_modules/playwright ]; then run "Garden flicker (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts; else skip "Garden flicker" "run pnpm bootstrap"; fi
-if [ -d node_modules/playwright ]; then run "Theme walk (every theme, both modes)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts; else skip "Theme walk" "run pnpm bootstrap"; fi
+if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "UI smoke" "VERIFY_SKIP_E2E"
+elif [ -d node_modules/playwright ]; then run "UI smoke (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts; else skip "UI smoke" "run pnpm bootstrap"; fi
+if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "Garden flicker" "VERIFY_SKIP_E2E"
+elif [ -d node_modules/playwright ]; then run "Garden flicker (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts; else skip "Garden flicker" "run pnpm bootstrap"; fi
+if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "Theme walk" "VERIFY_SKIP_E2E"
+elif [ -d node_modules/playwright ]; then run "Theme walk (every theme, both modes)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts; else skip "Theme walk" "run pnpm bootstrap"; fi
 if command -v uv >/dev/null; then
   run "doc frontmatter" tools/check-doc-frontmatter
   run "python lint (ruff + pyright)" pnpm -s lint:py
