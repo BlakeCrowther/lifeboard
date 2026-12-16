@@ -139,8 +139,7 @@ def main(path: str) -> dict[str, Any]:
         fails.append("symmetry must be bilateral|radial")
     if s.get("mouth", "front") not in {"front", "underside"}:
         fails.append("mouth must be front|underside")
-    if "eye" in s and not 0.08 <= s["eye"].get("ratio", 0.1) <= 0.12:
-        fails.append("eye.ratio 0.08-0.12 (STYLE)")
+    fails += eye_fails(s.get("eye") or {})
     mat = s.get("material", {})
     if not 0.25 <= mat.get("roughness", 0.35) <= 0.55:
         fails.append("material.roughness 0.25-0.55 (STYLE)")
@@ -191,6 +190,43 @@ def body_length(s: dict[str, Any]) -> float:
     return sz.get("length_m", sz.get("height_m", 0))
 
 
+def scale_length(s: dict[str, Any]) -> float:
+    """The size scale-relative things use (relief, motion, shape tolerances): the body length, or the span when a body
+    is wider than long (a crab's span_m, creature CONTRACT.md "Body plans")."""
+    return max(body_length(s), s["size"].get("span_m") or 0)
+
+
+# STYLE "Eyes": an eye's diameter as a share of what it is sized against, per mount: (default, min, max, what). The
+# build sizes eyes from it (lib.size_eyes) and spec-check bounds eye.size by it.
+EYE_SIZE = {
+    "head": (0.18, 0.10, 0.60, "head depth at the eye"),
+    "stalk": (0.04, 0.02, 0.06, "body length"),
+}
+
+
+def eye_fails(eye: dict[str, Any]) -> list[str]:
+    """STYLE "Eyes": eye.size is the diameter as a share of the head depth at the eye (mount "head", the default) or of
+    body length (mount "stalk"); a size that isn't the default says why (the species' real eye, in a sentence)."""
+    if not isinstance(eye, dict):
+        return ["eye must be an object"]
+    mount = eye.get("mount", "head")
+    if not isinstance(mount, str) or mount not in EYE_SIZE:
+        return ["eye.mount must be head|stalk"]
+    out = []
+    _, lo, hi, what = EYE_SIZE[mount]
+    if "size" in eye:
+        size = eye["size"]
+        if (
+            isinstance(size, bool)
+            or not isinstance(size, (int, float))
+            or not lo <= size <= hi
+        ):
+            out.append(f"eye.size {lo}-{hi} of {what} (STYLE)")
+        if not eye.get("why"):
+            out.append("eye.size needs eye.why: what the real species' eye is like")
+    return out
+
+
 def surface_fails(s: dict[str, Any]) -> list[str]:
     """STYLE.md Form: coarse relief (a baked normal map) and creases where the species has them; never micro-detail."""
     sf = s.get("surface")
@@ -214,7 +250,7 @@ def surface_fails(s: dict[str, Any]) -> list[str]:
             fails.append(f"surface.relief.pattern must be {'|'.join(RELIEF_PATTERNS)}")
         if not num(r, "size", 0.03, 0.015, 0.25):
             fails.append(
-                "surface.relief.size 0.015-0.25 of body length (coarse: no pores or micro-scales, STYLE)"
+                "surface.relief.size 0.015-0.25 of body length, or span when wider (coarse: no pores or micro-scales, STYLE)"
             )
         if not num(r, "strength", 0.5, 0.1, 1):
             fails.append("surface.relief.strength 0.1-1")

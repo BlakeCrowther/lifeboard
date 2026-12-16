@@ -31,7 +31,8 @@
     "dorsal": "tiny"
   },
   "eye": {
-    "ratio": 0.12
+    "size": 0.22,
+    "why": "eagle rays have prominent eyes bulging from the sides of a narrow, domed head"
   },
   "material": {
     "roughness": 0.4,

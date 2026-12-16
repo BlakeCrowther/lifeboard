@@ -23,6 +23,8 @@ so `restore` puts any judged build back in seconds instead of a rebuild and re-v
 Budget: judge rounds (a round = a counted build that judges saw), wall-clock minutes less time queued for a build slot
 (slots.py), at most rounds+2 counted builds, and
 at most 5 uncounted preflight trial builds between counted ones. Tokens go to judge rounds, so rounds are the limit.
+A run still climbing (its latest judged build's mean of medians beat every earlier one's by BONUS_GAIN) gets one more
+round and BONUS_MINUTES; `status` shows it as climbing_bonus.
 State: models/out/runs/<run_id>.json. Exit codes: 0 ok, 2 usage / unknown or duplicate run, 4 budget, 5 reused judge, 6 plan needed / refused."""
 
 import json
@@ -77,6 +79,29 @@ EXTRA_BUILDS = (
 )
 
 
+BONUS_GAIN = 0.2  # a judged build whose mean of medians beats every earlier one's by this much is still climbing
+BONUS_MINUTES = (
+    10  # what a climbing run gets on top of its minutes, with one more judge round
+)
+
+
+def _climbing(st: dict[str, Any]) -> bool:
+    """The run's latest judged build beat every earlier judged build's mean of medians by BONUS_GAIN. Such a run is
+    still improving, so the budget gives it one more judge round and BONUS_MINUTES (summary()); a run stuck at one score
+    never gets them, and the bonus is one round, never more."""
+    if not st["judges"]:
+        return False
+    graded = _graded(
+        st, st["judges"][-1]["creature"]
+    )  # one model's builds: scores of two models don't compare
+    if len(graded) < 2:
+        return False
+    means = [_judge(js)[1] for _, js in sorted(graded.items())]
+    return (
+        round(means[-1] - max(means[:-1]), 2) >= BONUS_GAIN
+    )  # means are rounded: 2.6 + 0.2 is not 2.8 in floats
+
+
 def _rounds(st: dict[str, Any]) -> int:
     """Judge rounds used: distinct builds that carry at least one judge."""
     return len({j.get("build") for j in st["judges"] if j.get("build")})
@@ -97,7 +122,9 @@ def summary(st: dict[str, Any]) -> dict[str, Any]:
             or mins >= st["minutes_max"],
             "judges": len(st["judges"]),
         }
-    rmax, used = st["rounds_max"], _rounds(st)
+    bonus = _climbing(st)
+    rmax, used = st["rounds_max"] + bonus, _rounds(st)
+    mmax = st["minutes_max"] + BONUS_MINUTES * bonus
     return {
         "run_id": st["run_id"],
         "rounds_used": used,
@@ -105,11 +132,12 @@ def summary(st: dict[str, Any]) -> dict[str, Any]:
         "builds_used": len(st["builds"]),
         "builds_cap": rmax + EXTRA_BUILDS,
         "minutes_used": round(mins, 1),
-        "minutes_max": st["minutes_max"],
+        "minutes_max": mmax,
         "minutes_queued": round(st.get("waited_s", 0.0) / 60, 1),
+        "climbing_bonus": bonus,
         "exhausted": used >= rmax
         or len(st["builds"]) >= rmax + EXTRA_BUILDS
-        or mins >= st["minutes_max"],
+        or mins >= mmax,
         "judges": len(st["judges"]),
     }
 

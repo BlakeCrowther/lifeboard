@@ -10,16 +10,17 @@ Every shipped creature is one `.glb` that satisfies all of this. `models/shared/
 
 ### Body plans (`spec.symmetry`, default `bilateral`)
 
-|                     | bilateral (default)                          | `radial` (jelly, starfish, anemone, urchin…)                                                               |
-| ------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| "length"            | extent along X                               | max horizontal extent (max of X, Y)                                                                        |
-| ✓ longest axis is X | checked, unless `size.span_m` is set (below) | skipped                                                                                                    |
-| ✓ symmetry          | about the XZ plane (Y centred)               | about the Z axis: bbox centred in X and Y, footprint aspect X/Y 0.67–1.5                                   |
-| forward / head      | +X                                           | +X = the mouth/feeding direction; or `spec.mouth: "underside"` = mouth below centre near the vertical axis |
-| ✓ mouth position    | +X half of bbox                              | `front`: +X half; `underside`: below centre, ≤ 25% length from the Z axis                                  |
-| ✓ feed reach        | mouth moves ≥ 5% length in +X                | `underside`: mouth moves ≥ 5% length in any direction                                                      |
+|                  | bilateral (default)            | `radial` (jelly, starfish, anemone, urchin…)                                                               |
+| ---------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| "length"         | extent along X                 | max horizontal extent (max of X, Y)                                                                        |
+| ✓ span           | `size.span_m` when set (below) | skipped                                                                                                    |
+| ✓ symmetry       | about the XZ plane (Y centred) | about the Z axis: bbox centred in X and Y, footprint aspect X/Y 0.67–1.5                                   |
+| forward / head   | +X                             | +X = the mouth/feeding direction; or `spec.mouth: "underside"` = mouth below centre near the vertical axis |
+| ✓ mouth position | +X half of bbox                | `front`: +X half; `underside`: below centre, ≤ 25% length from the Z axis                                  |
+| ✓ feed reach     | mouth moves ≥ 5% length in +X  | `underside`: mouth moves ≥ 5% length in any direction                                                      |
 
-- **Wider than long** (a crab): a bilateral body may set `size.span_m`, its left-right (Y) extent, 1–3× `length_m`. Shape-check then checks the span (±15%) instead of "longest axis is X"; the head still points +X and X must not be shorter than 0.8× Z. Use it rather than `radial` for a crab: the body is still mirror-symmetric with a front.
+- **Any proportions.** There is no "longest axis is X" rule (dropped 2026-12-15: it forced crabs into radial and would fail a seahorse or a tall-finned angelfish, both taller than long). The head's direction is checked by the X extent matching `length_m` and the mouth sitting in the +X half; a model built along the wrong axis fails those.
+- **Wider than long** (a crab): a bilateral body sets `size.span_m`, its left-right (Y) extent, 1–3× `length_m`; shape-check checks the span (±15%), and the scale-relative checks (origin, mouth, motion speed and amplitude) measure against the span, the larger extent. A bilateral body more than 1.25× wider than long without `span_m` fails shape-check with a hint to set it. Use it rather than `radial` for a crab: the body is still mirror-symmetric with a front.
 
 - ✓ Origin at the body's center of mass, roughly mid-body; all transforms applied (location 0, rotation 0, scale 1).
 - No root motion: the creature animates in place. Swimming paths, turning and approach-to-food are the runtime's job.
@@ -33,7 +34,7 @@ Every shipped creature is one `.glb` that satisfies all of this. `models/shared/
 - ✓ Structural (bbox) checks — length, axes, symmetry, origin, mouth position — are measured with the armature at its **rest pose** (`pose_position='REST'`), not frame 0 of an action, so animation amplitude never reads as asymmetric modeling.
 - ✓ Fins and tails taper: built with `lib.flat_part(..., root=n)`, thick at the root and thin at the free edge. `build.py` records each part's root and edge thickness in `build_meta.json` `flat_parts`; shape-check fails a part whose edge exceeds `FIN_TAPER_MAX` of its root (`creature/qa.py`), or a finned archetype with no records. Archetypes without fins set `HAS_FINS = False`.
 - Optional empties: `eye_L`, `eye_R` (look-at), `belly` (shadow/contact point).
-- ✓ Eyes: built with `lib.eye()` (STYLE size, diameter 8–12% of body height). Eyes are joined into the skinned mesh, so the size can't be measured from the glb; `build.py` writes `out/<id>/build_meta.json` (`eyes[].diameter_m / body_height_m`) and shape-check checks it. Missing `build_meta.json` = shape-check FAIL. Eyeless body plans simply make no `lib.eye()` calls.
+- ✓ Eyes: placed with `lib.eye()`, sized by `build.py` (`lib.size_eyes`) from the spec, never by the archetype: diameter = `eye.size` × the head depth measured at the eye (default 0.18, allowed 0.10–0.60), or for eyes raised on stalks (`eye.mount: "stalk"`, a crab) × the body's length or span (default 0.04, allowed 0.02–0.06). A size other than the default carries `eye.why`, what the real species' eye is like (e.g. reef squid 0.28 "very large eyes for its size"; filefish 0.16 "smallish eye high on a very deep head"). An eye with no solid head under it fails (set `mount: "stalk"`). Parts that belong to an eye (a pale ring) go in `lib.eye(..., around=[...])` and scale with it. `eye.ratio` from older specs is ignored. Eyes are joined into the skinned mesh, so the size can't be measured from the glb; `build.py` writes `out/<id>/build_meta.json` (`eyes[]`: `diameter_m`, `basis_m`, `mount`) and shape-check checks it. Missing `build_meta.json` = shape-check FAIL. Eyeless body plans simply make no `lib.eye()` calls.
 
 ## Visual gate (judge-panel)
 

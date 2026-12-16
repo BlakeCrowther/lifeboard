@@ -13,7 +13,7 @@ A fixed set of eight models that every change to the model pipeline is scored on
 | `drift_algae_mat`      | scenery  | environment | Existing prop with a known defect (a plate under the heap)                    |
 | `oyster_cluster`       | scenery  | environment | New: rough, layered, rock-like surface                                        |
 
-`benchmark.json` holds the cases, what a blind judge may call each one (`identify_as`) and the traits that must show. `specs/` holds the frozen specs and `archetypes/` the generators the baseline builders wrote for them (the drift mat uses the library's `tangle`). The four new cases start from a one-line brief; their spec is written by the baseline run and then copied into `specs/`, so every later run builds from the same design and differences come from the pipeline, not the brief. One change since the baseline: the eagle ray's `length_m` went from 0.5 to 0.3 when spec-check got the creature size cap (creature `CONTRACT.md` "Space"); at 0.5 m it never finished swimming into the Ecosystem, so its page-test could not pass. Judge views are framed to the silhouette, so the sheets are unchanged apart from the card-size row.
+`benchmark.json` holds the cases, what a blind judge may call each one (`identify_as`) and the traits that must show. `specs/` holds the frozen specs and `archetypes/` the generators the baseline builders wrote for them (the drift mat uses the library's `tangle`). The four new cases start from a one-line brief; their spec is written by the baseline run and then copied into `specs/`, so every later run builds from the same design and differences come from the pipeline, not the brief. Two changes since the baseline: the blue crab became bilateral with `size.span_m` (0.18 m long, 0.22 m across; it had been `radial` only because of a "longest axis is X" rule, since dropped), and the eagle ray's `length_m` went from 0.5 to 0.3 when spec-check got the creature size cap (creature `CONTRACT.md` "Space"); at 0.5 m it never finished swimming into the Ecosystem, so its page-test could not pass. Judge views are framed to the silhouette, so the sheets are unchanged apart from the card-size row.
 
 ## Metrics
 
@@ -51,6 +51,7 @@ The tranche's goal (December 2026): beat the baseline on at least 6 of 8 pairwis
 | ---------- | ---------- | ------------------------------------------------------------------- | -------------------- | ------ | -------- |
 | `baseline` | 2026-12-14 | none                                                                | n/a                  | 61%    | 3 of 8   |
 | `relief`   | 2026-12-14 | `STYLE.md` allows relief and edges; spec `surface`, normal-map bake | 2 of 8               | 61%    | 3 of 8   |
+| `closeups` | 2026-12-15 | the relief run's builds re-judged on sheets with 3x close-ups       | 4 of 8               | 58%    | 3 of 8   |
 
 `models/out/` does not travel between machines. To compare against a run whose builds are gone, rebuild its renders from the frozen specs and generators (`prepare`, then `build.py` and `verify.sh` per case without `--run`, then `collect <label>`): that is the baseline's final build as long as the library has not changed what it makes from them.
 

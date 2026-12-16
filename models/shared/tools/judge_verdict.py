@@ -59,6 +59,11 @@ def load_rule(kind: str) -> dict[str, Any]:
     return rule
 
 
+OPTIONAL = {
+    "surface_read"
+}  # null when the spec has no surface block, and absent from older replies
+
+
 def problems(judgement: object, rule: dict[str, Any]) -> list[str]:
     """Why a judgement can't be used, or [] when it can."""
     if not isinstance(judgement, dict):
@@ -66,14 +71,17 @@ def problems(judgement: object, rule: dict[str, Any]) -> list[str]:
     out = []
     for c in rule["criteria"]:
         if c not in judgement:
-            out.append(f"missing {c}")
+            if (
+                c not in OPTIONAL
+            ):  # an optional criterion missing reads as null (replies from before it existed)
+                out.append(f"missing {c}")
         elif judgement[c] is not None and not (
             isinstance(judgement[c], int)
             and not isinstance(judgement[c], bool)
             and 1 <= judgement[c] <= 5
         ):
             out.append(f"{c} must be an integer 1-5 or null, got {judgement[c]!r}")
-    if not out and all(judgement[c] is None for c in rule["criteria"]):
+    if not out and all(judgement.get(c) is None for c in rule["criteria"]):
         out.append("no criterion scored")
     return out
 
@@ -108,7 +116,7 @@ def verdict(
             raise NoVerdict(f"judgement {agent}: {'; '.join(problems(j, rule))}")
     medians, not_applicable = {}, []
     for c in rule["criteria"]:
-        scores = [j[c] for _, j in judgements if j[c] is not None]
+        scores = [j[c] for _, j in judgements if j.get(c) is not None]
         if len(scores) * 2 > n:
             m = statistics.median(scores)
             medians[c] = int(m) if m == int(m) else m
@@ -136,7 +144,7 @@ def verdict(
         "ignored_keys": ignored,
         "rule": {k: rule[k] for k in ("floor", "bar", "judges")},
         "judges": [
-            {"agent_id": a, "scores": {c: j[c] for c in rule["criteria"]}}
+            {"agent_id": a, "scores": {c: j.get(c) for c in rule["criteria"]}}
             for a, j in judgements
         ],
         "fixes": fixes_by_criterion(judgements, medians),

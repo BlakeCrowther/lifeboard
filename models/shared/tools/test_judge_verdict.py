@@ -92,4 +92,11 @@ for name, reply in (("pass", ok_reply), ("threes", all_threes)):
     v = jv.from_ledger(rule, run, "clownfish")
     assert v["pass"] == want, f"judge_verdict ledger mode disagrees on {name}"
 
+# a reply from before surface_read existed still counts; its surface_read reads as null (not applicable)
+v = jv.verdict(
+    {**RULE, "criteria": [*RULE["criteria"], "surface_read"]},
+    panel((4, 3), (3, 3), (4, 3)),
+)
+assert v["pass"] and v["not_applicable"] == ["surface_read"], v
+
 print("judge_verdict self-check ok")

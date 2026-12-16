@@ -122,7 +122,15 @@ with T("model"):
     parts = arch.model(spec)
 with T("material"):
     arch.material(spec, parts)
-    surface_meta = lib.apply_surface(parts, surface, check_spec.body_length(spec))
+    surface_meta = lib.apply_surface(parts, surface, check_spec.scale_length(spec))
+eye = spec.get("eye") or {}  # STYLE "Eyes": sized from the spec, on the real head
+mount = eye.get("mount", "head")
+lib.size_eyes(
+    parts,
+    mount,
+    eye.get("size", check_spec.EYE_SIZE[mount][0]),
+    check_spec.scale_length(spec),
+)
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
 with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
     mesh = lib.finalize(parts, sid, spec.get("budget", {}).get("tris", 8000))
@@ -159,7 +167,6 @@ json.dump(
         "roughness": rough,
         "coat": coat,
         "eyes": lib.EYES,
-        "eye_range": lib.EYE_RANGE,
         "mouth_parts": mouth_meta,
         "flat_parts": flat_meta,
         "surface": dict(surface_meta, normal_map=sid + "_normal" in bpy.data.images),

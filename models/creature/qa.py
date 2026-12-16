@@ -22,23 +22,27 @@ def shape_check() -> None:
         abs(L - want) <= 0.15 * want,
         f"{L:.3f} m vs {want} ({'radial: max horizontal' if RADIAL else 'X extent'})",
     )
-    # a bilateral body wider than long (a crab) gives its side-to-side extent, CONTRACT.md "Body plans"
+    # No "longest axis is X" rule: a crab is wider than long and a seahorse or a tall-finned angelfish taller than long.
+    # The head's direction is checked by the length (X extent) above and the mouth in the +X half below; a body wider
+    # than long gives its side-to-side extent, checked here (CONTRACT.md "Body plans").
     span = spec["size"].get("span_m")
-    if not RADIAL:
-        if span:
-            check(
-                "shape-check",
-                "span matches spec.size.span_m ±15%, head still along X (X not shorter than Z)",
-                abs(dim.y - span) <= 0.15 * span and dim.x >= dim.z * 0.8,
-                f"Y {dim.y:.3f} m vs span {span}; dims {tuple(round(d, 3) for d in dim)}",
-            )
-        else:
-            check(
-                "shape-check",
-                "longest axis is X (head/tail along X)",
-                dim.x >= dim.y and dim.x >= dim.z * 0.8,
-                f"dims {tuple(round(d, 3) for d in dim)}",
-            )
+    if not span and not RADIAL:
+        check(
+            "shape-check",
+            "a body much wider than long has spec.size.span_m",
+            dim.y <= 1.25 * dim.x,
+            f"Y {dim.y:.3f} m vs X {dim.x:.3f} m: set size.span_m so the checks scale by the span (CONTRACT.md)",
+        )
+    if span and not RADIAL:
+        check(
+            "shape-check",
+            "span matches spec.size.span_m ±15%",
+            abs(dim.y - span) <= 0.15 * span,
+            f"Y {dim.y:.3f} m vs span {span}; dims {tuple(round(d, 3) for d in dim)}",
+        )
+        L = max(
+            L, dim.y
+        )  # scale for the checks below and motion-check: a crab's legs move relative to its span
     ctr = (mn + mx) / 2
     check(
         "shape-check",

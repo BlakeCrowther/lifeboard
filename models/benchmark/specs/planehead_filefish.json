@@ -40,6 +40,7 @@
     "fins": "#8fae5a"
   },
   "pattern": { "type": "mottle", "scale": 16 },
+  "eye": { "size": 0.16, "why": "a smallish eye set high on a very deep head" },
   "parts": {
     "dorsal": "rounded",
     "tail": "rounded",

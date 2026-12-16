@@ -95,7 +95,7 @@ if spec.get("kind") == "scenery":  # static props have no rig; swaying ones exac
 else:
     check("shape-check", "one armature", len(arms) == 1, f"{len(arms)}")
 meta = {}
-# eye size (STYLE: diameter 8-12% of body height). Eyes are joined into the skinned mesh, so geometry tags are gone after
+# eye size (STYLE "Eyes": a share of the measured head depth, or of body length for stalked eyes). Eyes are joined into the skinned mesh, so geometry tags are gone after
 # export; build.py records each lib.eye() in build_meta.json and we check that. Missing meta = FAIL (not skipped).
 sid = spec["id"]
 here = os.path.dirname(os.path.abspath(GLB))
@@ -124,7 +124,6 @@ if meta_p is None:
 else:
     meta = json.load(open(meta_p))
     eyes = meta.get("eyes", [])
-    lo, hi = meta.get("eye_range", (0.08, 0.12))
     if not eyes:
         check(
             "shape-check",
@@ -132,13 +131,15 @@ else:
             True,
             "no lib.eye() calls",
         )
-    for e in eyes:
-        r = e["diameter_m"] / e["body_height_m"]
+    for e in eyes:  # build.py sized each eye from the spec (lib.size_eyes); spec-check bounds eye.size
         check(
             "shape-check",
-            f"eye {e['name']} diameter {lo:.0%}-{hi:.0%} of body height",
-            lo - 1e-6 <= r <= hi + 1e-6,
-            f"{r:.3f}",
+            f"eye {e['name']} sized against the {'head under it' if e.get('mount', 'head') == 'head' else 'body length'}",
+            bool(e.get("basis_m")),
+            f"{e['size']} x {e['basis_m']} m"
+            if e.get("basis_m")
+            else 'no solid head under the eye at its X (eyes on stalks: spec eye.mount "stalk"), '
+            "or built before eyes were sized (rebuild with blender/build.py)",
         )
 if arms:
     a = arms[0]
