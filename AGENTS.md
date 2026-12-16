@@ -32,6 +32,8 @@ The public repo (`origin` is `github.com/BlakeCrowther/lifeboard`) is the templa
 
 ## Board workflow (a board's own copy)
 
+**Done means published:** once checks pass and the live diff (below) is clean, publish the page. Merging or pushing alone never updates the live board.
+
 Cloners: your board is yours; publish it to your own artifact URL (setup does the first publish) and change it however you like.
 
 Live vs repo: a board's published lifeboard artifact is the live copy; its own repo copy is what publishes its page. They drift when the live artifact is edited directly. Rule: before changing either, `read` the live artifact's page files and diff them against `main` (`pnpm build`, `pnpm live-diff --list` names the page files (`index.html`, `dist/app.js`, `dist/chunks/*`) to pull with `read` + `paths` into a dir, then `pnpm live-diff <dir>`; exit 1 = a page file differs: stale live or live-only edits; the exit code reflects page files only, and `--models` lists model files, informational: the store holding models the repo lacks is expected); port any live-only changes into the repo first (they win unless a game change replaces them), then make the change here, run `pnpm verify`, and publish from the repo. Never edit the live artifact without landing the same change in the repo. Each board's copy keeps itself and its artifact in sync.
