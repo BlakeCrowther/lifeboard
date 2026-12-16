@@ -25,7 +25,7 @@ export const doneDateOf = (
 /** The board's tasks as the game and the ring tally read them: leaves only, since a task with steps under it is a
     container that never counts (SPEC.md Task tree). */
 export const gameTasks = (): (GameTask & CommittedTask)[] =>
-  leavesOf(model.tasks).map((t) => {
+  leavesOf(model.tasks.filter((t) => t.doc.suggested !== true)).map((t) => {
     const doneDate = doneDateOf(t);
     return {
       eff: effectiveDateOf(t),
