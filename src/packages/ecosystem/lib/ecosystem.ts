@@ -321,7 +321,10 @@ export function createEcosystem(
       engine?.names.flash(id);
     },
     mount(slot) {
-      if (card.element.parentNode !== slot) slot.appendChild(card.element);
+      if (card.element.parentNode === slot) return;
+      slot.appendChild(card.element);
+      /* a re-render makes a new slot: the moved canvas shows empty until it is drawn, and the next frame is after a paint */
+      engine?.redraw();
     },
     setState(next) {
       game = next;

@@ -1,0 +1,30 @@
+{
+  "name": "Lifeboard Habits",
+  "prompt": "Home Screen and Lock Screen widget for my Lifeboard habits, using the board theme's own session marks (daily and weekly, dashed floor slots), showing this week's sessions of each habit.",
+  "look": {
+    "level": 3,
+    "style": "Session-mark rows",
+    "idea": "Which habits still need sessions this week",
+    "hero": "Sessions done of the week's targets",
+    "archetype": "color-coded list",
+    "palette": "the board theme's ground, ink and session marks",
+    "type": "default"
+  },
+  "hosts": [],
+  "location": false,
+  "settings": [],
+  "connector": null,
+  "feed": true,
+  "updates": [
+    {
+      "kind": "chat",
+      "origin": "inferred",
+      "words": "Claude refreshes it from the board"
+    },
+    {
+      "kind": "clock",
+      "origin": "inferred",
+      "every": 1440
+    }
+  ]
+}

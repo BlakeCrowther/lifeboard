@@ -11,3 +11,6 @@ models/board/
 
 # uv's local virtualenv: its own .gitignore hides it from git, but prettier reads only the root one.
 .venv/
+
+# iPhone widget code: the widget builder's check reads and rewrites it in its own compact style; tools/widgets.ts writes the theme block.
+widgets/*/widget.js
