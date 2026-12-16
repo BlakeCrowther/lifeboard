@@ -1,6 +1,6 @@
 // Builds the board's iPhone widgets (widgets/today, widgets/habits) in a theme: fills the `theme:` block of each
 // widget.js from themes/<id>/theme.md (colors for light and dark mode, the daily and weekly session marks as widget
-// paths), raising any color that misses the widget's contrast floor. The widget-setup skill publishes the result.
+// paths, the flourish, section-header mark, icon style and rounded font where the theme has them), raising any color that misses the widget's contrast floor. The widget-setup skill publishes the result.
 //   node tools/widgets.ts <theme> [--demo] [--out <dir>]   writes <dir>/{today,habits}/ (default widgets/out/<theme>);
 //                                                          --demo adds data.json from widgets/*/demo.json, dated today
 //   node tools/widgets.ts --check                          builds every theme, fails on a problem or a stale template
@@ -13,7 +13,16 @@ import {
   sessionMarkPath,
   sessionMarkSpan,
 } from "../src/packages/themes/lib/session-marks.ts";
-import type { SessionMark } from "../src/packages/themes/lib/slots.ts";
+import type {
+  Flourish,
+  HeaderStyle,
+  IconStyle,
+  SessionMark,
+} from "../src/packages/themes/lib/slots.ts";
+import {
+  FLOURISH_SHAPES,
+  type FlourishLayer,
+} from "../src/packages/themes/lib/flourish.ts";
 import { addDays, weekStartOf } from "../src/packages/dates/index.ts";
 import { hexRgb, luminance } from "../src/packages/themes/lib/schema.ts";
 import { baseTokens } from "../src/packages/themes/lib/theme-css.ts";
@@ -54,7 +63,17 @@ export interface WidgetTheme {
   empty: Pair;
   daily: Mark;
   weekly: Mark;
+  /** the board's corner decoration, null for none */
+  flourish: WidgetFlourish | null;
+  /** the mark the board puts beside its section headers, and whether it follows the words */
+  header: { mark: HeaderMark | null; after: boolean };
+  /** the Phosphor style for the widget's own icons, from the theme's icon style; null = regular */
+  iconStyle: "fill" | "duotone" | "bold" | null;
+  /** "rounded" when the theme's body font is a rounded face; null = the system font. (Monospaced is too wide for the
+      widgets' rows, so a pixel or mono theme keeps the system font.) */
+  design: "rounded" | null;
 }
+type HeaderMark = "spark" | "leaf" | "play" | "dot" | "rule" | "sign";
 
 /* ---- colors ---- */
 const rgb = (c: string): [number, number, number] => {
@@ -257,18 +276,85 @@ export function absoluteSteps(path: string): Step[] {
 }
 
 const round = (v: number): number => Math.round(v * 1000) / 1000;
+/** SVG path data as widget Path steps, x and y in 0..1 of the box at x0, y0 that is w x h. */
+const normalizedSteps = (
+  path: string,
+  x0: number,
+  y0: number,
+  w: number,
+  h: number,
+): Step[] =>
+  absoluteSteps(path).map(([cmd, ...xy]) => [
+    cmd as string,
+    ...(xy as number[]).map((v, i) =>
+      round(i % 2 ? (v - y0) / h : (v - x0) / w),
+    ),
+  ]);
 /** A session mark as widget Path steps in its own box (x 2..18, y its span), and that box's height over width. */
 export function widgetMark(mark: SessionMark): { d: Step[]; aspect: number } {
   const [top, bottom] = sessionMarkSpan(mark),
     h = bottom - top;
-  const d = absoluteSteps(sessionMarkPath(mark)).map(([cmd, ...xy]) => [
-    cmd as string,
-    ...(xy as number[]).map((v, i) =>
-      round(i % 2 ? (v - top) / h : (v - 2) / 16),
-    ),
-  ]);
-  return { d, aspect: round(h / 16) };
+  return {
+    d: normalizedSteps(sessionMarkPath(mark), 2, top, 16, h),
+    aspect: round(h / 16),
+  };
 }
+
+/** The board's flourish (FLOURISH_SHAPES) as widget layers in its box of w x h board px, placed as on the board. */
+export interface WidgetFlourish {
+  w: number;
+  h: number;
+  right: number;
+  top: number;
+  layers: (Omit<FlourishLayer, "d"> & { d: Step[] })[];
+}
+/** The flourish as widget layers; null for none. */
+export function widgetFlourish(kind: Flourish): WidgetFlourish | null {
+  if (kind === "none") return null;
+  const {
+    view: [vw, vh],
+    w,
+    h,
+    right,
+    top,
+    layers,
+  } = FLOURISH_SHAPES[kind];
+  return {
+    w,
+    h,
+    right,
+    top,
+    layers: layers.map((l) => ({
+      ...l,
+      d: normalizedSteps(l.d, 0, 0, vw, vh),
+    })),
+  };
+}
+
+/* ---- the theme's look beyond color ---- */
+/* The board's section header marks (index.html [data-sect]); the widget keeps sentence case, as iOS widgets do. */
+const HEADERS: Record<HeaderStyle, WidgetTheme["header"]> = {
+  plain: { mark: null, after: false },
+  ember: { mark: "spark", after: false },
+  sprig: { mark: "leaf", after: false },
+  sign: { mark: "sign", after: false },
+  tag: { mark: null, after: false },
+  rule: { mark: "rule", after: true },
+  dim: { mark: "rule", after: true },
+  soft: { mark: null, after: false },
+  prompt: { mark: "play", after: false },
+  brush: { mark: "dot", after: true },
+};
+const ICON_STYLE: Record<IconStyle, WidgetTheme["iconStyle"]> = {
+  cutpaper: "duotone",
+  duotone: "duotone",
+  overprint: "duotone",
+  stamp: "fill",
+  patch: "fill",
+  flat: "fill",
+  pixel: "bold",
+  line: null,
+};
 
 /* ---- the theme block ---- */
 /** The page's default for each optional token, as CSS (`var(--x)` or a color-mix of two). */
@@ -359,6 +445,12 @@ export function widgetTheme(theme: Theme): WidgetTheme {
     empty: both((m) => ink[m] + "40"),
     daily: mark("daily"),
     weekly: mark("weekly"),
+    flourish: widgetFlourish(theme.slots.flourish),
+    header: HEADERS[theme.slots.headers],
+    iconStyle: ICON_STYLE[theme.icons.style],
+    design: /Nunito"|Quicksand|Rounded/.test(theme.fonts.body)
+      ? "rounded"
+      : null,
   };
 }
 
@@ -381,6 +473,9 @@ export function widgetThemeProblems(w: WidgetTheme): string[] {
   }
   if (lum(w.card.dark) > 0.08)
     out.push(`dark: card ${w.card.dark} is too bright for a dark ground`);
+  for (const l of w.flourish?.layers ?? [])
+    if (l.d.length > 200 || l.d.length < 2)
+      out.push(`flourish layer has ${String(l.d.length)} path steps`);
   for (const s of ["daily", "weekly"] as const)
     if (w[s].d.length > 200 || w[s].d.length < 3)
       out.push(`${s} mark has ${String(w[s].d.length)} path steps`);

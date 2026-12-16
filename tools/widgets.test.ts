@@ -6,6 +6,7 @@ import {
   lift,
   mix,
   themed,
+  widgetFlourish,
   widgetMark,
   widgetTheme,
   widgetThemeProblems,
@@ -62,6 +63,20 @@ describe("colors", () => {
       expect(widgetThemeProblems(w), t.id).toEqual([]);
       expect(w.daily.d).not.toEqual(w.weekly.d);
     }
+  });
+});
+
+describe("widgetFlourish", () => {
+  it("redraws each board flourish in its own box, and none for none", () => {
+    expect(widgetFlourish("none")).toBeNull();
+    for (const kind of ["sunburst", "fern", "contours", "enso"] as const) {
+      const f = widgetFlourish(kind);
+      expect(f?.layers.length, kind).toBeGreaterThan(0);
+      for (const l of f?.layers ?? []) expect(l.d[0]?.[0], kind).toBe("M");
+    }
+    /* the sunburst's discs meet at the box's top right corner */
+    const sun = widgetFlourish("sunburst");
+    expect(sun?.layers[0]?.d[0]).toEqual(["M", 1, 0]);
   });
 });
 
