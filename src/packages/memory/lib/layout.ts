@@ -1,4 +1,4 @@
-/* Where each note sits on the map. Ported from franchise-hq's vault map (hq/src/tools/map.js): one cluster per store
+/* Where each note sits on the map. One cluster per store
    on a ring, notes seeded on a sunflower spiral in their cluster, then a fixed number of force steps (repulsion,
    springs along links, a pull home). Deterministic: the same notes always land in the same places. */
 import { compareStores, neighboursOf, type MemoryGraph } from "./graph.ts";
@@ -128,7 +128,7 @@ export function layoutMap(
   };
 }
 
-/** One note in the middle and every note it links with on a ring around it (franchise-hq notes.js's neighbourhood). */
+/** One note in the middle and every note it links with on a ring around it. */
 export function neighbourRing(
   graph: MemoryGraph,
   id: string,
