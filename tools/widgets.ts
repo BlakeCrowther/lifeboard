@@ -332,7 +332,12 @@ export function widgetTheme(theme: Theme): WidgetTheme {
     ]),
     onDark = best(dark, ["#FFFFFF", tok("dark", "text"), tok("light", "on")]);
   const card = {
-    light: lift(lightCard, onLight, 4.5, "#000000"),
+    light: lift(
+      lightCard,
+      onLight,
+      4.5,
+      lum(onLight) < lum(lightCard) ? "#FFFFFF" : "#000000",
+    ),
     dark,
   };
   const mark = (slot: "daily" | "weekly"): Mark => ({

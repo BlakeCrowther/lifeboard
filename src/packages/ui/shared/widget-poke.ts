@@ -62,6 +62,7 @@ async function poke(): Promise<void> {
     write(PENDING_KEY, null);
   } catch (e) {
     console.warn("[lifeboard] widget refresh poke failed", e);
+    schedule(); // try again after the gap; the pending mark stays for the next load
   }
 }
 
