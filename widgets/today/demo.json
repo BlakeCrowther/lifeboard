@@ -1,0 +1,41 @@
+{
+  "at": "",
+  "day": "",
+  "target": 5,
+  "egg": "rare",
+  "eggAtRisk": true,
+  "warnAt": 18,
+  "lastChanceAt": 21,
+  "board": "",
+  "tasks": [
+    {
+      "title": "Renew the parking permit"
+    },
+    {
+      "title": "Plan meals"
+    },
+    {
+      "title": "Walk Biscuit"
+    },
+    {
+      "title": "Order printer ink"
+    },
+    {
+      "title": "Book the cabin"
+    },
+    {
+      "title": "Assemble bookshelf"
+    },
+    {
+      "title": "Sort photo backups"
+    }
+  ],
+  "done": [
+    {
+      "title": "Water the plants"
+    },
+    {
+      "title": "Reply to Sam"
+    }
+  ]
+}
