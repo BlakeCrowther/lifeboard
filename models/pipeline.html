@@ -1034,7 +1034,7 @@
           t: "Build",
           s: "Blender, headless",
           owner: "model-build",
-          what: "Archetype generator builds the mesh: blockout, model, cleanup, UVs, material, bake (<code>build.py --run</code>). Spec <code>surface</code> adds coarse relief (baked to a normal map) and creased or sharp edges where the species has them. Refuses to rebuild without a plan once judged (exit 6).",
+          what: "Archetype generator builds the mesh: blockout, model, cleanup, UVs, material, bake (<code>build.py --run</code>). Spec <code>surface</code> adds coarse relief (baked to a normal map) and creased or sharp edges where the species has them. The bake paints the house shading into the colour (occlusion, a countershaded or sunlit gradient, tone noise; spec <code>shading</code> tunes it), and spec-check asks the palette for a light and a dark tone. Refuses to rebuild without a plan once judged (exit 6).",
           fail: "shape-check and mesh-artifact fixes come back here.",
         },
         animate: {

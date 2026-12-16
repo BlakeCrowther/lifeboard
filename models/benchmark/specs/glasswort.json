@@ -30,7 +30,7 @@
     "seed_ratio": 0.035
   },
   "palette": {
-    "main": ["#4f9e4a", "#79c257"],
+    "main": ["#4a9a42", "#9bd462"],
     "accent": "#e0432c",
     "disc": "#f08a38",
     "seed": "#d8c391"

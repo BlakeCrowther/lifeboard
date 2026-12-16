@@ -26,6 +26,88 @@ def hsv(hexc: str) -> tuple[float, float, float]:
     return colorsys.rgb_to_hsv(r, g, b)
 
 
+def lightness(hexc: str) -> float:
+    """CIE L* (0 black - 100 white) of an sRGB hex colour: how light it reads, whatever its hue."""
+    h = hexc.lstrip("#")
+    lin = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        for c in (int(h[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    ]
+    y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return 116 * y ** (1 / 3) - 16 if y > 0.008856 else 903.3 * y
+
+
+def num(d: dict[str, Any], k: str, default: float, lo: float, hi: float) -> bool:
+    """d[k] (or default) is a real number in [lo, hi]; a bool or a string is not."""
+    v = d.get(k, default)
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+
+MAIN_CONTRAST_L = 15  # STYLE "Palette": the mains hold a light and a dark tone at least this far apart in L*
+SHADE_GRADIENTS = (
+    "countershade",
+    "sunlit",
+    "none",
+)  # lib.GRADIENTS holds the ramps; "none" has none
+SHADING_MAX = {
+    "strength": 1,
+    "ao": 1,
+    "gradient_strength": 1,
+    "tone_noise": 0.4,
+    "hue_shift": 0.08,
+}
+
+
+def palette_fails(s: dict[str, Any]) -> list[str]:
+    """STYLE "Palette": 2-4 mains in the house HSV range, with a light and a dark tone among them."""
+    mains = s["palette"].get("main", [])
+    # a palette that predates the light/dark rule (an asset already shipped) keeps its look with palette.why
+    kept = len(str(s["palette"].get("why", "")).split()) >= 4
+    if not (1 if kept else 2) <= len(mains) <= 4:
+        return ["palette.main needs 2-4 colors (a light and a dark tone at least)"]
+    fails = []
+    for c in mains:
+        _, S, V = hsv(c)
+        if V < 0.35 or V > 0.98:
+            fails.append(f"{c} value {V:.2f} outside 0.35-0.98")
+        if S > 0.15 and not 0.45 <= S <= 0.95:
+            fails.append(
+                f"{c} saturation {S:.2f} outside 0.45-0.95 (neutrals <0.15 allowed)"
+            )
+    ls = [lightness(c) for c in mains]
+    if max(ls) - min(ls) < MAIN_CONTRAST_L and not kept:
+        fails.append(
+            f"palette.main lightness spread {max(ls) - min(ls):.0f} L* under {MAIN_CONTRAST_L}: pick a light and a dark tone"
+            " (olive #5f8a3c to sand #d9bd6a is 25); near-identical mains read as one flat colour at card size"
+        )
+    return fails
+
+
+def shading_fails(s: dict[str, Any]) -> list[str]:
+    """STYLE "Shading": the optional `shading` block tunes the house tone pass the build paints into the colour."""
+    sh = s.get("shading")
+    if sh is None:
+        return []
+    if not isinstance(sh, dict):
+        return [
+            f"shading must be an object {{{', '.join(SHADING_MAX)}, gradient, why}}"
+        ]
+    fails = [
+        f"shading.{k} 0-{hi}"
+        for k, hi in SHADING_MAX.items()
+        if not num(sh, k, 0, 0, hi)
+    ]
+    if sh.get("gradient", "countershade") not in SHADE_GRADIENTS:
+        fails.append(f"shading.gradient must be {'|'.join(SHADE_GRADIENTS)}")
+    st = sh.get("strength", 1)
+    weaker = (num(sh, "strength", 1, 0, 1) and st < 0.5) or sh.get("gradient") == "none"
+    if weaker and len(str(sh.get("why", "")).split()) < 4:
+        fails.append(
+            "shading.why: why this model needs flatter colour than the house look (strength under 0.5 or gradient none)"
+        )
+    return fails
+
+
 def main(path: str) -> dict[str, Any]:
     s = json.load(open(path))
     fails = []
@@ -54,7 +136,7 @@ def main(path: str) -> dict[str, Any]:
     fails += [f"missing {k}" for k in need if k not in s]
     if fails:
         return {"gate": "spec-check", "pass": False, "fails": fails}
-    fails += surface_fails(s)
+    fails += surface_fails(s) + shading_fails(s) + palette_fails(s)
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,31}", s["id"]):
         fails.append("id must be snake_case 3-32 chars")
     fn = os.path.basename(path)
@@ -102,18 +184,6 @@ def main(path: str) -> dict[str, Any]:
         fails.append(
             "size.span_m: creatures with bilateral symmetry only, 1-3x length_m (a body wider than long)"
         )
-    pal = s["palette"]
-    mains = pal.get("main", [])
-    if not 1 <= len(mains) <= 4:
-        fails.append("palette.main needs 1-4 colors")
-    for c in mains:
-        _, S, V = hsv(c)
-        if V < 0.35 or V > 0.98:
-            fails.append(f"{c} value {V:.2f} outside 0.35-0.98")
-        if S > 0.15 and not 0.45 <= S <= 0.95:
-            fails.append(
-                f"{c} saturation {S:.2f} outside 0.45-0.95 (neutrals <0.15 allowed)"
-            )
     if kind == "plant":
         return _plant(s, fails)
     if kind == "scenery":
@@ -236,10 +306,6 @@ def surface_fails(s: dict[str, Any]) -> list[str]:
         return ["surface must be an object {relief, edges}"]
     fails = []
     r, e = sf.get("relief"), sf.get("edges")
-
-    def num(d: dict[str, Any], k: str, default: float, lo: float, hi: float) -> bool:
-        v = d.get(k, default)
-        return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
 
     if r is not None and not isinstance(r, dict):
         fails.append(

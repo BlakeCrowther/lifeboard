@@ -115,6 +115,7 @@ lib.reset()
 lib.EYES.clear()
 lib.MOUTHS.clear()
 lib.FLAT_PARTS.clear()
+length = check_spec.scale_length(spec)  # body length, or span when wider
 surface = (
     spec.get("surface") or {}
 )  # relief and edges (STYLE.md "Form"); empty: smooth, as before
@@ -122,14 +123,14 @@ with T("model"):
     parts = arch.model(spec)
 with T("material"):
     arch.material(spec, parts)
-    surface_meta = lib.apply_surface(parts, surface, check_spec.scale_length(spec))
+    surface_meta = lib.apply_surface(parts, surface, length)
 eye = spec.get("eye") or {}  # STYLE "Eyes": sized from the spec, on the real head
 mount = eye.get("mount", "head")
 lib.size_eyes(
     parts,
     mount,
     eye.get("size", check_spec.EYE_SIZE[mount][0]),
-    check_spec.scale_length(spec),
+    length,
 )
 lib.measure_flat_parts()  # part identity is lost in the join, so fin thickness is measured per part now, for shape-check
 with T("finalize"):  # join, apply subdivision, decimate to budget, UVs
@@ -146,6 +147,7 @@ mverts = [
 ]
 mouth_meta = [dict(m, verts=len(mverts)) for m in lib.MOUTHS]
 rough, coat = lib.gloss_from_spec(spec)
+shading = {**lib.shade_defaults(kind), **(spec.get("shading") or {})}  # STYLE "Shading"
 with T("bake"):
     lib.bake_to_single_material(
         mesh,
@@ -154,6 +156,8 @@ with T("bake"):
         rough,
         coat,
         out_png=os.path.join(out, f"{sid}_color.png"),
+        shading=shading,
+        length=length,
     )
 flat_meta = [{k: v for k, v in r.items() if k != "columns"} for r in lib.FLAT_PARTS]
 fin_meta = (
@@ -170,6 +174,7 @@ json.dump(
         "mouth_parts": mouth_meta,
         "flat_parts": flat_meta,
         "surface": dict(surface_meta, normal_map=sid + "_normal" in bpy.data.images),
+        "shading": shading,
         **fin_meta,
     },
     open(os.path.join(out, "build_meta.json"), "w"),
