@@ -18,7 +18,7 @@ Then follow the steps, asking only the questions the chosen level includes; ever
 | Setting                            | Default                                                                                                          | Asked at                      | Saved in                                               | Step                         |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------ | ---------------------------- |
 | Where your copy lives              | GitHub, private. Required in a cloud session; in a local session, this computer only when `gh auth status` fails | few, all (local session only) | the copy itself                                        | 0                            |
-| Your first name                    | none (plain "Good morning.")                                                                                     | few, all                      | `checks/profile.name`                                  | Your labels                  |
+| Your first name                    | none (plain "Good morning.")                                                                                     | few, all                      | `checks/profile.name`, and the copy's name             | 0                            |
 | Place for the conditions card      | none ("Local conditions")                                                                                        | all                           | `checks/profile.place`                                 | Your labels                  |
 | Pets                               | none (pet filter hidden)                                                                                         | all                           | `checks/profile.pets`                                  | Your labels                  |
 | Voice                              | the theme's                                                                                                      | few, all                      | `checks/profile.voice`                                 | Your labels                  |
@@ -67,26 +67,27 @@ Order: 0 your own copy → 1 toolchain (`./setup.sh`) → 2 local preview → 3 
 A board runs from its own copy of this repo, never from the public template (AGENTS.md "Which repo publishes which board"). If `git remote get-url origin` is `github.com/BlakeCrowther/lifeboard`, make the copy before anything else. Never clone inside a clone.
 
 1. **Where it lives.** In a **cloud session**, GitHub is required: the container is thrown away after the session, so a copy kept only there would be lost. Say so, and don't offer "this computer only". In a **local session**, ask (one question): **GitHub, private (Recommended)**: works for cloud sessions and the nightly cloud routine; needs a GitHub account. **This computer only**: no GitHub; local runs only.
-2. **Local session: turn this clone into the copy**, in place:
+2. **Its name** (GitHub only; "this computer only" keeps its folder and skips this step). A GitHub copy is always named for its owner, `<name>s-lifeboard`, so it never reads like the template next to `lifeboard` in a session's repo list. At few and all, ask their first name here (it is the "Your first name" question; ask it once and save the same answer in "Your labels"). At "do it all", take the first word of their GitHub profile name (`gh api user --jq .name`) when it is a plain first name, otherwise their GitHub login; use it for the copy's name only, not the greeting. Lowercase it, turn anything but letters and digits into `-`, and add `s` unless it already ends in one: Blake gives `blakes-lifeboard`, James gives `james-lifeboard`, login `mchen42` gives `mchen42s-lifeboard`. If that repo already exists on their GitHub, ask for another name (at "do it all", add `-2`). Below, `<copy>` is that name.
+3. **Local session: turn this clone into the copy**, in place:
    ```bash
    git fetch --tags origin main
    git switch main 2>/dev/null || git switch -c main origin/main    # or the newest v* tag: git switch -C main <tag>
    git remote rename origin upstream
-   gh api user/repos -f name=my-lifeboard -F private=true             # GitHub only
-   git remote add origin https://github.com/<their login>/my-lifeboard && git push -u origin main   # GitHub only
+   gh api user/repos -f name=<copy> -F private=true             # GitHub only
+   git remote add origin https://github.com/<their login>/<copy> && git push -u origin main   # GitHub only
    ```
    This computer only: skip the two GitHub lines; the clone keeps `upstream` and has no `origin`. Tell the user plainly: "This folder is now your own copy of lifeboard."
-3. **Cloud session: clone into a sibling folder** next to the session's checkout (never inside it), then make that the copy:
+4. **Cloud session: clone into a sibling folder** next to the session's checkout (never inside it), then make that the copy:
    ```bash
-   cd .. && git clone --branch <newest v* tag, or main if none> https://github.com/BlakeCrowther/lifeboard my-lifeboard && cd my-lifeboard
+   cd .. && git clone --branch <newest v* tag, or main if none> https://github.com/BlakeCrowther/lifeboard <copy> && cd <copy>
    git switch -c main 2>/dev/null || git switch main
    git remote rename origin upstream
-   gh api user/repos -f name=my-lifeboard -F private=true
-   git remote add origin https://github.com/<their login>/my-lifeboard && git push -u origin main
+   gh api user/repos -f name=<copy> -F private=true
+   git remote add origin https://github.com/<their login>/<copy> && git push -u origin main
    ```
-   Attach the new repo with the session's repo tools before pushing. Tell the user plainly: "Your copy is the private repo my-lifeboard on your GitHub; start future sessions on it, not on lifeboard."
-4. From here on, work in the copy. Tell the user to start future sessions in it, and that `lifeboard-update` brings in upstream changes later.
-5. Seed the board's models: `pnpm board seed` (copies the starter set into `models/board/`), commit it (`git add models/board && git commit -m "chore: seed this board's models"`).
+   Attach the new repo with the session's repo tools before pushing. Tell the user plainly: "Your copy is the private repo <copy> on your GitHub; start future sessions on it, not on lifeboard."
+5. From here on, work in the copy. Tell the user to start future sessions in it, and that `lifeboard-update` brings in upstream changes later.
+6. Seed the board's models: `pnpm board seed` (copies the starter set into `models/board/`), commit it (`git add models/board && git commit -m "chore: seed this board's models"`).
 
 The demo board (seed data, "Demo" badge) is the public repo's own; a copy doesn't need it.
 
@@ -167,7 +168,7 @@ Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream 
 
 ## Your labels (checks/profile)
 
-Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name (the Today greeting and prompts; without it the greeting is plain "Good morning."), the place name for the conditions card, pet names with kind (dog/cat), and the board's voice (GLOSSARY "Voice"): how Claude words what it writes for this board (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports) and the board's own labels. Never ask for a time zone: the board records its own (`zones`, `tz`) the first time it's opened. Ask the voice after the theme: offer the theme's own voice first (quote its `voice.tone` and one label), then the presets in `VOICE_PRESETS` (`src/packages/themes/lib/voice.ts`: Plain, Deadpan, Warm, Blunt), or their own sentence (max 300 characters). For the theme's voice write no `voice` field; for a preset save its tone, not its name (`''` = plain); for their own sentence save it, and the page has Claude write the labels in it the first time it is set there (from setup, the labels stay the theme's until then). Then ask whether to reword new tasks in that voice (`checks/ui_prefs.taskVoice`, default on: a task saves with the typed words at once, then the title is reworded with Undo; Health and Money tasks keep the typed words); skip the question when the voice is plain. The owner can change both later in the page's Settings. Write `ArtifactData` update `checks/profile` = `{value: {name, place, pets: [{name, kind}], voice}, updated_at: <ms>}` (keep fields already there, e.g. `zones`, `tz`, `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
+Owner-specific labels and ids live in the board, never the repo. Ask (all optional): their first name, unless step 0 already asked it (the Today greeting and prompts; without it the greeting is plain "Good morning."), the place name for the conditions card, pet names with kind (dog/cat), and the board's voice (GLOSSARY "Voice"): how Claude words what it writes for this board (Ask Claude, suggestion rewrites, Duet hand-offs, lessons, reports) and the board's own labels. Never ask for a time zone: the board records its own (`zones`, `tz`) the first time it's opened. Ask the voice after the theme: offer the theme's own voice first (quote its `voice.tone` and one label), then the presets in `VOICE_PRESETS` (`src/packages/themes/lib/voice.ts`: Plain, Deadpan, Warm, Blunt), or their own sentence (max 300 characters). For the theme's voice write no `voice` field; for a preset save its tone, not its name (`''` = plain); for their own sentence save it, and the page has Claude write the labels in it the first time it is set there (from setup, the labels stay the theme's until then). Then ask whether to reword new tasks in that voice (`checks/ui_prefs.taskVoice`, default on: a task saves with the typed words at once, then the title is reworded with Undo; Health and Money tasks keep the typed words); skip the question when the voice is plain. The owner can change both later in the page's Settings. Write `ArtifactData` update `checks/profile` = `{value: {name, place, pets: [{name, kind}], voice}, updated_at: <ms>}` (keep fields already there, e.g. `zones`, `tz`, `duet_trigger`, the owner's own scheduled agent's trigger id, which shows "Send to Duet" on tasks). Without a place the card says "Local conditions"; without pets the pet filter is hidden.
 
 A brand-new board seeds a few starter tasks on first open that teach how points work (`seedStarterTasks` in `src/packages/ui/shared/commitments.ts`); nothing to do here.
 

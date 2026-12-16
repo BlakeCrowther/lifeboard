@@ -1,5 +1,5 @@
 // The public template never commits a board's models: fails when git tracks anything under models/board/ in a checkout of
-// the public repo (origin BlakeCrowther/lifeboard exactly, so a board copy such as my-lifeboard passes; or GITHUB_REPOSITORY in CI).
+// the public repo (origin BlakeCrowther/lifeboard exactly, so a board copy such as blakes-lifeboard passes; or GITHUB_REPOSITORY in CI).
 // A board's own copy of the repo passes and commits models/board/ as that board's model history.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
