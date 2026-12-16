@@ -7,6 +7,7 @@ import { liveCalendar } from "./calendar-feed.ts";
 import { clock } from "./clock.ts";
 import { applyBoardPrefs, gameOn } from "./prefs.ts";
 import { model, modelRevision, profile, store } from "./state.ts";
+import { noteWidgetChanges } from "./widget-poke.ts";
 
 /** the zone history last applied to the clock */
 let zonesApplied = "";
@@ -34,6 +35,7 @@ export function refreshBoard(): void {
   profile.place = read.place;
   profile.placeName = read.placeName;
   profile.duetTrigger = read.duetTrigger;
+  profile.widgetTrigger = read.widgetTrigger;
   profile.pets = read.pets;
   profile.demo = read.demo;
   profile.voice = read.voice;
@@ -51,6 +53,7 @@ export function refreshBoard(): void {
     }),
   );
   modelRevision.count++;
+  noteWidgetChanges();
 }
 
 /** The Demo badge (header and collapsed bar) and the document title follow checks/profile.demo. */
