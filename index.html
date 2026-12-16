@@ -955,44 +955,47 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .tab:not([aria-current="page"]){font-size:0;gap:0;padding:0 11px}
   .fab{right:max(84px,calc(50% - 360px + 68px))}
 }
-/* Today: one card holds the rings, the column pills and the board (ui/today/board.ts). A pill shows or hides its column;
-   on a phone the shown columns stack under Now, on a wide screen they share the width and Now takes what hidden ones leave */
+/* Today: one card holds the rings and the board (ui/today/board.ts): Now, Tomorrow, This week and Later stack as
+   sections that fold from their titles. On a wide screen the card sits left, one screen tall, its sections scrolling
+   inside; the Ecosystem, habits and log sit right */
 .today>.col.a>*{order:0}
-.today>.tcard{order:1;margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.today .habitsec{order:2}
-.today .les-wrap{order:3}
+.today>.tcard{order:1;margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.today .les-wrap{order:2}
+.today .habitsec{order:3}
 .today .logwrap{order:4}
 .today .z-amb{order:5}
-.tcard>.sec.z-now{margin:0}
+.tcard>.sec.z-now{margin:0;flex:none;border-bottom:1px solid var(--line)}
 .tcard .card.rings{background:none;box-shadow:none;border:0}
 .tcard .tboard{margin:0}
-.tcard .bchips{display:flex;flex-wrap:wrap;justify-content:center;overflow:visible;margin:0;padding:4px 12px 14px}
-.tcard .bchip{min-height:40px}
-.tcard .bchip[aria-current]{background:var(--sunk);color:var(--soft)}
-.tcard .bchip[aria-current] b{color:var(--muted);opacity:1}
-.tcard .bchip[aria-pressed="true"]{background:var(--tabon);color:var(--tabtext)}
-.tcard .bchip[aria-pressed="true"] b{color:inherit;opacity:.8}
-.tcard .bchip[aria-disabled]{cursor:default}
-.tcard .board{display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
-.tcard .bcol{width:auto;border:0;border-radius:0;box-shadow:none;background:none;border-top:1px solid var(--line);padding:12px 8px 8px}
-.tcard .bcol[hidden]{display:none}
-.tcard .bcol.now{box-shadow:none;background:none}
-.tcard .bcol.later{background:color-mix(in srgb,var(--sunk) 40%,transparent)}
+.tcard .board{display:block;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+.tcard .bcol{width:auto;border:0;border-radius:0;box-shadow:none;background:none;border-top:1px solid var(--line);padding:0 8px}
+.tcard .bcol:first-child{border-top:0}
+.tcard .bcol.now,.tcard .bcol.later{box-shadow:none;background:none}
+.tcard .bcol-h{padding:0;display:flex;align-items:center;gap:8px}
+.tcard .bcol-h h3{flex:1;min-width:0}
+.bhead{display:flex;align-items:baseline;gap:8px;width:100%;min-width:0;min-height:52px;padding:12px 6px;color:inherit;font:inherit;text-align:left;border-radius:var(--r-s)}
+.bhead.over{background:color-mix(in srgb,var(--fill) 16%,transparent);outline:2px dashed var(--fill);outline-offset:-2px}
+.bhead .bs{font:500 13px var(--sans);color:var(--muted);white-space:nowrap}
+.bhead .bpeek{flex:1;min-width:0;font:400 13px var(--sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.bhead .bchev{margin-left:auto;align-self:center;color:var(--muted);transition:transform .2s}
+.bhead .bpeek+.bchev{margin-left:0}
+.bhead[aria-expanded="true"] .bchev{transform:rotate(90deg)}
+.tcard .bcol-b{padding-bottom:8px}
+.tcard .bcol-b[hidden]{display:none}
+.tcard .bcol.later .bhead .bt{color:var(--soft)}
 .habitsec .sec-h .hall{margin-left:auto;margin-right:14px}
 .today .habitsec.all .gtiles{flex-wrap:wrap;overflow:visible}
+@media (max-width:520px){.bhead .bs{display:none}}
 @media (min-width:900px){
-  #main>.today{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"a a" "tc tc" "h eco" "g eco";grid-template-rows:auto auto auto 1fr}
-  #main>.today>.tcard{grid-area:tc}
-  #main>.today>.col.b>.habitsec{margin-top:18px}
-  #main>.today .ecocol{margin-top:18px}
-  .tcard .card.rings{max-width:760px;margin:0 auto}
-  .tcard .wc{max-width:58px}
+  #main>.today{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a a" "tc eco" "tc h" "tc lg" "tc g";grid-template-rows:auto auto auto auto 1fr;gap:0 24px}
+  #main>.today>.tcard{grid-area:tc;align-self:start;position:sticky;top:12px;max-height:calc(100dvh - 24px)}
+  #main>.today .ecocol{display:contents}
+  #main>.today .les-wrap{grid-area:eco;margin-top:10px}
+  #main>.today .logwrap{grid-area:lg;margin-top:14px}
+  #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
+  .tcard .tboard{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .tcard .wc{max-width:52px}
   .today .habitsec .gtiles>*{flex-basis:140px}
-  .tcard .board{flex-direction:row;align-items:stretch}
-  .tcard .bcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line)}
-  .tcard .bcol:first-child{border-left:0}
-  .tcard .bcol.now{flex-grow:1.5}
-  .tcard .bcol:not(.now)>.card{flex:1}
 }
 /* desktop: the tabs move to a rail on the left, and the page uses more of the width */
 @media (min-width:1080px){

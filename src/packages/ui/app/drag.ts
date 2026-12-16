@@ -165,7 +165,7 @@ function place(d: Drag): void {
        showing a past day) */
     chip =
       under
-        .map((el) => el.closest<HTMLElement>(".bchip"))
+        .map((el) => el.closest<HTMLElement>(".bhead"))
         .find(
           (c) =>
             c &&

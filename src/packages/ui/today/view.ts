@@ -75,6 +75,13 @@ function daySummary(): DaySummary {
   };
 }
 /** '3 due · 2 events · next 4 PM' (the day strip and the scrolled header bar). */
+/** A folded board section's line: its first two task titles. */
+const peekOf = (ts: readonly { title: string }[]): string =>
+  ts
+    .slice(0, 2)
+    .map((t) => t.title)
+    .join(" · ");
+
 export function daySummaryHtml(): string {
   const x = daySummary();
   return `<span class="hotc${x.late ? " late" : ""}">${String(x.due)} due</span>${model.calendarSynced ? ` <span class="sep">·</span> <span>${plural(x.events, "event")}</span> <span class="sep">·</span> <span>${x.next ? "next " + x.next : "nothing later"}</span>` : ""}`;
@@ -280,6 +287,7 @@ export function viewToday(): string {
           count: carried.length + dueToday.length,
           late: late.length ? `${String(late.length)} late` : "",
           tier: "now",
+          peek: peekOf([...carried, ...dueToday]),
           body: due + suggestions,
         },
     {
@@ -288,6 +296,7 @@ export function viewToday(): string {
       sub: escapeHtml(weekdayName(weekdayOf(tomorrowDate))),
       count: tomorrowTasks.length,
       tier: "soon",
+      peek: peekOf(tomorrowTasks),
       body: tomorrow,
     },
     {
@@ -296,6 +305,7 @@ export function viewToday(): string {
       sub: `${weekdayShortName(weekdayOf(addDays(today, 2)))} to ${weekdayShortName(weekdayOf(addDays(today, 7)))}`,
       count: weekTasks.length,
       tier: "soon",
+      peek: peekOf(weekTasks),
       body: week,
     },
     {
@@ -304,6 +314,7 @@ export function viewToday(): string {
       sub: `from ${escapeHtml(dayLabel(addDays(today, 8)))}`,
       count: b.later.length + b.none.length,
       tier: "later",
+      peek: peekOf([...b.later, ...b.none]),
       body: later,
     },
   ]);

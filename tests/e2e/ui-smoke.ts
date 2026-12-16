@@ -397,8 +397,8 @@ async function main(): Promise<void> {
       errors.push(`new task sheet: ${message(e)}`);
     }
 
-    /* the board sits in the ring card: a pill shows or hides its column, and a task dropped on a pill lands in that
-       column, shown or hidden */
+    /* the board sits in the ring card: a section's title opens or folds it, and a task dropped on a title lands in that
+       section, open or folded */
     try {
       const restore = page.viewportSize();
       await page.setViewportSize({ width: 400, height: 844 });
@@ -415,17 +415,17 @@ async function main(): Promise<void> {
           id,
         );
       const shown = (key: string): Promise<boolean> =>
-        page.$eval(`#bc-${key}`, (c) => !(c as HTMLElement).hidden);
+        page.$eval(`#bc-${key}-b`, (c) => !(c as HTMLElement).hidden);
       const laterShown = await shown("later");
-      await click('.bchip[data-val="later"]');
+      await click('.bhead[data-val="later"]');
       await page.waitForTimeout(300);
       if ((await shown("later")) === laterShown)
-        errors.push("board: the Later pill should show or hide its column");
+        errors.push("board: the Later title should open or fold its section");
       if (!(await shown("later"))) {
-        await click('.bchip[data-val="later"]');
+        await click('.bhead[data-val="later"]');
         await page.waitForTimeout(300);
       }
-      await click('.bchip[data-val="later"]');
+      await click('.bhead[data-val="later"]');
       await page.waitForTimeout(300);
       const pick = async (): Promise<void> => {
         const grip = page.locator(`.task[data-id="${id}"] [data-drag]`).first();
@@ -442,9 +442,9 @@ async function main(): Promise<void> {
       for (const to of ["tomorrow", "later"]) {
         await pick();
         const chip = await page
-          .locator(`.bchip[data-val="${to}"]`)
+          .locator(`.bhead[data-val="${to}"]`)
           .boundingBox();
-        if (!chip) throw new Error(`no ${to} pill`);
+        if (!chip) throw new Error(`no ${to} title`);
         await page.mouse.move(
           chip.x + chip.width / 2,
           chip.y + chip.height / 2,
@@ -454,7 +454,7 @@ async function main(): Promise<void> {
         await page.waitForTimeout(500);
         if (!(await inColumn(to)))
           errors.push(
-            `drag: dropped on the ${to} pill${to === "later" ? " (its column hidden)" : ""}, the task should land in that column`,
+            `drag: dropped on the ${to} title${to === "later" ? " (section folded)" : ""}, the task should land in that section`,
           );
       }
       if (restore) await page.setViewportSize(restore);

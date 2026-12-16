@@ -630,10 +630,10 @@ function onClick(e: MouseEvent): void {
       setFoldOpen("habits:all", !isFoldOpen("habits:all", false));
       render();
       break;
-    /* a pill in the ring card shows or hides its column; Now always shows, so its pill brings it into view */
+    /* a section title in the ring card opens or folds that section */
     case "board-go":
-      if (toggleColumn(val)) render();
-      else goToColumn(val);
+      toggleColumn(val);
+      render();
       break;
     case "exp":
       viewState.expanded[val] = !viewState.expanded[val];
