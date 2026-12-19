@@ -1,7 +1,7 @@
 /* The task board inside the ring card: Now, Tomorrow, This week and Later as sections stacked under the rings, each
    folding open or shut from its title (remembered per device). A shut section shows its count and its first tasks.
-   Dropping a task on a section's title moves it there, open or shut. On a wide screen the card is one screen tall and
-   the sections scroll inside it. */
+   Dropping a task on a section's title moves it there, open or shut. On a wide screen the card grows with its sections
+   and the page scrolls as one. */
 import { escapeHtml } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { reducedMotion } from "../shared/media.ts";

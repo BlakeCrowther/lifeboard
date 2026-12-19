@@ -1051,15 +1051,15 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   .fab{right:max(84px,calc(50% - 360px + 68px))}
 }
 /* Today: one card holds the rings and the board (ui/today/board.ts): Now, Tomorrow, This week and Later stack as
-   sections that fold from their titles. On a wide screen the card sits left, one screen tall, its sections scrolling
-   inside; the Ecosystem, habits and log sit right */
+   sections that fold from their titles. On a wide screen the card sits left and grows with its tasks (the page
+   scrolls as one); the Ecosystem, habits and log sit right */
 .today>.col.a>*{order:0}
-.today>.tcard{order:1;margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.today>.tcard{order:1;margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .today .les-wrap{order:2}
 .today .habitsec{order:3}
 .today .logwrap{order:4}
 .today .z-amb{order:5}
-.tcard>.sec.z-now{margin:0;flex:none;border-bottom:1px solid var(--line)}
+.tcard>.sec.z-now{margin:0;border-bottom:1px solid var(--line)}
 .tcard .card.rings{background:none;box-shadow:none;border:0}
 .tcard .tboard{margin:0}
 .tcard .board{display:block;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
@@ -1083,12 +1083,11 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
 @media (max-width:520px){.bhead .bs{display:none}}
 @media (min-width:900px){
   #main>.today{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a a" "tc eco" "tc h" "tc lg" "tc g";grid-template-rows:auto auto auto auto 1fr;gap:0 24px}
-  #main>.today>.tcard{grid-area:tc;align-self:start;position:sticky;top:12px;max-height:calc(100dvh - 24px)}
+  #main>.today>.tcard{grid-area:tc;align-self:start}
   #main>.today .ecocol{display:contents}
   #main>.today .les-wrap{grid-area:eco;margin-top:10px}
   #main>.today .logwrap{grid-area:lg;margin-top:14px}
   #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
-  .tcard .tboard{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .tcard .wc{max-width:52px}
   .today .habitsec .gtiles>*{flex-basis:140px}
 }
