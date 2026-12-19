@@ -127,6 +127,23 @@ function restoreFocus(key: [string, string] | null): void {
   if (el && el !== document.activeElement) el.focus({ preventScroll: true });
 }
 
+/* Boxes that scroll inside the page (the task card on a wide screen, the log, Memory's panes) are rebuilt by every
+   redraw; each marked data-keep-scroll="<name>" keeps its place. */
+function keptScrolls(main: HTMLElement): Map<string, number> {
+  return new Map(
+    [...main.querySelectorAll<HTMLElement>("[data-keep-scroll]")].map((e) => [
+      e.dataset["keepScroll"] ?? "",
+      e.scrollTop,
+    ]),
+  );
+}
+function restoreScrolls(main: HTMLElement, kept: Map<string, number>): void {
+  for (const e of main.querySelectorAll<HTMLElement>("[data-keep-scroll]")) {
+    const top = kept.get(e.dataset["keepScroll"] ?? "");
+    if (top) e.scrollTop = top;
+  }
+}
+
 function renderPage(): void {
   const main = mainEl();
   if (!main) return;
@@ -143,7 +160,8 @@ function renderPage(): void {
   }
   const focused = focusKey();
   /* re-rendering main must not move the page (a tap that re-renders, like logging a habit, would jump it) */
-  const scrolledTo = scrollY;
+  const scrolledTo = scrollY,
+    kept = keptScrolls(main);
   writeHash();
   const tabs = byId("tabs");
   if (tabs)
@@ -179,6 +197,7 @@ function renderPage(): void {
           )}">${plural(skipped.n, "item")} skipped because the saved data didn't match the expected shape.</p>`
         : ""
     }</footer>`;
+  restoreScrolls(main, kept);
   restoreBoard();
   document.body.classList.toggle("km-open", !!main.querySelector(".kmodal"));
   const fab = byId("fab"),

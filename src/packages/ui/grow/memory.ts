@@ -517,7 +517,7 @@ export function memoryBody(): string {
     .join("")}</div>`;
   const main =
     v === "map" ? mapPane() : v === "review" ? reviewPane() : listPane();
-  return `${seg}<div class="mem v-${v}" data-pane="${pane}"><div class="mmain">${main}</div><div class="mside">${readerPane()}</div>${v === "notes" ? `<div class="mmini">${mapPane()}</div>` : ""}</div>`;
+  return `${seg}<div class="mem v-${v}" data-pane="${pane}"><div class="mmain">${main}</div><div class="mside" data-keep-scroll="mem-side">${readerPane()}</div>${v === "notes" ? `<div class="mmini" data-keep-scroll="mem-map">${mapPane()}</div>` : ""}</div>`;
 }
 
 /* ---------- actions ---------- */
