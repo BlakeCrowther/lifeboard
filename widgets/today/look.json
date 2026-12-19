@@ -29,7 +29,7 @@
     {
       "name": "Accent ring",
       "body": "an accent ring closes as tasks are done, list beside it",
-      "holds": "ring = done of committed; rows = remaining",
+      "holds": "ring = done of today's target; rows = remaining",
       "detail": "next-up card",
       "own": false,
       "ground": "#fffcf6 #e8690c #16130d, dark #1e1611",
