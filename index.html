@@ -205,6 +205,8 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .dragging-task,.dragging-task *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .bchip.over{background:var(--tabon);color:var(--tabtext);outline:2px solid var(--fill);outline-offset:2px}
 .tray{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+/* a task opened near the bottom scrolls its tray clear of the tab bar and the add button (ui/app/events.ts) */
+@media (max-width:699.98px){.tray{scroll-margin-bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom))}}
 .research{width:100%}
 .research summary,.th-own summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
 .research summary::-webkit-details-marker,.th-own summary::-webkit-details-marker{display:none}
@@ -235,7 +237,7 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .today>.col{display:contents}
 .z-now,.today .les-wrap,.tboard{order:1}.z-sug{order:2}.z-sched{order:3}.z-amb{order:6}.z-hab{order:7}
 /* phone order: rings, habits, the scene (short, so a long task list does not push it away), then the task board */
-.today .habitsec{order:1}.today .les-wrap{order:2}.today>.tboard{order:3}.today .logwrap{order:4}.today .ecocol{display:contents}
+.today .habitsec{order:1}.today .les-wrap{order:2}.today .logwrap{order:4}.today .ecocol{display:contents}
 .today .habitsec .gtiles{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px}
 .today .habitsec .gtiles>*{flex:0 0 150px;scroll-snap-align:start}
 .today .les-wrap .hab:not(.open){aspect-ratio:16/9}
@@ -988,14 +990,11 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   #main>.today>.col{display:block;min-width:0}
   .z-now,.z-sched,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
-  /* rings with the habits under them, the Ecosystem beside both, the board across the full width below */
-  #main>.today{grid-template-areas:"a eco" "h eco" "g eco" "board board";grid-template-rows:auto auto 1fr auto}
   #main>.today>.col.a{grid-area:a}
   #main>.today>.col.b{display:contents}
   #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
   #main>.today>.col.b>.z-amb{grid-area:g}
   #main>.today .ecocol{display:block;grid-area:eco;align-self:start}
-  #main>.today>.tboard{grid-area:board}
   /* the scene keeps its own 4:3 shape (capped by .hab's max-height); the log below fills the column */
   .today .les-wrap .hab:not(.open){aspect-ratio:4/3}
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
@@ -1054,7 +1053,8 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
    sections that fold from their titles. On a wide screen the card sits left, one screen tall, its sections scrolling
    inside; the Ecosystem, habits and log sit right */
 .today>.col.a>*{order:0}
-.today>.tcard{order:1;margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.today>.col.a>.tcard{order:1}
+.tcard{margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
 .today .les-wrap{order:2}
 .today .habitsec{order:3}
 .today .logwrap{order:4}
@@ -1082,12 +1082,13 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
 .today .habitsec.all .gtiles{flex-wrap:wrap;overflow:visible}
 @media (max-width:520px){.bhead .bs{display:none}}
 @media (min-width:900px){
-  #main>.today{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a a" "tc eco" "tc h" "tc lg" "tc g";grid-template-rows:auto auto auto auto 1fr;gap:0 24px}
-  #main>.today>.tcard{grid-area:tc;align-self:start;position:sticky;top:12px;max-height:calc(100dvh - 24px)}
+  /* left: Up next over the task card, which stays in view as the page scrolls (its column runs the page's height) */
+  #main>.today{grid-template-areas:"a eco" "a h" "a lg" "a g";grid-template-rows:auto auto auto 1fr;gap:0 24px}
+  #main>.today>.col.a{align-self:stretch}
+  #main>.today>.col.a>.tcard{position:sticky;top:12px;max-height:calc(100dvh - 24px)}
   #main>.today .ecocol{display:contents}
   #main>.today .les-wrap{grid-area:eco;margin-top:10px}
   #main>.today .logwrap{grid-area:lg;margin-top:14px}
-  #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
   .tcard .tboard{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .tcard .wc{max-width:52px}
   .today .habitsec .gtiles>*{flex-basis:140px}

@@ -161,6 +161,28 @@ const focusFirst = (selector: string): void => {
   document.querySelector<HTMLElement>(selector)?.focus();
 };
 
+/** Opens or shuts a task in place: the row stays where it was on screen (a task shutting above it must not pull it
+    up), and when its tray of actions opens below the fold, it scrolls just far enough to show it. */
+function toggleTaskOpen(b: HTMLElement, id: string): void {
+  const sel = `[data-act="expand"][data-id="${CSS.escape(id)}"]`,
+    at = [...document.querySelectorAll(sel)].indexOf(b),
+    top = b.getBoundingClientRect().top;
+  viewState.expandedId = viewState.expandedId === id ? null : id;
+  render();
+  const now = document.querySelectorAll<HTMLElement>(sel)[at];
+  if (!now) return;
+  /* the task card scrolls on its own on a wide screen; elsewhere the page does */
+  const shift = now.getBoundingClientRect().top - top,
+    box = now.closest<HTMLElement>("[data-keep-scroll]");
+  if (box && getComputedStyle(box).overflowY !== "visible")
+    box.scrollTop += shift;
+  else scrollBy(0, shift);
+  now.parentElement?.querySelector(".tray")?.scrollIntoView({
+    block: "nearest",
+    behavior: reducedMotion.matches ? "auto" : "smooth",
+  });
+}
+
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
   const b = target?.closest<HTMLElement>("[data-act]");
@@ -479,8 +501,7 @@ function onClick(e: MouseEvent): void {
       toggleTask(id, b);
       break;
     case "expand":
-      viewState.expandedId = viewState.expandedId === id ? null : id;
-      render();
+      toggleTaskOpen(b, id);
       break;
     case "snooze":
       snooze(id, "day");
