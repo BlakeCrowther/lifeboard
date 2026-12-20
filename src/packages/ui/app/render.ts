@@ -127,8 +127,8 @@ function restoreFocus(key: [string, string] | null): void {
   if (el && el !== document.activeElement) el.focus({ preventScroll: true });
 }
 
-/* Boxes that scroll inside the page (the task card on a wide screen, the log) are rebuilt by every
-   redraw; each marked data-keep-scroll="<name>" keeps its place. */
+/* Boxes that scroll inside the page (the log) are rebuilt by every redraw; each marked
+   data-keep-scroll="<name>" keeps its place. */
 function keptScrolls(main: HTMLElement): Map<string, number> {
   return new Map(
     [...main.querySelectorAll<HTMLElement>("[data-keep-scroll]")].map((e) => [

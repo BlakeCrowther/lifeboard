@@ -1,7 +1,7 @@
 /* The task board inside the ring card: Now, Tomorrow, This week and Later as sections stacked under the rings, each
    folding open or shut from its title (remembered per device). A shut section shows its count and its first tasks.
-   Dropping a task on a section's title moves it there, open or shut. On a wide screen the card is one screen tall and
-   the sections scroll inside it. */
+   Dropping a task on a section's title moves it there, open or shut. On a wide screen the card grows with its sections
+   and the page scrolls as one. */
 import { escapeHtml } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { reducedMotion } from "../shared/media.ts";
@@ -41,7 +41,7 @@ export function taskBoard(cols: BoardColumn[]): string {
       return `<section class="bcol ${c.tier}${open ? "" : " shut"}" id="bc-${c.key}" data-key="${c.key}" aria-labelledby="bc-${c.key}-h"><div class="bcol-h"><h3 id="bc-${c.key}-h"><button class="bhead" data-act="board-go" data-val="${c.key}" aria-expanded="${String(open)}" aria-controls="bc-${c.key}-b" title="${open ? "Fold" : "Open"} ${escapeHtml(c.title)}. Drop a task here to move it"><span class="bt">${escapeHtml(c.title)}</span> <span class="ct num">${String(c.count)}</span>${c.late ? ` <span class="lt">${c.late}</span>` : ""}${c.sub ? `<span class="bs">${c.sub}</span>` : ""}${!open && c.peek ? `<span class="bpeek">${escapeHtml(c.peek)}</span>` : ""}<span class="bchev" aria-hidden="true">${icon("chevR", 16)}</span></button></h3>${open ? (c.action ?? "") : ""}</div><div class="bcol-b" id="bc-${c.key}-b"${open ? "" : " hidden"}>${c.body}</div></section>`;
     })
     .join("");
-  return `<section class="tboard" data-keep-scroll="board" aria-label="Tasks by when"><div class="board">${columns}</div></section>`;
+  return `<section class="tboard" aria-label="Tasks by when"><div class="board">${columns}</div></section>`;
 }
 
 /* the swipe position survives redraws (ticking a task in Tomorrow must not jump back to Now) */

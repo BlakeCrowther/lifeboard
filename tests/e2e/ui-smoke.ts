@@ -355,6 +355,47 @@ async function main(): Promise<void> {
           errors.push(`settings height: ${message(e)}`);
         }
 
+        /* desktop Today scrolls as one page: the ring card is not pinned and its sections don't scroll inside it, so the
+           wheel over the tasks moves the page as it does over the right side */
+        try {
+          const restore = page.viewportSize();
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await click('[data-act="tab"][data-val="today"]');
+          const inner = await page.evaluate(() => {
+            scrollTo(0, 0);
+            const card = document.querySelector<HTMLElement>("#main .tcard"),
+              board = card?.querySelector<HTMLElement>(".tboard");
+            if (!card || !board) return "no ring card";
+            const c = getComputedStyle(card),
+              b = getComputedStyle(board);
+            return c.position === "sticky" ||
+              b.overflowY === "auto" ||
+              b.overflowY === "scroll"
+              ? `card ${c.position}, board overflow-y ${b.overflowY}`
+              : "";
+          });
+          const box = await page.locator("#main .tcard").boundingBox();
+          if (box) await page.mouse.move(box.x + box.width / 2, 500);
+          await page.mouse.wheel(0, 400);
+          /* the wheel scrolls smoothly: wait for it to land, up to 2s */
+          await page
+            .waitForFunction(() => scrollY >= 100, null, { timeout: 2000 })
+            .catch(() => undefined);
+          const moved = await page.evaluate(() => {
+            const y = scrollY;
+            scrollTo(0, 0);
+            return y;
+          });
+          if (restore) await page.setViewportSize(restore);
+          if (inner || moved < 100)
+            errors.push(
+              `desktop Today: expected one page scroll, got ${inner || `the page moved ${String(moved)}px for a 400px wheel over the tasks (page ${String(await page.evaluate(() => document.documentElement.scrollHeight))}px tall)`}`,
+            );
+          else console.log("ui-smoke: desktop Today scrolls as one page");
+        } catch (e) {
+          errors.push(`desktop Today scroll: ${message(e)}`);
+        }
+
         /* New task: a chip's × gives its words back to the title; Fill in proposes fields and steps, edited before Add */
         try {
           await click('[data-act="tab"][data-val="plan"]');

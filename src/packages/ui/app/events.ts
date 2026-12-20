@@ -171,7 +171,7 @@ function toggleTaskOpen(b: HTMLElement, id: string): void {
   render();
   const now = document.querySelectorAll<HTMLElement>(sel)[at];
   if (!now) return;
-  /* the task card scrolls on its own on a wide screen; elsewhere the page does */
+  /* a row inside a box that scrolls on its own moves that box; otherwise the page */
   const shift = now.getBoundingClientRect().top - top,
     box = now.closest<HTMLElement>("[data-keep-scroll]");
   if (box && getComputedStyle(box).overflowY !== "visible")
