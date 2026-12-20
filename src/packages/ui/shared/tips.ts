@@ -69,7 +69,7 @@ export const tipEarnPoints = (): { button: string; note: string } =>
           `Your ring closes at your pace: about how many tasks you finish on a usual day (${String(RULES.ring.paceMin)} to ${String(RULES.ring.paceMax)}, from the last ${String(RULES.ring.paceDays)} days). Commit fewer and it closes at that.`,
           `A closed ring earns ${String(RULES.tide.perPct + RULES.tide.fullBonus)} Growth. A part ring earns its share of ${String(RULES.tide.perPct)}.`,
           `Each task past a closed ring adds ${String(RULES.ring.overflowPts)}, up to ${String(RULES.ring.overflowCap)} a day.`,
-          `Anything on today below the pace line is bonus. It never counts against you.`,
+          `Anything on today past your pace is bonus. It never counts against you.`,
           `Each day only ${String(RULES.ring.quickWins)} task added and done that same day, and ${String(RULES.ring.perParent)} steps of one task, count toward the ring. The rest count once it’s full.`,
         ),
       );
