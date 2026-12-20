@@ -36,6 +36,6 @@ export function boardLogFeed(): string {
     )
     .join("");
   return `<section class="card pad blog${full ? " full" : ""}" aria-label="Board log"><h3 class="blog-h">Log</h3>
-    ${rows ? `<ol class="lbk">${rows}</ol>` : `<p class="empty">Nothing in the last ${String(BOARD_LOG_DAYS)} days.</p>`}
+    ${rows ? `<ol class="lbk" data-keep-scroll="log">${rows}</ol>` : `<p class="empty">Nothing in the last ${String(BOARD_LOG_DAYS)} days.</p>`}
     <button class="disc" data-act="exp" data-val="board-log" aria-expanded="${String(full)}">${icon(full ? "chevD" : "chevR", 16)}${full ? "Recent only" : `Full history (${String(game.log.length)})`}</button></section>`;
 }
