@@ -108,7 +108,7 @@ The display popover holds the theme, Ecosystem, Garden and Tips switches. Board 
 
 ## Today week board and dragging
 
-Under the rings, Today lays tasks out as columns: Now (overdue, slipped, today, river and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). On a wide screen the columns sit side by side; on a narrow one they are a swipeable row with chips to jump between them, and the swipe position survives redraws.
+Under the rings, Today lays tasks out as columns: Now (overdue, slipped, today and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). On a wide screen the columns sit side by side; on a narrow one they are a swipeable row with chips to jump between them, and the swipe position survives redraws.
 
 `app/drag.ts` moves a task by its grip with pointer events. Dropping within a list saves the order; dropping in another section also gives the task that section's date (`dropDates` in `drop-target.ts`, then `moveToSection`). Overdue and Slipped can only be dragged out of. The saved order is the whole bucket's order from the model, not only the rows of the list on screen, because those sections are slices of one urgent list. Arrow keys on a grip move the task one step the same way (`moveTask`).
 
