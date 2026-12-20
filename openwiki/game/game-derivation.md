@@ -5,7 +5,7 @@ description: How game state is derived from db history on every load, where the 
 tags: [game, derivation, rules, spec-check, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-cf775ba1ea4f36bad51d3653
     resource: repo://src/packages/game/derive.ts

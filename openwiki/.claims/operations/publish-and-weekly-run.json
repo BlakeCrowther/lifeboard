@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:230f26741f6d4918fed16c5ddaa9842dfb922daa049c8f21b52b5c39fc7224c4",
+  "pageVersion": "sha256:accd1ac0f19bc5db90de6549c26bcdcdd530078725da0d4b0bfbe184e6c32817",
   "claims": [
     {
       "id": "claim_e9cd166b95a64860a0f7b29c972c14dc",
       "statement": "A page publish builds first and sends index.html plus every dist file including chunks to the existing artifact URL, never model files; publishing is pre-approved only per board setting and only when checks pass and the live diff shows no live-only changes.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L38-L38",
+          "resource": "repo://AGENTS.md#L41-L41",
           "version": "repo-lines-v1:sha256:cf182918797d74a8572d158b47bfd6381be0c24cb94ff1cb7b1a256494cc4274:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YxODI5MTg3OTdkNzRhODU3MmQxNThiNDdiZmQ2MzgxYmUwYzI0Y2I5NGZmMWNiN2IxYTI1NjQ5NGNjNDI3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YxODI5MTg3OTdkNzRhODU3MmQxNThiNDdiZmQ2MzgxYmUwYzI0Y2I5NGZmMWNiN2IxYTI1NjQ5NGNjNDI3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdiM2Q0OTVkZjcxYWI3NjY1OTQ4MjAxMDM0OWJhNzBjYjUzNGI5MDM5MTYxMDQ5NjE5ZDZiMzBjMDAzMTE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQ5ZmJhMzMzMDY1MTdhYjExMjZjZDUxYzBiNzZhZjg4Y2JiMjc0MzFmYzIxZjAxZjJjODgwMTE0ZjllODdlOSJ9"
         }
       ]
@@ -75,10 +75,30 @@
           "version": "repo-lines-v1:sha256:739a4360c77c4bfb019006167f899bf2f80b5000b17b9be00f7034878614c759:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3YWZkMjA3M2JlNWQzNWEzMGNhNzc5N2QxMGJkNjI3NzliODMzZTdhODQ5NDdhNTYzYTNmODcxOGQ1ZTVmZDAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_bcc110e638a24741aec1998f0e261b43",
+      "statement": "A daily-routine run that starts before 06:00 board time belongs to the previous night, keeping that night's week-start test, run ids and week range.",
+      "evidence": [
+        {
+          "resource": "repo://.agents/skills/daily-routine/SKILL.md#L17-L21",
+          "version": "repo-lines-v1:sha256:9da2595575646ba6172d99c157131cbd325e076bf98d28290283992aca2f64a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkZjU4MzY1MzE2NDdiZTQwNjdhMDAxYWRjZTBlYjA5MWFiZDFiNGVjNzEzZTQwMDZiNTAxNTBiMjQ3YzE4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBlNzE1NjEyMGIyZWIxM2E2YTY1MmViM2E0YmM1YmE5Y2VlZmEyMjczODE0MzEwYjNiNmYyMWUwNTAyMzlkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VjYTMyZmJkMjcxOTczNjMyNDdhMTk3NjEyODM3NWUyMjY5YTIzMTEyMjU3NzdlMWQ1OGVjODk4YjUyNzc2OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8029364aa35b469686efac438af34776",
+      "statement": "The memory-sync skill snapshots Claude's memory into memory_notes (text only for opted-in folders), applies owner edit requests and kept cleanup ideas, and never syncs into a demo board.",
+      "evidence": [
+        {
+          "resource": "repo://.agents/skills/memory-sync/SKILL.md#L1-L14",
+          "version": "repo-lines-v1:sha256:b805c2d1de08947d036547a31f4688b401a4fa041df0c30ed1ae3c40ae0bbbab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxOTg5MzMzZTY4ODFlMWI5YjFkNWVjZDA5OTJhNzY4MGI5ZWVjNmUyZGExNmEwN2I2ZDM3MzgyZjc1NGFiODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjMzVlZTEwNDEzMmM0MDA2ZmJmNWM3OGE1NTE3NGI0MGFlMGRiNTA0NzNjZGExZGY4YjM4NzA0MWZhN2MxZWQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T21:23:12.556Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }

@@ -5,7 +5,7 @@ description: The pure, DOM-free packages that define a board day, recurring-task
 tags: [dates, recurrence, tasks, habits, ring, pure-functions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-b9c532a64390202aefeb8c31
     resource: repo://src/packages/dates/lib/board-clock.ts

@@ -5,7 +5,7 @@ description: How the lifeboard page boots, turns db changes into a rebuilt board
 tags: [ui, rendering, state, events, writes]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-d2cac64cc584449d3b6aa075
     resource: repo://src/packages/db/lib/store.ts
@@ -39,6 +39,8 @@ sources:
     resource: repo://src/packages/ui/shared/refresh.ts
   - id: openwiki-source-ad740b32de98c9abaee7ed66
     resource: repo://src/packages/ui/shared/tips.ts
+  - id: openwiki-source-75232033708c4c7d9f4d2322
+    resource: repo://src/packages/ui/shared/widget-poke.ts
   - id: openwiki-source-f144850195b9698a69da561b
     resource: repo://src/packages/ui/shared/writes.ts
   - id: openwiki-source-d704a3a949ea448169347620
@@ -47,7 +49,7 @@ sources:
     resource: repo://src/packages/ui/sheet/sheet-ask.ts
   - id: openwiki-source-14f7c7bd34684d64e3c65186
     resource: repo://src/packages/ui/today/board.ts
-generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # Board UI (`ui` package)
@@ -64,6 +66,7 @@ generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
 | `shared/refresh.ts` | `refreshBoard`: rebuild model and profile from the store |
 | `shared/redraw.ts` | `render` / `scheduleRender` / `catchUp` registry |
 | `shared/writes.ts` | `runWrite`, undo toasts, task bodies and recurring successors |
+| `shared/widget-poke.ts` | Pokes the widget-refresh task when widget-visible data changes |
 | `list-kinds.ts`, `drop-target.ts` | Pure rules for the Lists tab (including the Pantry) and for dropping a task on another section |
 | `app/` | render loop, the delegated event handlers, navigation, drag-to-reorder, tab-list keys |
 | `today/`, `plan/`, `lists/`, `life/`, `grow/` | one view per tab |
@@ -88,7 +91,7 @@ flowchart LR
 ## Data flow: db change to redraw
 
 - The page talks to the artifact db only through the `use('db')` capability of the claude.ai runtime; `useDb` returns `null` outside claude.ai, which the store reports as status `nodb` (see [Data layer](./data-layer.md)).
-- `refreshBoard` applies board prefs, reads the week start from `checks/week_start` (default Monday), switches the time zone from `checks/profile`, copies the profile (including its `demo` flag, which shows the Demo badge and retitles the page), and replaces `model` in place with `buildBoardModel(store.all, …)`. Because it mutates the same exported objects, importers always see the latest model, and `modelRevision.count` increments so derived values (the game state) know to recompute.
+- `refreshBoard` applies board prefs, reads the week start from `checks/week_start` (default Monday), switches the time zone from `checks/profile`, copies the profile (including its `demo` flag, which shows the Demo badge and retitles the page), and replaces `model` in place with `buildBoardModel(store.all, …)`. Because it mutates the same exported objects, importers always see the latest model, and `modelRevision.count` increments so derived values (the game state) know to recompute. It ends by calling `noteWidgetChanges()` (below).
 - `buildBoardModel` is pure: today, week start and pets are passed in, it never reads the DOM or the clock. Views read the model; actions write through the store and never touch it.
 - A habit session counts only if it was logged during its own week or carries a valid exception (reason plus evidence); the rest land in `voidHabitSessions`.
 
@@ -106,9 +109,9 @@ The display popover holds the theme, Ecosystem, Garden and Tips switches. Board 
 
 `app/events.ts` installs one listener per event type. Controls carry `data-act` (clicks), `data-form` (submits) or a name the sheet watches, and a large `switch` on `data-act` dispatches them. Escape closes the sheet; on Today with a past day's ring open it returns to today; with the game on it also closes the lessons deck, habit view or keepsake inspector. Tab is trapped inside an open sheet, and `app/tab-keys.ts` gives every `role="tablist"` arrow, Home and End keys.
 
-## Today week board and dragging
+## Today board and dragging
 
-Under the rings, Today lays tasks out as columns: Now (overdue, slipped, today, river and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). On a wide screen the columns sit side by side; on a narrow one they are a swipeable row with chips to jump between them, and the swipe position survives redraws.
+Inside the ring card, Today lays tasks out as sections stacked under the rings: Now (overdue, slipped, today and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). Each section folds open or shut from its title, and the choice is remembered per device (`isFoldOpen` fold `board:<key>`; Now and Tomorrow open by default). A shut section shows its count and a peek at its first tasks, and dropping a task on a section's title moves it there, open or shut. On a wide screen the card is one screen tall and the sections scroll inside it.
 
 `app/drag.ts` moves a task by its grip with pointer events. Dropping within a list saves the order; dropping in another section also gives the task that section's date (`dropDates` in `drop-target.ts`, then `moveToSection`). Overdue and Slipped can only be dragged out of. The saved order is the whole bucket's order from the model, not only the rows of the list on screen, because those sections are slices of one urgent list. Arrow keys on a grip move the task one step the same way (`moveTask`).
 
@@ -119,7 +122,15 @@ Under the rings, Today lays tasks out as columns: Now (overdue, slipped, today, 
 - **In-page Claude asks** share `sheet/sheet-ask.ts`: busy while running, a plain error on failure, and a redraw only if that sheet is still open.
 - **Settings.** `sheet/settings.ts` is split into pages (side menu on wide screens, dropdown on phones) with a search across all of them. Its Break page reads and steers the break app when the board runs in its desktop app (`shared/break-app.ts`; see [Break overlay app](../integrations/break-overlay.md)).
 
-The Lists tab's kinds are defined in `list-kinds.ts`. The Pantry is a `list_items` list; `splitByPantry` compares a recipe's ingredients with it so adding them to Groceries skips what is on hand. The match is deliberately strict, so a miss only adds an extra grocery item.
+The Lists tab's kinds are defined in `list-kinds.ts`. The Pantry is a `list_items` list (`list_key` `pantry`, with its own "Used" label and an intro line); `splitByPantry` compares a recipe's ingredients with it so adding them to Groceries skips what is on hand. The match is deliberately strict, so a miss only adds an extra grocery item.
+
+## Widget poke
+
+The owner's iPhone widgets show a snapshot that a scheduled task republishes (see [iPhone widgets](../integrations/iphone-widgets.md)). After each model rebuild, `shared/widget-poke.ts` computes a signature of what the widgets show (today's committed tasks with their done state and title, this week's habit sessions). When it changes it marks a pending flag in `localStorage` and, after a short batching wait, pokes the task named by `checks/profile.widget_trigger` through the Claude Code Remote connector, at most once every ten minutes per device. Without a trigger id or without the connector in the page it does nothing; a failed poke is retried after the gap, and a change seen on a board closed before the poke pokes on the next load.
+
+## Memory in Grow
+
+The Grow tab has a Memory view next to Habits and Goals. `grow/view.ts` asks `grow/memory-loader.ts` to load it on demand and shows a loading card until `memoryBody()` is ready; see [Memory view](./memory-view.md).
 
 ## Writes and undo
 

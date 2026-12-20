@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:40d6861b19fe1b3411aa24154d306c54824a40cdc66f84223de985289c904f0d",
+  "pageVersion": "sha256:cd21da66f26034283219e99b0f8e3ef051799412a9e5872861fff139a5f611f0",
   "claims": [
     {
       "id": "claim_90a30e23fd764c0b9bc8c284fb1e7001",
@@ -31,7 +31,7 @@
           "version": "repo-lines-v1:sha256:ac667c9c900852f2b23e81a9232ebc064ee9d0b9a5c3d125e09725fba68f4739:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE2ZWU0MjczMDFjNzJiZTNjZTBiMmRlYWExYTYyYzgwNWQ5ODU4ODc0ZGRjM2Q4OGIwOTA1YmQxMzgyZDRiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZiZjgxYzlmZWVjODhiODAxMWMxODgzN2M1ZWI1YzRiNzgyMTQ2OWU1MjUzZmQ0ODg3MjgyYTkwZTcxYjNiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJlZjVhOWM5OTFmZmVmNTUyNTUyNTdiMWI5OWQyYzVmMmJkNjk2ODg1ZjZkYzQ5YWNiOGI4NTg5OTk2YzM5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjE3MTA2MDY1MjdmNjUyYTgzOTJmYWI1NWEyZTUyOGE1NWJjM2UxNmVjZjZmN2QxYjE3MGQzMmEyYzcyY2ZkYyJ9"
         },
         {
-          "resource": "repo://index.html#L1297-L1297",
+          "resource": "repo://index.html#L1456-L1456",
           "version": "repo-lines-v1:sha256:a072f5d81739d96ae844a07f71ba19424a12f50ed57d44ad11178be15ab46751:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA3MmY1ZDgxNzM5ZDk2YWU4NDRhMDdmNzFiYTE5NDI0YTEyZjUwZWQ1N2Q0NGFkMTExNzhiZTE1YWI0Njc1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA3MmY1ZDgxNzM5ZDk2YWU4NDRhMDdmNzFiYTE5NDI0YTEyZjUwZWQ1N2Q0NGFkMTExNzhiZTE1YWI0Njc1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU3MWNiZDk2ZDkxOWM3ZThkOWUwYzAzMjZjZDgzMmE4ZDM1MDQxNjQyMGQwOTdlYTg2NmMwNmU4YjQ5NTEyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM0MTE5N2I3MjEyMGE1ODQ1MThkYzRlN2IwNGU4YjBkMjdkY2UxY2FhZTA3YTJlNmJlYzdiNTJlNjQzNTNjMiJ9"
         },
         {
@@ -79,10 +79,20 @@
           "version": "repo-lines-v1:sha256:c305f9faefb39daeeeb7648f1f982cd405f21accc30e22e46e25be4c90271dc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhM2VjNmEyZWRiNjljMWYxOTVmNjA5NTQzYjc3NmU4MDVhMmQxNjc1MDA3ZjBjOGNlYThiOGVlYjU0YTQ4ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkODJhNGE1YzU0MTgyYmE2NmFkOWZkZDYxODA2MDMyZTFmNTgyNWI2YjNjNDFmNjNhZGZmMGE0ZDkzZTY0YWUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_28278b4d376249868e00f71aad9dcf68",
+      "statement": "tools/check-no-js.ts allows plain JavaScript only for generated model glb wrappers, tool configs, and each iPhone widget's widgets/<name>/widget.js, because the widget runtime runs a single JS file without modules.",
+      "evidence": [
+        {
+          "resource": "repo://tools/check-no-js.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:3c382abce77e0d11debd010947b7d7cb73ad33a6ee7d0132477df62f639e2e25:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYmVjMjMxYmQyNGI2Zjk4NGQzNzE4ZDRhYzAwNTdmYWY1OWE4Y2ZmODFmNDhhZjNmMTY4ZDdjMTE3MTYwYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2ODE4NDkyYjcwMGQ4Y2Y3MTEzYjkxNDczZTg2YjRmMThjNmZmYjcyZmYzZmE5ZDY5YTFhYjA3Y2UxYzQwZGIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T21:23:12.556Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }
