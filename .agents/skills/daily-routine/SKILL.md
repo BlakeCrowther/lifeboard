@@ -13,6 +13,8 @@ Runs unattended every night at midnight (00:00) board time (template `.agents/sk
 
 `./setup.sh --check`. A required tool failing means no models tonight (biome-brief, scenery, creatures, plants); riddle-write and the note still run. Report the failing line and point to the lifeboard-setup skill.
 
+Then, when the board copy's settings say pull requests are not required, `git push --dry-run origin HEAD:main`. If it is refused (a permission block, not a non-fast-forward), say so at the top of the report and push the night's branch instead; the owner approves `main` or adds the allow rule written by lifeboard-setup. Never find this out after the models are built.
+
 ## 1. Read the board
 
 ArtifactData `get` on the board's lifeboard artifact: `checks/game_status`, `checks/week_start` (0 Sunday … 6 Saturday; missing = 1 Monday) and `checks/profile`.
