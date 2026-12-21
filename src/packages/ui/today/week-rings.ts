@@ -137,10 +137,10 @@ function eggMark(
     words,
   };
 }
-/** After the ring line: what went past the pace, and how many bonus tasks are left below the pace line (SPEC.md Ring %). */
+/** After the ring line: what went past the pace, and how many bonus tasks are left on today (SPEC.md Ring %). */
 const bonusLine = (over: number, bonus: number): string =>
   (over ? ` ${String(over)} more past your pace.` : "") +
-  (bonus ? ` ${String(bonus)} bonus left below the line.` : "");
+  (bonus ? ` ${String(bonus)} bonus left on today.` : "");
 
 export function weekRings(): string {
   const tally = boardRingTally(),
