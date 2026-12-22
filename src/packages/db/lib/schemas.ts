@@ -297,6 +297,8 @@ export const COLLECTION_SCHEMAS = {
     level: z.number(),
     due: dateString,
     state: z.enum(["active", "graduated", "dropped"]),
+    /* set when a graduated lesson is removed in Grow › Lessons, so Restore puts it back as graduated */
+    dropped_from: z.nullish(z.literal("graduated")),
     rungs: z.array(rung).check(z.minLength(1)),
     /* the chapter (episode, module) it comes from, for grouping in Grow › Lessons */
     chapter: str,

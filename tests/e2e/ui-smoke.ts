@@ -915,20 +915,31 @@ async function main(): Promise<void> {
             created_at: 1,
           },
         },
-        lessons: Object.fromEntries(
-          [2, 4, 9].map((offset, k) => [
-            `book-0${String(k)}`,
-            {
-              source_id: "book",
-              level: 3,
-              due: day(offset),
-              state: "active",
-              rungs: [rung],
-              chapter: k < 2 ? "Chapter 1" : "Chapter 2",
-              created_at: 1,
-            },
-          ]),
-        ),
+        lessons: {
+          ...Object.fromEntries(
+            [2, 4, 9].map((offset, k) => [
+              `book-0${String(k)}`,
+              {
+                source_id: "book",
+                level: 3,
+                due: day(offset),
+                state: "active",
+                rungs: [rung],
+                chapter: k < 2 ? "Chapter 1" : "Chapter 2",
+                created_at: 1,
+              },
+            ]),
+          ),
+          "book-grad": {
+            source_id: "book",
+            level: 3,
+            due: day(-30),
+            state: "graduated",
+            rungs: [{ format: "tap", prompt: "A graduated idea" }],
+            chapter: "Chapter 1",
+            created_at: 1,
+          },
+        },
       });
       try {
         await pool.waitForSelector('[data-act="les-pool"]', {
@@ -958,7 +969,7 @@ async function main(): Promise<void> {
           .locator('[data-act="lb-drop-all"][data-val="Chapter 2"]')
           .click();
         await pool.waitForFunction(
-          () => document.querySelectorAll(".lb-row").length === 2,
+          () => document.querySelectorAll(".lb-row").length === 3,
           null,
           { timeout: 5000 },
         );
@@ -967,6 +978,34 @@ async function main(): Promise<void> {
           .click();
         if ((await pool.locator(".lb-row").count()) !== 1)
           errors.push("a removed chapter's lesson should be under Removed");
+        /* a graduated lesson removed and restored comes back graduated, not into the deck */
+        await pool.locator('[data-act="lb-filter"][data-val="all"]').click();
+        await pool
+          .locator('.lb-row:has-text("A graduated idea") [data-act="lb-open"]')
+          .click();
+        await pool
+          .locator('form[data-form="lb-edit"] [data-act="lb-drop"]')
+          .click();
+        await pool
+          .locator('[data-act="lb-filter"][data-val="removed"]')
+          .click();
+        await pool
+          .locator('.lb-row:has-text("A graduated idea") [data-act="lb-open"]')
+          .click();
+        await pool
+          .locator('form[data-form="lb-edit"] [data-act="lb-restore"]')
+          .click();
+        await pool
+          .locator('[data-act="lb-filter"][data-val="graduated"]')
+          .click();
+        await pool.waitForFunction(
+          () =>
+            [...document.querySelectorAll(".lb-row")].some((r) =>
+              r.textContent.includes("A graduated idea"),
+            ),
+          null,
+          { timeout: 5000 },
+        );
         await pool.locator('[data-act="lb-filter"][data-val="all"]').click();
         await pool.locator('[data-act="lb-open"]').first().click();
         if (!(await pool.locator('form[data-form="lb-edit"]').count()))

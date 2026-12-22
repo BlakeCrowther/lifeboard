@@ -155,7 +155,8 @@ function healthChip(s: Source, p: PoolSource | undefined): string {
   const chip = (label: string, cls = ""): string =>
     `<span class="chip${cls}">${escapeHtml(label)}</span>`;
   const status = s.status || "active";
-  if (status === "finished" || (p && !p.fresh && !p.learning && p.total))
+  if (p && p.total && p.dropped === p.total) return chip("Removed");
+  if (status === "finished" || (p && !p.fresh && !p.learning && p.graduated))
     return chip("Finished");
   if (status === "paused") return chip("Paused");
   if (!p || p.lastDay == null) return chip("Nothing left", " hot");
@@ -275,7 +276,12 @@ function overview(c: Ctx): string {
     .map((s) => {
       const rows = lessonsOf(c, s.id)
         .filter(shown)
-        .sort((a, b) => a.due.localeCompare(b.due));
+        /* the next cards up: graduated ones (whose last due day stays behind) after the rest */
+        .sort(
+          (a, b) =>
+            Number(a.state === "graduated") - Number(b.state === "graduated") ||
+            a.due.localeCompare(b.due),
+        );
       if (!rows.length && bankView.filter !== "all") return "";
       const id = escapeHtml(s.id),
         more = rows.length - 2;
@@ -320,44 +326,71 @@ export function lessonsBody(): string | undefined {
   return `<div class="les-grow"><div class="les-col">${health}${summary}</div><div class="les-col">${chart}</div></div>${bank(c)}`;
 }
 
-/** Writes lessons' new bodies (and shows them at once); a failed write says why. */
+/** Writes lessons' new bodies and shows them at once. Each write stands alone, so any that fail go back to how they
+   were (on screen too) and say so; the toast's Undo writes back the ones that saved. */
 async function save(
-  changed: Lesson[],
+  after: Lesson[],
+  before: Lesson[],
   done: string,
-  undo?: () => void,
+  undoable = true,
 ): Promise<void> {
-  const r = run();
-  r.lessons = {
-    ...r.lessons,
-    ...Object.fromEntries(changed.map((l) => [l.id, l])),
-  };
+  const r = run(),
+    put = (ls: Lesson[]): void => {
+      r.lessons = {
+        ...r.lessons,
+        ...Object.fromEntries(ls.map((l) => [l.id, l])),
+      };
+    };
+  put(after);
   render();
-  try {
-    const bodies = changed.map(({ id, ...body }) => {
+  const db = await deps.useDb();
+  const results = await Promise.allSettled(
+    after.map(async ({ id, ...body }) => {
       const why = deps.validate("lessons", body);
       if (why) throw Object.assign(new Error(why), { code: "invalid_doc" });
-      return [id, body] as const;
-    });
-    const db = await deps.useDb();
-    if (!db) throw new Error("no db");
-    await Promise.all(
-      bodies.map(([id, body]) => db.collection("lessons").doc(id).set(body)),
-    );
-    deps.toast(done, undo);
-  } catch (e) {
-    deps.showSaveError(e);
-  }
-}
-/** Moves lessons to a state, with an undo that puts each one back. */
-function setState(ls: Lesson[], state: Lesson["state"], done: string): void {
-  const moved = ls.filter((l) => l.state !== state);
-  if (!moved.length) return;
-  bankView.open = null;
-  void save(
-    moved.map((l) => ({ ...l, state })),
-    done,
-    () => void save(moved, "Put back"),
+      if (!db) throw new Error("no db");
+      await db.collection("lessons").doc(id).set(body);
+    }),
   );
+  const failed = new Set(
+    after.flatMap((l, k) => (results[k]?.status === "rejected" ? [l.id] : [])),
+  );
+  const failure = results.find((x) => x.status === "rejected");
+  if (failure) {
+    put(before.filter((l) => failed.has(l.id)));
+    render();
+  }
+  if (failed.size === after.length) {
+    deps.showSaveError(failure?.reason);
+    return;
+  }
+  const saved = (ls: Lesson[]): Lesson[] => ls.filter((l) => !failed.has(l.id));
+  if (failure) console.error("[lifeboard] write failed", failure.reason);
+  deps.toast(
+    failed.size
+      ? `${done}, but ${plural(failed.size, "lesson")} didn't save. Try again.`
+      : done,
+    undoable
+      ? () => void save(saved(before), saved(after), "Put back", false)
+      : undefined,
+  );
+}
+/** Removes lessons (noting a graduated one, so Restore can put it back as graduated) or restores them. */
+function setDropped(ls: Lesson[], drop: boolean, done: string): void {
+  const moving = ls.filter((l) => (l.state === "dropped") !== drop);
+  if (!moving.length) return;
+  bankView.open = null;
+  const after = moving.map((l): Lesson => {
+    const { dropped_from: from, ...rest } = l;
+    return drop
+      ? {
+          ...rest,
+          state: "dropped",
+          ...(l.state === "graduated" ? { dropped_from: "graduated" } : {}),
+        }
+      : { ...rest, state: from === "graduated" ? "graduated" : "active" };
+  });
+  void save(after, moving, done);
 }
 
 export function lessonsClick(act: string, el: HTMLElement): void {
@@ -382,12 +415,7 @@ export function lessonsClick(act: string, el: HTMLElement): void {
     case "lb-drop":
     case "lb-restore": {
       const drop = act === "lb-drop";
-      if (l)
-        setState(
-          [l],
-          drop ? "dropped" : "active",
-          drop ? "Lesson removed" : "Lesson restored",
-        );
+      if (l) setDropped([l], drop, drop ? "Lesson removed" : "Lesson restored");
       return;
     }
     case "lb-drop-all": {
@@ -395,9 +423,9 @@ export function lessonsClick(act: string, el: HTMLElement): void {
       const ls = live(Object.values(run().lessons)).filter(
         (x) => x.source_id === id && (!val || partOf(x) === val),
       );
-      setState(
+      setDropped(
         ls,
-        "dropped",
+        true,
         `${plural(ls.length, "lesson")} removed from ${val || run().sources[id]?.title || "the source"}`,
       );
       return;
@@ -448,6 +476,7 @@ export function lessonsSubmit(form: HTMLFormElement): void {
   bankView.open = null;
   void save(
     [next],
+    [l],
     next.source_id === l.source_id
       ? "Lesson saved"
       : `Moved to ${run().sources[next.source_id]?.title ?? "that source"}`,
