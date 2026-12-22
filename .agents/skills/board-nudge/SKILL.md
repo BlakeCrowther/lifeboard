@@ -12,7 +12,7 @@ A **nudge** is one line, sent off the board, about something the owner can still
 ArtifactData `get` `checks/game_status` on the board's lifeboard artifact; the block is `value.nudge` (SPEC.md "Nudges"):
 
 - `day`: the board day the facts are for. `updated_at`: when the board wrote them (ms).
-- `tasks`: `{committed, done, target, left}` for today's ring: `target` is what closes it (the day's pace, or committed when fewer), `left` what is still to finish to close it. Tasks past the target are the river: never nudge about them.
+- `tasks`: `{committed, done, target, left}` for today's ring: `target` is what closes it (the day's pace, or committed when fewer), `left` what is still to finish to close it. Tasks past the target are bonus: never nudge about them.
 - `egg`: today's egg `{rarity, outcome, atRisk}`; `atRisk` = still waiting on a full ring, lost if today ends as it stands. Null with none today or the Ecosystem off.
 - `residents`: `{living, hunger, hungerTonight, toFeed, leavesTonight: {id, name, dies} | null, sulk}`; `toFeed` = tasks still to finish to feed them; `dies` = that resident dies rather than moves on (Hard mode); `sulk` = `starts` (they sulk tomorrow), `goesOn` (they keep sulking) or null. Null with the Ecosystem off.
 - `dusk`: `{level, warnAt, lastChanceAt}` (the board's local hours the ring card turns amber and red).

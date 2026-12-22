@@ -39,6 +39,8 @@ export interface Profile {
   pets: ProfilePet[];
   /** Duet's trigger id; '' hides Send to Duet */
   duetTrigger: string;
+  /** the iPhone widgets' refresh task id (board copy only); '' turns the poke off */
+  widgetTrigger: string;
   /** a demo board on synthetic data: the page shows a Demo badge and titles itself "Lifeboard Demo" */
   demo: boolean;
   /** the owner's voice choice (GLOSSARY "Voice"): null follows the theme, '' is plain, else a preset's tone or their own sentence */
@@ -52,6 +54,7 @@ export const DEFAULT_PROFILE: Profile = {
   placeName: "",
   pets: [],
   duetTrigger: "",
+  widgetTrigger: "",
   demo: false,
   voice: null,
   voiceStrings: null,
@@ -98,6 +101,7 @@ export function readProfile(value: unknown): Profile {
     place: trimmed(fieldOf(v, "place")) || "Local conditions",
     placeName: trimmed(fieldOf(v, "place")),
     duetTrigger: trimmed(fieldOf(v, "duet_trigger")),
+    widgetTrigger: trimmed(fieldOf(v, "widget_trigger")),
     demo: fieldOf(v, "demo") === true,
     voice:
       typeof fieldOf(v, "voice") === "string"

@@ -2,6 +2,7 @@
 Archetypes (models/<kind>/archetypes/*.py) call these; build.py orchestrates. Everything runs headless (blender -b)."""
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -922,6 +923,17 @@ def gloss_from_spec(spec: Spec) -> tuple[float, float]:
     return r, c
 
 
+def _math(nt: NodeTree, kind: str, a: Socket | float, b: Socket | float) -> Socket:
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = kind
+    for i, v in enumerate((a, b)):
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
 def accent_line(
     nt: NodeTree,
     bsdf: bpy.types.Node,
@@ -938,14 +950,7 @@ def accent_line(
     nt.links.new(tc.outputs["Object"], sep.inputs[0])
 
     def op(kind, a, b):
-        n = nt.nodes.new("ShaderNodeMath")
-        n.operation = kind
-        for i, v in enumerate((a, b)):
-            if isinstance(v, (int, float)):
-                n.inputs[i].default_value = v
-            else:
-                nt.links.new(v, n.inputs[i])
-        return n.outputs[0]
+        return _math(nt, kind, a, b)
 
     inx = op(
         "MULTIPLY",
@@ -987,6 +992,227 @@ def _save(img: bpy.types.Image, png: str | None) -> None:
     img.pack()
 
 
+# STYLE "Shading" gradients: (height weight, facing-up weight, darkening on the dark side, paling on the light side).
+# Countershading is pigment (dark back, pale belly); sunlit is the same ramp flipped (dark base, bright tops).
+# check_spec.SHADE_GRADIENTS lists the names a spec may use ("none" has no ramp).
+GRADIENTS = {"countershade": (0.75, 0.25, 0.5, 1.0), "sunlit": (0.5, 0.5, 0.35, 0.6)}
+STAGE_GROUP = re.compile(
+    r"^part:(s\d+)_"
+)  # plant stages share one spot in the joined mesh until after the bake
+
+
+def shade_defaults(kind: str) -> dict:
+    """STYLE "Shading": the house tone pass for a kind (a spec's `shading` overrides any key). Animals are
+    countershaded; plants and props are lit from above."""
+    return {
+        "strength": 1.0,
+        "ao": 0.8,
+        "gradient": "countershade" if kind == "creature" else "sunlit",
+        "gradient_strength": 0.6,
+        "tone_noise": 0.25,
+        "hue_shift": 0.04,
+    }
+
+
+def _bake_into(mats: list, img: bpy.types.Image, kind: str) -> None:
+    """Bake every material of the active object into img (by its UVs), one pass of `kind`."""
+    for m in mats:
+        n = m.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        m.node_tree.nodes.active = n
+    bpy.ops.object.bake(type=kind)
+
+
+def _pixels(img: bpy.types.Image) -> "Any":
+    import numpy as np
+
+    buf = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(buf)
+    return buf.reshape(img.size[1], img.size[0], 4)
+
+
+def _shade_emission(m: bpy.types.Material, ao_dist: float, opts: dict) -> None:
+    """Swap a material's surface for an emission of (ambient occlusion, gradient position 0-1 with 1 the dark side,
+    soft object-space noise), so one EMIT bake captures all three in the mesh's UV layout."""
+    nt = m.node_tree
+    out = next(
+        (n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None
+    ) or nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.only_local = True
+    ao.samples = 16
+    ao.inputs["Distance"].default_value = ao_dist
+    nt.links.new(ao.outputs["AO"], comb.inputs[0])
+    g = GRADIENTS.get(opts["gradient"])
+    if g:
+        h = nt.nodes.new("ShaderNodeAttribute")
+        h.attribute_name = "shade_h"  # height 0-1 within the part's own stage (shade())
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        nz = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Normal"], nz.inputs[0])
+        up = _math(nt, "MULTIPLY_ADD", nz.outputs[2], 0.5)
+        up.node.inputs[2].default_value = 0.5
+        t = _math(
+            nt,
+            "ADD",
+            _math(nt, "MULTIPLY", h.outputs["Fac"], g[0]),
+            _math(nt, "MULTIPLY", up, g[1]),
+        )
+        if opts["gradient"] == "sunlit":  # the dark side is the bottom
+            t = _math(nt, "SUBTRACT", 1.0, t)
+        nt.links.new(t, comb.inputs[1])
+    else:
+        comb.inputs[1].default_value = 0.5
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = opts["noise_scale"]
+    n.inputs["Detail"].default_value = 1.5
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    nt.links.new(_stretch(nt, n.outputs["Fac"]), comb.inputs[2])
+    nt.links.new(comb.outputs[0], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+
+
+def _stage_layout(o: Obj) -> "Any":
+    """Write the `shade_h` point attribute (height 0-1 within each vertex's plant stage, or the whole mesh) and move
+    stages apart in x so occlusion never sees one stage buried in another. Returns the original coordinates."""
+    import numpy as np
+
+    me = o.data
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    stage_of = {
+        vg.index: m.group(1)
+        for vg in o.vertex_groups
+        if (m := STAGE_GROUP.match(vg.name))
+    }
+    stage = np.array(
+        [
+            next((stage_of[g.group] for g in v.groups if g.group in stage_of), "")
+            for v in me.vertices
+        ]
+    )
+    h = np.zeros(len(co), np.float32)
+    moved = co.copy()
+    span = float(np.ptp(co, axis=0).max()) or 1.0
+    for i, s in enumerate(sorted(set(stage))):
+        sel = stage == s
+        z = co[sel, 2]
+        h[sel] = (z - z.min()) / max(float(z.max() - z.min()), 1e-6)
+        moved[sel, 0] += i * 3 * span
+    attr = me.attributes.get("shade_h") or me.attributes.new(
+        "shade_h", "FLOAT", "POINT"
+    )
+    attr.data.foreach_set("value", h)
+    me.vertices.foreach_set("co", moved.ravel())
+    me.update()
+    return co
+
+
+def _hue_toward(h: "Any", target: float, most: "Any") -> "Any":
+    """Turn hue h toward target the shortest way round the wheel, by at most `most` (hue units, 1 = full turn)."""
+    import numpy as np
+
+    d = (target - h + 0.5) % 1.0 - 0.5
+    return (h + np.clip(d, -most, most)) % 1.0
+
+
+def shade(o: Obj, mats: list, img: bpy.types.Image, opts: dict, length: float) -> None:
+    """STYLE "Shading": paint form into the baked base colour, the way a hand-painted texture does, so a model made
+    of 2-4 flat palette colours reads as a lit, rounded body rather than cut-out paper. Per texel:
+    - ambient occlusion darkens creases, fin roots and the undersides of overlaps (`ao`);
+    - a vertical gradient (GRADIENTS: `gradient`, `gradient_strength`), measured within each plant stage;
+    - soft low-frequency tone noise breaks up flat fills (`tone_noise`, features about a third of the body);
+    - shadows lean cool and more saturated, lit areas warm (`hue_shift`), so darker never just means greyer.
+    Palette hues stay the spec's: only value, saturation and a small hue lean change, and nothing goes past the
+    darkening floor. opts is shade_defaults() merged with the spec's `shading`. Destroys the materials' surface
+    graphs, so it runs after every other bake."""
+    import numpy as np
+
+    k = opts["strength"]
+    co = _stage_layout(o) if not o.data.shape_keys else None
+    for m in mats:
+        _shade_emission(
+            m, 0.12 * length, dict(opts, noise_scale=3.0 / max(length, 1e-3))
+        )
+    sh = bpy.data.images.new(
+        o.name + "_shade", img.size[0], img.size[1], alpha=True, float_buffer=True
+    )
+    sh.generated_color = (0, 0, 0, 0)  # alpha marks the texels the bake reached
+    sh.colorspace_settings.name = "Non-Color"
+    bpy.context.scene.cycles.samples = (
+        4  # AO, height and noise are smooth: 4 samples x 16 AO rays is plenty
+    )
+    _bake_into(mats, sh, "EMIT")
+    geo = _pixels(sh)
+    bpy.data.images.remove(sh)
+    if co is not None:
+        o.data.vertices.foreach_set("co", co.ravel())
+        o.data.update()
+    px = _pixels(img)
+    rgb = np.clip(px[..., :3], 0, 1)
+    ao, t, noi = (np.clip(geo[..., i], 0, 1) for i in range(3))
+    # RGB -> HSV, vectorised
+    v = rgb.max(-1)
+    c = v - rgb.min(-1)
+    s = c / np.maximum(v, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    cs = np.maximum(c, 1e-6)
+    h = (
+        np.where(
+            v == r,
+            ((g - b) / cs) % 6,
+            np.where(v == g, (b - r) / cs + 2, (r - g) / cs + 4),
+        )
+        / 6.0
+    )
+    grey = (
+        c < 0.02
+    )  # near-neutrals (eyes, dark lips) keep their hue: there is none to lean
+    _, _, kd, kp = GRADIENTS.get(opts["gradient"], (0, 0, 0, 0))
+    gs = opts["gradient_strength"] * k
+    dark_side, light_side = np.clip(t - 0.5, 0, 0.5) * 2, np.clip(0.5 - t, 0, 0.5) * 2
+    mul = (
+        (1 - opts["ao"] * k * (1 - ao))
+        * (1 + opts["tone_noise"] * k * (noi - 0.5) * 2)
+        * (1 - kd * gs * dark_side)
+    )
+    mul = np.clip(
+        mul, 0.6, 1.25
+    )  # a crease or a plant's base goes deep, never to black
+    pale = kp * gs * light_side
+    v2 = np.clip(v * mul, 0, 1)
+    v2 = v2 + (0.95 - v2) * np.clip(pale * 0.4, 0, 1) * (v2 < 0.95)
+    # shading moves tone around a colour, it doesn't darken the palette: each flat colour keeps its mean value, so
+    # a dark or saturated model gets form without going muddy (judges marked darker-overall versions down)
+    baked = geo[..., 3] > 0.5
+    _, group = np.unique(
+        (rgb[baked] * 63).astype(np.int32), axis=0, return_inverse=True
+    )
+    group = group.ravel()
+    ratio = np.bincount(group, v[baked]) / np.maximum(
+        np.bincount(group, v2[baked]), 1e-6
+    )
+    v2[baked] = np.clip(v2[baked] * ratio[group], 0, 1)
+    shadow = np.clip(1 - mul, 0, 1)
+    s2 = np.clip(s * (1 + 0.35 * shadow) * (1 - 0.35 * pale), 0, 1)
+    lean_cool = np.clip(shadow * 2.5, 0, 1)
+    lean_warm = np.clip(pale * 1.5, 0, 1) * (1 - lean_cool)
+    hs = opts["hue_shift"] * k
+    h2 = _hue_toward(
+        _hue_toward(h, 0.62, hs * lean_cool), 0.11, hs * 0.6 * lean_warm
+    )  # blue-violet, warm yellow
+    h2, s2 = np.where(grey, h, h2), np.where(grey, s, s2)
+    # HSV -> RGB, closed form
+    kk = (np.array([5.0, 3.0, 1.0]) + h2[..., None] * 6) % 6
+    out = v2[..., None] * (1 - s2[..., None] * np.clip(np.minimum(kk, 4 - kk), 0, 1))
+    px[..., :3] = np.where(baked[..., None], out, rgb)
+    img.pixels.foreach_set(px.ravel())
+
+
 def bake_to_single_material(
     o: Obj,
     name: str,
@@ -994,9 +1220,13 @@ def bake_to_single_material(
     rough: float = 0.35,
     coat: float = 0.35,
     out_png: str | None = None,
+    shading: dict | None = None,
+    length: float = 0.2,
 ) -> bpy.types.Image:
     """Smart-UV the mesh, bake diffuse color of all its materials into one image, swap to one PBR material. When any
-    material carries relief (a driven Normal input), also bake a tangent-space normal map and wire it in."""
+    material carries relief (a driven Normal input), also bake a tangent-space normal map and wire it in. With
+    `shading` (shade_defaults() merged with the spec's) at strength above 0, paint the house tone pass into the
+    colour (shade())."""
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
@@ -1006,10 +1236,6 @@ def bake_to_single_material(
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(name + "_color", size, size)
     mats = [m for m in o.data.materials if m and m.node_tree]
-    for m in mats:
-        n = m.node_tree.nodes.new("ShaderNodeTexImage")
-        n.image = img
-        m.node_tree.nodes.active = n
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = 8
@@ -1021,8 +1247,7 @@ def bake_to_single_material(
     bk.use_pass_direct = False
     bk.use_pass_indirect = False
     bk.margin = 8
-    bpy.ops.object.bake(type="DIFFUSE")
-    _save(img, out_png)
+    _bake_into(mats, img, "DIFFUSE")
     nrm = None
     if any(_normal_driven(m) for m in mats):
         # relief (`relief()`) bakes to a tangent-space normal map at half the colour size: coarse relief needs no more
@@ -1030,13 +1255,12 @@ def bake_to_single_material(
             name + "_normal", max(size // 2, 256), max(size // 2, 256)
         )
         nrm.colorspace_settings.name = "Non-Color"
-        for m in mats:
-            n = m.node_tree.nodes.new("ShaderNodeTexImage")
-            n.image = nrm
-            m.node_tree.nodes.active = n
         bk.normal_space = "TANGENT"
-        bpy.ops.object.bake(type="NORMAL")
+        _bake_into(mats, nrm, "NORMAL")
         _save(nrm, out_png and out_png.replace("_color.png", "_normal.png"))
+    if shading and shading["strength"] > 0:
+        shade(o, mats, img, shading, length)
+    _save(img, out_png)
     m, nt, b = principled(name, (1, 1, 1, 1), rough, coat)
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = img

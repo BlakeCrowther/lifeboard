@@ -1,0 +1,66 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "each weekly habit by name with its sessions this week drawn as the board theme's session marks (its daily mark for a daily habit, its weekly mark for a weekly one), floor slots dashed until met, and how many sessions are done of the week's targets",
+  "asked": "use the board theme's own UI elements for daily vs weekly logging",
+  "theme": false,
+  "build": "digest",
+  "things": [
+    "honeycomb cell",
+    "honey jar",
+    "bee",
+    "a week calendar",
+    "a tally board",
+    "an ember"
+  ],
+  "ideas": [
+    {
+      "name": "Session-mark rows",
+      "body": "each habit a row of the theme's marks that fill as sessions are logged",
+      "holds": "marks = sessions of the target; dashed marks = floor not met yet; header = sessions done this week",
+      "detail": "no week grid",
+      "own": false,
+      "ground": "#fffcf6 #e9a93a #d48a12 #16130d, dark #1e1611",
+      "type": "default",
+      "rows": "name over its marks, count at the right",
+      "fit": 5,
+      "calm": false
+    },
+    {
+      "name": "Honey jar",
+      "body": "one jar fills with the week's total sessions",
+      "holds": "jar level = done of all targets; rows below",
+      "detail": "per-habit marks",
+      "own": false,
+      "ground": "#fffcf6 #e9a93a #16130d, dark #1e1611",
+      "type": "default",
+      "rows": "name and count",
+      "fit": 3,
+      "calm": false
+    },
+    {
+      "name": "Week grid",
+      "body": "a 7-day grid per habit with accent dots",
+      "holds": "dots = days a session was logged",
+      "detail": "targets",
+      "own": false,
+      "ground": "#fffcf6 #de5506 #16130d, dark #1e1611",
+      "type": "default",
+      "rows": "name and 7 dots",
+      "fit": 3,
+      "calm": false
+    },
+    {
+      "name": "Plain paper",
+      "body": "white card, ink names, counts in one accent",
+      "holds": "count leads, rows follow",
+      "detail": "marks",
+      "own": false,
+      "ground": "#ffffff #16130d #c24a04, dark #121212",
+      "type": "default",
+      "rows": "name and count",
+      "fit": 2,
+      "calm": true
+    }
+  ]
+}

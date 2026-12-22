@@ -22,6 +22,12 @@ describe("demo seed", () => {
     expect(invalidDocs(ops)).toEqual([]);
   });
 
+  it("seeds made-up memory notes for the Memory view", () => {
+    expect(
+      ops.filter((o) => o.collection === "memory_notes").length,
+    ).toBeGreaterThan(0);
+  });
+
   it("is marked as a demo and resolves offsets against today", () => {
     expect(
       ops.find((o) => o.collection === "checks")?.data["value"],

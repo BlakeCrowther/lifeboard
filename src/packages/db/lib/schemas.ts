@@ -312,6 +312,45 @@ export const COLLECTION_SCHEMAS = {
     date: dateString,
     created_at: num,
   }),
+  /* a snapshot of one Claude memory note, written by the memory-sync skill (GLOSSARY "Memory view"). store:
+     "account", "project:<name>" or "claude-code:<repo>"; path: the note's path inside its store, unique per store.
+     body: the note's text, or null when its folder is not opted in (checks/memory_sync), so the board shows the title
+     only. kind: memory (Claude curates it; gets cleanup ideas) or casual (Claude may know it; never gets them).
+     links: paths of other notes in the same store this one links to. updated: when the note last changed (ms);
+     synced_at: when this snapshot was taken (ms). */
+  memory_notes: z.looseObject({
+    store: z.string().check(z.minLength(1)),
+    path: z.string().check(z.minLength(1)),
+    title: z.string(),
+    body: str,
+    kind: z.nullish(z.enum(["memory", "casual"])),
+    links: z.nullish(z.array(z.string())),
+    updated: num,
+    synced_at: num,
+  }),
+  /* a change to a memory note waiting on a run that can reach its store. kind edit: the owner's request from the
+     page (status open until applied: done, or withdrawn). kind cleanup: an idea from the weekly memory review
+     (status open until the owner keeps or dismisses it; kept ideas are applied, then done). detail.type: duplicate,
+     contradiction or stale; detail.paths: every note it involves; detail.lines: the lines in question. */
+  memory_suggestions: z.looseObject({
+    store: z.string().check(z.minLength(1)),
+    path: z.string().check(z.minLength(1)),
+    kind: z.enum(["edit", "cleanup"]),
+    request: z.string().check(z.minLength(1)),
+    detail: z.nullish(
+      z.looseObject({
+        type: z.nullish(z.enum(["duplicate", "contradiction", "stale"])),
+        paths: z.nullish(z.array(z.string())),
+        lines: z.nullish(z.array(z.string())),
+        why: str,
+      }),
+    ),
+    status: z.enum(["open", "kept", "dismissed", "withdrawn", "done"]),
+    created_at: num,
+    decided_at: num,
+    done_at: num,
+    result: str,
+  }),
   /* 'legendary' is the old name for exotic */
   /* a creature living in the Ecosystem (SPEC.md Residents). source: 'arrival:<week>', 'egg:<day>' or 'drop:<task id>', one resident per source
      (the id is a ULID; when two pages store the same source the smallest id counts, with the other copies' names and note: oneResidentPerSource in game).
@@ -381,10 +420,20 @@ const connectionSchema = z.object({
   added_at: z.number(),
 });
 export type Connection = z.infer<typeof connectionSchema>;
+/* checks/memory_sync: which memory folders the memory-sync skill copies the text of (GLOSSARY "Memory view").
+   A rule is "<store>:<path prefix>" ("account:/profile.md", "account:/areas/career", "project:*"); never wins over
+   share, and a note no rule shares syncs its title only. casual marks notes Claude may know but never tidies. */
+const memorySyncSchema = z.looseObject({
+  share: z.array(z.string()),
+  never: z.nullish(z.array(z.string())),
+  casual: z.nullish(z.array(z.string())),
+});
+export type MemorySync = z.infer<typeof memorySyncSchema>;
 /* the `value` of a checks doc, by doc id, for the docs whose value has a fixed shape */
 export const CHECK_VALUE_SCHEMAS = {
   riddles: z.array(riddleSchema),
   connections: z.array(connectionSchema),
+  memory_sync: memorySyncSchema,
 };
 export type CheckValueId = keyof typeof CHECK_VALUE_SCHEMAS;
 
@@ -402,6 +451,8 @@ export const OPTIONAL_COLLECTIONS = [
   "sources",
   "lessons",
   "lesson_answers",
+  "memory_notes",
+  "memory_suggestions",
 ] as const satisfies readonly CollectionName[];
 export type StoreCollection = Exclude<
   CollectionName,

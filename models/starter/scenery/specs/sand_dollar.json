@@ -32,7 +32,8 @@
   },
   "palette": {
     "main": ["#ece4d8", "#d0c8bc"],
-    "accent": "#8a7052"
+    "accent": "#8a7052",
+    "why": "shipped starter asset: palette predates the light/dark rule, kept so a rebuild matches"
   },
   "material": {
     "roughness": 0.55,

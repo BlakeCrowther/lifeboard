@@ -14,7 +14,7 @@ import {
 import { escapeHtml, plural } from "../shared/format.ts";
 import { lastWeekCheck } from "../shared/habit-weeks.ts";
 import { icon } from "../shared/icons.ts";
-import { gardenOn } from "../shared/prefs.ts";
+import { gardenOn, isFoldOpen } from "../shared/prefs.ts";
 import { goLink, sectionHeader } from "../shared/sections.ts";
 import { tipGarden, tipRow } from "../shared/tips.ts";
 import { viewState } from "../shared/state.ts";
@@ -121,6 +121,21 @@ function lastWeekLine(): string {
     : "";
 }
 
+/** What needs attention first: a last chance today, then a streak at risk, then a target still to hit; done habits sink,
+    and a plant that is waiting, in bloom or withered has nothing to do until the week turns. Stable inside each rank. */
+const attention = (
+  t: HabitTile,
+  resting: (key: string) => boolean = () => false,
+): number => (resting(t.h.key) ? 4 : t.met ? 3 : t.last ? 0 : t.low ? 1 : 2);
+const byAttention = (
+  hs: HabitTile[],
+  resting?: (key: string) => boolean,
+): HabitTile[] =>
+  hs
+    .map((t, i) => ({ t, i, r: attention(t, resting) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.t);
+
 /** Habit rings: one per habit, filling toward the weekly target. The dot on each ring is the floor that keeps the streak alive. */
 export function habitRings(
   hs: HabitTile[],
@@ -139,7 +154,7 @@ export function habitRings(
       : lowN
         ? `${plural(lowN, "streak")} need${lowN === 1 ? "s" : ""} a session in the next ${plural(daysLeft, "day")}.`
         : "Tap a habit to log a session.";
-  const tiles = hs
+  const tiles = byAttention(hs)
     .map(({ h, st, met, low }) => {
       const p = habitPips(h, st),
         count = h.daily ? st.today : st.week;
@@ -236,8 +251,12 @@ export function gardenHabits(
       <div class="gtm"><span class="ptt"><span class="ptn">${escapeHtml(h.name)}</span>${flameBadge(st, low)}</span><span class="ptp" aria-hidden="true">${p}</span><span class="gts${cls}">${escapeHtml(status)}</span></div>
       <div class="gstep"><button class="gs-m" data-act="unlog" data-id="${h.id}" aria-label="Remove a ${escapeHtml(h.name)} session from ${h.daily ? "today" : "this week"}"${count ? "" : " disabled"}>${icon("minus", 15)}</button><span class="gs-n num" aria-hidden="true">${String(count)}<small>/${String(h.target)}${h.daily ? " today" : ""}</small></span><button class="gs-p" data-act="log" data-id="${h.id}" aria-label="Log a ${escapeHtml(h.name)} session today">${icon("plus", 17)}</button></div></li>`;
   };
-  const daily = hs.filter((x) => x.h.daily),
-    weekly = hs.filter((x) => !x.h.daily);
+  const sorted = byAttention(hs, (key) => {
+    const pl = plotByKey.get(key);
+    return !!pl && (pl.waiting || !!pl.showing);
+  });
+  const daily = sorted.filter((x) => x.h.daily),
+    weekly = sorted.filter((x) => !x.h.daily);
   const group = (xs: HabitTile[], title: string, groupIcon: string): string =>
     xs.length
       ? `${daily.length && weekly.length ? `<p class="gtg">${groupIcon}<span>${title}</span></p>` : ""}<ul class="gtiles">${xs.map(tile).join("")}</ul>`
@@ -281,7 +300,13 @@ export function gardenHabits(
           statusOf(viewing, viewingPlot),
         )
       : "";
-  return `${modal}<section class="sec z-now habitsec">${sectionHeader("Habits", goLink("History", "grow/habits"), 2, `${String(done)}/${String(total)}`)}
+  /* a row that scrolls sideways, sorted by what needs attention; Show all wraps every tile into view */
+  const all = isFoldOpen("habits:all", false),
+    showAll =
+      hs.length > 3
+        ? `<button class="link hall" data-act="habits-all" aria-expanded="${String(all)}">${all ? "Show less" : `Show all ${String(hs.length)}`}</button>`
+        : "";
+  return `${modal}<section class="sec z-now habitsec${all ? " all" : ""}">${sectionHeader("Habits", showAll + goLink("History", "grow/habits"), 2, `${String(done)}/${String(total)}`)}
     <div class="card gcard"><p class="gwh"><span>${escapeHtml(season)}</span>${g.season.opens ? "" : `<span class="muted">ends ${garden.formatShortDate(g.season.ends)}</span>`}</p>${tiles}</div><p class="wmsg">${escapeHtml(lastWeekLine() + msg)}</p>${tipRow(tipGarden())}</section>`;
 }
 

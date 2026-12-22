@@ -1,0 +1,66 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "the next task to do now with its time box, how many tasks are left today, what is at stake tonight (today's egg at risk), and from medium on the remaining tasks by name",
+  "asked": "the board's own theme (its ground, ink and accent); small: next up as hero, count left and the warning at the bottom; medium and large list the remaining tasks for today",
+  "theme": false,
+  "build": "digest",
+  "things": [
+    "the board's accent card",
+    "a to-do card on the fridge",
+    "a ring that closes",
+    "an egg in the sand",
+    "a paper ticket",
+    "a dusk sky"
+  ],
+  "ideas": [
+    {
+      "name": "Next-up card",
+      "body": "a card in the theme's fill holds the next task in large type; the theme's ground below lists the rest",
+      "holds": "card = next task + minutes; bottom line = count left + egg chip; rows = remaining tasks",
+      "detail": "no ring, no residents",
+      "own": false,
+      "ground": "#fffcf6 #c24a04 #8f2c02 #16130d, dark #1e1611",
+      "type": "default",
+      "rows": "empty ring, title, minutes or due",
+      "fit": 5,
+      "calm": false
+    },
+    {
+      "name": "Accent ring",
+      "body": "an accent ring closes as tasks are done, list beside it",
+      "holds": "ring = done of today's target; rows = remaining",
+      "detail": "next-up card",
+      "own": false,
+      "ground": "#fffcf6 #e8690c #16130d, dark #1e1611",
+      "type": "default",
+      "rows": "empty ring, title, minutes",
+      "fit": 4,
+      "calm": false
+    },
+    {
+      "name": "Dusk band",
+      "body": "a band of dusk sky across the top darkens toward the day's last chance",
+      "holds": "band = time left before 9 PM; count in it; rows below",
+      "detail": "egg chip",
+      "own": false,
+      "ground": "#fff8ef #f4a25a #6b2f2a, dark #1a1216",
+      "type": "default",
+      "rows": "title and meta",
+      "fit": 3,
+      "calm": false
+    },
+    {
+      "name": "Plain paper",
+      "body": "white card, ink text, one accent on the count",
+      "holds": "count leads, rows follow",
+      "detail": "everything decorative",
+      "own": false,
+      "ground": "#ffffff #16130d #c24a04, dark #121212",
+      "type": "default",
+      "rows": "empty ring, title, minutes",
+      "fit": 3,
+      "calm": true
+    }
+  ]
+}

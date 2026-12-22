@@ -64,6 +64,7 @@
 .k-hobbies{--t:var(--t-hobbies);--a:var(--a-hobbies)}
 .k-habits{--t:var(--t-habits);--a:var(--a-habits)}
 .k-goals{--t:var(--t-goals);--a:var(--a-goals)}
+.k-memory{--t:var(--t-goals);--a:var(--a-goals)}
 .k-collection{--t:var(--t-today);--a:var(--a-today)}
 *,*::before,*::after{box-sizing:border-box}
 /* NOTE: the artifact host's wrapper pads :root by the safe-area insets; .app, .bar and the tab bar already clear them, so drop the wrapper's copy or phones get the inset twice */
@@ -144,7 +145,6 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .group-l .ct{font-weight:600;color:var(--muted);letter-spacing:0;font-size:12.5px}
 .group-l.hot{color:var(--ink)}
 .empty{color:var(--muted);padding:10px 0;margin:0}
-.river .hint{color:var(--muted);font-size:.92em;margin:8px 0 2px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--sunk);color:var(--soft);white-space:nowrap}
 .chip.hot{background:var(--hot);color:var(--ink)}
 .btn{min-height:44px;padding:0 15px;border-radius:var(--r-s);background:var(--sunk);color:var(--text);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
@@ -194,12 +194,16 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .listbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.listbar .sortc{margin:0 0 0 auto}
 .sortc{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sortc select{width:auto;min-height:44px;font-size:14.5px;font-weight:600;padding:0 30px 0 12px;border-radius:var(--r);background-color:var(--sunk);box-shadow:none;color:var(--soft)}
+/* a long press on a row lifts it: no text selection or callout under the finger */
+.task:not(.nogrip)>.tmain{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .task.dragging{transition:none;border-radius:var(--r-s);background:var(--sunk);outline:2px dashed var(--line2);outline-offset:-2px}
 .task.dragging>*{visibility:hidden}
 .drag-ghost{position:fixed;left:0;top:0;z-index:60;margin:0;list-style:none;pointer-events:none;background:var(--raise);border-radius:var(--r-s);box-shadow:var(--lift);opacity:.96;will-change:transform}
 .dragging-task,.dragging-task *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .bchip.over{background:var(--tabon);color:var(--tabtext);outline:2px solid var(--fill);outline-offset:2px}
 .tray{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+/* a task opened near the bottom scrolls its tray clear of the tab bar and the add button (ui/app/events.ts) */
+@media (max-width:699.98px){.tray{scroll-margin-bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom))}}
 .research{width:100%}
 .research summary,.th-own summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
 .research summary::-webkit-details-marker,.th-own summary::-webkit-details-marker{display:none}
@@ -229,6 +233,11 @@ svg.i{width:var(--s,22px);height:var(--s,22px);flex:none;fill:none;stroke:curren
 .today{display:flex;flex-direction:column}
 .today>.col{display:contents}
 .z-now,.today .les-wrap,.tboard{order:1}.z-sug{order:2}.z-sched{order:3}.z-amb{order:6}.z-hab{order:7}
+/* phone order: rings, habits, the scene (short, so a long task list does not push it away), then the task board */
+.today .habitsec{order:1}.today .les-wrap{order:2}.today .logwrap{order:4}.today .ecocol{display:contents}
+.today .habitsec .gtiles{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px}
+.today .habitsec .gtiles>*{flex:0 0 150px;scroll-snap-align:start}
+.today .les-wrap .hab:not(.open){aspect-ratio:16/9}
 .cond{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;text-align:left;padding:9px 10px 8px}
 .cond .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 .cond .v{font:600 calc(18px*var(--dz))/1.2 var(--display);display:block;margin-top:1px;white-space:nowrap}
@@ -834,6 +843,100 @@ a.xl:hover{text-decoration-color:var(--accent)}
 .flb svg.i{--s:11px!important;stroke-width:2.4}
 .flb.pend{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .flb.risk{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
+/* Grow › Memory (src/packages/ui/grow/memory.ts): Notes, Map, Review; one pane at a time on phones, side by side wider */
+.mviews{margin-top:12px}
+.mviews .mcount{background:var(--bad);color:var(--on);border-radius:99px;padding:0 6px;opacity:1}
+.mem{display:grid;gap:14px;margin-top:12px;min-width:0}
+.mem>div{min-width:0}
+.mem[data-pane="list"] .mside,.mem[data-pane="list"] .mmini,.mem[data-pane="reader"] .mmain,.mem[data-pane="reader"] .mmini,.mem[data-pane="map"] .mside,.mem[data-pane="review"] .mside{display:none}
+@media (min-width:900px){
+  .mem.v-notes{grid-template-columns:minmax(260px,1fr) minmax(0,1.5fr)}
+  .mem.v-map,.mem.v-review{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
+  .mem[data-pane] .mmain,.mem[data-pane] .mside{display:block}
+  .mem .mback{display:none}
+  .mem .mmini{display:none}
+  .mem .mside,.mem .mmini{position:sticky;top:110px;align-self:start;max-height:calc(100vh - 124px);overflow:auto}
+}
+@media (min-width:1280px){
+  .mem.v-notes{grid-template-columns:minmax(260px,.9fr) minmax(0,1.3fr) minmax(300px,1fr)}
+  .mem.v-notes .mmini{display:block}
+  .mem .mmini .mmaptools{display:none}
+}
+.mban{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:10px;box-shadow:inset 3px 0 0 var(--accent),var(--shadow)}
+.mban p{margin:0;flex:1;font-size:14.5px}
+.msearch{width:100%;min-height:44px;border-radius:var(--r-s);background:var(--sunk);color:var(--text);border:0;padding:0 14px;font:inherit;font-size:16px;margin-bottom:8px}
+.mfilt{margin-bottom:4px}
+.mstore{margin-top:10px}
+.mshead{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 4px;background:none;color:var(--text);text-align:left}
+.mshead .msn{font-weight:700}
+.mshead .msk{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mshead .msy{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.mshead .msy.old{color:var(--bad)}
+.mdot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,var(--accent))}
+.mdot.casual{background:none;box-shadow:inset 0 0 0 2px var(--c,var(--accent))}
+.mdot.locked{opacity:.45}
+.mlist{padding:0}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px var(--card-x);background:none;color:var(--text);text-align:left}
+.mrow+.mrow{box-shadow:inset 0 1px 0 var(--line)}
+.mrow[aria-current="true"]{background:var(--sunk);box-shadow:inset 3px 0 0 var(--c,var(--accent))}
+.mrow .mt{display:flex;flex-direction:column;min-width:0;flex:1}
+.mrow .mtt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .mtp{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtag{flex:none;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--soft);margin-right:4px}
+.mtag.lock{background:none;box-shadow:inset 0 0 0 1px var(--line2);color:var(--muted)}
+.mtag.idea{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
+.mread h3{margin:4px 0 2px;font-size:22px}
+.mread .mwhere{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--soft)}
+.mread .mback{margin:-4px 0 4px -8px}
+.mbody{margin:12px 0;font-size:15.5px;line-height:1.5}
+.mbody p,.mbody ul{margin:0 0 8px}.mbody h4{margin:12px 0 6px;font-size:15px}
+.mflag{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);border-radius:4px;padding:0 2px}
+.mlink{background:none;color:var(--ink);text-decoration:underline;padding:0;font:inherit}
+.mlink.broken{text-decoration:line-through;color:var(--muted)}
+.mlocked{margin:12px 0;padding:12px 14px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line2);color:var(--soft);font-size:14.5px}
+.mwarn{color:var(--bad);margin:6px 0 0}
+.mlabel{margin:14px 0 6px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.mchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;background:var(--sunk);color:var(--text);font-size:14px;position:relative}
+.mchip::after{content:"";position:absolute;inset:-4px -2px}
+.msug{padding:12px 14px;margin:10px 0;box-shadow:inset 3px 0 0 var(--accent),var(--shadow)}
+.msug .msh{margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.msug .small{margin:0 0 6px}
+.mquote{margin:4px 0 8px;padding-left:18px;font-size:14px;color:var(--soft)}
+.msug .mchips{margin-bottom:10px}
+.medits{margin:10px 0}
+.medit{display:flex;align-items:center;gap:10px;padding:8px 0}
+.medit>span{display:flex;flex-direction:column;flex:1;min-width:0}
+.mform{margin:12px 0;display:grid;gap:8px}
+.mform label{font-weight:600}
+.mform textarea{width:100%;border-radius:var(--r-s);background:var(--sunk);color:var(--text);border:0;padding:10px 12px;font:inherit;font-size:16px}
+.mform .small{margin:0}
+.mover li{display:grid;grid-template-columns:14px 1fr auto auto;gap:4px 10px;align-items:center;padding:8px 0}
+.mover li .muted:first-of-type{grid-column:2}
+.mover .bad{color:var(--bad)}
+.mintro{margin:0 4px 10px}
+.mmaptools{margin-bottom:8px}
+.mmapbox{position:relative;padding:0}
+.mmap{display:block;width:100%;height:auto;aspect-ratio:640/520;touch-action:manipulation}
+.mblob{fill:color-mix(in srgb,var(--c) 10%,transparent);stroke:color-mix(in srgb,var(--c) 35%,transparent);stroke-dasharray:3 4}
+.mclab{fill:var(--c);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.medge{stroke:var(--line2);stroke-width:1}
+.mmap.hl .medge{opacity:.35}.mmap.hl .medge.on{opacity:1;stroke:var(--ink);stroke-width:1.8}
+.mnode{cursor:pointer}
+.mnode .mhit{fill:transparent}
+.mnode .mdotc{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+.mnode.casual .mdotc{fill:var(--surface);stroke:var(--c);stroke-width:2}
+.mnode.locked .mdotc{opacity:.45}
+.mnode .midea{fill:var(--bad)}
+.mnode text{font-size:11px;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.mmap.hl .mnode:not(.near){opacity:.4}
+.mnode.sel .mdotc{stroke:var(--text);stroke-width:2.5}
+.mnode:focus-visible{outline:none}.mnode:focus-visible .mdotc{stroke:var(--ink);stroke-width:3}
+.mzoom{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.mpeek{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px var(--card-x);box-shadow:inset 0 1px 0 var(--line)}
+.mpeek .mt{display:flex;flex-direction:column;flex:1;min-width:120px}
+.mhint{margin:0;padding:10px var(--card-x)}
+.mmaptools .seg .mdot{width:8px;height:8px}
 /* Grow: needs adjusting, 12-week grid, stats */
 .atx{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .atx small{color:var(--muted);font-size:13px}
@@ -884,14 +987,13 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
   #main>.today>.col{display:block;min-width:0}
   .z-now,.z-sched,.z-amb{order:0}
   #main>.today .col.b>.sec:first-child{margin-top:10px}
-  /* rings beside habits, the board across both columns under them, the Ecosystem below */
-  #main>.today{grid-template-areas:"a h" "g h" "board board" "eco eco"}
   #main>.today>.col.a{grid-area:a}
   #main>.today>.col.b{display:contents}
-  #main>.today>.col.b>.habitsec{grid-area:h}
+  #main>.today>.col.b>.habitsec{grid-area:h;margin-top:14px}
   #main>.today>.col.b>.z-amb{grid-area:g}
-  #main>.today>.col.b>.les-wrap{grid-area:eco}
-  #main>.today>.tboard{grid-area:board}
+  #main>.today .ecocol{display:block;grid-area:eco;align-self:start}
+  /* the scene keeps its own 4:3 shape (capped by .hab's max-height); the log below fills the column */
+  .today .les-wrap .hab:not(.open){aspect-ratio:4/3}
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .goals2,.cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .goals2 .goal+.goal,.cards2 .hcard+.hcard{margin-top:0}
@@ -943,6 +1045,58 @@ button.nm{background:none;border:0;padding:0 4px 0 0;margin:0;font:inherit;font-
 @media (min-width:700px) and (max-width:899.98px){
   .tab:not([aria-current="page"]){font-size:0;gap:0;padding:0 11px}
   .fab{right:max(84px,calc(50% - 360px + 68px))}
+}
+/* Today: one card holds the rings and the board (ui/today/board.ts): Now, Tomorrow, This week and Later stack as
+   sections that fold from their titles. On a wide screen the card sits left and grows with its tasks (the page
+   scrolls as one); the Ecosystem, habits and log sit right */
+.today>.col.a>*{order:0}
+.today>.col.a>.tcard{order:1}
+.tcard{margin-top:10px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.today .les-wrap{order:2}
+.today .habitsec{order:3}
+.today .logwrap{order:4}
+.today .z-amb{order:5}
+.tcard>.sec.z-now{margin:0;border-bottom:1px solid var(--line)}
+.tcard .card.rings{background:none;box-shadow:none;border:0}
+.tcard .tboard{margin:0}
+.tcard .board{display:block;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+.tcard .bcol{width:auto;border:0;border-radius:0;box-shadow:none;background:none;border-top:1px solid var(--line);padding:0 8px}
+.tcard .bcol:first-child{border-top:0}
+.tcard .bcol.now,.tcard .bcol.later{box-shadow:none;background:none}
+.tcard .bcol-h{padding:0;display:flex;align-items:center;gap:8px}
+.tcard .bcol-h h3{flex:1;min-width:0}
+.bhead{display:flex;align-items:baseline;gap:8px;width:100%;min-width:0;min-height:52px;padding:12px 6px;color:inherit;font:inherit;text-align:left;border-radius:var(--r-s)}
+.bhead.over{background:color-mix(in srgb,var(--fill) 16%,transparent);outline:2px dashed var(--fill);outline-offset:-2px}
+.bhead .bs{font:500 13px var(--sans);color:var(--muted);white-space:nowrap}
+.bhead .bpeek{flex:1;min-width:0;font:400 13px var(--sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.bhead .bchev{margin-left:auto;align-self:center;color:var(--muted);transition:transform .2s}
+.bhead .bpeek+.bchev{margin-left:0}
+.bhead[aria-expanded="true"] .bchev{transform:rotate(90deg)}
+.tcard .bcol-b{padding-bottom:8px}
+.tcard .bcol-b[hidden]{display:none}
+.tcard .bcol.later .bhead .bt{color:var(--soft)}
+.habitsec .sec-h .hall{margin-left:auto;margin-right:14px}
+.today .habitsec.all .gtiles{flex-wrap:wrap;overflow:visible}
+@media (max-width:520px){.bhead .bs{display:none}}
+@media (min-width:900px){
+  /* left: Up next over the task card, which grows with its tasks; the page scrolls as one */
+  #main>.today{grid-template-areas:"a eco" "a h" "a lg" "a g";grid-template-rows:auto auto auto 1fr;gap:0 24px}
+  #main>.today .ecocol{display:contents}
+  #main>.today .les-wrap{grid-area:eco;margin-top:10px}
+  #main>.today .logwrap{grid-area:lg;margin-top:14px}
+  .tcard .wc{max-width:52px}
+  .today .habitsec .gtiles>*{flex-basis:140px}
+}
+/* desktop: the tabs move to a rail on the left, and the page uses more of the width */
+@media (min-width:1080px){
+  .app>*{max-width:1280px}
+  .bar-in{max-width:1280px}
+  .app{padding-left:calc(88px + 32px);padding-right:32px}
+  .bar{padding-left:calc(88px + 32px)}
+  .tabbar{top:0;bottom:0;left:0;transform:none;width:88px;border-radius:0;padding:calc(env(safe-area-inset-top) + 96px) 8px 0;background:var(--bg);box-shadow:1px 0 0 var(--line)}
+  .tabbar-in{display:grid;grid-template-columns:1fr;gap:4px}
+  .tab{min-width:0;min-height:64px;flex-direction:column;justify-content:center;gap:4px;padding:6px 0;font-size:12.5px;border-radius:var(--r-s)}
+  .fab{right:max(84px,calc((100vw - 88px - 1280px) / 2 + 84px))}
 }
 .sugl .sg{padding:12px 0;border-bottom:1px solid var(--line)}
 .sugl .sg:last-child{border-bottom:0}

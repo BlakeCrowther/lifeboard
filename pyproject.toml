@@ -12,6 +12,7 @@ dev = [
   "ruff>=0.8",
   "pyright>=1.1.390",
   "fake-bpy-module>=20250101",
+  "numpy>=1.26",  # Blender bundles numpy; this lets pyright resolve it
 ]
 
 [tool.uv]

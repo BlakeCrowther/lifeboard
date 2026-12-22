@@ -1,0 +1,30 @@
+{
+  "name": "Lifeboard Today",
+  "prompt": "Home Screen, Lock Screen and StandBy widget for my Lifeboard board's Today tasks: small shows the next task as the hero with how many are left and the warning at the bottom; medium and large list the remaining tasks for today. In the board's theme.",
+  "look": {
+    "level": 3,
+    "style": "Next-up card",
+    "idea": "What to do next, and what's at stake",
+    "hero": "A card with the next task",
+    "archetype": "color-coded list",
+    "palette": "the board theme's ground, ink and accent",
+    "type": "default"
+  },
+  "hosts": [],
+  "location": false,
+  "settings": [],
+  "connector": null,
+  "feed": true,
+  "updates": [
+    {
+      "kind": "chat",
+      "origin": "inferred",
+      "words": "Claude refreshes the list from the board"
+    },
+    {
+      "kind": "clock",
+      "origin": "inferred",
+      "every": 180
+    }
+  ]
+}

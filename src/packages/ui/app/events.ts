@@ -36,6 +36,7 @@ import {
   pickLessonChoice,
   togglePool,
 } from "../game/lessons.ts";
+import { loadedMemory } from "../grow/memory-loader.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
 import { isBuyListTag, isValidException } from "../board-model.ts";
@@ -70,6 +71,7 @@ import {
   gameOn,
   saveBoardPrefs,
   saveDevicePrefs,
+  isFoldOpen,
   setFoldOpen,
   setHardMode,
   setMode,
@@ -131,7 +133,7 @@ import {
 } from "../sheet/split.ts";
 import { fillTask, keepTaskForm } from "../sheet/fill-task.ts";
 import { toggleTip } from "../shared/tips.ts";
-import { goToColumn, listenForBoard } from "../today/board.ts";
+import { goToColumn, listenForBoard, toggleColumn } from "../today/board.ts";
 import { shownDay } from "../today/week-rings.ts";
 import { isDragging, listenForDrags } from "./drag.ts";
 import { go, readHash } from "./navigation.ts";
@@ -159,6 +161,28 @@ const inputValue = (id: string): string =>
 const focusFirst = (selector: string): void => {
   document.querySelector<HTMLElement>(selector)?.focus();
 };
+
+/** Opens or shuts a task in place: the row stays where it was on screen (a task shutting above it must not pull it
+    up), and when its tray of actions opens below the fold, it scrolls just far enough to show it. */
+function toggleTaskOpen(b: HTMLElement, id: string): void {
+  const sel = `[data-act="expand"][data-id="${CSS.escape(id)}"]`,
+    at = [...document.querySelectorAll(sel)].indexOf(b),
+    top = b.getBoundingClientRect().top;
+  viewState.expandedId = viewState.expandedId === id ? null : id;
+  render();
+  const now = document.querySelectorAll<HTMLElement>(sel)[at];
+  if (!now) return;
+  /* a row inside a box that scrolls on its own moves that box; otherwise the page */
+  const shift = now.getBoundingClientRect().top - top,
+    box = now.closest<HTMLElement>("[data-keep-scroll]");
+  if (box && getComputedStyle(box).overflowY !== "visible")
+    box.scrollTop += shift;
+  else scrollBy(0, shift);
+  now.parentElement?.querySelector(".tray")?.scrollIntoView({
+    block: "nearest",
+    behavior: reducedMotion.matches ? "auto" : "smooth",
+  });
+}
 
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
@@ -478,8 +502,7 @@ function onClick(e: MouseEvent): void {
       toggleTask(id, b);
       break;
     case "expand":
-      viewState.expandedId = viewState.expandedId === id ? null : id;
-      render();
+      toggleTaskOpen(b, id);
       break;
     case "snooze":
       snooze(id, "day");
@@ -626,8 +649,14 @@ function onClick(e: MouseEvent): void {
       render();
       goToColumn("now");
       break;
+    case "habits-all":
+      setFoldOpen("habits:all", !isFoldOpen("habits:all", false));
+      render();
+      break;
+    /* a section title in the ring card opens or folds that section */
     case "board-go":
-      goToColumn(val);
+      toggleColumn(val);
+      render();
       break;
     case "exp":
       viewState.expanded[val] = !viewState.expanded[val];
@@ -747,6 +776,12 @@ function onClick(e: MouseEvent): void {
         );
       break;
     }
+    case "li-edit":
+      if (
+        (model.listItemsByKey[viewState.listKey] ?? []).some((x) => x.id === id)
+      )
+        openSheet({ kind: "item", list: viewState.listKey, id });
+      break;
     case "li-del":
       void deleteDoc("list_items", id, "Removed");
       break;
@@ -983,6 +1018,7 @@ function onClick(e: MouseEvent): void {
       render();
       break;
     default:
+      if (act.startsWith("mem-")) loadedMemory()?.memoryClick(act, b);
       break;
   }
 }
@@ -998,6 +1034,7 @@ function onSubmit(e: SubmitEvent): void {
       f.querySelector(`[name=${name}]`);
   const text = (name: string): string => field(name)?.value.trim() ?? "";
   if (kind === "sheet") submitSheet(f);
+  else if (kind === "mem-edit") loadedMemory()?.memorySubmit(f);
   else if (kind === "groc") {
     const v = text("name");
     if (!v) return;
@@ -1050,6 +1087,10 @@ function onSubmit(e: SubmitEvent): void {
 
 function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
+  if (target.id === "memQ") {
+    loadedMemory()?.memorySearch(target.value);
+    return;
+  }
   const sheet = viewState.sheet;
   if (!sheet || !target.closest("#sheet")) return;
   if (target.id === "thBrief") {

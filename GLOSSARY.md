@@ -49,7 +49,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Committed**: a task counts toward a day once that day arrives with the task due (or it's put on today). Recorded in `tasks.committed_days`; never before the task was created.
 - **Ring**: a day's done ÷ the smaller of its pace and committed. Drawn as a ring per day on Today.
 - **Pace**: the median tasks you finished on committed days over the last 28 days (3 to 8; 4 for a new board). Fixed for each day when it starts; the ring closes at it.
-- **River**: everything past the pace: today's extra tasks and the backlog. It never counts against the ring.
+- **Bonus**: tasks on today past what is left of the pace, and the backlog. They never count against the ring.
 - **Overflow**: tasks finished past a full ring. Each adds a little Growth, drawn as a second arc on the ring.
 - **Commit lock** (`checks/ui_prefs.commitLock`): how long after a task lands on today you can still move it off without it counting as missed.
 - **Age**: days since a task was first committed. Pushing it later never resets it.
@@ -103,6 +103,14 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Lesson** (`lessons`, answers in `lesson_answers`): one short card from a source, resurfacing on a spaced schedule. Its **ladder** is the sequence of formats it climbs as you get it right.
 - **Feeding**: one deck of lessons; a day has a few, spread across waking hours. Answering them feeds the Ecosystem's creatures; it never changes growth or points.
 
+## Memory
+
+- **Memory view** (Grow › Memory, `src/packages/ui/grow/memory.ts`): Claude's memory as the `memory-sync` skill last copied it to the board, with **Notes** (a list by store and a reader), **Map** (links between notes, clustered by store) and **Review** (cleanup ideas and the owner's edit requests). The page never reads or changes memory itself.
+- **Store** (`memory_notes.store`): where a note lives: `account` (Claude's memory across claude.ai), `project:<name>` (a claude.ai project's memory) or `claude-code:<repo>` (Claude Code's memory for a repo, on the owner's computer). Only a run that can reach a store syncs it or changes it.
+- **Title only**: a note whose folder isn't opted in (`checks/memory_sync`), synced with `body: null`, because anyone the board is shared with can read its database. Health and money start this way.
+- **Casual note** (`memory_notes.kind: "casual"`): one Claude may know but the owner doesn't want to curate; it never gets cleanup ideas.
+- **Cleanup idea** (`memory_suggestions` with `kind: "cleanup"`): a duplicate, contradiction or stale line the weekly memory review found. The owner keeps or dismisses it, like a Rule idea; a kept one is applied by the next run that reaches its store. An **edit request** (`kind: "edit"`) is the owner's own Suggest an edit.
+
 ## Agents and jobs
 
 - **Lifeboard Break**: an optional tray app for Linux, Windows and macOS (`break/desktop/`, Electron; skill `break-setup`) that covers every screen with the board during timed breaks. A break ends by **done** (time up or the page's `done()`), **skip**, **postpone** ("N more min") or **escape** (the shortcut); each end is a `logs` row with `kind: 'break'`.
@@ -114,6 +122,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Connection** (`checks/connections`): a service a check-in may read besides the board, by kind (`mail`, `calendar`, `messages`, `tasks`, `notes`, `other`) with the owner's label for it. `proposed` = a check-in noticed it and asked; only `active` ones are read; `off` = never ask again.
 - **Origin key** (`tasks.origin_key`): where a check-in suggestion came from, `<connection kind>:<stable id>`; one task per key. Tapping a suggestion done or dismissing it leaves a `suggestion_done` / `suggestion_dropped` log with the key, so it isn't suggested again.
 - **Weekly run**: retired name of the daily routine (skill `weekly-visitor`, once a week). A task registered under it still runs, as a week-start night, until `lifeboard-setup` re-registers it.
+- **Widgets**: the owner's iPhone Home and Lock Screen widgets (Today, Habits), built in the board's theme from `widgets/` by `pnpm widgets <theme>` and published by the `widget-setup` skill. They show a snapshot (data.json) that a scheduled task republishes; the board pokes that task when today's tasks or this week's sessions change, only when the profile has a `widget_trigger`.
 - **Creature make** (`creature-make`): the pipeline run that makes one new species (brief → build → animate → verify → ship). Called by the daily routine.
 - **Pipeline**: the chain of skills that turns a spec into a shipped 3D model (brief → build → animate or grow → verify → ship). Map: [models/pipeline.html](models/pipeline.html); stages: [models/README.md](models/README.md).
 - **Golden**: a kind's reference model (`golden` in `models/<kind>/qa_calibration.json`). Its judge-panel scores anchor the judges and set the bar a new model must reach.

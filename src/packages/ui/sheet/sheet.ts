@@ -292,6 +292,18 @@ function wishEditFields(w: (typeof model.buyListItems)[number]): string {
 const wishNotesField = (notes: string, focus = false): string =>
   `<label class="fld"><span>Notes and links</span><textarea name="notes" ${focus ? "autofocus " : ""}placeholder="Why you want it, sizes, reviews, other links (one per line)">${escapeHtml(notes)}</textarea></label>`;
 
+/** Editing a list_items item: name, its author field where the list has one, notes (who recommended it, where you heard of it) and link. */
+const listItemEditFields = (
+  x: (typeof model.listItemsByKey)[string][number],
+  def: ListKind | undefined,
+): string =>
+  `<label class="fld"><span>Name</span><input name="name" required autocomplete="off" value="${escapeHtml(x.name)}"></label>` +
+  (def?.by
+    ? `<label class="fld"><span>${escapeHtml(def.by)}</span><input name="by" autocomplete="off" value="${escapeHtml(x.by)}"></label>`
+    : "") +
+  `<label class="fld"><span>Notes</span><input name="notes" autofocus autocomplete="off" placeholder="${escapeHtml(def?.notes ?? "Recommended by…")}" value="${escapeHtml(x.notes)}"></label>
+  <label class="fld"><span>Link</span><input name="url" type="url" placeholder="https://" value="${escapeHtml(x.url ?? "")}"></label>`;
+
 /** The extra fields a list_items list asks for, from its ListKind. */
 const listItemFields = (def: ListKind | undefined): string =>
   (def?.by
@@ -354,7 +366,13 @@ export function renderSheet(): void {
     c.kind === "item" && c.id
       ? (model.buyListItems.find((w) => w.id === c.id) ?? null)
       : null;
-  if (c.kind === "item" && c.id && !editingWish) {
+  const editingListItem =
+    c.kind === "item" && c.id && !editingWish
+      ? (Object.values(model.listItemsByKey)
+          .flat()
+          .find((x) => x.id === c.id) ?? null)
+      : null;
+  if (c.kind === "item" && c.id && !editingWish && !editingListItem) {
     closeSheet();
     return;
   }
@@ -368,6 +386,7 @@ export function renderSheet(): void {
     !editing &&
     !editingHabit &&
     !editingWish &&
+    !editingListItem &&
     c.kind !== "chat" &&
     c.kind !== "split" &&
     c.kind !== "settings"
@@ -382,7 +401,16 @@ export function renderSheet(): void {
           submit: "Save",
           fields: wishEditFields(editingWish),
         }
-      : { title: "Add to a list", submit: "Add", fields: itemFields(c) });
+      : editingListItem
+        ? {
+            title: "Edit item",
+            submit: "Save",
+            fields: listItemEditFields(
+              editingListItem,
+              boardListKinds().find((l) => l.key === c.list),
+            ),
+          }
+        : { title: "Add to a list", submit: "Add", fields: itemFields(c) });
   else if (c.kind === "goal") {
     title = "New goal";
     submit = "Add goal";
@@ -587,6 +615,29 @@ function submitItem(
     return false;
   }
   const editId = c.id;
+  if (
+    editId &&
+    Object.values(model.listItemsByKey)
+      .flat()
+      .some((x) => x.id === editId)
+  ) {
+    void runWrite(
+      (rec) =>
+        store.patch(
+          "list_items",
+          editId,
+          {
+            title: name,
+            author: fieldText(f, "by").trim() || null,
+            notes: fieldText(f, "notes").trim(),
+            url: safeUrl(fieldText(f, "url")) || null,
+          },
+          rec,
+        ),
+      "Saved",
+    );
+    return true;
+  }
   if (editId) {
     void runWrite(
       (rec) =>

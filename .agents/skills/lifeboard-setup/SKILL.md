@@ -160,10 +160,11 @@ The Ecosystem supports `?resident=<id>`, `#resident=<id>` and `#resident-<id>` (
 
 ## This board's settings (AGENTS.md)
 
-Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream ships them unset or at their defaults; `lifeboard-update` always keeps this copy's values). Write both, then commit (`chore: record this board's settings`):
+Up to three lines in this copy's `AGENTS.md`, section "This board's settings" (upstream ships them unset or at their defaults; `lifeboard-update` always keeps this copy's values). Write both, then commit (`chore: record this board's settings`):
 
 - `Publishing pre-approved: <yes|no>`. Yes means finished work and the daily routine publish without asking, once checks pass and the live diff is clean (AGENTS.md "Publish"). Ask at few/all (AskUserQuestion): "Yes (Recommended; the daily routine needs it to publish on its own)" or "No, ask me each time". Do it all: yes.
 - `Subagent model: <model>`. Ask at all (AskUserQuestion): which model skill subagents default to. Options: "Sonnet (Recommended, cheaper)", "Same as session (judges too)", "Haiku (cheapest, weaker briefs)". Otherwise `sonnet`. judge-panel judges follow the same default; changing it means re-judging each golden (AGENTS.md "Subagent models").
+- `Pull requests: not required` (optional, board copies only, offered with publishing pre-approval). Yes means the daily routine and finished work commit straight to this copy's `main` and push, so the live board never waits on a merge. Say that plainly, then write this copy's `.claude/settings.json` with `permissions.allow` `Bash(git push origin HEAD:main)` and `Bash(git push origin main)` so an unattended run is not blocked at the push. Never write this in the public repo. Do it all: yes.
 
 ## Your labels (checks/profile)
 
@@ -188,6 +189,10 @@ The `check-in` skill is an agent's regular pass over the board and the owner's *
 2. **Where it runs (few, all).** Ask once, multi-select (AskUserQuestion with `multiSelect` when available): "Where should check-ins run? Pick any. They share the board, so running more than one doesn't make duplicates." Options: "A scheduled check-in, hourly during the day", "A scheduled check-in, a few times a day (Recommended)", "My own always-on agent too (e.g. Claude Duet)", "Not now". The two schedule options are one choice: if both are picked, use the hourly one. "Not now" alone turns it off.
    - **Scheduled:** register the task from `.agents/skills/check-in/schedule.md` (its cron in the owner's time zone, as for the daily routine; attach the connectors for each active connection). One check-in task only: if one exists (a prompt that names `check-in`, or the agent in `checks/profile.duet_trigger`), offer to point it at the skill instead of adding a second. Where scheduled tasks aren't available, leave the schedule options out.
    - **Always-on agent:** an assistant that already updates the owner (e.g. Claude Duet) runs a check-in whenever it does. Give them the "Other agents" line from that file to paste into the agent, and tell them the agent needs the same connectors. Register nothing for it.
+
+## iPhone widgets (optional, last)
+
+At few and all, after the check-in, ask once (AskUserQuestion when available): "Want your board on your iPhone's Home and Lock Screen? Two widgets, Today's tasks and this week's habits, in your theme." Options: "Not now (Recommended)", "Yes". On a yes, run the `widget-setup` skill. It needs an iPhone or iPad on iOS 26.4 or later with the newest Claude app. "Do it all" skips this and ends the final message with one line naming the skill.
 
 How to install the board as its own app, and why it starts with claude.ai's generic icon: README "Install as a desktop app".
 
