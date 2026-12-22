@@ -31,6 +31,12 @@ async function main(): Promise<void> {
   const { base, close } = await startServer();
   const browser = await launchChromium();
   const errors: string[] = [];
+  /* Reduced motion: the garden draws once instead of every frame. CI has no GPU, so each frame of the 3D garden takes about
+     a second of software rendering, back to back while the garden is in view, and a check that waits on the page can time
+     out behind them ("break into steps by hand" did). These checks are about the board's UI, not the garden's motion;
+     garden-flicker.ts and theme-walk.ts keep motion on. */
+  const calm = (page: Page): Promise<void> =>
+    page.emulateMedia({ reducedMotion: "reduce" });
   /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under `label` */
   const openBoard = async (
     target: Browser | BrowserContext,
@@ -38,6 +44,7 @@ async function main(): Promise<void> {
     mock: unknown,
   ): Promise<Page> => {
     const opened = await target.newPage();
+    await calm(opened);
     opened.on("pageerror", (e) =>
       errors.push(`${label} pageerror: ${e.message}`),
     );
@@ -51,6 +58,7 @@ async function main(): Promise<void> {
   try {
     if (runs("a")) {
       const page = await browser.newPage();
+      await calm(page);
       page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
       page.on("console", (m) => {
         if (m.type() === "error") errors.push(`console: ${m.text()}`);
