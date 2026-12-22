@@ -53,11 +53,11 @@ export const lessonRun = {
   poolOpen: false,
 };
 /** How a rung's format reads on a card and in a source's ladder. */
-const formatLabel = (f: string): string =>
+export const formatLabel = (f: string): string =>
   f === "tap" ? "Read" : f === "recall" ? "Recall" : "Apply";
 
 let listening: Promise<void> | null = null;
-function listenLessons(): Promise<void> {
+export function listenLessons(): Promise<void> {
   listening ??= (async () => {
     try {
       const db = await useDb();
@@ -192,7 +192,7 @@ export function lessonCard(): string {
 /** The lesson pool (SPEC.md Lessons "Pool") from active sources, with the board's lesson rules. Kept until the lessons,
     sources, day or rules change: poolStats plays every feeding forward and Today redraws often. */
 let poolMemo: { key: unknown[]; stats: PoolStats } | null = null;
-function poolNow(): PoolStats {
+export function poolNow(): PoolStats {
   const rules = lessonRules(),
     live = liveLessons(),
     room = roomNow(live, rules).today,
@@ -217,11 +217,11 @@ function poolNow(): PoolStats {
   return poolMemo.stats;
 }
 /** "Jan 11", or "today"/"tomorrow"/a weekday within the week. */
-const whenDay = (day: number): string =>
+export const whenDay = (day: number): string =>
   relativeDate(dateOfDayNumber(day), clock.today);
 const poolTag = '<span class="chip hot les-low">Running low</span>';
 /** One line on how the pool stands: when it runs dry, or that it is empty. */
-function poolLine(p: PoolStats): string {
+export function poolLine(p: PoolStats): string {
   if (p.lastDay == null)
     return "No lessons are waiting. Add a source to bring them back.";
   const fresh = p.fresh
@@ -229,15 +229,15 @@ function poolLine(p: PoolStats): string {
     : "No new lessons are left";
   return `${fresh}, and the last review is ${whenDay(p.lastDay)}. After that the deck stays empty until you add a source.`;
 }
-const ADD_HINT =
+export const ADD_HINT =
   'To add more, tell Claude <b>"make lessons from …"</b> with a book, video or article.';
-function poolCounts(p: PoolStats): string {
+export function poolCounts(p: PoolStats): string {
   const tile = (n: number, label: string): string =>
     `<div class="les-tile"><span class="les-n2 num">${String(n)}</span><span>${label}</span></div>`;
   return `<div class="les-tiles">${tile(p.fresh, "New")}${tile(p.learning, "Learning")}${tile(p.graduated, "Graduated")}</div>`;
 }
 /** The next `days` days' cards: day cells (Today) or bars against the day's room (Grow). */
-function poolDays(p: PoolStats, days: 7 | 14): string {
+export function poolDays(p: PoolStats, days: 7 | 14): string {
   const bars = days === 14,
     shown = p.perDay.slice(0, days);
   const label = shown
@@ -285,30 +285,9 @@ function quietLessonCard(): string {
   return `<section class="sec z-les" aria-label="Lessons"><div class="card les-in les-quiet">${head}${body}</div></section>`;
 }
 
-/** Grow › Lessons: how full the pool is, the next 14 days against the day's room, and each source. */
-export function lessonPoolView(): string {
-  void listenLessons();
-  if (lessonRun.loaded !== 3)
-    return '<div class="card pad" style="margin-top:14px"><p class="empty">Loading lessons…</p></div>';
-  const p = poolNow();
-  const title =
-    p.lastDay == null
-      ? "No lessons waiting"
-      : `Lessons ${p.low ? "run dry after" : "until"} ${whenDay(p.lastDay)}`;
-  const health = `<section class="card pad les-health${p.low ? " low" : ""}" aria-label="Pool health"><p class="dio-k">${p.low ? "Running low" : "Pool"}</p><h3 class="dio-h">${escapeHtml(title)}</h3><p class="les-pl">${escapeHtml(poolLine(p))} The next 7 days fill ${String(p.weekCards)} of ${String(7 * p.capacity)} card slots.</p><p class="les-pl">${ADD_HINT}</p></section>`;
-  const summary = `${poolCounts(p)}<p class="les-pl muted">${plural(p.reviewsLeft, "review")} left before every lesson graduates.</p>`;
-  const chart = `<section class="card pad" aria-label="Cards due, next 14 days"><div class="les-ch2"><h3 class="les-t">Cards due, next 14 days</h3><span class="les-sub">room for ${String(p.capacity)} a day</span></div>${poolDays(p, 14)}<p class="les-sub">The dashed line is a full day: every feeding's cards.</p></section>`;
-  const rows = Object.entries(p.bySource)
-    .map(([id, s]) => {
-      const src = lessonRun.sources[id],
-        pct = (n: number): string => `${String((n / s.total) * 100)}%`,
-        ladder = (src?.ladder ?? []).map(formatLabel).join(" → ");
-      return `<div class="les-src"><div class="les-ch2"><b>${escapeHtml(src?.title || id)}</b><span class="les-sub">${escapeHtml(src?.type ?? "")} · ${escapeHtml(ladder)}</span></div><div class="les-split" aria-hidden="true"><i class="g" style="width:${pct(s.graduated)}"></i><i class="l" style="width:${pct(s.learning)}"></i><i class="f" style="width:${pct(s.fresh)}"></i></div><p class="les-sub">${plural(s.total, "lesson")}: ${String(s.fresh)} new, ${String(s.learning)} learning, ${String(s.graduated)} graduated${s.dropped ? `, ${String(s.dropped)} dropped` : ""}.${s.lastDay == null ? "" : ` Last review ${escapeHtml(whenDay(s.lastDay))}.`}</p></div>`;
-    })
-    .join("");
-  const sources = `<section class="card pad" aria-label="Sources"><h3 class="les-t">Sources</h3>${rows || '<p class="empty">No active sources.</p>'}</section>`;
-  return `<div class="les-grow"><div class="les-col">${health}${summary}</div><div class="les-col">${chart}${sources}</div></div>`;
-}
+/** Today's day number, for days-until counts. */
+export const todayNumber = (): number => dayNumber(clock.today);
+
 export function togglePool(): void {
   lessonRun.poolOpen = !lessonRun.poolOpen;
   render();

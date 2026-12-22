@@ -298,6 +298,8 @@ export const COLLECTION_SCHEMAS = {
     due: dateString,
     state: z.enum(["active", "graduated", "dropped"]),
     rungs: z.array(rung).check(z.minLength(1)),
+    /* the chapter (episode, module) it comes from, for grouping in Grow › Lessons */
+    chapter: str,
     order: num,
     flagged: bool,
     created_at: num,

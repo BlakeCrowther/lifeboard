@@ -898,7 +898,8 @@ async function main(): Promise<void> {
 
     if (runs("c"))
     /* the lesson pool: with nothing due, Today keeps a quiet Lessons row (Running low) that opens the pool summary and
-       links to Grow › Lessons, which charts the next 14 days and lists each source */
+       links to Grow › Lessons, which charts the next 14 days; its lesson bank groups a source's cards by chapter and
+       removes a chapter as dropped lessons */
     {
       const day = (offset: number): string =>
         new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -923,6 +924,7 @@ async function main(): Promise<void> {
               due: day(offset),
               state: "active",
               rungs: [rung],
+              chapter: k < 2 ? "Chapter 1" : "Chapter 2",
               created_at: 1,
             },
           ]),
@@ -941,10 +943,37 @@ async function main(): Promise<void> {
         await pool.waitForSelector(".les-bars", { timeout: 5000 });
         if ((await pool.locator(".les-bars .les-bar").count()) !== 14)
           errors.push("Grow › Lessons should chart 14 days");
+        await pool.waitForSelector(".lb-tile", { timeout: 5000 });
         if (
-          !(await pool.locator(".les-src").getByText("A <i>Book</i>").count())
+          !(await pool.locator(".lb-tile").getByText("A <i>Book</i>").count())
         )
-          errors.push("Grow › Lessons should list the source, as text");
+          errors.push(
+            "the lesson bank's shelf should show the source, as text",
+          );
+        /* the bank: pick the source, see its chapters, remove one (dropped, so Removed lists it), search */
+        await pool.locator('.lb-tile[data-id="book"]').click();
+        if ((await pool.locator(".lb-gh").count()) !== 2)
+          errors.push("a picked source should group its lessons by chapter");
+        await pool
+          .locator('[data-act="lb-drop-ch"][data-val="Chapter 2"]')
+          .click();
+        await pool.waitForFunction(
+          () => document.querySelectorAll(".lb-row").length === 2,
+          null,
+          { timeout: 5000 },
+        );
+        await pool
+          .locator('[data-act="lb-filter"][data-val="removed"]')
+          .click();
+        if ((await pool.locator(".lb-row").count()) !== 1)
+          errors.push("a removed chapter's lesson should be under Removed");
+        await pool.locator('[data-act="lb-filter"][data-val="all"]').click();
+        await pool.locator('[data-act="lb-open"]').first().click();
+        if (!(await pool.locator('form[data-form="lb-edit"]').count()))
+          errors.push("tapping a card should open its editor");
+        await pool.locator("#lbQ").fill("nothing like this");
+        if ((await pool.locator(".lb-row").count()) !== 0)
+          errors.push("a search with no match should list no cards");
       } catch (e) {
         errors.push(`lesson pool: ${message(e)}`);
       }

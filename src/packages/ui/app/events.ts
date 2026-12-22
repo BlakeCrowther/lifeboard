@@ -36,6 +36,7 @@ import {
   pickLessonChoice,
   togglePool,
 } from "../game/lessons.ts";
+import { loadedLessons } from "../grow/lessons-loader.ts";
 import { loadedMemory } from "../grow/memory-loader.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
@@ -1019,6 +1020,7 @@ function onClick(e: MouseEvent): void {
       break;
     default:
       if (act.startsWith("mem-")) loadedMemory()?.memoryClick(act, b);
+      else if (act.startsWith("lb-")) loadedLessons()?.lessonsClick(act, b);
       break;
   }
 }
@@ -1035,6 +1037,7 @@ function onSubmit(e: SubmitEvent): void {
   const text = (name: string): string => field(name)?.value.trim() ?? "";
   if (kind === "sheet") submitSheet(f);
   else if (kind === "mem-edit") loadedMemory()?.memorySubmit(f);
+  else if (kind === "lb-edit") loadedLessons()?.lessonsSubmit(f);
   else if (kind === "groc") {
     const v = text("name");
     if (!v) return;
@@ -1089,6 +1092,10 @@ function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
   if (target.id === "memQ") {
     loadedMemory()?.memorySearch(target.value);
+    return;
+  }
+  if (target.id === "lbQ") {
+    loadedLessons()?.lessonsSearch(target.value);
     return;
   }
   const sheet = viewState.sheet;
