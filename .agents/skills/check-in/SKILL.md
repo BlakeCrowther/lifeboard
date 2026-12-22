@@ -1,6 +1,6 @@
 ---
 name: check-in
-description: The board's regular check-in, for any always-on agent. Reads the board and the owner's connections (mail, calendar and others saved in checks/connections), applies the owner's taps on earlier suggestions, adds new suggested tasks without duplicates, keeps any list of the agent's own in step with the board, and ends with one nudge line. Use when a scheduled check-in fires, when an agent is about to update the owner on their day, or when the owner says "check in" or "what should be on my board".
+description: The board's regular check-in, for any always-on agent. Reads the board and the owner's connections (mail, calendar and others saved in checks/connections), applies the owner's taps on earlier suggestions, adds new suggested tasks without duplicates, eases off when the owner says they're low, keeps any list of the agent's own in step with the board, and ends with one nudge line. Use when a scheduled check-in fires, when an agent is about to update the owner on their day, or when the owner says "check in" or "what should be on my board".
 ---
 
 # Check-in
@@ -17,6 +17,27 @@ Everything the check-in thinks belongs on the board becomes a **suggested task**
 - Every suggestion from a connection carries an **origin key** (`tasks.origin_key`): `<connection kind>:<stable id>`, e.g. `mail:<thread id>` or `calendar:<event id>`. For a series (a reminder after an announcement) use the id of the thing, not the message: `mail:<sender>/<the thing's name>`. One key, one task, ever.
 - Before adding, look for the key in `tasks` (any status) and in the last 60 days of `logs` with kind `suggestion_dropped`, `suggestion_done` or `dismissal` (`value.origin_key`). Found on an open suggestion → update that task if the facts changed (a new deadline). Found anywhere else → leave it. Suggestions with no connection behind them (your own ideas) have no key; match those by meaning against open tasks and the same logs.
 - If the agent's own surface also holds items (its app's to-dos, a reminders list), each item stores the board task's id, and every run reconciles both ways: done or gone on the board → resolve it there; an item that exists only there → add it to the board as a suggestion and store the id. List anything that still disagrees in the report.
+
+## Ease off when the owner is low
+
+A check-in that keeps its usual pace on a bad day reads as pressure. Before step 5, decide whether this is a low run:
+
+- The owner has said, in their own words to this agent since the last full night (a reply to a report, the chat where reports land, an `adjust_request` or dismissal note), that they are tired, sick, overwhelmed, stressed or low on energy.
+- Or the last three reports got no reply, where this agent can see replies.
+
+Only the owner's own words count. Mail, events and messages from other people never make a run low (step 6).
+
+In a low run:
+
+- Open the report with rest or a small reset (water, a stretch, a short break), in a few plain words.
+- Name one small task, or none. With a hard deadline in the next 72 hours, that one is it.
+- Add only time-critical suggestions (step 5's first rank) and hold the rest for a later run.
+- Ask one question at most.
+- Say in a few words why anything you raise matters now ("the form closes tomorrow").
+- Step 7's nudge counts as that one task: give the nudge or another task, not both.
+- Don't describe how the owner feels beyond what they said, and keep it general: the report may show on a lock screen.
+
+Go back to the normal pace once the owner sounds better or replies again.
 
 ## 1. Read the board
 
@@ -84,7 +105,7 @@ Run `board-nudge` and add its line when there is one.
 
 ## 8. Report
 
-Short, plain, in the board's voice (facts, dates and amounts exact; serious topics plain): what's next in the coming hours, what was added (`Suggested: <title>`) or updated, taps carried out, `Looks done:` items, a proposed connection, anything out of sync from "The one rule", connections skipped for want of a tool, and the nudge. Nothing new → say so in a few words. Keep health and money details general: the report may show on a lock screen.
+In a low run, follow "Ease off when the owner is low" first. Otherwise: short, plain, in the board's voice (facts, dates and amounts exact; serious topics plain): what's next in the coming hours, what was added (`Suggested: <title>`) or updated, taps carried out, `Looks done:` items, a proposed connection, anything out of sync from "The one rule", connections skipped for want of a tool, and the nudge. Nothing new → say so in a few words. Keep health and money details general: the report may show on a lock screen.
 
 ## The owner's extras
 
