@@ -44,6 +44,8 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 - **3D models**: new creatures for the Ecosystem and a plant for each habit, made by the daily routine (a nightly Claude task that builds only what the board has queued). Setup checks Blender, ImageMagick and Node, offers to install them with `./setup.sh` (macOS, Linux, Windows, or a cloud environment's setup script) and registers the daily routine. See [models/README.md](models/README.md).
 - **Lifeboard Break** (Linux, Windows, macOS): a tray app that covers your screens with the board during timed breaks. Say _"run break-setup"_.
 - **Lessons**: say _"make lessons from &lt;book, video, article&gt;"_ (the `lesson-make` skill).
+- **Language practice**: say _"tell me a story in &lt;language&gt;"_ (the `language-story` skill): an interactive episode at your level that ends by offering to turn what you missed into lessons.
+- **Shopping research**: say _"research my wish list"_ or _"is this a good price?"_ (the `shopping-research` skill): one pick for what you care about, live prices, a buy-or-wait verdict, written onto the wish list.
 - **Not sure how to fit an idea in?** Say _"I want something that…"_ and the `suggest` skill offers two or three ways to build it into your board.
 
 ## Install as a desktop app
