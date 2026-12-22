@@ -955,7 +955,7 @@ async function main(): Promise<void> {
         if ((await pool.locator(".lb-gh").count()) !== 2)
           errors.push("a picked source should group its lessons by chapter");
         await pool
-          .locator('[data-act="lb-drop-ch"][data-val="Chapter 2"]')
+          .locator('[data-act="lb-drop-all"][data-val="Chapter 2"]')
           .click();
         await pool.waitForFunction(
           () => document.querySelectorAll(".lb-row").length === 2,

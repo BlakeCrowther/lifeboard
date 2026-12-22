@@ -3,10 +3,11 @@
    Grow › Memory (memory-loader.ts). Undefined until the import resolves. */
 import { validate } from "../../db/schema.ts";
 import { useDb } from "../shared/artifact-runtime.ts";
-import { escapeHtml, plural } from "../shared/format.ts";
+import { escapeHtml, plural, textOf } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
 import { render, scheduleRender } from "../shared/redraw.ts";
 import { toast } from "../shared/toast.ts";
+import { showSaveError } from "../shared/writes.ts";
 import {
   ADD_HINT,
   formatLabel,
@@ -20,23 +21,26 @@ import {
   whenDay,
 } from "../game/lessons.ts";
 
+/* the lesson pool, under the names game/lessons.ts gives them */
 const lessons = {
-  run: lessonRun,
-  listen: listenLessons,
-  pool: poolNow,
-  line: poolLine,
-  counts: poolCounts,
-  days: poolDays,
-  when: whenDay,
-  label: formatLabel,
-  today: todayNumber,
-  hint: ADD_HINT,
+  lessonRun,
+  listenLessons,
+  poolNow,
+  poolLine,
+  poolCounts,
+  poolDays,
+  whenDay,
+  formatLabel,
+  todayNumber,
+  ADD_HINT,
 };
 export interface LessonsDeps {
   validate: typeof validate;
   useDb: typeof useDb;
   escapeHtml: typeof escapeHtml;
   plural: typeof plural;
+  textOf: typeof textOf;
+  showSaveError: typeof showSaveError;
   icon: typeof icon;
   render: typeof render;
   scheduleRender: typeof scheduleRender;
@@ -59,6 +63,8 @@ export function loadLessons(): void {
         useDb,
         escapeHtml,
         plural,
+        textOf,
+        showSaveError,
         icon,
         render,
         scheduleRender,
