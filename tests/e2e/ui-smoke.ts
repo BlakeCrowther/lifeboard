@@ -896,6 +896,130 @@ async function main(): Promise<void> {
       );
     }
 
+    if (runs("c"))
+    /* the lesson pool: with nothing due, Today keeps a quiet Lessons row (Running low) that opens the pool summary and
+       links to Grow › Lessons, which charts the next 14 days; its lesson bank groups a source's cards by chapter and
+       removes a chapter as dropped lessons */
+    {
+      const day = (offset: number): string =>
+        new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+      const rung = { format: "tap", prompt: "An idea" };
+      const pool = await openBoard(browser, "lesson pool", {
+        ...board,
+        sources: {
+          book: {
+            title: "A <i>Book</i>",
+            type: "book",
+            ladder: ["tap"],
+            status: "active",
+            created_at: 1,
+          },
+        },
+        lessons: {
+          ...Object.fromEntries(
+            [2, 4, 9].map((offset, k) => [
+              `book-0${String(k)}`,
+              {
+                source_id: "book",
+                level: 3,
+                due: day(offset),
+                state: "active",
+                rungs: [rung],
+                chapter: k < 2 ? "Chapter 1" : "Chapter 2",
+                created_at: 1,
+              },
+            ]),
+          ),
+          "book-grad": {
+            source_id: "book",
+            level: 3,
+            due: day(-30),
+            state: "graduated",
+            rungs: [{ format: "tap", prompt: "A graduated idea" }],
+            chapter: "Chapter 1",
+            created_at: 1,
+          },
+        },
+      });
+      try {
+        await pool.waitForSelector('[data-act="les-pool"]', {
+          timeout: 10000,
+        });
+        if (!(await pool.locator(".les-quiet .les-low").count()))
+          errors.push("a thin lesson pool should be tagged Running low");
+        await pool.locator('[data-act="les-pool"]').first().click();
+        if ((await pool.locator(".les-days .les-day").count()) !== 7)
+          errors.push("the open pool row should show the next 7 days");
+        await pool.locator('[data-act="go"][data-to="grow/lessons"]').click();
+        await pool.waitForSelector(".les-bars", { timeout: 5000 });
+        if ((await pool.locator(".les-bars .les-bar").count()) !== 14)
+          errors.push("Grow › Lessons should chart 14 days");
+        await pool.waitForSelector(".lb-tile", { timeout: 5000 });
+        if (
+          !(await pool.locator(".lb-tile").getByText("A <i>Book</i>").count())
+        )
+          errors.push(
+            "the lesson bank's shelf should show the source, as text",
+          );
+        /* the bank: pick the source, see its chapters, remove one (dropped, so Removed lists it), search */
+        await pool.locator('.lb-tile[data-id="book"]').click();
+        if ((await pool.locator(".lb-gh").count()) !== 2)
+          errors.push("a picked source should group its lessons by chapter");
+        await pool
+          .locator('[data-act="lb-drop-all"][data-val="Chapter 2"]')
+          .click();
+        await pool.waitForFunction(
+          () => document.querySelectorAll(".lb-row").length === 3,
+          null,
+          { timeout: 5000 },
+        );
+        await pool
+          .locator('[data-act="lb-filter"][data-val="removed"]')
+          .click();
+        if ((await pool.locator(".lb-row").count()) !== 1)
+          errors.push("a removed chapter's lesson should be under Removed");
+        /* a graduated lesson removed and restored comes back graduated, not into the deck */
+        await pool.locator('[data-act="lb-filter"][data-val="all"]').click();
+        await pool
+          .locator('.lb-row:has-text("A graduated idea") [data-act="lb-open"]')
+          .click();
+        await pool
+          .locator('form[data-form="lb-edit"] [data-act="lb-drop"]')
+          .click();
+        await pool
+          .locator('[data-act="lb-filter"][data-val="removed"]')
+          .click();
+        await pool
+          .locator('.lb-row:has-text("A graduated idea") [data-act="lb-open"]')
+          .click();
+        await pool
+          .locator('form[data-form="lb-edit"] [data-act="lb-restore"]')
+          .click();
+        await pool
+          .locator('[data-act="lb-filter"][data-val="graduated"]')
+          .click();
+        await pool.waitForFunction(
+          () =>
+            [...document.querySelectorAll(".lb-row")].some((r) =>
+              r.textContent.includes("A graduated idea"),
+            ),
+          null,
+          { timeout: 5000 },
+        );
+        await pool.locator('[data-act="lb-filter"][data-val="all"]').click();
+        await pool.locator('[data-act="lb-open"]').first().click();
+        if (!(await pool.locator('form[data-form="lb-edit"]').count()))
+          errors.push("tapping a card should open its editor");
+        await pool.locator("#lbQ").fill("nothing like this");
+        if ((await pool.locator(".lb-row").count()) !== 0)
+          errors.push("a search with no match should list no cards");
+      } catch (e) {
+        errors.push(`lesson pool: ${message(e)}`);
+      }
+      await pool.close();
+      console.log("ui-smoke: lesson pool row and Grow › Lessons checked");
+    }
+
     if (runs("c")) {
       /* the resident card, from Grow → Collection: a name is shown as text, a copy of the same hatch stored by another page
        gives its note to the record that counts, saving appends a name (an empty one keeps it), Escape closes only the card */

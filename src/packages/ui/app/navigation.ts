@@ -1,5 +1,11 @@
 /* Where the person is: the URL hash (#life/health, #lists/books) and going to a tab or sub-view. */
-import { GROW_VIEWS, LIFE_AREAS, isTab } from "../shared/areas.ts";
+import {
+  COLLECTION_VIEW,
+  GROW_VIEWS,
+  LESSONS_VIEW,
+  LIFE_AREAS,
+  isTab,
+} from "../shared/areas.ts";
 import { reducedMotion } from "../shared/media.ts";
 import { render } from "../shared/redraw.ts";
 import { viewState } from "../shared/state.ts";
@@ -9,7 +15,12 @@ export function readHash(): void {
   if (isTab(a)) viewState.tab = a;
   if (a === "life" && LIFE_AREAS.some((x) => x.id === b) && b)
     viewState.lifeArea = b;
-  if (a === "grow" && GROW_VIEWS.some((x) => x.id === b) && b)
+  /* Collection and Lessons join GROW_VIEWS at the first render (syncGrowViews), which falls back to Habits when off */
+  if (
+    a === "grow" &&
+    b &&
+    [...GROW_VIEWS, COLLECTION_VIEW, LESSONS_VIEW].some((x) => x.id === b)
+  )
     viewState.growView = b;
   if (a === "lists" && b) viewState.listKey = decodeURIComponent(b);
 }
