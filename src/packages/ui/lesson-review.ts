@@ -13,6 +13,8 @@ export interface ReviewState {
   matches: boolean;
   /** whether this view has Claude to ask */
   canAsk: boolean;
+  /** the page's sample capability, kept once the probe finds it */
+  sample: ReviewSample | null;
   asking: boolean;
   error: string;
   claude: Review | null;

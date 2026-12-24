@@ -368,7 +368,8 @@ export function focusLessonInput(): void {
   document.getElementById("lesIn")?.focus();
 }
 export function openLessons(): void {
-  void loadReview();
+  /* a preload: Check loads it again and says so if it still fails */
+  loadReview().catch(() => undefined);
   lessonRun.deck = todaysDeck();
   lessonRun.position = 0;
   lessonRun.feedback = null;
@@ -397,6 +398,8 @@ export function pickLessonChoice(index: number): void {
   if (r)
     void answerCurrentLesson(
       isRightAnswer(r.choices?.[index], r.answer) ? "advance" : "wrong",
+      undefined,
+      true,
     );
 }
 /** A typed recall answer: shown beside the stored one for the owner to judge; nothing is saved yet. */
@@ -404,12 +407,20 @@ export async function checkLessonAnswer(text: string): Promise<void> {
   const l = currentLesson(),
     r = l && rungNow(l);
   if (!text || !r) return;
-  await loadReview();
+  try {
+    await loadReview();
+  } catch {
+    toast("Could not open the review. Try again.");
+    return;
+  }
+  /* the card may have moved on while the review loaded */
+  if (currentLesson()?.id !== l.id) return;
   const review: ReviewState = {
     rung: r,
     typed: text,
     matches: isRightAnswer(text, r.answer),
     canAsk: false,
+    sample: null,
     asking: false,
     error: "",
     claude: null,
@@ -418,6 +429,7 @@ export async function checkLessonAnswer(text: string): Promise<void> {
   render();
   void sampleOrNull().then((sample) => {
     if (!sample || lessonRun.review !== review) return;
+    review.sample = sample;
     review.canAsk = true;
     render();
   });
@@ -429,10 +441,9 @@ export function decideLesson(choice: ReviewChoice): void {
 }
 /** Ask Claude (the board's quick speed) whether the typed answer is right in substance; its suggestion only moves the highlight. */
 export async function askClaudeAboutAnswer(): Promise<void> {
-  const review = lessonRun.review;
-  if (!review || review.asking) return;
-  const sample = await sampleOrNull();
-  if (!sample) return;
+  const review = lessonRun.review,
+    sample = review?.sample;
+  if (!review || !sample || review.asking) return;
   review.asking = true;
   review.error = "";
   render();
@@ -467,12 +478,13 @@ export async function askClaudeAboutAnswer(): Promise<void> {
 export async function answerCurrentLesson(
   action: LessonAction | "flag",
   text?: string,
+  /** a recall choice the page graded: show Right. or Not quite. before moving on */
+  graded = false,
 ): Promise<void> {
   const id = lessonRun.deck?.[lessonRun.position],
     l = id ? lessonRun.lessons[id] : undefined;
   if (!id || !l) return;
   const r = rungNow(l);
-  const reviewed = lessonRun.review !== null;
   lessonRun.review = null;
   const { id: _id, ...stored } = l;
   const body: CollectionDoc<"lessons"> = stored;
@@ -517,11 +529,7 @@ export async function answerCurrentLesson(
   if (action === "advance") playCue("lesson");
   if (action === "advance" && body.state === "graduated")
     toast("Lesson graduated");
-  if (
-    r?.format === "recall" &&
-    !reviewed &&
-    (action === "advance" || action === "wrong")
-  )
+  if (r && graded && (action === "advance" || action === "wrong"))
     lessonRun.feedback = { rung: r, right: action === "advance" };
   else if (action !== "flag") {
     lessonRun.position++;
