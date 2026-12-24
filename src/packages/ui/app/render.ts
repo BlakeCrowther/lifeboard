@@ -10,6 +10,7 @@ import { boardListKinds, viewLists } from "../lists/view.ts";
 import { viewPlan } from "../plan/view.ts";
 import {
   COLLECTION_VIEW,
+  LESSONS_VIEW,
   GROW_VIEWS,
   LIFE_AREAS,
   TABS,
@@ -20,7 +21,7 @@ import { clock } from "../shared/clock.ts";
 import { recordCommitments } from "../shared/commitments.ts";
 import { escapeHtml, plural } from "../shared/format.ts";
 import { icon } from "../shared/icons.ts";
-import { gameOn } from "../shared/prefs.ts";
+import { ecosystemOn, gameOn } from "../shared/prefs.ts";
 import { setRenderer } from "../shared/redraw.ts";
 import { refreshBoard } from "../shared/refresh.ts";
 import { freezeClosedDays } from "../shared/rings.ts";
@@ -91,14 +92,16 @@ export function onScroll(): void {
   if (barDisplay) barDisplay.tabIndex = show ? 0 : -1;
 }
 
-/** With the game on, Grow gets a third view: dioramas and pressed plants. */
+/** With the game on, Grow gets Collection (dioramas and pressed plants); with the Ecosystem on, Lessons (the pool). */
 function syncGrowViews(): void {
-  const i = GROW_VIEWS.findIndex((x) => x.id === COLLECTION_VIEW.id);
-  if (gameOn() && i < 0) GROW_VIEWS.push(COLLECTION_VIEW);
-  else if (!gameOn() && i >= 0) {
-    GROW_VIEWS.splice(i, 1);
-    if (viewState.growView === COLLECTION_VIEW.id)
-      viewState.growView = "habits";
+  for (const [view, on] of [
+    [COLLECTION_VIEW, gameOn()],
+    [LESSONS_VIEW, ecosystemOn()],
+  ] as const) {
+    const i = GROW_VIEWS.findIndex((x) => x.id === view.id);
+    if (on && i < 0) GROW_VIEWS.push(view);
+    else if (!on && i >= 0) GROW_VIEWS.splice(i, 1);
+    if (!on && viewState.growView === view.id) viewState.growView = "habits";
   }
 }
 /** The focused control as a selector key, so focus survives the redraw. */
@@ -127,6 +130,23 @@ function restoreFocus(key: [string, string] | null): void {
   if (el && el !== document.activeElement) el.focus({ preventScroll: true });
 }
 
+/* Boxes that scroll inside the page (the log) are rebuilt by every redraw; each marked
+   data-keep-scroll="<name>" keeps its place. */
+function keptScrolls(main: HTMLElement): Map<string, number> {
+  return new Map(
+    [...main.querySelectorAll<HTMLElement>("[data-keep-scroll]")].map((e) => [
+      e.dataset["keepScroll"] ?? "",
+      e.scrollTop,
+    ]),
+  );
+}
+function restoreScrolls(main: HTMLElement, kept: Map<string, number>): void {
+  for (const e of main.querySelectorAll<HTMLElement>("[data-keep-scroll]")) {
+    const top = kept.get(e.dataset["keepScroll"] ?? "");
+    if (top) e.scrollTop = top;
+  }
+}
+
 function renderPage(): void {
   const main = mainEl();
   if (!main) return;
@@ -143,7 +163,8 @@ function renderPage(): void {
   }
   const focused = focusKey();
   /* re-rendering main must not move the page (a tap that re-renders, like logging a habit, would jump it) */
-  const scrolledTo = scrollY;
+  const scrolledTo = scrollY,
+    kept = keptScrolls(main);
   writeHash();
   const tabs = byId("tabs");
   if (tabs)
@@ -179,6 +200,7 @@ function renderPage(): void {
           )}">${plural(skipped.n, "item")} skipped because the saved data didn't match the expected shape.</p>`
         : ""
     }</footer>`;
+  restoreScrolls(main, kept);
   restoreBoard();
   document.body.classList.toggle("km-open", !!main.querySelector(".kmodal"));
   const fab = byId("fab"),

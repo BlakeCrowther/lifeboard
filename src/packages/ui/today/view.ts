@@ -42,7 +42,7 @@ import { gardenHabits, habitRings, type HabitTile } from "./habit-cards.ts";
 import { boardVoice } from "../shared/voice.ts";
 import { taskBoard } from "./board.ts";
 import { pastDayTasks, shownDay, weekRings } from "./week-rings.ts";
-import { boardRingTally, todayPace } from "../shared/rings.ts";
+import { boardRingTally } from "../shared/rings.ts";
 
 const text = textOf;
 function greeting(): string {
@@ -113,22 +113,9 @@ export function viewToday(): string {
     urgent = b.urgent.filter((t) => !parents.has(t.id));
   const carried = urgent.filter((t) => eff(t) < today),
     dueToday = urgent.filter((t) => eff(t) >= today);
-  /* today's list holds every task on today, in your order; a dashed line marks where what is left of the pace ends, and
-     anything below it is bonus (SPEC.md Ring %) */
-  const tally = boardRingTally(),
-    pace = todayPace(tally),
-    slots = Math.max(0, pace - (tally[today]?.done ?? 0)),
-    todayNow = dueToday,
-    extra = Math.max(0, dueToday.length - slots);
+  /* today's list holds every task on today, in your order; what is past the pace is bonus (SPEC.md Ring %) */
   const todayRows = (): string =>
-    todayNow
-      .map((t, i) => {
-        const row = taskRow(t, { grip: true });
-        return i === slots - 1 && extra
-          ? row.replace('<li class="task', '<li class="task pace-end')
-          : row;
-      })
-      .join("");
+    dueToday.map((t) => taskRow(t, { grip: true })).join("");
   const late = carried.filter((t) => stateOf(t).overdue),
     slipped = carried.filter((t) => !stateOf(t).overdue);
   const moveAll = carried.length
@@ -166,9 +153,9 @@ export function viewToday(): string {
       tier: 1,
       level: 4,
       id: "tasks",
-      count: todayNow.length,
-      summary: firstOf(todayNow),
-      body: `<div class="card" data-drop="today">${todayNow.length ? `<ul class="list" data-bucket="urgent">${todayRows()}</ul>${extra ? `<p class="hint pace-hint">${slots ? `Above the line closes your ring (pace ${String(pace)}).` : "Ring closed."} Anything below it is bonus and never counts against today. Drag to reorder.</p>` : ""}` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
+      count: dueToday.length,
+      summary: firstOf(dueToday),
+      body: `<div class="card" data-drop="today">${dueToday.length ? `<ul class="list" data-bucket="urgent">${todayRows()}</ul>` : `<p class="empty">${none ? "No tasks yet. The + button adds your first one, with a date if it has one." : carried.length ? "Nothing else due today." : escapeHtml(boardVoice().strings.empty)}</p>`}</div>`,
     });
   /* suggestions from Claude: kept out of every list until the owner keeps one. Soonest first; one shows, the rest sit
      behind a toggle (the one being adjusted always shows) */
@@ -276,7 +263,7 @@ export function viewToday(): string {
           key: "now",
           title: weekdayName(weekdayOf(picked)),
           sub: `${escapeHtml(dayLabel(picked))} · done that day`,
-          count: tally[picked]?.done ?? 0,
+          count: boardRingTally()[picked]?.done ?? 0,
           tier: "now",
           action: `<button class="link" data-act="ring-day" data-val="${today}">Back to today</button>`,
           body: pastDayTasks(picked),
@@ -393,5 +380,5 @@ export function viewToday(): string {
         })
       : "";
   return `<div class="daystrip"><h2 class="sr" id="ltitle">${greeting()}${hiName}. ${longDate(today)}</h2><span class="greet" aria-hidden="true">${greeting()}${hiName}.</span><span class="d">${dayLabel(today)}</span><span class="sep">·</span>${daySummaryHtml()}</div>
-    <div class="today"><div class="col a">${upNext}</div><div class="tcard">${weekRings()}${board}</div><div class="col b">${ecosystemOn() ? `<div class="ecocol"><div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}</div><div class="logwrap">${boardLogFeed()}</div></div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
+    <div class="today"><div class="col a">${upNext}<div class="tcard">${weekRings()}${board}</div></div><div class="col b">${ecosystemOn() ? `<div class="ecocol"><div class="les-wrap">${lessonCard()}<div class="eco-slot"></div>${tipRow(tipEcosystem())}</div><div class="logwrap">${boardLogFeed()}</div></div>` : ""}${garden || habitRings(hs, habitsDone, habitsTotal, daysLeft)}${glance}</div></div>`;
 }

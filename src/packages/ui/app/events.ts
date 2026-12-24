@@ -36,7 +36,9 @@ import {
   nextLesson,
   openLessons,
   pickLessonChoice,
+  togglePool,
 } from "../game/lessons.ts";
+import { loadedLessons } from "../grow/lessons-loader.ts";
 import { loadedMemory } from "../grow/memory-loader.ts";
 import { groceryListText, guessAisle } from "../list-kinds.ts";
 import { recipeNeeds } from "../lists/view.ts";
@@ -162,6 +164,28 @@ const inputValue = (id: string): string =>
 const focusFirst = (selector: string): void => {
   document.querySelector<HTMLElement>(selector)?.focus();
 };
+
+/** Opens or shuts a task in place: the row stays where it was on screen (a task shutting above it must not pull it
+    up), and when its tray of actions opens below the fold, it scrolls just far enough to show it. */
+function toggleTaskOpen(b: HTMLElement, id: string): void {
+  const sel = `[data-act="expand"][data-id="${CSS.escape(id)}"]`,
+    at = [...document.querySelectorAll(sel)].indexOf(b),
+    top = b.getBoundingClientRect().top;
+  viewState.expandedId = viewState.expandedId === id ? null : id;
+  render();
+  const now = document.querySelectorAll<HTMLElement>(sel)[at];
+  if (!now) return;
+  /* a row inside a box that scrolls on its own moves that box; otherwise the page */
+  const shift = now.getBoundingClientRect().top - top,
+    box = now.closest<HTMLElement>("[data-keep-scroll]");
+  if (box && getComputedStyle(box).overflowY !== "visible")
+    box.scrollTop += shift;
+  else scrollBy(0, shift);
+  now.parentElement?.querySelector(".tray")?.scrollIntoView({
+    block: "nearest",
+    behavior: reducedMotion.matches ? "auto" : "smooth",
+  });
+}
 
 function onClick(e: MouseEvent): void {
   const target = e.target as Element | null;
@@ -481,8 +505,7 @@ function onClick(e: MouseEvent): void {
       toggleTask(id, b);
       break;
     case "expand":
-      viewState.expandedId = viewState.expandedId === id ? null : id;
-      render();
+      toggleTaskOpen(b, id);
       break;
     case "snooze":
       snooze(id, "day");
@@ -942,6 +965,9 @@ function onClick(e: MouseEvent): void {
     case "les-open":
       openLessons();
       break;
+    case "les-pool":
+      togglePool();
+      break;
     case "les-close":
       closeLessons();
       break;
@@ -1002,6 +1028,7 @@ function onClick(e: MouseEvent): void {
       break;
     default:
       if (act.startsWith("mem-")) loadedMemory()?.memoryClick(act, b);
+      else if (act.startsWith("lb-")) loadedLessons()?.lessonsClick(act, b);
       break;
   }
 }
@@ -1018,6 +1045,7 @@ function onSubmit(e: SubmitEvent): void {
   const text = (name: string): string => field(name)?.value.trim() ?? "";
   if (kind === "sheet") submitSheet(f);
   else if (kind === "mem-edit") loadedMemory()?.memorySubmit(f);
+  else if (kind === "lb-edit") loadedLessons()?.lessonsSubmit(f);
   else if (kind === "groc") {
     const v = text("name");
     if (!v) return;
@@ -1072,6 +1100,10 @@ function onInput(e: Event): void {
   const target = e.target as HTMLInputElement;
   if (target.id === "memQ") {
     loadedMemory()?.memorySearch(target.value);
+    return;
+  }
+  if (target.id === "lbQ") {
+    loadedLessons()?.lessonsSearch(target.value);
     return;
   }
   const sheet = viewState.sheet;

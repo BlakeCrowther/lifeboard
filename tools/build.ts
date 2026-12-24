@@ -42,8 +42,10 @@ if (process.argv.includes("--watch")) {
   // The game chunks load later, only with the game on, and are not counted. Raise the budget on purpose, never to get past it.
   // Themes and the game's first-load pieces (board time, frozen days, eggs, resident cards) are spread over many
   // modules, with no one library to drop; so are the task tree, Break into steps and Fill in, and the Today board with
-  // its drag across columns.
-  const BUDGET_BYTES = 360_000;
+  // its drag across columns. The lesson pool added about 4 KB on Dec 22 2026: poolStats and Today's quiet Lessons row
+  // (when the next card comes, Running low) are needed on the first load; Grow › Lessons and its lesson bank load later
+  // as their own chunk (grow/lessons-loader.ts).
+  const BUDGET_BYTES = 368_000;
   const size = statSync("dist/app.js").size;
   if (size > BUDGET_BYTES) {
     console.error(

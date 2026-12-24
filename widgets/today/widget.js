@@ -1,5 +1,5 @@
 // Lifeboard Today: the next task on a card in the board's theme, the rest of today's tasks below, and what is at stake
-// tonight. Its data.json comes from the board (checks/game_status and today's committed tasks): see the widget-setup skill.
+// tonight. Its data.json comes from the board (checks/game_status and tasks due today or overdue): see the widget-setup skill.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -25,8 +25,8 @@ const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: IN
 // flourish: the board's faint corner shapes at a third of their size, in a slot of sw x sh pt that holds nothing else. The shapes are
 // placed as on the board from the corner of their container, bx right of and by above the slot's top right, and may run
 // past the slot into that corner, never under words.
-const flourish = (sw, sh, bx, by, onCard) => {
-  const f = THEME.flourish, k = 0.35;
+const flourish = (sw, sh, bx, by, onCard, k = 0.35) => {
+  const f = THEME.flourish;
   if (!f) return null;
   const w = f.w * k, h = f.h * k, left = sw + bx - f.right * k - w, top = f.top * k - by, tone = n => (onCard && n === "ink" ? THEME.onCard : THEME[n]);
   const fit = d => d.map(([c, ...v]) => [c, ...v.map((n, i) => (i % 2 ? (top + n * h) / sh : (left + n * w) / sw))]);
@@ -48,6 +48,9 @@ const head = (words, font, bare) => {
     Text(words, { font, weight: "semibold", color: THEME.ink, lineLimit: 1, minScale: 0.75, layoutPriority: 1 }), h.after ? mark : null);
 };
 const iconLook = (color, fill) => ({ color, style: THEME.iconStyle ?? undefined, fill: THEME.iconStyle === "duotone" ? fill : undefined });
+// where the theme's flourish sits on the Today widget (large starts it at the screen corner, behind the card): "card" (the colored card), "ground" (the page behind it) or "both"
+const FLOURISH_ON = "ground";
+const onCard = FLOURISH_ON !== "ground", onGround = FLOURISH_ON !== "card";
 const DESIGN = { design: THEME.design ?? undefined };
 const text = v => (typeof v === "string" ? v.trim() : "");
 const item = x => ({ title: text(x && x.title) });
@@ -75,14 +78,18 @@ const foot = (s, ctx, big) => {
     Text(big ? st.words : st.more ? st.more + " more" : "Safe", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1 }));
 };
 // the card: next up, then the stakes at its foot. With o.slot, the theme's flourish takes the card's top right corner
-const card = (s, ctx, x, o) => link(s, VStack({ align: "leading", spacing: 4, padding: 12, background: CARD, cornerRadius: "concentric", ...FULL, ...o.box },
-  HStack({ align: "top", spacing: 8, ...LEFT },
-    VStack({ align: "leading", spacing: 2, ...LEFT },
-      o.label === false ? null : Text("Next up", { font: 15, weight: "semibold", color: LABEL }),
-      Text(x.title, { font: o.z, weight: "bold", color: LABEL, lineLimit: o.lines, minScale: 0.75, ...LEFT, privacy: true })),
-    o.slot ? flourish(...o.slot, true) : null),
-  Spacer({ minLength: 0 }),
-  foot(s, ctx, o.big)));
+const card = (s, ctx, x, o) => {
+  const body = VStack({ align: "leading", spacing: 4, ...(o.under ? { padding: 12 } : { padding: 12, background: CARD, cornerRadius: "concentric" }), ...FULL, ...(o.under ? {} : o.box) },
+    HStack({ align: "top", spacing: 8, ...LEFT },
+      VStack({ align: "leading", spacing: 2, ...LEFT },
+        o.label === false ? null : Text("Next up", { font: 15, weight: "semibold", color: LABEL }),
+        Text(x.title, { font: o.z, weight: "bold", color: LABEL, lineLimit: o.lines, minScale: 0.75, ...LEFT, privacy: true })),
+      o.slot ? flourish(...o.slot, true) : null),
+    Spacer({ minLength: 0 }),
+    foot(s, ctx, o.big));
+  // o.under: the flourish sits in the card's top right corner behind the words (medium has no free slot beside them)
+  return link(s, o.under ? ZStack({ align: "topTrailing", background: CARD, cornerRadius: "concentric", ...FULL, ...o.box }, flourish(...o.under, true), body) : body);
+};
 
 // no data, a new day with no run yet, or all done: a calm card in the same place
 const calm = (ctx, head, words, icon) => VStack({ align: "leading", spacing: 6, ...FULL, padding: 4 },
@@ -90,6 +97,10 @@ const calm = (ctx, head, words, icon) => VStack({ align: "leading", spacing: 6, 
   Spacer({ minLength: 0 }),
   t(head, ctx.family === "small" ? 17 : 20, "bold", LEFT),
   t(words, 15, "regular", { color: GRAY, lineLimit: 2, ...LEFT }));
+
+// the page: the root, with the theme's flourish in its top right corner behind the rows when it sits on the ground
+// big: the rays start at the screen's corner behind the card and show on down the page below it
+const page = (root, kid, big) => (big ? ZStack({ ...root, align: "topTrailing" }, flourish(170, 170, 20, 20, false, 0.7), kid) : onGround ? ZStack({ ...root, align: "topTrailing" }, flourish(100, 100, 20, 20, false), kid) : VStack(root, kid));
 
 widget = {
   layout: 2,
@@ -129,21 +140,22 @@ widget = {
       const tail = foot(s, ctx, false), one = ([x, done]) => VStack({ align: "leading", spacing: 2, height: H - 68, ...LEFT, frameAlign: "topLeading" },
         Text(x.title, { font: 17, weight: "bold", color: LABEL, lineLimit: 3, ...LEFT, privacy: true }),
         Spacer({ minLength: 0 }), old ? age : done ? Text("Done", { font: 15, weight: "semibold", color: LABEL }) : tail);
-      return VStack({ ...root, containerBackground: CARD, color: LABEL, tint: LABEL, padding: { horizontal: 4, bottom: 4 } }, List({ id: "today", spacing: 0 },
-        Header({ height: 32 }, Text(s.tasks.length + " left", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1, minScale: 0.9, ...LEFT })), [[next, false], ...after].map(one)));
+      return ZStack({ ...root, containerBackground: CARD, color: LABEL, tint: LABEL, align: "topTrailing" }, flourish(84, 84, 20, 20, true),
+        VStack({ ...FULL, padding: { horizontal: 4, bottom: 4 } }, List({ id: "today", spacing: 0 },
+          Header({ height: 32 }, Text(s.tasks.length + " left", { font: 15, weight: "semibold", color: LABEL, lineLimit: 1, minScale: 0.9, ...LEFT })), [[next, false], ...after].map(one))));
     }
     if (f === "medium") {
       const h = (H - 64) / 2;
-      return HStack({ ...root, spacing: 16, padding: 4 },
-        card(s, ctx, next, { z: 20, lines: 3, label: false, box: { width: 150, maxWidth: 150, margin: { leading: -4, vertical: -4 } } }),
-        VStack({ spacing: 0, ...FULL }, List({ id: "rest", spacing: 0 }, after.map(([x, done]) => row(s, x, done, h, 13)))));
+      return page(root, HStack({ ...FULL, spacing: 16, padding: 4 },
+        card(s, ctx, next, { z: 20, lines: 3, label: false, under: onCard ? [84, 84, 0, 0] : null, box: { width: 150, maxWidth: 150, margin: { leading: -4, vertical: -4 } } }),
+        VStack({ spacing: 0, ...FULL }, List({ id: "rest", spacing: 0 }, after.map(([x, done]) => row(s, x, done, h, 13))))));
     }
     const xl = f === "extraLarge", n = xl ? 8 : 6, rh = xl ? 44 : 34, ch = H - 40 - 12 - 32 - n * rh;
-    return VStack({ ...root, spacing: 12, padding: 4 },
-      card(s, ctx, next, { big: true, label: xl, z: xl ? 28 : 20, lines: xl ? 3 : 1, box: { height: ch, maxHeight: ch, spacing: 2, padding: { horizontal: 12, vertical: 10 }, margin: { horizontal: -4, top: -4 } }, slot: [64, xl ? 64 : 24, 12, 10] }),
+    return page(root, VStack({ ...FULL, spacing: 12, padding: 4 },
+      card(s, ctx, next, { big: true, label: xl, z: xl ? 28 : 20, lines: xl ? 3 : 1, box: { height: ch, maxHeight: ch, spacing: 2, padding: { horizontal: 12, vertical: 10 }, margin: { horizontal: -4, top: -4 } }, slot: onCard ? [64, xl ? 64 : 24, 12, 10] : null }),
       List({ id: "rest", spacing: 0 }, Header({ height: 32 }, head(rest.length ? "Then " + rest.length + " more" : "Last one today", 17, old),
         old ? Text({ date: s.at, style: "relative", font: 15, color: GRAY, lineLimit: 1, fixedSize: true }) : null),
-        after.map(([x, done]) => row(s, x, done, rh, 15))));
+        after.map(([x, done]) => row(s, x, done, rh, 15)))), true);
   },
   lockScreen: {
     circular: ctx => {
