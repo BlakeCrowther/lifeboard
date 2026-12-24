@@ -619,5 +619,360 @@
       },
       "status": "open"
     }
-  ]
+  ],
+  "game": {
+    "started": -14
+  },
+  "residents": [
+    {
+      "id": "01KDEMRES0PPEF1SH000000001",
+      "species": "gulf_pipefish",
+      "biome": 0,
+      "arrived": -12,
+      "rarity": "common",
+      "names": [
+        {
+          "name": "Noodle",
+          "day": -12
+        },
+        {
+          "name": "Sir Noodle",
+          "day": -4
+        }
+      ],
+      "note": "Pretends not to see the food. Sees the food."
+    },
+    {
+      "id": "01KDEMRES0SEAHARE000000002",
+      "species": "ragged_sea_hare",
+      "biome": 0,
+      "arrived": -7,
+      "rarity": "common",
+      "names": [
+        {
+          "name": "Gerald",
+          "day": -7
+        }
+      ],
+      "note": null
+    }
+  ],
+  "logs": [
+    {
+      "kind": "lesson",
+      "label": "done",
+      "day": -1
+    },
+    {
+      "kind": "lesson",
+      "label": "done",
+      "day": -2
+    },
+    {
+      "kind": "lesson",
+      "label": "done",
+      "day": -3
+    },
+    {
+      "kind": "lesson",
+      "label": "done",
+      "day": -5
+    },
+    {
+      "kind": "lesson",
+      "label": "done",
+      "day": -6
+    },
+    {
+      "kind": "break",
+      "label": "skip",
+      "day": -3
+    }
+  ],
+  "riddles": [
+    {
+      "biome": 0,
+      "phase": 1,
+      "text": "Something is growing taller where the sand meets the light. Keep the ring full and it will sway."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-pottery",
+      "title": "Notes from a beginner pottery class",
+      "type": "course",
+      "author": "Lakeside Community Studio",
+      "size": 2,
+      "salience": 3,
+      "ladder": ["tap", "recall", "apply"],
+      "summary": "Six evenings of wheel throwing: centering, pulling walls and not taking a wobble personally.",
+      "status": "active",
+      "added": -10
+    },
+    {
+      "id": "src-italian",
+      "title": "Everyday Italian phrases",
+      "type": "note",
+      "size": 1,
+      "salience": 2,
+      "ladder": ["recall", "apply"],
+      "intervals": [1, 3, 7, 14],
+      "summary": "Phrases for ordering coffee and asking for directions without pointing.",
+      "status": "active",
+      "added": -6
+    }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-center",
+      "source_id": "src-pottery",
+      "chapter": "Week 1: Centering",
+      "order": 1,
+      "level": 1,
+      "due": 0,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "tap",
+          "prompt": "Brace your elbows on your thighs. The clay centers when your body stops moving, not when your hands push harder."
+        },
+        {
+          "format": "recall",
+          "prompt": "Clay centers when your ___ stops moving.",
+          "answer": "body",
+          "choices": ["body", "wheel", "clay"]
+        },
+        {
+          "format": "apply",
+          "prompt": "Where today could you steady yourself first, before pushing harder?"
+        }
+      ]
+    },
+    {
+      "id": "lesson-water",
+      "source_id": "src-pottery",
+      "chapter": "Week 1: Centering",
+      "order": 2,
+      "level": 0,
+      "due": 0,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "tap",
+          "prompt": "Use less water than you think. A soaked pot slumps."
+        },
+        {
+          "format": "recall",
+          "prompt": "Too much water makes a pot ___.",
+          "answer": "slump",
+          "choices": ["slump", "crack", "shine"]
+        },
+        {
+          "format": "apply",
+          "prompt": "What are you over-watering this week?"
+        }
+      ]
+    },
+    {
+      "id": "lesson-walls",
+      "source_id": "src-pottery",
+      "chapter": "Week 2: Pulling walls",
+      "order": 3,
+      "level": 2,
+      "due": 3,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "tap",
+          "prompt": "Pull walls in three slow passes, not one brave one."
+        },
+        {
+          "format": "recall",
+          "prompt": "Pull walls in ___ slow passes.",
+          "answer": "three",
+          "choices": ["one", "three", "ten"]
+        },
+        {
+          "format": "apply",
+          "prompt": "Which job could you split into three slow passes?"
+        }
+      ]
+    },
+    {
+      "id": "lesson-wobble",
+      "source_id": "src-pottery",
+      "chapter": "Week 2: Pulling walls",
+      "order": 4,
+      "level": 3,
+      "due": -2,
+      "state": "graduated",
+      "rungs": [
+        {
+          "format": "tap",
+          "prompt": "A wobble is information, not a verdict. Slow the wheel and look."
+        },
+        {
+          "format": "recall",
+          "prompt": "A wobble is ___, not a verdict.",
+          "answer": "information"
+        },
+        {
+          "format": "apply",
+          "prompt": "What wobbled this week, and what did it tell you?"
+        }
+      ]
+    },
+    {
+      "id": "lesson-trim",
+      "source_id": "src-pottery",
+      "chapter": "Week 3: Trimming",
+      "order": 5,
+      "level": 0,
+      "due": 1,
+      "state": "dropped",
+      "rungs": [
+        {
+          "format": "tap",
+          "prompt": "Trim when the pot is leather-hard: firm, but a fingernail still marks it."
+        }
+      ]
+    },
+    {
+      "id": "lesson-coffee",
+      "source_id": "src-italian",
+      "order": 1,
+      "level": 1,
+      "due": 0,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "recall",
+          "prompt": "A coffee, please: Un caffè, per ___.",
+          "answer": "favore",
+          "choices": ["favore", "piacere", "grazie"]
+        },
+        {
+          "format": "apply",
+          "prompt": "Order your next coffee in Italian, in your head at least."
+        }
+      ]
+    },
+    {
+      "id": "lesson-where",
+      "source_id": "src-italian",
+      "order": 2,
+      "level": 0,
+      "due": 0,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "recall",
+          "prompt": "Where is the station? ___ è la stazione?",
+          "answer": "Dov'è",
+          "choices": ["Dov'è", "Quando", "Perché"]
+        },
+        {
+          "format": "apply",
+          "prompt": "Ask for somewhere you went today, in Italian."
+        }
+      ]
+    },
+    {
+      "id": "lesson-bill",
+      "source_id": "src-italian",
+      "order": 3,
+      "level": 0,
+      "due": 2,
+      "state": "active",
+      "rungs": [
+        {
+          "format": "recall",
+          "prompt": "The bill, please: Il ___, per favore.",
+          "answer": "conto",
+          "choices": ["conto", "menu", "resto"]
+        },
+        {
+          "format": "apply",
+          "prompt": "Picture the end of a meal. Ask for the bill."
+        }
+      ]
+    }
+  ],
+  "lessonAnswers": [
+    {
+      "id": "ans-center-1",
+      "lesson_id": "lesson-center",
+      "source_id": "src-pottery",
+      "action": "advance",
+      "format": "tap",
+      "day": -3
+    },
+    {
+      "id": "ans-wobble-1",
+      "lesson_id": "lesson-wobble",
+      "source_id": "src-pottery",
+      "action": "advance",
+      "format": "apply",
+      "text": "The oven timer. It told me to stop guessing.",
+      "day": -2
+    },
+    {
+      "id": "ans-coffee-1",
+      "lesson_id": "lesson-coffee",
+      "source_id": "src-italian",
+      "action": "wrong",
+      "format": "recall",
+      "text": "piacere",
+      "day": -1
+    }
+  ],
+  "checks": {
+    "ui_prefs": {
+      "eco": true,
+      "garden": true,
+      "tips": true,
+      "names": true,
+      "theme": "auto",
+      "density": "roomy",
+      "sound": false,
+      "commitLock": 180,
+      "taskVoice": true
+    },
+    "week_start": 1,
+    "break_rules": {
+      "skipCost": 5
+    },
+    "lesson_rules": {
+      "feedings": 2,
+      "perFeeding": 5,
+      "dayStart": 6,
+      "dayEnd": 22
+    },
+    "memory_sync": {
+      "share": [
+        "account:/profile.md",
+        "account:/preferences.md",
+        "account:/topics"
+      ],
+      "never": ["account:/areas/health.md"],
+      "casual": ["account:/topics/cooking.md"]
+    },
+    "appt-1": true,
+    "appt-2": true
+  },
+  "connections": [
+    {
+      "kind": "calendar",
+      "name": "Calendar",
+      "status": "active",
+      "added_by": "setup"
+    },
+    {
+      "kind": "mail",
+      "name": "Mail",
+      "status": "proposed",
+      "added_by": "check-in"
+    }
+  ],
+  "weekChecks": ["fin-1"]
 }

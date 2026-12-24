@@ -50,7 +50,7 @@ With `--main` or no tag there are no notes for the commits past the last tag: re
 ## 5. Check
 
 - `pnpm install --frozen-lockfile` when `pnpm-lock.yaml` changed.
-- `pnpm verify`. A failure caused by the merge: fix it on the branch and re-run (at most three rounds). Otherwise stop and report.
+- `pnpm verify`. A failure caused by the merge: fix it on the branch and re-run (at most three rounds). Otherwise stop and report. One exception: if the only failure is the demo-decision test (`tools/demo-seed.test.ts`: a copy's own collection or `checks` doc with no demo data and no reason to skip it, as `pnpm -s demo:seed --gaps` lists), never invent the answer. Attended, run `demo-board` step 1's decisions with the owner and commit `demo/seed.local.json` on the branch; unattended, stop and report the list.
 - Board model count is unchanged: entries in `models/board/roster.json` after the merge equal the entries the copy had before (pre-merge `models/board/roster.json`, or for a legacy copy `ORIG_HEAD:models/roster.json`). A drop is a failure: stop and report.
 
 ## 6. Preview and approval
