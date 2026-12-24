@@ -49,7 +49,7 @@ Write in plain words, no jargon the source didn't teach. Word the prompts and no
 ArtifactData `batch` on the live board:
 
 - `sources/<slug>`: `{ title, type, author?, url?, size, salience, ladder, intervals?, summary (2–3 sentences), status: "active", created_at: <ms> }`. `type` ∈ book, video, post, article, talk, podcast, course, note.
-- `lessons/<slug>-<nn>`: `{ source_id: "<slug>", level: 0, due: "<today YYYY-MM-DD>", state: "active", rungs: [...], order: <n>, created_at: <ms> }`.
+- `lessons/<slug>-<nn>`: `{ source_id: "<slug>", level: 0, due: "<today YYYY-MM-DD>", state: "active", rungs: [...], chapter?, order: <n>, created_at: <ms> }`. `chapter`: the part of the source the idea comes from, as the reader knows it ("Chapter 3", "Part 2: The Present", or for a podcast or video "Episode 4: …"). Use the same wording for every lesson of that part: Grow › Lessons groups a source's cards by it, and can remove a whole chapter at once. Leave it out for a source with no parts.
 
 Every doc must pass `validate` (check before writing: `node --input-type=module -e "const { validate } = await import('./src/packages/db/schema.ts'); console.log(validate('lessons', DOC))"` prints `null` when it's fine). The board skips invalid docs silently.
 
@@ -63,4 +63,4 @@ Board-wide: ArtifactData `set` `checks/lesson_rules` `{ "value": { "feedings": <
 
 ## Pausing / removing
 
-Pause a source: set `sources/<id>.status = "paused"` (its lessons leave the deck). Rewrite a flagged lesson (`flagged: true`) in place and clear the flag.
+Pause a source: set `sources/<id>.status = "paused"` (its lessons leave the deck). The owner removes lessons, a chapter or a whole source in Grow › Lessons, which sets each lesson's `state` to `"dropped"` (Restore puts it back), and edits a card's prompts, source or chapter there too. Rewrite a flagged lesson (`flagged: true`) in place and clear the flag.

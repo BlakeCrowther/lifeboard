@@ -80,7 +80,8 @@ export const RULES = {
   resident: { fedAt: 1, sulkAt: 2, leaveAt: 4, cap: 8 },
   bleach: { days: 14, below: 0.25, recoverDays: 7, recoverAt: 0.5 },
   /* feedings: decks a day, perFeeding cards each; the waking day dayStart..dayEnd (hours) splits evenly between them.
-     hideAfter: days without a lesson before creatures hide */
+     hideAfter: days without a lesson before creatures hide; lowFill: the pool is low when the next 7 days fill less than this
+     share of the feedings' room (SPEC.md Lessons "Pool") */
   lessons: {
     intervals: [3, 7, 21],
     feedings: 2,
@@ -88,6 +89,7 @@ export const RULES = {
     dayStart: 6,
     dayEnd: 22,
     hideAfter: 3,
+    lowFill: 0.25,
   },
   /* break overlay: each skipped break costs this much growth (never below the current phase) */
   breaks: { skipCost: 5 },

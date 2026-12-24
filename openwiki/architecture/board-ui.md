@@ -111,7 +111,7 @@ The display popover holds the theme, Ecosystem, Garden and Tips switches. Board 
 
 ## Today board and dragging
 
-Inside the ring card, Today lays tasks out as sections stacked under the rings: Now (overdue, slipped, today and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). Each section folds open or shut from its title, and the choice is remembered per device (`isFoldOpen` fold `board:<key>`; Now and Tomorrow open by default). A shut section shows its count and a peek at its first tasks, and dropping a task on a section's title moves it there, open or shut. On a wide screen the card is one screen tall and the sections scroll inside it.
+Inside the ring card, Today lays tasks out as sections stacked under the rings: Now (overdue, slipped, today and suggestions), Tomorrow, This week and Later (`today/board.ts`, built by `today/view.ts`). Each section folds open or shut from its title, and the choice is remembered per device (`isFoldOpen` fold `board:<key>`; Now and Tomorrow open by default). A shut section shows its count and a peek at its first tasks, and dropping a task on a section's title moves it there, open or shut. On a wide screen the card grows with its sections and the page scrolls as one.
 
 `app/drag.ts` moves a task by its grip with pointer events. Dropping within a list saves the order; dropping in another section also gives the task that section's date (`dropDates` in `drop-target.ts`, then `moveToSection`). Overdue and Slipped can only be dragged out of. The saved order is the whole bucket's order from the model, not only the rows of the list on screen, because those sections are slices of one urgent list. Arrow keys on a grip move the task one step the same way (`moveTask`).
 

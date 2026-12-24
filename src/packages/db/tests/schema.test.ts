@@ -304,6 +304,18 @@ describe("validate: lessons and the edges", () => {
     ).toBe("bad rungs");
   });
 
+  it("takes an optional chapter, as text", () => {
+    const lesson = {
+      source_id: "s1",
+      level: 0,
+      due: "2026-11-21",
+      state: "dropped",
+      rungs: [{ format: "tap", prompt: "An idea" }],
+    };
+    expect(validate("lessons", { ...lesson, chapter: "Chapter 2" })).toBeNull();
+    expect(validate("lessons", { ...lesson, chapter: 2 })).toBe("bad chapter");
+  });
+
   it("rejects unknown collections, non-objects and non-finite numbers", () => {
     expect(validate("wishes", {})).toBe("unknown collection");
     expect(validate("tasks", [task])).toBe("not an object");

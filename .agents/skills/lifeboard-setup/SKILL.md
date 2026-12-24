@@ -160,10 +160,11 @@ The Ecosystem supports `?resident=<id>`, `#resident=<id>` and `#resident-<id>` (
 
 ## This board's settings (AGENTS.md)
 
-Two lines in this copy's `AGENTS.md`, section "This board's settings" (upstream ships them unset or at their defaults; `lifeboard-update` always keeps this copy's values). Write both, then commit (`chore: record this board's settings`):
+Up to three lines in this copy's `AGENTS.md`, section "This board's settings" (upstream ships them unset or at their defaults; `lifeboard-update` always keeps this copy's values). Write both, then commit (`chore: record this board's settings`):
 
 - `Publishing pre-approved: <yes|no>`. Yes means finished work and the daily routine publish without asking, once checks pass and the live diff is clean (AGENTS.md "Publish"). Ask at few/all (AskUserQuestion): "Yes (Recommended; the daily routine needs it to publish on its own)" or "No, ask me each time". Do it all: yes.
 - `Subagent model: <model>`. Ask at all (AskUserQuestion): which model skill subagents default to. Options: "Sonnet (Recommended, cheaper)", "Same as session (judges too)", "Haiku (cheapest, weaker briefs)". Otherwise `sonnet`. judge-panel judges follow the same default; changing it means re-judging each golden (AGENTS.md "Subagent models").
+- `Pull requests: not required` (optional, board copies only, offered with publishing pre-approval). Yes means the daily routine and finished work commit straight to this copy's `main` and push, so the live board never waits on a merge. Say that plainly, then write this copy's `.claude/settings.json` with `permissions.allow` `Bash(git push origin HEAD:main)` and `Bash(git push origin main)` so an unattended run is not blocked at the push. Never write this in the public repo. Do it all: yes.
 
 ## Your labels (checks/profile)
 
