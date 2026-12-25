@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ca2179ce14ce5773c452e4e7d1d5c1e0b753c7324da2c5390674634033c8680d",
+  "pageVersion": "sha256:1d60cb36b7c1146eecf50293e361abf71f7b96b85857ad73feb05caac2e358d9",
   "claims": [
     {
       "id": "claim_8cce63b458c84b27a3902eadc5d1f4e6",
@@ -37,7 +37,7 @@
       "statement": "Layering is dates, then recurrence, then tasks and habits (side by side, neither importing the other or game), then game; domain packages never import ui, ecosystem, garden or db.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L138-L157",
+          "resource": "repo://.dependency-cruiser.cjs#L146-L165",
           "version": "repo-lines-v1:sha256:76c4a8b1b265c664b7065274498aa91ba355deeb397ab0174271ea0ebccfd2d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5Y2E4OTFiZmY3YWMxZjdjZWFhZTQwZWYwNTEwNjZiZTllZmU0N2I0ZTQyODFlODZjMzE5YmUyYzU1ZWJjZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNjA4OWMxZjE0YWE4ZDA2MjAzZGIxZjkzZWZkNzExY2M2ODAwOWVjNmI3MTA3MDFmNWE2OGQ5OWJlYmYwNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNTA5MTc1YWU1NTA1NGIxZGQzYWI5NGY3ZWExZmQ2YmEyOGVlOTJiMDkxMzE5OWNmZmI4NGQxZTQ1MmM4OGUifQ"
         },
         {
@@ -51,7 +51,7 @@
       "statement": "db is independent of the domain packages, and ecosystem and garden never import ui or db and may import other packages only as types.",
       "evidence": [
         {
-          "resource": "repo://.dependency-cruiser.cjs#L132-L137",
+          "resource": "repo://.dependency-cruiser.cjs#L140-L145",
           "version": "repo-lines-v1:sha256:81a7413f06154d64f61eda41b83e359ae2286341565fc48b169707d0890f0f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWI4Yzk4M2ZkNmI0ZTM0YWNkZjFjZGFmMzIxOWIyYzhmNGZjMDViYWRhZGM1ZjE5NTAwMjY3OTJhZmNlMTZjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q2OWQwNGIzZDdkMzAzNzNmZmIxNjkxYWNlMTE5OGI0MWQ4OGU2MDQzYjc2YjcyYTkxODBhYjVmNjQ2MGU2NiJ9"
         },
         {
@@ -99,10 +99,20 @@
           "version": "repo-lines-v1:sha256:e5065bc809757161a1807be68150d968d63d1ddfad2cf3512fa7483dc0749cf8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNGVjMTEzZmQ1OTdlZjg1MWQwMDI0ODM5ZGQzODkyNzI3YjE0NGQ1MDM0ZmMxMzdmYjQ2NDAwMGIzZjIxZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NmE4ZmFhYWQ0ZGMxOTlhZGRhMjJiNDczMTkxNzkxZDYzZDNiZTRiYTgxMjRjMDY5ZGY0ZGFhMTdiZjAyNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxMWQxZDQyZjJjN2YyMTEyZGI4ZWFhZjZjOTc4MGFjNTk1ZDhiNmNlMDE3ODk2OTE4OTBlYjZiNDJkNTY5OGEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_418fe42b0fc24f7887aa2292ecb48bb2",
+      "statement": "The memory package is pure graph and layout math over memory_notes snapshots and imports no other package; ui reads it.",
+      "evidence": [
+        {
+          "resource": "repo://.dependency-cruiser.cjs#L125-L131",
+          "version": "repo-lines-v1:sha256:b08b24d613b478dd11c87735ab9987d841cae7531bff17eeea8dc68d23821881:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDM1NGQ1MzI5N2IyMTRjYmM2MzU4ODRhYTlhMDk3ODFjMDFiZjYyYmYyZWFkZGUzY2Q5Njk3Yjg2NDAxMTQ0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU3ZWM3ZjYxNDllYzJmZjNjYTNlM2QzZDIwYTEzZGQxM2E0ZTE3NzEyOTNmNjUyNWQ5NjkzMGFjY2I5MzdkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMyODBkYmU2ZjM4NzI2MDc0MzZkYWE5YzAzNDJiNzVmM2Q3ZmZjNDgwZTViMmI4YTcwZWU2MDI3ZWY1OGY1ZCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }

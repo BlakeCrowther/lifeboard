@@ -5,7 +5,7 @@ description: Collection schemas and validation, the live store with optimistic w
 tags: [db, store, zod, optimistic-writes, undo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-8fe86d54865d37498642d252
     resource: repo://evals/lesson-make/grade.ts
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/packages/db/lib/store.ts
   - id: openwiki-source-d900da1b5328cb072fb99287
     resource: repo://src/packages/db/lib/validate.ts
-generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # Data layer (`db` package)
@@ -36,17 +36,17 @@ The `db` package defines the shape of every stored document and the only code th
 
 ## Schemas and validation
 
-`lib/schemas.ts` holds one zod schema per collection (tasks, habits, habit_sessions, lists, goals, logs, checks, snapshots, countdowns, game_state, keepsakes, sources, lessons, lesson_answers, visitors_met, …). Documents are `looseObject`s: unknown extra fields are allowed so older docs keep working, but known fields must have the right type, and optional fields may be missing or null. Numeric rule fields accept anything that coerces to an integer in range (`"3"` as well as `3`), because stored rules always have. Recurrence rules are a discriminated union over eight kinds (`interval`, `monthly_*`, `yearly_*`). A lesson's rungs must be non-empty and a `recall` rung needs an answer string. The schemas import `zod/mini` because the full build bundles every locale and would blow the first-load budget (see [Build and bundle](./build-and-bundle.md)).
+`lib/schemas.ts` holds one zod schema per collection (tasks, habits, habit_sessions, lists, goals, logs, checks, snapshots, countdowns, game_state, keepsakes, sources, lessons, lesson_answers, visitors_met, memory_notes, memory_suggestions, …). Documents are `looseObject`s: unknown extra fields are allowed so older docs keep working, but known fields must have the right type, and optional fields may be missing or null. Numeric rule fields accept anything that coerces to an integer in range (`"3"` as well as `3`), because stored rules always have. Recurrence rules are a discriminated union over eight kinds (`interval`, `monthly_*`, `yearly_*`). A lesson's rungs must be non-empty and a `recall` rung needs an answer string. The schemas import `zod/mini` because the full build bundles every locale and would blow the first-load budget (see [Build and bundle](./build-and-bundle.md)).
 
 `validate(collection, doc)` returns the first problem in schema order as a short reason (`missing <field>`, `bad <field>`, `unknown collection`, `not an object`) or `null`. Recurrence rules get their own message through `ruleError`. The schema collection names are also the code names: `buy_list_items` is `buyListItems` in code ([GLOSSARY.md](../../GLOSSARY.md)).
 
 ### Fixed-shape check values
 
-A few `checks` docs have a fixed `value` shape, held in `CHECK_VALUE_SCHEMAS` (riddles, and the connections the check-in skill reads) and checked by `validateCheckValue`, which returns `null` for any other doc id. A connection records only a kind, the owner's label, a status and who added it. Task documents also carry the task-tree fields (`parent_id`, `age_from`, `time_box`, `split_snoozed`), and frozen day records carry the day's `pace` and `extra` ([Domain logic](./domain-logic.md)); `pace` is missing on days frozen before paces existed.
+A few `checks` docs have a fixed `value` shape, held in `CHECK_VALUE_SCHEMAS` (riddles, the connections the check-in skill reads, and `memory_sync`, the rules for which memory folders have their text copied) and checked by `validateCheckValue`, which returns `null` for any other doc id. A connection records only a kind, the owner's label, a status and who added it. Task documents also carry the task-tree fields (`parent_id`, `age_from`, `time_box`, `split_snoozed`), and frozen day records carry the day's `pace` and `extra` ([Domain logic](./domain-logic.md)); `pace` is missing on days frozen before paces existed.
 
 ### Store collections vs optional collections
 
-`STORE_COLLECTIONS` (tasks, habits, habit_sessions, groceries, recipes, list_items, buy_list_items, gift_ideas, goals, logs, checks, snapshots, countdowns, game_state) get a live listener in the store. `OPTIONAL_COLLECTIONS` (`visitors_met`, `keepsakes`, `sources`, `lessons`, `lesson_answers`) are game and lesson data the page reads on demand; the store never listens to them (see [Board UI](./board-ui.md)).
+`STORE_COLLECTIONS` (tasks, habits, habit_sessions, groceries, recipes, list_items, buy_list_items, gift_ideas, goals, logs, checks, snapshots, countdowns, game_state) get a live listener in the store. `OPTIONAL_COLLECTIONS` (`visitors_met`, `keepsakes`, `sources`, `lessons`, `lesson_answers`, `memory_notes`, `memory_suggestions`) are game, lesson and memory data the page reads on demand; the store never listens to them (see [Board UI](./board-ui.md)).
 
 ## The adapter seam
 
@@ -63,6 +63,10 @@ A few `checks` docs have a fixed `value` shape, held in `CHECK_VALUE_SCHEMAS` (r
 **Write ordering.** Writes are queued per document (`collection/id`) as a promise chain, so two quick edits to one doc reach the db in order; an in-flight counter per document lets an incoming snapshot keep the optimistic body for docs whose writes have not settled, so a snapshot cannot flicker an unsaved change away.
 
 **Undo.** An `UndoRecord` lists every doc a write touched with its `before` body (null if it did not exist). `undo` replays it newest first: existing docs are `put` back, newly created ones are removed.
+
+## Memory collections
+
+`memory_notes` holds one snapshot per Claude memory note, written by the `memory-sync` skill: its `store` (`account`, `project:<name>` or `claude-code:<repo>`), its `path` within that store, a title, a `body` that is null unless the note's folder is opted in by `checks/memory_sync`, a `kind` (`memory` or `casual`), the paths it links to, and update and sync times. `memory_suggestions` holds changes waiting on a run that can reach the store: an owner's `edit` request from the page, or a `cleanup` idea (duplicate, contradiction or stale) from the weekly memory review, each with a status from open to done. The Memory view reads them on demand ([Memory view](./memory-view.md)).
 
 ## In-memory fake
 

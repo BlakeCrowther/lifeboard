@@ -5,8 +5,10 @@ description: The headless-Blender pipelines that design, build, animate, verify 
 tags: [models, blender, pipeline, gates, judge-panel, ledger, roster]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
+  - id: openwiki-source-e94807f6db959791030e295c
+    resource: repo://models/benchmark/README.md
   - id: openwiki-source-52e269b6c098f325787e1ee5
     resource: repo://models/README.md
   - id: openwiki-source-b881c7c63225d7b574528434
@@ -15,11 +17,13 @@ sources:
     resource: repo://models/shared/tools/judge_verdict.py
   - id: openwiki-source-198bcaab58a495ad7f35f607
     resource: repo://models/shared/tools/ledger.py
+  - id: openwiki-source-8635a8dcbba50018d13cb19f
+    resource: repo://models/shared/tools/preflight.sh
   - id: openwiki-source-12c4c84f6fd56850357f522f
     resource: repo://models/shared/tools/verify.sh
   - id: openwiki-source-b3429d461b5f1e444b2b8f2c
     resource: repo://tools/board.ts
-generated: { by: "claude-code", at: "2026-12-06T17:16:51.984Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # 3D model pipeline
@@ -60,7 +64,7 @@ A model must pass six gates (names appear in `report.json`, QA output and skills
 - **judge-panel**: fresh AI judges score renders against the kind's golden reference.
 - **page-test**: the model runs in the real habitat page in headless Chromium (automatic for creatures).
 
-`shared/tools/verify.sh <id>` runs the code gates and renders the contact sheet: the shared structural gates, then the kind's `qa.py`. It only accepts a glb sitting in the model's `out/` folder, so QA output never lands beside a shipped asset. The judge panel is run by the `model-verify` skill.
+`shared/tools/verify.sh <id>` runs the code gates and renders the contact sheet: the shared structural gates, then the kind's `qa.py`. It only accepts a glb sitting directly in `models/out/<id>/` or `models/out/dryrun/<id>/` (or the `preview/` folder of either); anything else exits 2, so QA output never lands beside a shipped asset. Each stage's wall-clock time goes into `timing.json` (`shared/tools/timing.py`). The judge panel is run by the `model-verify` skill.
 
 ### Judge panel and pass rule
 
@@ -68,7 +72,11 @@ Each judge replies with 1 to 5 scores per criterion (null for not applicable). `
 
 ## Run ledger and budget
 
-`shared/tools/ledger.py` is the only budget counter. A run is started with a budget of judge rounds (the token cost) and wall-clock minutes. Every counted build goes through `build.py --run <id>`, and every judge reply through `ledger.py judge`, which refuses a reused judge. Exit codes: 4 budget exhausted, 5 reused judge, 6 plan needed. After a judged build the next build is refused until `plan` names the lowest-median criterion it fixes (or skips it with a reason). A polish round after a pass is capped, `best` picks the passing build to ship, and uncounted preflight trial builds keep size and motion problems from costing a counted build. Run state is in `models/out/runs/<run>.json` (gitignored).
+`shared/tools/ledger.py` is the only budget counter. A run is started with a budget of judge rounds (the token cost) and wall-clock minutes. Every counted build goes through `build.py --run <id>`, and every judge reply through `ledger.py judge`, which refuses a reused judge. Exit codes: 4 budget exhausted, 5 reused judge, 6 plan needed. After a judged build the next build is refused until `plan` names the lowest-median criterion it fixes (or skips it with a reason). A polish round after a pass is capped, `best` picks the passing build to ship, and uncounted preflight trial builds keep size and motion problems from costing a counted build. A run that is still climbing (the latest judged build beats every earlier mean of medians by a set gain) earns one more round and extra minutes. Before a counted build overwrites a build directory, the previous judged build's glb, spec, QA output and renders are snapshotted to `out/runs/<run>/build<N>/`, so `restore` puts any judged build back without a rebuild. Time queued for a Blender build slot (`shared/tools/slots.py`, `LB_BUILD_SLOTS`) is credited back to the run's minutes. Run state is in `models/out/runs/<run>.json` (gitignored).
+
+## Preflight and benchmark
+
+`shared/tools/preflight.sh <spec>` makes an uncounted trial build into `out/<id>/preview/` and runs the code gates on it (and a quick look preview), so size, bones, height and motion problems fail before a counted build is spent; only a few such trials are allowed between counted builds. `models/benchmark/` holds a fixed set of eight cases across the three kinds (creatures, plants and scenery) that every change to the pipeline is scored on: identity, trait hit rate and pairwise wins against a baseline from fresh judges, plus minutes and builds per model from each run's ledger and timing, so a change is kept only when models look more like their species in the same or less time.
 
 ## Model layers on disk
 

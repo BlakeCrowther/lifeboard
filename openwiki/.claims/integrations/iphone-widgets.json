@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ef88516ec286756e4f43e33f84646df6f328c53067b1675aaea5aba584f196eb",
+  "claims": [
+    {
+      "id": "claim_e3de1d290e644f10aeec1b539849acc8",
+      "statement": "tools/widgets.ts converts a theme's tokens into widget colors for light and dark mode, raising any color that misses the contrast floor, and rewrites only the generated THEME block of each widget.js so the widget program is the same in every theme.",
+      "evidence": [
+        {
+          "resource": "repo://tools/widgets.ts#L373-L456",
+          "version": "repo-lines-v1:sha256:ebd6eb1a494c59fe179b4005cc7b3da19d8aee1650b3c1ce2a9ea4fb7960d168:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YTJiOGY1MjQzZTFiZDMzNjYyYWE4NjRmZTdiNDQxNjc4YTVkMjEyYWZmYWJkNzI3ODEzNWVmZjI4Yjc1YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlNjc2YjU0ZWFiYzJiODdjZmFjYjUwMzliMTQzNzZkMjFkOWIzZTI2ZWU3ZDQ1ZjQ4MGU4ZDExNDgwYTliZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1M2ZiMTg1YTVlM2VkNGMzN2Q0ZGRmMTZiYmI1M2I2MWQ0OWRkYzcyMWY2MWIxMTY5MDA2NGU2MDYwZDM2MzMifQ"
+        },
+        {
+          "resource": "repo://tools/widgets.ts#L486-L498",
+          "version": "repo-lines-v1:sha256:b1f6a4671e045f8acb867589b8c041b7ab53600fcb4fadc421d6f57f905dcf6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlOWQxYTA0ZmI1MThhYWM3NjQzYTJkNWRjMThhNDExNGEyZTI5MzRlYmRkNGZmNmQxMDQ2MDYwZDNjYTI0ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkOTg1YmUzNDk2ODEzY2ZmNGZhMDhkYTlkZWE2ZjIxYzMxY2RlMTk5OTQwNzQ5MDkzZDcxNTU1YjBkMDYyY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YTA4YjM1OTUxYjNkNDdkYTQ2Y2FmNmFkYzNkNmFlOGJmMTc0MmNlNmVmOWMyMDc1MDRiNzgwZmExYmM3YzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_508215c1c5fb442d936694c607c6b316",
+      "statement": "widgets --check builds every theme, fails on contrast or path-size problems, and fails when a widget.js theme block is stale against the default theme; pnpm verify runs it.",
+      "evidence": [
+        {
+          "resource": "repo://tools/verify.sh#L18-L18",
+          "version": "repo-lines-v1:sha256:723b0953c4704716b813f1b3499b0bc307a493fd07ecc060e14b29943eda786c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIzYjA5NTNjNDcwNDcxNmI4MTNmMWIzNDk5YjBiYzMwN2E0OTNmZDA3ZWNjMDYwZTE0YjI5OTQzZWRhNzg2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIzYjA5NTNjNDcwNDcxNmI4MTNmMWIzNDk5YjBiYzMwN2E0OTNmZDA3ZWNjMDYwZTE0YjI5OTQzZWRhNzg2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGFhN2M0Njg2MjA3Zjc4OWVmYWYzN2E4NTE5YWExMmIzMzk0NGUyMmNkMmI1YzMxZGFkNWNhZDgxNGMyODBiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTY0ZWNmNjRiMTRkMDhmNDYyNzU5YWE2ZGE0YmQ2MmMxNjYyZDI0NWE1NWE2YzRiNjk4ZjE1YjE0MGIxMGU3ZCJ9"
+        },
+        {
+          "resource": "repo://tools/widgets.ts#L533-L557",
+          "version": "repo-lines-v1:sha256:827fd50c275736c63e2d2567f9e8de8cad1f0b3ae9649d0de67e715432a6eeae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZGIzZTU1ODZlNWU5MWJhYzZhODk2MjlmMTRjZGI0MWZhZmZiYWY4NDAyMmI5YTIxMzk1ZjFmN2Y1MzA0YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3OWMwOTBkMTE5ZTY5NDk5NjFiYzE0OTdiOWMyMWQ3Y2I3ZWY2MTg5NDQ2YmVjZjU4MGYyYmNmNTU1MmNkN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMTQyNWRhMDRhN2RiZjJmY2I5NTcxNmIwMzk0NjI5MTk4ZWRiNjdmM2FhZTdiNTQ3M2E1YmM5ZGU1YzMyMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNTk3MmZjNGRmMWNjNGE5OTVkMGNiZTkwNjdlZGZhZjYzNmEzODE4ZjBmMjQzZmZmNWE4YjBiYzZmNmU3Y2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bff19242548f4e3292c66e7b0e1bb767",
+      "statement": "A widget cannot read the board's database: it shows a data.json snapshot republished by a scheduled refresh task, which the board pokes when today's tasks or this week's sessions change.",
+      "evidence": [
+        {
+          "resource": "repo://.agents/skills/widget-setup/SKILL.md#L8-L10",
+          "version": "repo-lines-v1:sha256:66752dc29fc8dfaf1f7b963fb2b06aa8fff8091f084b02f8a0885a84831eaf72:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjE2NTE1ZGRmMTgwZTE1YTA4NTc2ZTFjMjI0N2E2OGIyODFkOGIzMWVjZWZhODVhMDNhMDIyYTc2ZDFlYTE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY0YjY5ZTI0OTgwNjVjYWU0NzE4Nzk1ZWM0YzQ4MTc3ODgxMTE3MjI4ZGZiZjUyMDZkMjcwNjVmYTFhODlhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzkwZGJiZWY0ZmUyOTczOWM2YTZhZmI2ZTVjODRlZDc4MjMxMGZlYjY3NzM5ZTFkYzY0NzM3ZTBlNjIxODUzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzc0YmI4MzkxNDVhNzhmY2NhYjMyODhiZmNlYTE5NTE4NWYyNWQ0NzViNGFhYzMyOGI2ZGI1NTNiNTBhMWFlMiJ9"
+        },
+        {
+          "resource": "repo://src/packages/ui/shared/widget-poke.ts#L1-L90",
+          "version": "repo-lines-v1:sha256:1d7ab1db0d45cafe7bbb107b0ef745f3d68654a22472f0cace9e5f53172d7977:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3MTM4YmIwNDRmMDE2NjY5NzFjMWMzNDBkZjMxM2U3YmJhNTgwY2I4NzhmODk0ZmMwNjgzODI5ZTU5NTM3NGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-20T17:06:25.583Z"
+  }
+}

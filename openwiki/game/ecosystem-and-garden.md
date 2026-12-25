@@ -5,12 +5,14 @@ description: How the three.js Ecosystem scene and the Garden and Collection view
 tags: [ecosystem, garden, three.js, rendering, lazy-loading, models]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T17:16:51.984Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-a5e85d559310f47547b34206
     resource: repo://src/capture-page.ts
   - id: openwiki-source-e3e6c7388a13fc122abdf8da
     resource: repo://src/packages/ecosystem/lib/ecosystem.ts
+  - id: openwiki-source-60ffa2f8952473179963b8c9
+    resource: repo://src/packages/ecosystem/lib/engine.ts
   - id: openwiki-source-b37b5854401d3f60acb9ff76
     resource: repo://src/packages/ecosystem/lib/kit.ts
   - id: openwiki-source-84c5afbec81adcab9a043e99
@@ -25,7 +27,7 @@ sources:
     resource: repo://src/packages/garden/lib/rerender.ts
   - id: openwiki-source-a182eb993cab8835e8c33ce6
     resource: repo://src/packages/garden/lib/roster.ts
-generated: { by: "claude-code", at: "2026-11-29T17:23:15.872Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # Ecosystem and Garden rendering
@@ -34,7 +36,7 @@ The `ecosystem` and `garden` packages draw game state; they never compute it. St
 
 ## Ecosystem package
 
-`createEcosystem(pageUrl)` returns a handle with the card `element`, `mount(slot)`, `setState(view)`, `setWeather(reading)`, `feed(particles)`, `inspect`, `debug()` and `stats`. `scene-rules.ts` is a separate pure entry (no three.js, no DOM) so tests and the balance tooling can use the scene's rules directly.
+`createEcosystem(pageUrl)` returns a handle with the card `element`, `mount(slot)`, `setState(view)`, `setWeather(reading)`, `feed(particles)`, `inspect`, `debug()` and `stats`. A re-render puts the card in a new slot, so `mount` draws one frame immediately (`engine.redraw`) instead of letting the moved canvas show empty until the next animation frame. The zoom view offset is set with the camera's aspect so a zoomed picture is not squashed. `scene-rules.ts` is a separate pure entry (no three.js, no DOM) so tests and the balance tooling can use the scene's rules directly.
 
 ### Lazy start
 

@@ -5,7 +5,7 @@ description: The Electron tray app (macOS, Windows, Linux) that covers every scr
 tags: [break, electron, tray, webview, integration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-4cec198464310a6af39598c8
     resource: repo://break/desktop/build.ts
