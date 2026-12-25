@@ -252,7 +252,7 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 
 **Feedings:** `lessons.feedings = 2` decks a day of `lessons.perFeeding = 5` lessons each, shuffled. The waking day `lessons.dayStart = 6` to `lessons.dayEnd = 22` (hours, board timezone) splits evenly between feedings (default: before 2 pm, after 2 pm); before the start counts as the first, after the end as the last. Reviews that are due come first, then new lessons. Never more than `perFeeding` per feeding: cards answered earlier in the same feeding count toward it, and a missed feeding doesn't carry over. Per-board override: `checks/lesson_rules` `{ value: { feedings, perFeeding, dayStart, dayEnd } }` (an old `{ deck }` sets `perFeeding`).
 
-**Spaced repetition:** each lesson tracks its level. Advancing brings it back after `lessons.intervals = [3,7,21]` days for levels 1, 2 and 3; advancing past the last level **graduates** it. A source can set its own `intervals` (any length, e.g. quotes `[7,30,90]`, a language `[1,3,7,14]`); the lesson-make skill picks them by type. A missed Recall drops a level (never below the first rung) and comes back after that level's interval, or tomorrow on the first rung.
+**Spaced repetition:** each lesson tracks its level. Advancing brings it back after `lessons.intervals = [3,7,21]` days for levels 1, 2 and 3; advancing past the last level **graduates** it. A source can set its own `intervals` (any length, e.g. quotes `[7,30,90]`, a language `[1,3,7,14]`); the lesson-make skill picks them by type. A missed Recall (a wrong pick from choices) drops a level (never below the first rung) and comes back after that level's interval, or tomorrow on the first rung.
 
 **Pool:** spaced repetition thins a deck by design, so a board with no new lessons slowly goes quiet. `poolStats` (game package) plays every feeding forward, passing every card, and reports new, learning, graduated and dropped lessons, the reviews left, the day of the last review (when lessons run dry), cards per day for the next 14 days against the room (`feedings × perFeeding`), and the same per source. The pool is **low** when the next 7 days fill less than `lessons.lowFill = 0.25` of that room, or nothing is active: time to add a source with the lesson-make skill. Grow › Lessons (with the Ecosystem on) shows it: the pool's health and a 14-day chart against the room.
 
@@ -267,11 +267,13 @@ Later candidate: **Scenario** (a short situation; pick which idea applies). Drop
 | Action        | Shown on            | Effect                                                                                         |
 | ------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
 | Got it / Save | Tap, Apply          | Advance one level                                                                              |
-| Answer        | Recall              | Auto-graded: right advances, wrong drops a level                                               |
+| Answer        | Recall              | Choices: auto-graded, wrong drops a level. Typed: you judge (below)                            |
 | Again         | All                 | Keep the same level, comes back on the same interval                                           |
 | Drop          | All (overflow menu) | Remove from the pool; counts as resolved for finishing the source                              |
 | Skip today    | All (overflow menu) | Back tomorrow, no level change                                                                 |
 | Flag          | All (overflow menu) | Marks it unclear; the daily routine rewrites it (planned, on the night before the week starts) |
+
+**Typed recall answers are reviewed, not graded.** Matching a typed answer to the stored one (case, accents and punctuation ignored) misses correct answers worded another way and passes some wrong ones, so the page doesn't decide. After you submit, the card shows what you wrote beside the stored answer, says whether they match as a hint, and waits. **Got it** advances the lesson a level; **Again** keeps its level and brings it back on the same interval. The button the hint points to is highlighted, nothing more. The typed text is stored with your choice (`lesson_answers.text`), and nothing is saved until you choose. Where the page has Claude, **Ask Claude** (the board's quick speed) explains in a few sentences what is right and what to fix, and moves the highlight to its suggestion; you still choose, so a typo or a 90% answer can graduate. A typed answer never drops a level: a miss is your call to repeat (Again). _Built._
 
 **Lessons per source** = size × salience. Claude rates both when making lessons.
 

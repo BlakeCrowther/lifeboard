@@ -28,7 +28,9 @@ import {
 } from "../game/resident-card.ts";
 import {
   answerCurrentLesson,
+  askClaudeAboutAnswer,
   checkLessonAnswer,
+  decideLesson,
   closeLessons,
   lessonRun,
   nextLesson,
@@ -976,6 +978,12 @@ function onClick(e: MouseEvent): void {
     case "les-pick":
       pickLessonChoice(Number(val));
       break;
+    case "les-decide":
+      if (val === "advance" || val === "again") decideLesson(val);
+      break;
+    case "les-ask":
+      void askClaudeAboutAnswer();
+      break;
     case "les-next":
       nextLesson();
       break;
@@ -1061,7 +1069,7 @@ function onSubmit(e: SubmitEvent): void {
   } else if (kind === "adj") {
     const v = text("v");
     if (v) void adjustSuggestion(f.dataset["id"] ?? "", v);
-  } else if (kind === "les-recall") checkLessonAnswer(text("v"));
+  } else if (kind === "les-recall") void checkLessonAnswer(text("v"));
   else if (kind === "les-apply") {
     const v = text("v");
     if (v) void answerCurrentLesson("advance", v);
