@@ -1,7 +1,9 @@
 /* The 3D apartment build, shown live and small on Life › Home & Pets. The link lives in the board's db
    (checks/home_build.value.url), never in the repo. The page redraws <main> often and moving an embed reloads it, so the
-   embed lives in one fixed host outside <main> that is laid over the card's empty slot (syncApartment, after every
-   render and scroll). It sits under the top bar and tab bar (z-index 20), so scrolling slides it beneath them. */
+   embed lives in one host outside <main> that is laid over the card's empty slot (syncApartment, after every render,
+   resize and layout shift). The host is placed in page coordinates (position:absolute), so the browser scrolls it with
+   the card and scrolling needs no work here. It sits under the top bar and tab bar (z-index 20), so scrolling slides
+   it beneath them. */
 import { escapeHtml } from "../shared/format.ts";
 import { model, viewState } from "../shared/state.ts";
 
@@ -31,38 +33,57 @@ function ensureHost(url: string): HTMLElement {
   el.id = "aptHost";
   el.title = "3D apartment";
   el.hidden = true;
-  el.style.cssText = `position:fixed;z-index:20;left:0;top:0;height:${String(HEIGHT)}px;border-radius:12px;overflow:hidden`;
+  el.style.cssText = `position:absolute;z-index:20;left:0;top:0;height:${String(HEIGHT)}px;border-radius:12px;overflow:hidden`;
   el.innerHTML = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open the 3D apartment</a>`;
   document.body.appendChild(el);
   host = el;
+  /* a layout shift above the card (fonts loading, a card above changing height) moves the slot without a render */
+  const watch = new ResizeObserver(syncApartment);
+  watch.observe(document.body);
+  const main = document.getElementById("main");
+  if (main) watch.observe(main);
+  void document.fonts.ready.then(syncApartment);
   return el;
 }
 
+/** Starts the embed once; a page without Claude yet, or a failed try, leaves it to the next sync to try again. */
 function startEmbed(el: HTMLElement, url: string): void {
   if (started) return;
-  started = true;
   const claude = (
     window as unknown as {
       claude?: { use?: (c: string) => Promise<unknown> };
     }
   ).claude;
   if (!claude?.use) return;
+  started = true;
   void (async () => {
     try {
       const embed = (await claude.use?.("embed")) as EmbedCapability | null;
-      await embed?.render(el, {
+      if (!embed) throw new Error("no embed");
+      await embed.render(el, {
         server: "Artifacts",
         tool: "render_artifact",
         input: { slug: url },
       });
     } catch {
-      /* the link inside the host stays */
+      /* the link inside the host stays until a later sync tries again */
+      started = false;
     }
   })();
 }
 
-/** Lays the host over the card's slot, or hides it when the slot isn't on screen. Call after every render and scroll. */
+let queued = false;
+/** Lays the host over the card's slot, or hides it when the slot isn't on screen. Call after every render and resize;
+    calls in one frame share one layout read. */
 export function syncApartment(): void {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    placeHost();
+  });
+}
+function placeHost(): void {
   const url = apartmentUrl();
   const slot = document.getElementById("aptSlot");
   if (!url || !slot || viewState.tab !== "life") {
@@ -71,8 +92,8 @@ export function syncApartment(): void {
   }
   const el = ensureHost(url);
   const r = slot.getBoundingClientRect();
-  el.style.left = `${String(r.left)}px`;
-  el.style.top = `${String(r.top)}px`;
+  el.style.left = `${String(r.left + scrollX)}px`;
+  el.style.top = `${String(r.top + scrollY)}px`;
   el.style.width = `${String(r.width)}px`;
   el.hidden = false;
   startEmbed(el, url);

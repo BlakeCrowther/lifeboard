@@ -83,7 +83,6 @@ function statusView(status: string): string {
 
 /** Shows the header bar once the page header scrolls away. */
 export function onScroll(): void {
-  syncApartment();
   const bar = byId("bar"),
     top = byId("top");
   if (!bar) return;
