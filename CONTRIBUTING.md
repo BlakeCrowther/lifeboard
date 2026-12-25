@@ -11,7 +11,7 @@ If you run a board, you work in your **board copy** (your own repo made by `life
 1. **Branch** from upstream `main`, named `<type>/<slug>` (e.g. `fix/ring-rounding`). Rename `claude/`, `cursor/` or `codex/` branches before the first push.
 2. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <summary>`, imperative, lowercase, no period; types `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`. The body says why.
 3. **Run `pnpm verify`** and make it pass before opening the pull request (`pnpm bootstrap` first in a fresh checkout). If you change a game mechanic, update [SPEC.md](SPEC.md) in the same commit; if you change the model pipeline, update [models/pipeline.html](models/pipeline.html) (AGENTS.md says how).
-4. **Open the pull request.** Title in the commit-subject format. Body sections: **Why**, **What**, **Testing**, **Evidence**, **Notes**. Evidence is screenshots and a short recording for UI changes, or the command and its output for anything else. Media goes on the pull request, never in git. Pull requests are squash-merged, and nothing is pushed straight to `main`.
+4. **Open the pull request.** Title in the commit-subject format. Body sections: **Why**, **What**, **Testing**, **Evidence**, **Notes**. Evidence is screenshots and a short recording for UI changes, or the command and its output for anything else. Media goes on the pull request, never in git: attach it, or link each file directly with a line on what it shows. Shots show demo data, never a real board. Pull requests are squash-merged, and nothing is pushed straight to `main`.
 
 ## Keep it public-safe
 
