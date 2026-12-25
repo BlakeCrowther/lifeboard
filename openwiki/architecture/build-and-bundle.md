@@ -5,7 +5,7 @@ description: How strict TypeScript in src/ is bundled by esbuild into dist/, whi
 tags: [build, esbuild, bundle, dev-server]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-70d20c615440765c1162734d
     resource: repo://capture.html
@@ -17,9 +17,11 @@ sources:
     resource: repo://src/fake-db-page.ts
   - id: openwiki-source-ea7f34966b0f3d893efc5c50
     resource: repo://tools/build.ts
+  - id: openwiki-source-b22c826dbc28cf45508c5777
+    resource: repo://tools/check-no-js.ts
   - id: openwiki-source-d914a7d6a9b91f470f74a6d6
     resource: repo://tools/dev.ts
-generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # Build and bundle
@@ -59,6 +61,6 @@ After a one-shot build, `tools/build.ts` fails the build (exit 1) if `dist/app.j
 
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`; imports carry explicit `.ts` extensions; `tsc` only type-checks (`noEmit`).
 - Node 22.18+ is required (`engines`), where native type stripping runs `.ts` tools directly.
-- `tools/check-no-js.ts` allows generated `*-glb.js` wrappers under `models/assets/`, `models/starter/assets/` and `models/board/assets/`, plus the eslint and dependency-cruiser configs.
+- `tools/check-no-js.ts` allows generated `*-glb.js` wrappers under `models/assets/`, `models/starter/assets/` and `models/board/assets/`, plus the eslint and dependency-cruiser configs and each iPhone widget's `widgets/<name>/widget.js` (the widget runtime runs one plain-JS file without modules; `pnpm widgets` fills its theme block, see [iPhone widgets](../integrations/iphone-widgets.md)).
 - pnpm only; `pnpm bootstrap` enables corepack, installs, and downloads Chromium for the UI smoke test.
 - Layering and import rules over `src/` are in [Package layering and boundaries](./package-boundaries.md).

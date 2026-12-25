@@ -894,6 +894,195 @@ async function main(): Promise<void> {
       console.log(
         "ui-smoke: riddle marker, riddle log line, queue and nudge checked",
       );
+
+      /* a typed recall answer is reviewed, not graded: the page only hints, nothing is saved until Got it or Again, and
+       Ask Claude (quick speed) only moves the highlight */
+      {
+        const lessonPage = await openBoard(browser, "lessons", {
+          ...board,
+          sources: {
+            s1: {
+              title: "Beach words",
+              type: "podcast",
+              ladder: ["recall"],
+              intervals: [1, 3],
+            },
+          },
+          lessons: {
+            l1: {
+              source_id: "s1",
+              level: 0,
+              due: "2020-01-01",
+              state: "active",
+              rungs: [
+                {
+                  format: "recall",
+                  prompt: "wave (noun)",
+                  answer: "ola|la ola",
+                },
+              ],
+            },
+            l2: {
+              source_id: "s1",
+              level: 0,
+              due: "2020-01-01",
+              state: "active",
+              rungs: [
+                {
+                  format: "recall",
+                  prompt: "wetsuit",
+                  answer: "traje de neopreno",
+                },
+              ],
+            },
+          },
+        });
+        try {
+          const answers = (): Promise<Doc[]> =>
+            lessonPage.evaluate(
+              () =>
+                Object.values(window.MOCK?.["lesson_answers"] ?? {}) as Doc[],
+            );
+          const prompt = async (): Promise<string> =>
+            (
+              await lessonPage.locator(".les-body .les-p").first().innerText()
+            ).trim();
+          const press = async (sel: string): Promise<void> => {
+            await lessonPage.locator(sel).first().dispatchEvent("click");
+            await lessonPage.waitForTimeout(300);
+          };
+          const submit = async (typed: string): Promise<void> => {
+            await lessonPage.fill("#lesIn", typed);
+            await lessonPage
+              .locator('[data-form="les-recall"] button[type=submit]')
+              .dispatchEvent("click");
+            await lessonPage.waitForTimeout(300);
+          };
+          await lessonPage.waitForSelector('[data-act="les-open"]', {
+            timeout: 10000,
+          });
+          await press('[data-act="les-open"]');
+          const first = await prompt();
+          const typedFirst = first === "wave (noun)" ? "OLA!" : "a wetsuit";
+          await submit(typedFirst);
+          const reviewText = await lessonPage.locator(".les-body").innerText();
+          const gotItPrimary = await lessonPage
+            .locator('[data-act="les-decide"][data-val="advance"]')
+            .getAttribute("class");
+          if (/Right\.|Not quite/.test(reviewText))
+            errors.push(
+              `lessons: a typed answer should be reviewed, not graded, got "${reviewText}"`,
+            );
+          if (
+            !reviewText.includes("You wrote") ||
+            !reviewText.includes("Stored answer")
+          )
+            errors.push(
+              `lessons: review should show what was typed and the stored answer, got "${reviewText}"`,
+            );
+          if (await lessonPage.locator('[data-act="les-ask"]').count())
+            errors.push("lessons: Ask Claude shown on a page with no Claude");
+          if ((await answers()).length)
+            errors.push(
+              "lessons: a typed answer was saved before Got it or Again",
+            );
+          if (first === "wave (noun)" && !/primary/.test(gotItPrimary ?? ""))
+            errors.push("lessons: a matching answer should highlight Got it");
+          if (first !== "wave (noun)" && /primary/.test(gotItPrimary ?? ""))
+            errors.push("lessons: a differing answer should highlight Again");
+          /* the owner's call is what is saved, even against the page's hint */
+          await press('[data-act="les-decide"][data-val="advance"]');
+          const saved = await answers();
+          if (
+            saved.length !== 1 ||
+            saved[0]?.["action"] !== "advance" ||
+            saved[0]["text"] !== typedFirst
+          )
+            errors.push(
+              `lessons: Got it should save one advance with the typed text, got ${JSON.stringify(saved)}`,
+            );
+          if ((await prompt()) === first)
+            errors.push("lessons: Got it should move on to the next card");
+
+          /* the second card, with Claude in the page: the ask carries the card and the typed text at quick speed */
+          await lessonPage.evaluate(() => {
+            const claude = window.claude as unknown as {
+              use: (c: string) => Promise<unknown>;
+            };
+            const use = claude.use.bind(claude);
+            (window as unknown as { asked: unknown[] }).asked = [];
+            claude.use = (c: string) =>
+              c === "sample"
+                ? Promise.resolve({
+                    json: (p: string, o: unknown) => {
+                      (window as unknown as { asked: unknown[] }).asked.push([
+                        p,
+                        o,
+                      ]);
+                      return Promise.resolve({
+                        feedback:
+                          "Close: it is traje de neopreno, with the de.",
+                        suggest: "got_it",
+                      });
+                    },
+                  })
+                : use(c);
+          });
+          await lessonPage.evaluate(() =>
+            document.getElementById("lesIn")?.focus(),
+          );
+          const second = await prompt();
+          await submit(second === "wetsuit" ? "traje neopreno" : "ola ola");
+          await press('[data-act="les-ask"]');
+          const asked = (
+            await lessonPage.evaluate(
+              () =>
+                (
+                  window as unknown as {
+                    asked: [string, { modelTier?: string }][];
+                  }
+                ).asked,
+            )
+          )[0];
+          if (
+            !asked ||
+            !/traje neopreno|ola ola/.test(asked[0]) ||
+            asked[1].modelTier !== "quick"
+          )
+            errors.push(
+              `lessons: Ask Claude should send the typed text at quick speed, got ${JSON.stringify(asked)}`,
+            );
+          const afterAsk = await lessonPage.locator(".les-body").innerText();
+          const askedPrimary = await lessonPage
+            .locator('[data-act="les-decide"][data-val="advance"]')
+            .getAttribute("class");
+          if (
+            !afterAsk.includes("Close: it is traje de neopreno") ||
+            !/primary/.test(askedPrimary ?? "")
+          )
+            errors.push(
+              `lessons: Claude's feedback should show and its suggestion highlight Got it, got "${afterAsk}"`,
+            );
+          if ((await answers()).length !== 1)
+            errors.push("lessons: asking Claude must not save anything");
+          await press('[data-act="les-decide"][data-val="again"]');
+          const all = await answers();
+          if (
+            all.length !== 2 ||
+            all[1]?.["action"] !== "again" ||
+            !all[1]["text"]
+          )
+            errors.push(
+              `lessons: Again should save the owner's choice with the typed text, got ${JSON.stringify(all)}`,
+            );
+          console.log(
+            "ui-smoke: a typed lesson answer is reviewed, saved only by Got it or Again, Ask Claude moves the highlight",
+          );
+        } catch (e) {
+          errors.push(`lessons review: ${message(e)}`);
+        }
+        await lessonPage.close();
+      }
     }
 
     if (runs("c"))

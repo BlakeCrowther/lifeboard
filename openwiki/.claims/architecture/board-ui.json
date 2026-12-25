@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ba0c4ad14825fce554c43eff320b03d4d095118c6dad1a2382ddc3cbf79d71ae",
+  "pageVersion": "sha256:ff6ce6edf8a12a147e88dcefe516ad177e185c402f32346b6b5e74df19138c96",
   "claims": [
     {
       "id": "claim_41f993a942e245d1af9fc3ed02533a74",
@@ -14,11 +14,11 @@
     },
     {
       "id": "claim_d1d1c427d0d441e692d0cd00b0116f04",
-      "statement": "refreshBoard replaces the exported model object in place from the store's docs (after applying prefs, week start and profile time zone) and increments modelRevision so derived values such as the game state recompute.",
+      "statement": "refreshBoard replaces the exported model object in place from the store's docs (after applying prefs, week start and profile time zone), increments modelRevision so derived values such as the game state recompute, and then calls noteWidgetChanges.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/shared/refresh.ts#L14-L57",
-          "version": "repo-lines-v1:sha256:55b4ac907a214c48960076b5f5b10d99ca1fbeaa319ecb54357d9cfde40e62e8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZjU3ZDVmYzM4OWY4MmMyNzNkZjZlYzAwYmExMGRjMmFjNDZmOWNmNWQwNDY0MTViYTU1ZDY3MTQ5NzFmNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ODg0NWQ4Zjc3YTFhM2FjNWM1M2RlODUyNGY0MTBmNzQxNjYxMThmMzRlMWU2NzQ2YjVlZDk2NmQwNjdkMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YzRkZTg0MTVjNGNhNmY4ZmVjYjUyMDgxYjUzMDMwMjY4MGY3YjQ0Mzg3YzllZmI2MmMwMDE5ZTJkMGYxYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZjVlNGRiMjAwYjY3Nzk3NzQ0NTAyNzQ0MTA5YTM0ZjU1NmYxMTczZGFhNzI1NmY5MzAwYzZjYjM0N2I1NjYifQ"
+          "resource": "repo://src/packages/ui/shared/refresh.ts#L15-L60",
+          "version": "repo-lines-v1:sha256:fada8bbf498c88792af2f2f9d1e5232fad605a649bfe84204d4a1b08efe780a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZjU3ZDVmYzM4OWY4MmMyNzNkZjZlYzAwYmExMGRjMmFjNDZmOWNmNWQwNDY0MTViYTU1ZDY3MTQ5NzFmNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ODg0NWQ4Zjc3YTFhM2FjNWM1M2RlODUyNGY0MTBmNzQxNjYxMThmMzRlMWU2NzQ2YjVlZDk2NmQwNjdkMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YzRkZTg0MTVjNGNhNmY4ZmVjYjUyMDgxYjUzMDMwMjY4MGY3YjQ0Mzg3YzllZmI2MmMwMDE5ZTJkMGYxYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZjVlNGRiMjAwYjY3Nzk3NzQ0NTAyNzQ0MTA5YTM0ZjU1NmYxMTczZGFhNzI1NmY5MzAwYzZjYjM0N2I1NjYifQ"
         }
       ]
     },
@@ -65,7 +65,7 @@
       "statement": "buildBoardModel is pure (today, week start and pets are passed in) and counts a habit session only if it was logged during its own week or carries a valid exception; other sessions go to voidHabitSessions.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/board-model.ts#L609-L623",
+          "resource": "repo://src/packages/ui/board-model.ts#L613-L627",
           "version": "repo-lines-v1:sha256:90068955640a41013cfabe76422b480d3c11f80ceac3fb8b089ce7c6a48d4c50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZWQzYzQ1YzE3MjhiNWEzNWMzOTEyZGY0NzU2OTY3YzgyMDEwZWNlMzU3NWM1YTQyODZjODI5MmM3MDg3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZGYwMTFmZDM3YzBkMzIzOTFjN2RlOTUzYjc4ODIzZmUzNTAyZWUxM2IyZWViMjVjNWFkM2ExMTFmM2QwYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhOWQ1NmVhMTcxYTVlY2QxZmQwMjk4MmMyYTRhOGM2ZWVmYmYwMDEwZWE0Y2E2YjNkZWJkYjBmMGY0ZTkwYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwYWZlMTdiYjMyY2UzMTA3ZThlODJmYTFmZDMxZTA5MDFkODNjOGVjODEwNjUyZjE5OGIzM2Q0ZThlNmIxZDQifQ"
         }
       ]
@@ -95,11 +95,11 @@
       "statement": "One listener per event type dispatches controls by data-act, data-form or sheet field name; Escape closes the sheet or returns a past day's ring to today, Tab is trapped inside an open sheet, and tab lists get arrow, Home and End keys.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/app/events.ts#L1244-L1286",
+          "resource": "repo://src/packages/ui/app/events.ts#L1264-L1306",
           "version": "repo-lines-v1:sha256:12def9f4afefa83f737dc55c68a6db814217bd82869971e1d0eaa42a7e9ca1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MGQ2MzIwZTgwMzAzYjE5MWRiOGUxODNiZmJjNmU2MDBkYjU5NTkwNTUyNzIzMzJhY2Q0ODZmNTZkZDk4ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNmI4MGE2ODMyYjZlNzM1NzJiYzVjOWU2ZmY1NTI3YjhlZTRjNWQ1NzUwM2I5ZDIyN2FhMmY2ZjI5ODdhOTYifQ"
         },
         {
-          "resource": "repo://src/packages/ui/app/events.ts#L1328-L1345",
+          "resource": "repo://src/packages/ui/app/events.ts#L1348-L1365",
           "version": "repo-lines-v1:sha256:d34e6da0ff973c76a2b1968f6ccfdba5981ed1ad6728c7d693c56b5436a688d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ODgwM2U0NDNlZjg3ZmU4MDRkMzM5MTRhOWExMjU1MjQwMTk4MjUwYmIxYWRhMzlhMTU5ZDk3NGFmMDVmNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDliZmNmNWY0ZGE5Y2QxZDdjYWE4OTNjMGFkOTU2Y2RiZTg5ZDUyN2M5N2JiMDhjMjI5YTEwZThkMDA1ZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZGQxYWMwY2NkMGFhNjMwZjcyZjMxYWNlNzgwMmViYzUyMzdiY2RjMTVjMmFjZDgyZTMyYmMyOTdlYTI5MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZGU4ODUzZjJhYTZmOWVhNzRhNDNhOGIzYmNiNzU5OTQ3MzQ0OTJhYmI1ZjU2MGU2ZTg1YWI1YjM4NDcwYWEifQ"
         }
       ]
@@ -162,11 +162,11 @@
     },
     {
       "id": "claim_f7224046c2e24a85963bf946cd3b1894",
-      "statement": "Today lays tasks out as a board of Now, Tomorrow, This week and Later columns that becomes a swipeable row with jump chips on narrow screens.",
+      "statement": "Today's task board is a set of stacked sections (Now, Tomorrow, This week, Later) under the rings, each folding open or shut from its title with the choice remembered per device; a shut section shows its count and first tasks.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/today/board.ts#L1-L38",
-          "version": "repo-lines-v1:sha256:39a32436c1df282d1c59e4f4401d8d8ff21cf2c4df24ddbd69e7808ad46fb525:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjOGY0YjFiMGYxNDYwYmI3OTA1NzEyNjVhMDgyMzQzM2U1OGQ3YjU3N2M3MmIxNGRmN2JiYjUzMmU4NmU5OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzQzOWY0MjNiNTE3ZmViNDM5MDQ1NGFlYzgzNDlmNzA2ZGI4Yjk4MDY0YjE1NDY5ODExNmZjZDQwMzQ0MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YjQ5MTM1OGI1Y2RiMDFkNGZkZWE4Njk2ZDg2YzYxMTNmYmIxZWJjNGFhNTI3N2E3NDQwOTdmMTAzODA4ODIifQ"
+          "resource": "repo://src/packages/ui/today/board.ts#L1-L47",
+          "version": "repo-lines-v1:sha256:7bfd92d43d3838595321e598e9ac1b609d719d3cbcea408deae9636c6fde8e0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDY4ZDk3MmI0MjY0ZTUzZDhlM2ZmMjVhODUxZjFiMzM2YmYxZTMzNTFlODhiMzM1YjY5N2E0ZGU5MDQ4YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzQzOWY0MjNiNTE3ZmViNDM5MDQ1NGFlYzgzNDlmNzA2ZGI4Yjk4MDY0YjE1NDY5ODExNmZjZDQwMzQ0MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YjQ5MTM1OGI1Y2RiMDFkNGZkZWE4Njk2ZDg2YzYxMTNmYmIxZWJjNGFhNTI3N2E3NDQwOTdmMTAzODA4ODIifQ"
         }
       ]
     },
@@ -213,14 +213,24 @@
       "statement": "The Pantry is a built-in list_items list used to split a recipe's ingredients into those on hand and those needed.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/list-kinds.ts#L25-L120",
-          "version": "repo-lines-v1:sha256:2353de3e6d638db8dce7de6abbdfc43fcc178c043c70cb4bb586e1214583f462:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMGNlMjRjZjk4Y2YwMGY0ZGJmMTA5ZWQ4M2VlYzZhMWU3ODhiYzg3MDRhODg3NWQ0OWUwYTU2MTk5NjlkMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Yjc2NWU0MjQ0ZDA1NTY3OWJkZTEwZWY4NTExNDQ0MzFjZDA1NjU1ZGZjNmI4MTUwNTFkMjc0NTg4ZmJlM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjODQzNzgwNGMzMDJhMzAzOTA1NzEyMzRhYTllYTNjZjE0ODI4NjcwYTI4NWZlZjMyZTk3MGVlMjU4N2NjZGMifQ"
+          "resource": "repo://src/packages/ui/list-kinds.ts#L25-L139",
+          "version": "repo-lines-v1:sha256:68ab4df17e40d3f9b76d40f2c734d15abf5ca3736137199b4454fe1aa4b671da:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0YjBjZTI0Y2Y5OGNmMDBmNGRiZjEwOWVkODNlZWM2YTFlNzg4YmM4NzA0YTg4NzVkNDllMGE1NjE5OTY5ZDFmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NmI3NjVlNDI0NGQwNTU2NzliZGUxMGVmODUxMTQ0NDMxY2QwNTY1NWRmYzZiODE1MDUxZDI3NDU4OGZiZTNlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkYzg0Mzc4MDRjMzAyYTMwMzkwNTcxMjM0YWE5ZWEzY2YxNDgyODY3MGEyODVmZWYzMmU5NzBlZTI1ODdjY2RjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_be365a4795dd4a0c89537caee8a94a7c",
+      "statement": "After each model rebuild, widget-poke.ts compares a signature of today's committed tasks and this week's habit sessions and, on change, pokes the task named by checks/profile.widget_trigger through the Claude Code Remote connector, batched and at most once every ten minutes per device.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/ui/shared/widget-poke.ts#L1-L90",
+          "version": "repo-lines-v1:sha256:1d7ab1db0d45cafe7bbb107b0ef745f3d68654a22472f0cace9e5f53172d7977:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3MTM4YmIwNDRmMDE2NjY5NzFjMWMzNDBkZjMxM2U3YmJhNTgwY2I4NzhmODk0ZmMwNjgzODI5ZTU5NTM3NGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T21:23:12.556Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }

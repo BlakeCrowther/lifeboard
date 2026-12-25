@@ -1,6 +1,11 @@
 // Turns demo/seed.json (dates as day offsets from "today") into ArtifactData batch files for the demo board.
 //   node tools/demo-seed.ts [--today YYYY-MM-DD] [--out <file>] [--existing <dir>]
 //   node tools/demo-seed.ts [--today YYYY-MM-DD] --mock <file>   (pnpm demo:mock: mockdata.js for the local preview)
+//   node tools/demo-seed.ts --collections   (the seeded collections, one per line: the ones to dump for --existing)
+//   node tools/demo-seed.ts --gaps          (collections and checks docs with no demo data and no reason to skip them)
+// A board's own copy may add demo/seed.local.json (never in the public template): the same shape, merged over seed.json
+// (arrays appended, objects merged, `history` replaced), plus `skip: { collections, checks }` for the copy's own features
+// it keeps off its demo, each with a reason. The demo-board skill fills it.
 // Writes `<out>-1.json`, `<out>-2.json`, ...: each a JSON array of at most BATCH_SIZE `{op, collection, doc_id, ...}` entries
 // (default <out>: demo-batch under the OS temp dir). Every doc is checked against the db schemas first; any invalid doc
 // prints why and exits 1 with no files written. --today defaults to today in the seed profile's time zone.
@@ -13,7 +18,13 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { validate } from "../src/packages/db/schema.ts";
+import { weekStartOf } from "../src/packages/dates/index.ts";
+import { fileURLToPath } from "node:url";
+import {
+  CHECK_VALUE_SCHEMAS,
+  COLLECTION_SCHEMAS,
+  validate,
+} from "../src/packages/db/schema.ts";
 
 export const BATCH_SIZE = 50;
 
@@ -34,7 +45,7 @@ export type Op = SetOp | DeleteOp;
 /** collection -> doc id -> version, as read from an ArtifactData dump. */
 export type Existing = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
-interface Seed {
+export interface Seed {
   profile: Record<string, unknown>;
   tasks: {
     id: string;
@@ -79,6 +90,135 @@ interface Seed {
     color: string;
     location?: string;
   }[];
+  /** the game's start (game_state/game and the first egg day, game_state/eggs), a day offset */
+  game?: { started: number };
+  /** residents from before eggs (source arrival:<day>), so a reseed never loses them with an unhatched egg; `arrived`
+      and each name's `day` (when it was given) are day offsets */
+  residents?: {
+    id: string;
+    arrived: number;
+    names?: { name: string; day: number }[];
+    [field: string]: unknown;
+  }[];
+  /** logs, `day` a day offset: lesson days keep the creatures out of hiding; a break skip shows its cost */
+  logs?: { kind: string; label: string; day: number }[];
+  /** checks/riddles; written_at is stamped a day ago */
+  riddles?: { biome: number; phase: number; text: string }[];
+  /** checks/connections; added_at is stamped 30 days ago */
+  connections?: Record<string, unknown>[];
+  /** other checks docs by id: each becomes { value } */
+  checks?: Record<string, unknown>;
+  /** weekly checklist steps ticked this week (checks/<key> with `week`, this week's Monday) */
+  weekChecks?: string[];
+  /** rows for any other collection, written as given (a board copy's own collections go here): a field whose value is
+      { "day": n } becomes that day's date, { "at": n } that day's noon in ms (n a day offset) */
+  collections?: Record<string, { id: string; [field: string]: unknown }[]>;
+  /** sources, `added` (a day offset) sets created_at */
+  sources?: { id: string; added: number; [field: string]: unknown }[];
+  /** lessons, `due` a day offset */
+  lessons?: { id: string; due: number; [field: string]: unknown }[];
+  /** lesson_answers, `day` a day offset */
+  lessonAnswers?: { id: string; day: number; [field: string]: unknown }[];
+}
+
+/** Things a demo leaves out, each with why: collection or checks doc id -> reason. */
+export interface Skips {
+  collections: Readonly<Record<string, string>>;
+  checks: Readonly<Record<string, string>>;
+}
+
+/** Collections and checks docs the demo leaves out on purpose, and why. pnpm verify (tools/demo-seed.test.ts) fails when
+    a collection or a checks doc the page reads is neither seeded nor listed here: a new feature ships its demo data. */
+export const DEMO_SKIPS = {
+  collections: {
+    day_results:
+      "the page freezes each past day itself on load, from the seeded tasks",
+    keepsakes:
+      "titles for a finished diorama or bloomed plant; two weeks of demo history finish neither",
+    visitors_met:
+      "weekly visitors from before eggs: the page turns any it finds into residents",
+  },
+  checks: {
+    game_status:
+      "the page writes it from the derived game on every load (the daily routine's queue and the nudge)",
+  },
+} as const satisfies Skips;
+
+type LocalSeed = Partial<Seed> & { skip?: Partial<Skips> };
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/** demo/seed.json, with a board copy's demo/seed.local.json merged over it, and the skips of both. */
+export function loadSeed(dir: URL = new URL("../demo/", import.meta.url)): {
+  seed: Seed;
+  skips: Skips;
+} {
+  const read = (name: string): unknown =>
+    JSON.parse(readFileSync(new URL(name, dir), "utf8"));
+  const seed = read("seed.json") as Seed;
+  const local = existsSync(new URL("seed.local.json", dir))
+    ? (read("seed.local.json") as LocalSeed)
+    : {};
+  const { skip, ...extra } = local;
+  const merged: Record<string, unknown> = { ...seed };
+  for (const [key, value] of Object.entries(extra)) {
+    const base: unknown = merged[key];
+    if (key !== "history" && Array.isArray(base) && Array.isArray(value))
+      merged[key] = [...(base as unknown[]), ...(value as unknown[])];
+    else if (isObject(base) && isObject(value))
+      merged[key] = { ...base, ...value };
+    else merged[key] = value;
+  }
+  return {
+    seed: merged as unknown as Seed,
+    skips: {
+      collections: { ...DEMO_SKIPS.collections, ...skip?.collections },
+      checks: { ...DEMO_SKIPS.checks, ...skip?.checks },
+    },
+  };
+}
+
+/** Every checks doc id the page names in `src`, tests left out: store.get/put/patch/create("checks", "<id>"), and each
+    Life checklist's first step key (`checklist(title, intro, ["<key>", ...], ...)`, one checks doc per step). */
+export function pageCheckIds(
+  src: string = fileURLToPath(new URL("../src", import.meta.url)),
+): Set<string> {
+  const ids = new Set<string>();
+  for (const f of readdirSync(src, { recursive: true, encoding: "utf8" }))
+    if (f.endsWith(".ts") && !f.includes("tests")) {
+      const text = readFileSync(join(src, f), "utf8");
+      for (const m of text.matchAll(/\(\s*"checks",\s*"([a-z_]+)"/g))
+        if (m[1]) ids.add(m[1]);
+      /* a checklist stands or falls by its first step's doc: later steps unticked is a fine demo */
+      for (const m of text.matchAll(/checklist\([^[]*\[\s*"([a-z0-9_-]+)"/g))
+        if (m[1]) ids.add(m[1]);
+    }
+  return ids;
+}
+
+/** The checks docs the template has: the page's, and those with a fixed shape that skills fill (CHECK_VALUE_SCHEMAS). */
+export const templateCheckIds = (): string[] => [
+  ...new Set([...pageCheckIds(), ...Object.keys(CHECK_VALUE_SCHEMAS)]),
+];
+
+/** Collections and checks docs that `wantedChecks` names with no demo data in `ops` and no reason in `skips`. */
+export function demoGaps(
+  ops: readonly SetOp[],
+  skips: Skips,
+  wantedChecks: Iterable<string> = templateCheckIds(),
+): { collections: string[]; checks: string[] } {
+  const seeded = new Set(ops.map((o) => o.collection)),
+    seededChecks = new Set(
+      ops.filter((o) => o.collection === "checks").map((o) => o.doc_id),
+    );
+  return {
+    collections: Object.keys(COLLECTION_SCHEMAS).filter(
+      (c) => !seeded.has(c) && !(c in skips.collections),
+    ),
+    checks: [...new Set(wantedChecks)].filter(
+      (id) => !seededChecks.has(id) && !(id in skips.checks),
+    ),
+  };
 }
 
 const DAY_MS = 86_400_000;
@@ -174,10 +314,12 @@ export function buildDocs(
     data: Record<string, unknown>,
   ): SetOp => ({ op: "set", collection, doc_id, data });
   /* checks/starter stops the page seeding its starter tasks on the demo */
-  const ops: SetOp[] = [
-    set("checks", "profile", { value: seed.profile, updated_at: now }),
-    set("checks", "starter", { value: { seeded_at: now }, updated_at: now }),
-  ];
+  const ops: SetOp[] = [];
+  const check = (id: string, value: unknown): void => {
+    ops.push(set("checks", id, { value, updated_at: now }));
+  };
+  check("profile", seed.profile);
+  check("starter", { seeded_at: now });
   seed.tasks.forEach((t, i) => {
     const due = t.due === null ? null : addDays(today, t.due);
     ops.push(
@@ -344,6 +486,99 @@ export function buildDocs(
       }),
     );
   }
+  /* a day offset as its date and an instant on it (UTC wall clock, like the history's tasks) */
+  const atDay = (offset: number, hhmm = "12:00") => {
+    const date = addDays(today, offset);
+    return { date, ms: Date.parse(`${date}T${hhmm}:00Z`) };
+  };
+  if (seed.game) {
+    const start = atDay(seed.game.started);
+    for (const id of ["game", "eggs"])
+      ops.push(
+        set("game_state", id, { started: start.date, created_at: start.ms }),
+      );
+  }
+  (seed.residents ?? []).forEach(({ id, arrived, names, ...fields }) => {
+    const { date, ms } = atDay(arrived);
+    ops.push(
+      set("residents", id, {
+        ...fields,
+        arrived: date,
+        source: `arrival:${date}`,
+        names: (names ?? []).map(({ name, day }) => ({
+          name,
+          at: atDay(day).ms,
+        })),
+        created_at: ms,
+      }),
+    );
+  });
+  /* logs are named by kind and offset, so a reseed on another day replaces them */
+  (seed.logs ?? []).forEach(({ day, ...fields }) => {
+    const { date, ms } = atDay(day, "19:00");
+    ops.push(
+      set("logs", `log-${fields.kind}-${fields.label}-d${String(-day)}`, {
+        ...fields,
+        date,
+        created_at: ms,
+      }),
+    );
+  });
+  for (const [id, value] of Object.entries(seed.checks ?? {})) check(id, value);
+  /* the Life money check's ticks count in the Monday week, as the page reads them (mondayOf) */
+  const week = weekStartOf(today, 1);
+  for (const id of seed.weekChecks ?? [])
+    ops.push(set("checks", id, { value: true, week, updated_at: now }));
+  if (seed.riddles)
+    check(
+      "riddles",
+      seed.riddles.map((r) => ({ ...r, written_at: now - DAY_MS })),
+    );
+  if (seed.connections)
+    check(
+      "connections",
+      seed.connections.map((c) => ({ ...c, added_at: now - 30 * DAY_MS })),
+    );
+  (seed.sources ?? []).forEach(({ id, added, ...fields }) =>
+    ops.push(set("sources", id, { ...fields, created_at: atDay(added).ms })),
+  );
+  (seed.lessons ?? []).forEach(({ id, due, ...fields }) =>
+    ops.push(
+      set("lessons", id, {
+        ...fields,
+        due: addDays(today, due),
+        created_at: now - 6 * DAY_MS,
+        updated_at: now - DAY_MS,
+      }),
+    ),
+  );
+  (seed.lessonAnswers ?? []).forEach(({ id, day, ...fields }) => {
+    const { date, ms } = atDay(day, "08:30");
+    ops.push(set("lesson_answers", id, { ...fields, date, created_at: ms }));
+  });
+  const resolve = (v: unknown): unknown => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+    const keys = Object.keys(v),
+      n = (v as Record<string, unknown>)[keys[0] ?? ""];
+    return keys.length === 1 && typeof n === "number"
+      ? keys[0] === "day"
+        ? atDay(n).date
+        : keys[0] === "at"
+          ? atDay(n).ms
+          : v
+      : v;
+  };
+  for (const [collection, rows] of Object.entries(seed.collections ?? {}))
+    for (const { id, ...fields } of rows)
+      ops.push(
+        set(
+          collection,
+          id,
+          Object.fromEntries(
+            Object.entries(fields).map(([k, v]) => [k, resolve(v)]),
+          ),
+        ),
+      );
   return ops;
 }
 
@@ -420,9 +655,7 @@ function main(argv: string[]): number {
   };
   const usage =
     "usage: demo-seed.ts [--today YYYY-MM-DD] [--out <file>] [--existing <dir>] | [--today YYYY-MM-DD] --mock <file>";
-  const seed = JSON.parse(
-    readFileSync(new URL("../demo/seed.json", import.meta.url), "utf8"),
-  ) as Seed;
+  const { seed, skips } = loadSeed();
   const today = arg("--today") ?? todayIn(seed.profile["tz"]);
   if (!isRealDate(today)) {
     console.error(
@@ -436,6 +669,20 @@ function main(argv: string[]): number {
     return 2;
   }
   const seeded = buildDocs(seed, today);
+  if (argv.includes("--gaps")) {
+    const gaps = demoGaps(seeded, skips),
+      lines = [
+        ...gaps.collections.map((c) => `collection ${c}`),
+        ...gaps.checks.map((c) => `checks/${c}`),
+      ];
+    if (!lines.length) return 0;
+    console.log(lines.join("\n"));
+    return 1;
+  }
+  if (argv.includes("--collections")) {
+    console.log([...new Set(seeded.map((o) => o.collection))].join("\n"));
+    return 0;
+  }
   const bad = invalidDocs(seeded);
   if (bad.length) {
     console.error(

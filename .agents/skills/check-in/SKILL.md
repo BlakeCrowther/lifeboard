@@ -70,6 +70,7 @@ If this agent can read a kind of service that `checks/connections` doesn't list 
 
 - Every addition is a task with `suggested: true`, `status: "open"`, a fitting `category`, `created_at` now, `origin_key` when it came from a connection, and notes starting `From Claude: ` with a one-line reason and where it came from ("mail from the league", "calendar: dentist Thu").
 - Every suggestion has timing: a `due_date`, plus `deadline_date` for a real last day or `recurrence_rule` when it repeats.
+- If the owner says they're tired, stressed or low on energy, go easy and suggest less.
 - **Less is better.** Rank: a hard deadline in the next 72 hours or a real consequence (money, health, work, someone waiting) first, then a habit at risk, then useful prep, then ideas. Most runs add none to two; with five or more suggestions already open, add only the time-critical kind.
 - Write `logs` `{kind: "suggestion", label: <title>, date}` for each one added.
 - Never edit, finish or delete a normal (non-suggested) task, beyond step 2's kept rule ideas. If one looks finished from a connection, say "Looks done: <title>" in the report and leave it.
