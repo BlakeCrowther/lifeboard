@@ -111,7 +111,7 @@ Exact commands are listed elsewhere in this file. Every repo has `bootstrap`, `d
 - Issue titles are plain prose naming the outcome. Never a type prefix (`feat:`, `docs:`, `epic:`): the `epic`/`feature`/`task` label and sub-issue links carry type and hierarchy. The prefix belongs to commits, branches and PR titles only.
 - PR title uses the commit subject format. PR body: Why, What, Testing, Evidence, Notes.
 - New issues and PRs reach the Dev Board project through `.github/workflows/dev-board.yml`. If it didn't run (no secret yet), add the item: `gh project item-add 1 --owner BlakeCrowther --url <url>` (skip if `gh` lacks the `project` scope).
-- Evidence: screenshots and a short recording for UI changes; command and output for API/CLI/data changes. Media goes on the PR, never in git (`.artifacts/` is gitignored).
+- Evidence: screenshots and a short recording for UI changes; command and output for API/CLI/data changes. Media goes on the PR, never in git (`.artifacts/` is gitignored). Attach it with `gh pr create/edit --attach` (gh 2.99+) where you can. Where you can't, host it outside git (for example a private Claude artifact page with an anchor per shot) and link each image or video directly, one bullet per file saying what it shows and what to look for. A link to a chat thread alone is not evidence. In this public repo, media shows demo data only.
 
 ### Code comments
 
