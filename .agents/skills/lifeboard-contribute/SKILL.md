@@ -9,7 +9,7 @@ Terms as in `lifeboard-update`: **upstream** = `github.com/BlakeCrowther/lifeboa
 
 ## 1. Pick the change
 
-The commits or files to send (from the owner's words, or a run's "send upstream" list). Only code, skills, tools, docs and pipeline files. Never `models/board/`, never a board's roster, specs or assets, never data from the board's database.
+The commits or files to send (from the owner's words, or a run's "send upstream" list). Only code, skills, tools, docs and pipeline files. Never `models/board/`, never a board's roster, specs or assets, never data from the board's database, never `demo/seed.local.json` (the copy's own demo file).
 
 ## 2. Clean branch
 
@@ -31,7 +31,7 @@ Any hit: remove it, or stop and ask. Never send a diff that still has one.
 
 ## 4. Check
 
-`pnpm verify` on the branch. Fix failures the change caused; otherwise stop and report.
+`pnpm -s demo:seed --gaps` on the branch must list nothing: the template needs demo data for every feature (AGENTS.md "Which repo publishes which board"). If the change adds a collection or `checks` doc it lists, move the change's made-up rows from the copy's `demo/seed.local.json` into `demo/seed.json` (or write new ones), and add them to this branch. Then `pnpm verify` on the branch. Fix failures the change caused; otherwise stop and report.
 
 ## 5. Open the PR
 
