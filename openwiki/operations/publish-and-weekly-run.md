@@ -5,21 +5,25 @@ description: How the board is published as a claude.ai Artifact, the live-versus
 tags: [publish, artifact, daily-routine, scheduled-task, setup, game-status]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T21:23:12.556Z
+    at: 2026-12-20T17:06:25.583Z
 sources:
   - id: openwiki-source-315fa17a1c028bc5fb79742a
     resource: repo://.agents/skills/check-in/SKILL.md
   - id: openwiki-source-8d2a0eb4425e3450d4fb360b
     resource: repo://.agents/skills/daily-routine/schedule.md
+  - id: openwiki-source-65a6abcb68a50220c3cbad62
+    resource: repo://.agents/skills/daily-routine/SKILL.md
   - id: openwiki-source-3b113cdf3c37e734e5994b9c
     resource: repo://.agents/skills/improvement-scout/SKILL.md
+  - id: openwiki-source-67c1f23793b20f99cb5981ee
+    resource: repo://.agents/skills/memory-sync/SKILL.md
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-9005c3a4fb20b3672372b9c0
     resource: repo://setup.sh
   - id: openwiki-source-6cd1f358e4b527ced9a43d84
     resource: repo://src/packages/ui/game/game.ts
-generated: { by: "claude-code", at: "2026-12-13T21:23:12.556Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
 ---
 
 # Publishing and the daily routine
@@ -31,6 +35,8 @@ Lifeboard is published as a claude.ai Artifact with the `db` capability. The pub
 1. `pnpm build` so `dist/` is fresh (it is gitignored; see [Build and bundle](../architecture/build-and-bundle.md)).
 2. Publish with the Artifact tool: `index.html` plus every file in `dist/` (including `dist/chunks/`) as `files`, to the existing artifact URL. This sends page files only; a board's model files go separately through `model-ship` (`pnpm board publish-set`). `dist/fake-db.js` and `mockdata.js` are never published. Chunk names carry no hash precisely so the file list is complete by name.
 3. Publishing is pre-approved only when the board's own settings in `AGENTS.md` say so, and then only once checks pass and the live diff below shows no live-only changes; otherwise it asks first, and an unattended run commits and skips the publish. Wrapper lines added by the artifact service must be stripped from any page pulled from live.
+
+Done means published: merging or pushing alone never updates the live board, so once checks pass and the live diff is clean the page is published.
 
 ### Live versus repo
 
@@ -51,11 +57,15 @@ Scheduled-task templates sit beside their skill as `schedule.md`. `.agents/skill
 
 Other skills in `.agents/skills/` support the run: `biome-brief` and `scenery-make` when the Ecosystem reaches a new biome, `lesson-make` for lessons, `game-reset` to restart the game after a backup, and `break-setup` for the [break overlay](../integrations/break-overlay.md).
 
+A routine run that starts before 06:00 board time belongs to the night before, so a late or overnight-running scheduled run keeps that night's week-start test, run ids and week range. Its live drift check can compare each live file's sha256 from the artifact's file list against local `dist/` files and only pull the files that differ.
+
 ## Other scheduled passes
 
 Both are optional and off unless the owner turns them on at setup; each has its own `schedule.md`.
 
 - **Check-in** (`check-in` skill): reads the board and the owner's saved connections (`checks/connections`), adds suggested tasks keyed by `tasks.origin_key` so one source never makes two, and ends with a nudge. The board is its only task list, so it keeps no state between runs. Any always-on agent can run it.
+- **Memory sync** (`memory-sync` skill): copies Claude's memory into `memory_notes` for the board's Memory view, sharing note text only for folders the owner opted into in `checks/memory_sync`, and applies the owner's edit requests and kept cleanup ideas from `memory_suggestions`; it never syncs into a demo board ([Memory view](../architecture/memory-view.md)).
+- **Widget refresh** (`widget-setup` skill and its `refresh.md` template): republishes the iPhone widgets' data snapshots, mostly when the board pokes it ([iPhone widgets](../integrations/iphone-widgets.md)).
 - **Improvement scout** (`improvement-scout` skill, weekly): scores a few improvement ideas and files only the ones the owner approves, as GitHub issues or, for a copy with no remote, board list items.
 
 `lifeboard-update` compares the templates in the incoming changes and offers to update a registered task whose prompt or cron changed. Setup also offers to install the board as a desktop app and open it at login (`tools/app-login.ts`, a macOS login item).

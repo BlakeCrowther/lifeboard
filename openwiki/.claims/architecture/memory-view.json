@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:778a4a2cb7d24b430fb26c236f6872b4263c1b801f489cd5598845947de1ab53",
+  "claims": [
+    {
+      "id": "claim_b4c7a7999e7240fa85117376793641d0",
+      "statement": "The Memory view is loaded as its own on-demand chunk: memory-loader.ts imports memory.ts on first open and injects the page's helpers so the chunk does not pull page code into a second shared chunk.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/ui/grow/memory-loader.ts#L1-L49",
+          "version": "repo-lines-v1:sha256:729be1c136a8a86da1cf15c55e89f42371da530b741589e8c49243a8c552ce20:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZTdlNjFmOGU2NzdjOTJhMWQ4MmJiMzg1YTRjMWVhNTE0ZDliMzA3YjBmZWNiNWMyNmRkOWJkZGUyMWUyOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/packages/ui/grow/memory.ts#L17-L38",
+          "version": "repo-lines-v1:sha256:ded5da321efb67eadf10e80b591eb60fbfd89ac0cba201ab33daf1c96d4355e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYWJhMDRlZGQxNzg4MDU5MTliNWE2N2M5NDhiZjRlYTMwYzVlNmNiNDQyYmJhZmVjMjU2MjEyYWZmNmExZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkN2E1OTExYzdkZjg2ODZlYzRlM2Q0ZjZhY2NmYTgyMjY1MjkyMGU0YmI4MzM0YjNlNzM2NDJkZjIwY2RmMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYjM0ZGI4YjgxMmIwMjUxOGQzM2MzNWJjNWFiNTg1ZmRjOTY2NTBmNTQ0YmJkYjFiNmE0NzQ0MWY4NzhmMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZmUxMzE0MDc2NWJlZmU4OWRmOTk2OWZmM2QxZWUxOTdlN2E3NmJiNzI4YzQzNWUwMmE4NzNlM2Y1MGVmYTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0584ce3938fc45a6983098194bd7198f",
+      "statement": "buildGraph resolves a note's link target inside its own store by path, then file name, then title, then by title across stores, and keeps unmatched targets as broken; links come from the sync's links array or are parsed from the body outside code.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/memory/lib/graph.ts#L34-L110",
+          "version": "repo-lines-v1:sha256:12c8bb4277cb7017f608d5c8b2f7998f955fe21e9cac82758a6dcba868a25c50:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMTM1ZDU0MGRiODQ3NTU5NTE2ZGZkOTBmMmM2Njc1ZjgzZjFmNWVjZWQ1Mjk5NzI2MzMyMWE0MDk4ZTcyN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNmMyMTRkMDNiMjg5NDE0ZDA4NGUxNmEwNDRiY2UyMTc4ZWQxMGI0NTlhMTQ2ZWY2ODE3MWY1MTdjMmEzNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiN2YyZWZmZTE2MmViZTU1MjA5YTE5MjA1MTM5NjM4MDJmYWZhM2YzZTJlOWRiNzQ2YThlN2U3Y2U3ZDI2ZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e12863dc6c74ba8ac9525cd5b1b2605",
+      "statement": "layoutMap is deterministic: stores form clusters (the first in the middle, others on a ring), notes are seeded on a spiral and then a fixed number of force steps run, so the same notes always land in the same places.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/memory/lib/layout.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:2be05e17486095f01845f2d5f7b33fb4b5ea38f10d44b8c3aad2d120d3fb7f86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MjAyY2M5ZGE0NTNjZmVmNDAyODE3ZGQ5ZmViMzE2ZWU0YWU3NGY5YWQ4NWI2MzZiOTAyY2ZkYWMwMzU0NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZDhkZWUzN2NlY2MzZjBkNjgwZWJlYmFhOWI2OGZjNWZkODY4ZTEwZjk2MmQ5N2FlZDNiNmFlODZlNDVmYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MWZiOTRjZmNhMzA5ZTg5NGVhZTFlYjhmMGMxOGQ5M2I0YTdiOTU0MDQ1YmQyYmU3YzA1ZDc3MmQ4ZjE0ZTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8111d6f2e0fd4a14ba01fa819c282a98",
+      "statement": "The view listens to memory_notes and memory_suggestions only while open, validates each doc, rebuilds the graph on a notes snapshot, and records owner edit, keep, dismiss and withdraw decisions as memory_suggestions writes for a later run to apply; the page never reads memory itself.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/ui/grow/memory.ts#L1-L4",
+          "version": "repo-lines-v1:sha256:b569216b02a74ec8bdabf8bc21f17740b87027823e9a6114c3028c3e5fed89e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYxMTk0MWVmZGEyMzU0MDIyN2IyZDBhNTZkNTdlMjZiM2QxMTFiNjUwNTJkNjZmZjAxZjQ2YTYzZjFiMDI2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M5MWYzMzcwYTdiY2E5ZTQxNWE3N2YxZGEyZjlkODk5YjRjNDBhZWZjNTFlMTViODljOGY3M2VhMDRhMGU5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjhmYTg3OGI3MDgwM2I0ZjQwYWFlNWI3Zjk2NjQxYTg5ZDQ1MTc4MmNlYTU2MDFmYTBjYTViMTA2MThlNzhlOSJ9"
+        },
+        {
+          "resource": "repo://src/packages/ui/grow/memory.ts#L545-L694",
+          "version": "repo-lines-v1:sha256:78c7304b296d37dd9910c47f38052d688d6081ab33dba9c591505244ee3c51bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZWUxYjI0YzBkMmVlMmZmZDdmOGU2NzU3YTM1OTMzYWQ3MTk0OTFkZWY2MmFjMGQwN2Y4M2VhZmU3ZWVhYmQwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYjU4MGU5NjRmODNhNDczZjQzZDQ0Mzg0NjI5NDlkNjhiNTYwMGZkYTc4N2YxNjM3NDVkMDBkZTg5Y2JmMzZhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://src/packages/ui/grow/memory.ts#L85-L135",
+          "version": "repo-lines-v1:sha256:86c8b735774c6cffe3190b961d4353a11a1f0a19c5fcd7995f4b83b766219c83:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMTU4MDY0MzlhMmJlMDA0ZTY1ODJiMjQ2NTA2ZGQzNDkyM2MxNjRhM2JhYzgxZDk3Mjg2YWJkYWE5ODQ1ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODNkZTY2Y2IxNjFhYjVjMjgwNjJkNDEyZGE2MWM3NTQ2YjgwMWUwN2E0YjVhNWExNDY0MGNlODVmYmY3MmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlY2M5ZThiZTliMzJkMWZkZTE1ZmIxYzdhYzQ2MTVkMWRiOWUwNTBmYzkyNDk0ZGYxM2E5MTU5ZDA4NjA5MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMTU1ZGFlYzAwODlkNjY5ZDQ5MzliOTVlNWJhNmFkNjgxZTU4ZWJmOTRmNjI2OGJjMDM3NjhkOWE0NzAxZTAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-20T17:06:25.583Z"
+  }
+}

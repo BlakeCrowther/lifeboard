@@ -1,48 +1,48 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a99ce99f449a8c4d59916e3f0c68ed34162f0855445e5ec50e5e74e4aafe5daf",
+  "pageVersion": "sha256:c29e3cc4a3e2d45e64d24f13c5507016cbbe9d6665c52e0c0d018782c551d371",
   "claims": [
     {
       "id": "claim_81fb6c7f1c8d4cc6b789b2282a742cdd",
-      "statement": "verify.sh runs every check without stopping at the first failure, prints a PASS/FAIL/SKIP table and exits 1 on any failure, skipping steps whose tools are missing.",
+      "statement": "verify.sh runs every check without stopping at the first failure, prints a PASS/FAIL/SKIP table and exits 1 on any failure, skipping steps whose tools are missing; VERIFY_SKIP_E2E=1 leaves out the browser and Electron checks.",
       "evidence": [
         {
           "resource": "repo://tools/verify.sh#L1-L12",
-          "version": "repo-lines-v1:sha256:0046040d29c7fcf9a604284790cdb9b5b93632ef46164bd49594a81c38fa238a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MGIyYWNlNzhkYjhkYzAxNmI4MDY3ZGEzY2UyM2NlMTQzYTA2MmE1N2FkOTU1NTBhMmYwZDllNWZiZDQyY2QifQ"
+          "version": "repo-lines-v1:sha256:1d52f940a660e70a696cf02abf3597cafe7fafa55b10e8ea1fbf7addcd29ce53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhMDkxZDA4NmFmNzdkMGQ3OTEyOTAxMmMyMjVkMGRkYWRhYTI0NjkxZGNiODYxOTIzODUxZGI5NmZkYjYyMjEifQ"
         },
         {
-          "resource": "repo://tools/verify.sh#L38-L40",
-          "version": "repo-lines-v1:sha256:3a88eea7dca63fb6bd6eff62a8f7262eac17ec17393fe57279326b35b9ea10f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDlhOTM3YzE4NzI4ODIxZDZkNmE1OWZmMTY0YTlkNWMwMDE3NDVhMWY4ZjZkMmQ0ZmE5OWQ5ODU2Y2ZhNjQ2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJlZDBiZDQ5ZWM1MzM3ZDlmZWYyYWM0OGUzZWI1ZDk5M2M0ZWRkNDlhZmYwYmFhZTMzOWY3ZWUzZDljYjZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://tools/verify.sh#L47-L48",
+          "version": "repo-lines-v1:sha256:5c2c87419cdda7c21fc2cf21d886f6d24fd8f4287c14513aa6d31a523e047d08:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0NjZlNzY1NTQzMjllZjBlZjJlYjQ3YWZjMWI4NzY3MGY2MWM1YmI2YmQzODkyOTQyYWI0Zjc1YjY1YzE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDlhOTM3YzE4NzI4ODIxZDZkNmE1OWZmMTY0YTlkNWMwMDE3NDVhMWY4ZjZkMmQ0ZmE5OWQ5ODU2Y2ZhNjQ2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTkzMDNmYjJiZTM0MDFkZjBiZDZmZWJmZjRlMDI4YTc4NjVkYmZiNmQ3NWVlNTUzMmMwMjVlNzBhZDA4ZmYwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_ffaebc306ab54ec0afa5f6f71b233528",
-      "statement": "The verify steps are no-stray-JavaScript, public-repo-tracks-no-board-models, release notes, themes, no-color-outside-a-theme, spec-check, a short sim, typecheck, lint, build, vitest, eval grader self-test, biomes check, break overlay e2e (Linux), pipeline map currency, UI smoke, garden flicker, theme walk, doc frontmatter and python lint.",
+      "statement": "The verify steps are no-stray-JavaScript, public-repo-tracks-no-board-models, release notes, themes, no-color-outside-a-theme, iPhone widgets build, spec-check, a short sim, typecheck, lint, build, vitest, eval grader self-test, biomes check, model gate and ledger self-tests, break overlay e2e (Linux), pipeline map currency, UI smoke, garden flicker, theme walk, doc frontmatter and python lint.",
       "evidence": [
         {
-          "resource": "repo://tools/verify.sh#L12-L37",
-          "version": "repo-lines-v1:sha256:37c9e97e747d146981923ef24316e8ada5ea7e05d8d941a8400b6b6dc92b037e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2I0MDA4Mzg0ODA5ZWNhYzZhZjhhMWUzNjI0YjE3YzIyMmM5ZWIwMzQyOGJiZWZhMGFhNTlhYmZjZGViZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OTJiN2I3MjlkNzUzZDYwNjQwYjA3YWIxMmUyYmY2MjlmZmNjNzA3NzkzOGM3MzkwNWEwNWE4Mzg0ZGU5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhODhlZWE3ZGNhNjNmYjZiZDZlZmY2MmE4ZjcyNjJlYWMxN2VjMTczOTNmZTU3Mjc5MzI2YjM1YjllYTEwZjEifQ"
+          "resource": "repo://tools/verify.sh#L13-L45",
+          "version": "repo-lines-v1:sha256:9cac04deeeb9eb2c73b29df80e1d6b271306133a40f0f77f007aa100d83da741:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjNmYjhiMDU3OTQ1NDBhYzI2MzUxYWM2YTY0MGE3M2ZiYmJkYTk4Y2M2YTFhMjBiNTY0Y2I2YjlhMjQ0ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiN2I0MDA4Mzg0ODA5ZWNhYzZhZjhhMWUzNjI0YjE3YzIyMmM5ZWIwMzQyOGJiZWZhMGFhNTlhYmZjZGViZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OTJiN2I3MjlkNzUzZDYwNjQwYjA3YWIxMmUyYmY2MjlmZmNjNzA3NzkzOGM3MzkwNWEwNWE4Mzg0ZGU5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhODhlZWE3ZGNhNjNmYjZiZDZlZmY2MmE4ZjcyNjJlYWMxN2VjMTczOTNmZTU3Mjc5MzI2YjM1YjllYTEwZjEifQ"
         }
       ]
     },
     {
       "id": "claim_3ba3e4d584104c5a9e78685b436709c1",
-      "statement": "CI runs bootstrap then verify on pull requests and pushes to main using Node 24, pnpm and uv, after installing the Linux tools the break overlay e2e needs.",
+      "statement": "CI runs on pull requests and pushes to main as parallel jobs (checks with VERIFY_SKIP_E2E, a four-way UI smoke matrix with the garden flicker and theme walk, and a break overlay e2e job) gathered by one verify job that passes only when all passed.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/verify.yml#L1-L21",
-          "version": "repo-lines-v1:sha256:fada1856e4777d66825655245e9331fe8d6ce2887f6b5126c89144a37f6c001b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZGJiNTkxYThkNTY2YTBhZDU5NjM4ZDE3NjY5N2E2OWJlNzNjOWQ2MDQ3YjM4N2VjYjk1NjRiYzc1NzFiMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYTdkM2JiZWQ0YTFkOGE2NjMxNDU1YmE3OWYyYTA2MzI0MmI3MmM1MTQ5OWEyMDg0OWU4NjkzNWYxMDhkYzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxZGY2Y2IxYWI1NjM3YTJmMWQ1YzM4OGRjOTg2Y2Q4MDlmZjJmZmE5NDU3MjFhZGYwYjhjNjg5YjViNzk1Y2QifQ"
+          "resource": "repo://.github/workflows/verify.yml#L1-L95",
+          "version": "repo-lines-v1:sha256:8a44e393a4a024b0529469137c2aeaccefafd8ab6ea1ee18156300a877e676b9:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZGJiNTkxYThkNTY2YTBhZDU5NjM4ZDE3NjY5N2E2OWJlNzNjOWQ2MDQ3YjM4N2VjYjk1NjRiYzc1NzFiMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyOWMwMGY0NTA1MDNlMjJiNGQ0OGJkZWU1ZDhmZjRiY2QyNzBlOGVlNWJjMjUwYTQ0MGU5NzVmYzI1ZDA2NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_9e8a3a728d734747b6bf69d659b02e7a",
-      "statement": "The UI smoke test serves the repo through the shared static server, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, checks tips and the demo badge, and fails on page errors, console errors or failed local requests, with a 240 second timeout.",
+      "statement": "The UI smoke test serves the repo through the shared static server, injects a fixture and the fake db into headless Chromium, clicks every tab with a db write, checks tips and the demo badge, fails on page errors, console errors or failed local requests, has a 240 second timeout, and can run a subset of scenarios chosen by UI_SMOKE_SHARD.",
       "evidence": [
         {
-          "resource": "repo://tests/e2e/ui-smoke.ts",
-          "version": "repo-file-v1:sha256:9059bf33faa33c6442e9362a97ba1ec42c71125b53c8f99b489cae61680ccd73"
+          "resource": "repo://tests/e2e/ui-smoke.ts#L15-L30",
+          "version": "repo-lines-v1:sha256:61112caf5b52481b50b9a68c08ba8ef82f7f832cc19cff27fe18a38f28f7b645:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxODQ0NjU1OThkZTI4ZTU3ZTVmMmFhNjNhYTg2YzYwZDVlMWZmZTFjZDAzMDY3ZDlhMTE5YzYzZTBiYmIwOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMzE1MTMwNGI4MTJmZDU0MzYxNDI3NWFmNGQyZjUwZDdkOTVkMGM5YzY5MTEwZGU4NmU0MzQ1NjVjODZiYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3MDcxMzZlM2VkYjZiOWU0ODgzZmZkMGYwMTBhNmE0YTQ3ZjFmYTBmODNjNTQ1ZGZiMmFhMjQyYjJhZmUxMzcifQ"
         }
       ]
     },
@@ -79,6 +79,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T21:23:12.556Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }
