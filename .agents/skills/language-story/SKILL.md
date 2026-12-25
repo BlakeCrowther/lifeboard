@@ -5,11 +5,11 @@ description: Run an interactive story or audio-style episode in the language the
 
 # Language story
 
-A short interactive story or podcast-style episode in the language the owner is learning. Claude narrates and plays the characters, the owner answers in the target language (or asks for help), and the episode ends by offering to put the owner's gaps into the lessons pool, where spaced review takes over. Practice first, flashcards only for what actually tripped them up.
+A short interactive story or podcast-style episode in the language the owner is learning. The agent narrates and plays the characters, the owner answers in the target language (or asks for help), and the episode ends by offering to put the owner's gaps into the lessons pool, where spaced review takes over. Practice first, flashcards only for what actually tripped them up.
 
 ## 0. Learner profile
 
-Read `checks/language_profile` on the live board (ArtifactData `get`). Shape of `value`:
+Read `checks/language_profile` on the live board (the board data tool, as `lesson-make` does). Shape of `value`:
 
 ```json
 {
