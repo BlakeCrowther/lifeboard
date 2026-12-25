@@ -7,7 +7,7 @@ This file is a template. Nothing runs until someone registers it; the `widget-se
 - The board pokes the task when something changes, so the schedule is only the backup for changes made away from the board (another device, an agent) and for the new day. Daily just before the owner wakes is enough: `CRON_TZ=<tz> 41 5 * * *`. More often costs one short run each: every 2 hours in the day (`CRON_TZ=<tz> 41 7-23/2 * * *`, 9 runs a day) or hourly (`CRON_TZ=<tz> 41 7-23 * * *`, 17).
 - The cheapest model the task can pick does the job: it reads, shortens titles and publishes one or two small files.
 - Which repo: none. Connectors: none (it uses the Artifacts tools only).
-- Where it runs: each run can open its own thread; the prompt has it resolve its thread when everything worked.
+- Where it runs: each run can open its own thread; the prompt has it stay silent when everything worked (no message, no summary), resolve its thread and end quietly, and speak up only when a step fails.
 
 ## Prompt (paste as the task's prompt)
 
@@ -29,5 +29,5 @@ Each task is {"title"}: the task's typed_title or title, shortened by you to 22 
 
 4. For each widget: read_file its current data.json. If it equals yours in every key but "at", do not publish it. Else write yours to a new folder in your working directory, get_artifact for its current version, and publish_files with slug, base_version that version, mode "patch", label "Data", and files [{"as": "data.json", "path": the absolute path}]. Publish only data.json, never another file. On a version conflict, get_artifact again and retry once.
 
-5. Post one short line (what you published, or that nothing changed). If you run in a project thread and everything worked, resolve your own thread so it doesn't clutter the project. If a step failed, leave it open and say what failed.
+5. Stay silent on success. If everything worked (published or unchanged), post no message, send nothing to the coordinator and write no summary: if you run in a project thread, resolve your own thread (set_thread_resolved with resolved true) and end your turn with no_reply_needed. Only if a step failed, leave the thread open and post one short message saying what failed.
 ```
