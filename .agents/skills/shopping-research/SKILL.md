@@ -9,7 +9,7 @@ Find the item that fits the owner's priorities, check whether today's price is r
 
 ## 0. Buyer profile
 
-Read `checks/shopping_profile` on the live board (ArtifactData `get`). Shape of `value`:
+Read `checks/shopping_profile` on the live board (the board data tool, as `lesson-make` does). Shape of `value`:
 
 ```json
 {
@@ -42,7 +42,7 @@ Read `checks/shopping_profile` on the live board (ArtifactData `get`). Shape of 
 
 ### Tools
 
-Retailers and review sites often block plain fetchers, and prices from search snippets are often stale or for a different variant. Prefer, in order: the owner's real browser if connected, a built-in browser, then web search and fetch. Read pages only; never sign in. Never quote a price from memory: every price cites a page opened today, otherwise mark it "unverified". With no browser at all, say once at the top that prices were not checked live.
+Retailers and review sites often block plain fetchers, and prices from search snippets are often stale or for a different variant. Prefer, in order: a real browser session if one is connected, any built-in browser tool, then web search and fetch (use whichever your agent has). Read pages only; never sign in. Never quote a price from memory: every price cites a page opened today, otherwise mark it "unverified". With no browser at all, say once at the top that prices were not checked live.
 
 If a page shows a bot check, wait a few seconds; never click through or solve it, skip that source instead.
 
