@@ -19,15 +19,17 @@ Read `checks/language_profile` on the live board (the board data tool, as `lesso
   "interests": ["food", "travel"],
   "dialect": "<a region or variety, or \"no preference\">",
   "style": "<e.g. formal, casual, slangy, or \"no preference\">",
-  "help": "gentle"
+  "help": "gentle",
+  "corrections": "<recap, light or every, or \"no preference\">"
 }
 ```
 
 - `level` is a CEFR level (A1 to C2) or plain words ("beginner").
-- `help` is `gentle` (hints and translations on request), `immersive` (target language only, gestures and rephrasing) or `coach` (correct every slip as it happens).
+- `help` is `gentle` (hints and translations on request) or `immersive` (target language only, gestures and rephrasing). It covers hints only; `corrections` covers mistakes. An older profile's `coach` reads as `gentle` with `corrections: "every"`.
+- `corrections` is how much to correct the owner's mistakes during the story: `recap` (none mid-story, all of them in the recap), `light` (fix only a slip that changes the meaning, in one line) or `every` (fix every slip in one line as it happens). `"no preference"` means `recap`. Every slip still goes in the recap whatever the level.
 - `dialect` is the regional variety to speak. `style` is the register of the stories and of what the owner learns: `formal`, `casual`, `slangy` or the owner's own words. Either can be `"no preference"`; section 2 says how they are used.
 - If there is no profile, ask the questions above in one message, offer defaults, and save the answer with `set` and an `updated_at` in ms. Never invent a language or level.
-- If the profile lacks `style` or `dialect`, ask for the missing one or ones once, in the same message as the premise offer (step 1), or on its own if the owner already gave a premise: "Do you have a preferred style for the stories and what you learn, such as formal, casual or slangy? And is there a dialect you'd like, such as a particular country or region?" Save the answer, even `"no preference"`, with `update` and `if_version` from your read, sending the whole `value` with the new fields added and a fresh `updated_at`. If the owner has already said they want none, save `"no preference"` without asking. The owner can change either one any time by asking.
+- If the profile lacks `style`, `dialect` or `corrections`, ask once, only for the missing ones, in the same message as the premise offer (step 1), or on its own if the owner already gave a premise: "Do you have a preferred style for the stories and what you learn, such as formal, casual or slangy? And is there a dialect you'd like, such as a particular country or region? How much should I correct you as we go: not until the recap, only mistakes that change the meaning, or every slip?" Save the answer, even `"no preference"`, with `update` and `if_version` from your read, sending the whole `value` with the new fields added and a fresh `updated_at`. If the owner has already said they want none, save `"no preference"` without asking. The owner can change any of them any time by asking.
 
 An owner learning several languages: ask which one, and keep one profile doc per language (`checks/language_profile` for the first, `checks/language_profile_<code>` after).
 
@@ -41,7 +43,7 @@ Offer two or three premises tied to `interests`, one line each (a missed train i
 - Each turn ends with something for the owner to do: answer, choose, or ask. Keep the story moving when they ask for help, then return to it.
 - Follow `help`. In `gentle` mode, put a short translation or hint in parentheses only when asked, or after two misses in a row.
 - Quietly note, in your own working list, three kinds of thing: **slips** (a wrong word, ending, gender, order or tense, with the corrected form), **asks** (words or phrases the owner asked about or had you translate) and **wins** (a hard thing they got right, worth a line of praise).
-- Do not interrupt the story for grammar lectures. Under `coach` help, fix a slip in one line and carry on.
+- Do not interrupt the story for grammar lectures. Correct mid-story only as `corrections` says, in one line, then carry on.
 - Use the `dialect` for vocabulary and spelling, and the `style` for register: word choice, how formal the characters are with each other, and how much slang appears. The recap and the lessons use the same dialect and style for the target-language text; English asides and lesson wording follow the board's voice, as `lesson-make` says. With `"no preference"`, use a neutral, widely understood variety at an everyday register. When the owner supplies an audio tool or voice, say lines in short turns; otherwise text is fine.
 
 ## 3. Wrap up
