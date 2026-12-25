@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ffcfe990daab964179f648e80caa6a9fde695320559e67f8720a703e19fd909b",
+  "pageVersion": "sha256:0a3eb4ca5af9b4263c136f6664494c5f3aae427c71e76ae1c39823697c7e9771",
   "claims": [
     {
       "id": "claim_f7b02b3cfc9f415f9550dae1c1e98d27",
@@ -25,7 +25,7 @@
           "version": "repo-lines-v1:sha256:2936634c1c99df796e11f8983a2846f745050a98e66ddb23257dfd57649deebc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmZjY0ZjU1MGJkYzQzMDY2NzY2MGFkYWIwNjU5ZmEzY2RmZjZjYTY3NjQ5ZWM1ZjU1ODA0M2ZlNDk0ZTBkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhkYjc0NjA4MTgyY2I3Y2E0ZDlmYmE0OWEzOTQ5OWE3ZjM5MDdiNGVhMDMzYjE0OTJhZDVjZjBiZWVlZWNlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTdkZjc3OWVmN2RiODlkYzlmNWIxMGU4MWVlOWIzNmFhYWJmYjdlZGIyZDg2ZTQ3MjczMDdhNDFmMGQ4MDdiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBhNGI4ZDk1MjhhMjAxOGUyZmFiZTlmNTA5MmMxMzc0YTRjNDM4Y2ZhNTk1YTFhNzc5MmZjZDNjOGM5OTZhMiJ9"
         },
         {
-          "resource": "repo://src/packages/ecosystem/lib/ecosystem.ts#L352-L358",
+          "resource": "repo://src/packages/ecosystem/lib/ecosystem.ts#L355-L361",
           "version": "repo-lines-v1:sha256:e44d8cb9940e03c3e0d0eb98905abed76301128b0798429cf076202ea6751626:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZlMGJiMjViMGNlYTIzYTgxMGQ5YWRkYjdjNWYzMjA3MjU2MDQ5ZGU0ODExMTNlNmQ2NDlkYjI3NjIzOTgzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI2NTJjZTdkOWU0NWIwOTE0MjM3YTI3N2VkN2E1ZjIyOGI1MmJjYmJmZDQ1OWZlMjVkNDc3NzNjZTE5NWFiNyJ9"
         }
       ]
@@ -115,10 +115,24 @@
           "version": "repo-lines-v1:sha256:fc0f552efdbd82cb4608ab685f957dc4da839ace8fd9b12628a0b6e0642014b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YTNhNTk4MTYwMzk5MTJhYmMxMDk0NjBlM2RhNWYwYjZlNGI4NDU1NDE1ODBkODg5YTNhNjA2YTFkMmMxNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NWUyOGE1NWNlMDI1ZWNhZjU0ZTRhNzZhYjc1ODUxYjNlOGQ1YzU1ZTJjODcyOTViMWYxN2Q5NjdmM2QwNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5YTQ5MzFmMGI4ZWMzZDVkN2FmZmFiZDM3OTUxMTcxNDQ2ZWMzZjU2NzY5N2Y1MmU1NDZlMzE5YWZiMTE2ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NDY4NmNlODZkMmVlMmM1Y2JmOTEzNTdmZDUyZTk2OGVjYzEyMWM5N2ZkZGM2OTRiOTkxOTllZjc0ZWQ5OTQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c9441eeef64d454da8affc9e42ee8791",
+      "statement": "Mounting the Ecosystem card into a new slot (which a board re-render creates) triggers an immediate engine redraw so the moved canvas does not show empty until the next animation frame.",
+      "evidence": [
+        {
+          "resource": "repo://src/packages/ecosystem/lib/ecosystem.ts#L322-L328",
+          "version": "repo-lines-v1:sha256:37a7c3b69cc2c5fb8d38969fde5ec7c25817406f9d361848001f017e9e7b2fac:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZiZTI2NTcwZTE3ZDM0Yjg2NzNhYTIwNDgzOGZkMmZlMTU0ZTFmNjU4ZDM4YjFjMmRhNTU5MTk1NmYzZGJmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U2ZjdlYWYxNDljZWIyY2ViNmM2ZjZmMTE0NmM4MjM4MWIwOTlkNTBiZTE5ODMzZTU5NTdiY2ZlOTM0ODJlNyJ9"
+        },
+        {
+          "resource": "repo://src/packages/ecosystem/lib/engine.ts#L1548-L1556",
+          "version": "repo-lines-v1:sha256:8001ee1e22f597c45c9bb30ba3296a7fbab50a8afff3bf4423c36d4016914566:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQxZGUwOWQxOWM1NzM5Njg1Njg4ZjY3NTQ5MWQzMTJlNDgzMzEzZDMyZjI4OGFjOTI0Njc3ZDFmMzI3NjljMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU1OWZhODJhYzQ1NDQxZGI2ZjJjOTJmMDQxZTdiYjI1NjA3MWIyMjU0YjMzYTA2ZmZlYTAxMzEwMDFhMWNkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE1MjY2NjdiNzcyNzk5MGI5ZWQwMWQ1MjE2NmVmMTgyNDc1NmM3Y2ZhNTliNjdkMDI2ZjdmYTEzZGY4YWM0NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T17:16:51.984Z"
+    "at": "2026-12-20T17:06:25.583Z"
   }
 }

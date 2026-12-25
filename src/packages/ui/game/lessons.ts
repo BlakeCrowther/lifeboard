@@ -20,17 +20,25 @@ import {
   type LessonRules,
   type PoolStats,
 } from "../../game/index.ts";
-import { useDb } from "../shared/artifact-runtime.ts";
+import { errorCode, sampleOrNull, useDb } from "../shared/artifact-runtime.ts";
 import { clock, weekdayShortName } from "../shared/clock.ts";
 import { escapeHtml, plural } from "../shared/format.ts";
 import { goLink } from "../shared/sections.ts";
 import { icon } from "../shared/icons.ts";
-import { ecosystemOn } from "../shared/prefs.ts";
+import { assistantSpeed, ecosystemOn } from "../shared/prefs.ts";
 import { render, scheduleRender } from "../shared/redraw.ts";
 import { store } from "../shared/state.ts";
 import { toast } from "../shared/toast.ts";
 import { lessonAnswered } from "./game.ts";
 import { playCue } from "../shared/theme.ts";
+import { voiceSuffix } from "../shared/voice.ts";
+import type { ReviewChoice, ReviewState } from "../lesson-review.ts";
+
+/** The review view, loaded with the deck: the review's code (view, prompt, reply reader) stays out of the page's first load. */
+type ReviewModule = typeof import("../lesson-review.ts");
+let reviewModule: ReviewModule | null = null;
+const loadReview = async (): Promise<ReviewModule> =>
+  (reviewModule ??= await import("../lesson-review.ts"));
 
 type StoredLesson = CollectionDoc<"lessons"> & { id: string };
 type StoredSource = CollectionDoc<"sources"> & { id: string };
@@ -47,6 +55,8 @@ export const lessonRun = {
   position: 0,
   /** a recall card's answer, shown before moving on */
   feedback: null as { rung: Rung; right: boolean } | null,
+  /** a typed recall answer waiting for the owner's call: nothing is saved until Got it or Again */
+  review: null as ReviewState | null,
   /** cards answered this deck */
   answered: 0,
   /** Today's quiet row (no cards due) shows the pool summary */
@@ -333,7 +343,9 @@ function lessonBody(): string {
       ? `<p class="les-n">${escapeHtml(r["note"])}</p>`
       : "";
   let body: string;
-  if (fb)
+  const rv = lessonRun.review;
+  if (rv && reviewModule) body = reviewModule.reviewHtml(rv, escapeHtml, note);
+  else if (fb)
     body = `<p class="les-p">${escapeHtml(r.prompt)}</p><p class="les-fb ${fb.right ? "good" : "bad"}">${fb.right ? "Right." : `Not quite. It's <b>${escapeHtml(String(r.answer).split("|")[0])}</b>.`}</p>${note}<div class="les-acts"><button class="btn primary" data-act="les-next">Next</button></div>`;
   else if (f === "tap")
     body = `<blockquote class="les-q">${escapeHtml(r.prompt)}</blockquote>${note}<div class="les-acts"><button class="btn primary" data-act="les-act" data-val="advance">Got it</button><button class="btn" data-act="les-act" data-val="again">Again</button></div>`;
@@ -345,9 +357,10 @@ function lessonBody(): string {
         : `<form class="les-f" data-form="les-recall"><label class="sr" for="lesIn">Your answer</label><input id="lesIn" name="v" autocomplete="off" placeholder="Your answer" enterkeyhint="done"><span class="les-acts"><button class="btn primary" type="submit">Check</button><button class="btn" type="button" data-act="les-act" data-val="again">Again</button></span></form>`);
   else
     body = `<p class="les-p">${escapeHtml(r.prompt)}</p><form class="les-f" data-form="les-apply"><label class="sr" for="lesIn">Where could you use this?</label><textarea id="lesIn" name="v" rows="3" placeholder="One line: where could you use this today?"></textarea><span class="les-acts"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="les-act" data-val="again">Again</button></span></form>`;
-  const more = fb
-    ? ""
-    : `<details class="les-more"><summary>More</summary><button class="link" data-act="les-act" data-val="skip">Skip today</button><button class="link" data-act="les-act" data-val="flag">${l.flagged ? "Flagged" : "Flag as unclear"}</button><button class="link" data-act="les-act" data-val="drop">Drop it</button></details>`;
+  const more =
+    fb || rv
+      ? ""
+      : `<details class="les-more"><summary>More</summary><button class="link" data-act="les-act" data-val="skip">Skip today</button><button class="link" data-act="les-act" data-val="flag">${l.flagged ? "Flagged" : "Flag as unclear"}</button><button class="link" data-act="les-act" data-val="drop">Drop it</button></details>`;
   return `<div class="les-body"><div class="les-dots" aria-label="Card ${String(lessonRun.position + 1)} of ${String(total)}">${dots}</div>${kicker}${body}${more}</div>`;
 }
 
@@ -355,9 +368,12 @@ export function focusLessonInput(): void {
   document.getElementById("lesIn")?.focus();
 }
 export function openLessons(): void {
+  /* a preload: Check loads it again and says so if it still fails */
+  loadReview().catch(() => undefined);
   lessonRun.deck = todaysDeck();
   lessonRun.position = 0;
   lessonRun.feedback = null;
+  lessonRun.review = null;
   lessonRun.answered = 0;
   render();
   focusLessonInput();
@@ -365,11 +381,13 @@ export function openLessons(): void {
 export function closeLessons(): void {
   lessonRun.deck = null;
   lessonRun.feedback = null;
+  lessonRun.review = null;
   render();
 }
 export function nextLesson(): void {
   lessonRun.position++;
   lessonRun.feedback = null;
+  lessonRun.review = null;
   render();
   focusLessonInput();
 }
@@ -380,28 +398,94 @@ export function pickLessonChoice(index: number): void {
   if (r)
     void answerCurrentLesson(
       isRightAnswer(r.choices?.[index], r.answer) ? "advance" : "wrong",
+      undefined,
+      true,
     );
 }
-/** A typed recall answer. */
-export function checkLessonAnswer(text: string): void {
+/** A typed recall answer: shown beside the stored one for the owner to judge; nothing is saved yet. */
+export async function checkLessonAnswer(text: string): Promise<void> {
   const l = currentLesson(),
     r = l && rungNow(l);
-  if (text && r)
-    void answerCurrentLesson(
-      isRightAnswer(text, r.answer) ? "advance" : "wrong",
-      text,
+  if (!text || !r) return;
+  try {
+    await loadReview();
+  } catch {
+    toast("Could not open the review. Try again.");
+    return;
+  }
+  /* the card may have moved on while the review loaded */
+  if (currentLesson()?.id !== l.id) return;
+  const review: ReviewState = {
+    rung: r,
+    typed: text,
+    matches: isRightAnswer(text, r.answer),
+    canAsk: false,
+    sample: null,
+    asking: false,
+    error: "",
+    claude: null,
+  };
+  lessonRun.review = review;
+  render();
+  void sampleOrNull().then((sample) => {
+    if (!sample || lessonRun.review !== review) return;
+    review.sample = sample;
+    review.canAsk = true;
+    render();
+  });
+}
+/** Got it or Again on a typed answer under review: the owner's call is what is saved, with the text. */
+export function decideLesson(choice: ReviewChoice): void {
+  const review = lessonRun.review;
+  if (review) void answerCurrentLesson(choice, review.typed);
+}
+/** Ask Claude (the board's quick speed) whether the typed answer is right in substance; its suggestion only moves the highlight. */
+export async function askClaudeAboutAnswer(): Promise<void> {
+  const review = lessonRun.review,
+    sample = review?.sample;
+  if (!review || !sample || review.asking) return;
+  review.asking = true;
+  review.error = "";
+  render();
+  try {
+    review.claude = await (
+      await loadReview()
+    ).askAboutAnswer(
+      sample,
+      {
+        prompt: review.rung.prompt,
+        answer: String(review.rung.answer),
+        typed: review.typed,
+      },
+      voiceSuffix("\n"),
+      assistantSpeed("quick"),
     );
+  } catch (e) {
+    const code = errorCode(e);
+    review.error =
+      code === "rate_limited"
+        ? "Claude is busy right now. Try again in a minute."
+        : code === "not_granted"
+          ? ""
+          : "Claude couldn't review that.";
+    if (code === "not_granted") review.canAsk = false;
+  }
+  review.asking = false;
+  if (lessonRun.review === review) render();
 }
 
 /** One action on the current card: the game package's answerLesson() moves level/due/state; writes the lesson and a lesson_answers doc. */
 export async function answerCurrentLesson(
   action: LessonAction | "flag",
   text?: string,
+  /** a recall choice the page graded: show Right. or Not quite. before moving on */
+  graded = false,
 ): Promise<void> {
   const id = lessonRun.deck?.[lessonRun.position],
     l = id ? lessonRun.lessons[id] : undefined;
   if (!id || !l) return;
   const r = rungNow(l);
+  lessonRun.review = null;
   const { id: _id, ...stored } = l;
   const body: CollectionDoc<"lessons"> = stored;
   if (action === "flag") body.flagged = true;
@@ -445,7 +529,7 @@ export async function answerCurrentLesson(
   if (action === "advance") playCue("lesson");
   if (action === "advance" && body.state === "graduated")
     toast("Lesson graduated");
-  if (r?.format === "recall" && (action === "advance" || action === "wrong"))
+  if (r && graded && (action === "advance" || action === "wrong"))
     lessonRun.feedback = { rung: r, right: action === "advance" };
   else if (action !== "flag") {
     lessonRun.position++;

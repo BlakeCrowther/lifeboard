@@ -1,25 +1,139 @@
-import { readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { validate } from "../src/packages/db/schema.ts";
+import { inPublicTemplate } from "./check-public-board.ts";
 import {
   BATCH_SIZE,
   batches,
   buildDocs,
+  DEMO_SKIPS,
+  demoGaps,
   invalidDocs,
   isRealDate,
+  loadSeed,
+  pageCheckIds,
   reconcile,
   todayIn,
   zonedInstant,
 } from "./demo-seed.ts";
 
-const seed = JSON.parse(
-  readFileSync(new URL("../demo/seed.json", import.meta.url), "utf8"),
-) as Parameters<typeof buildDocs>[0];
+/* the seed as this checkout builds it: a board copy's demo/seed.local.json merged in */
+const { seed, skips } = loadSeed();
 
 describe("demo seed", () => {
   const ops = buildDocs(seed, "2026-11-25");
 
   it("makes only documents the db schemas accept", () => {
     expect(invalidDocs(ops)).toEqual([]);
+  });
+
+  /* every checkout: each collection and checks doc has demo data or a written reason (a copy's in seed.local.json) */
+  it("every collection and checks doc has demo data, or a reason to skip it", () => {
+    expect(
+      demoGaps(ops, skips),
+      "run demo-board to decide: add made-up rows (demo/seed.json in the template, demo/seed.local.json in a board copy), or a reason to skip it",
+    ).toEqual({ collections: [], checks: [] });
+  });
+
+  it.runIf(inPublicTemplate())(
+    "template: no seed.local.json, so every skip is in DEMO_SKIPS",
+    () => {
+      expect(
+        existsSync(new URL("../demo/seed.local.json", import.meta.url)),
+        "demo/seed.local.json belongs to a board copy, never the template",
+      ).toBe(false);
+    },
+  );
+
+  it("DEMO_SKIPS names nothing the seed already covers", () => {
+    const seeded = new Set(ops.map((o) => `${o.collection}/${o.doc_id}`)),
+      collections = new Set(ops.map((o) => o.collection));
+    expect(
+      Object.keys(DEMO_SKIPS.collections).filter((c) => collections.has(c)),
+    ).toEqual([]);
+    expect(
+      Object.keys(DEMO_SKIPS.checks).filter((id) => seeded.has(`checks/${id}`)),
+    ).toEqual([]);
+  });
+
+  it("finds the checks docs the page reads", () => {
+    expect([...pageCheckIds()]).toEqual(
+      expect.arrayContaining(["profile", "ui_prefs", "riddles", "fin-1"]),
+    );
+    expect([...pageCheckIds()]).not.toContain("fin-2");
+    expect([...pageCheckIds()]).toEqual(expect.arrayContaining(["appt-1"]));
+  });
+
+  it("names a gap until it is seeded or skipped", () => {
+    const tasksOnly = ops.filter((o) => o.collection === "tasks");
+    const gaps = demoGaps(tasksOnly, DEMO_SKIPS, ["ui_prefs"]);
+    expect(gaps.collections).toContain("habits");
+    expect(gaps.collections).not.toContain("day_results");
+    expect(gaps.checks).toEqual(["ui_prefs"]);
+    expect(
+      demoGaps(
+        tasksOnly,
+        { collections: {}, checks: { ui_prefs: "kept off this demo" } },
+        ["ui_prefs"],
+      ).checks,
+    ).toEqual([]);
+  });
+
+  it("merges a board copy's seed.local.json over the seed, with its own skips", () => {
+    const dir = mkdtempSync(join(tmpdir(), "demo-seed-"));
+    cpSync(
+      new URL("../demo/seed.json", import.meta.url),
+      join(dir, "seed.json"),
+    );
+    writeFileSync(
+      join(dir, "seed.local.json"),
+      JSON.stringify({
+        profile: { name: "Robin" },
+        habits: [
+          {
+            id: "habit-swim",
+            name: "Swim",
+            target_per_week: 2,
+            sessionDays: [-1],
+          },
+        ],
+        history: [2, 2],
+        collections: {
+          logs: [
+            {
+              id: "log-swim",
+              kind: "swim",
+              date: { day: -1 },
+              created_at: { at: -1 },
+            },
+          ],
+        },
+        skip: { collections: { time_budgets: "kept off this demo" } },
+      }),
+    );
+    const { seed: merged, skips } = loadSeed(pathToFileURL(dir + "/"));
+    expect(merged.profile).toMatchObject({ name: "Robin", demo: true });
+    expect(merged.habits.map((h) => h.id)).toEqual([
+      ...seed.habits.map((h) => h.id),
+      "habit-swim",
+    ]);
+    expect(merged.history).toEqual([2, 2]);
+    const row = buildDocs(merged, "2026-11-25").find(
+      (o) => o.doc_id === "log-swim",
+    );
+    expect(row?.data).toEqual({
+      kind: "swim",
+      date: "2026-11-24",
+      created_at: Date.parse("2026-11-24T12:00:00Z"),
+    });
+    expect(validate("logs", row?.data ?? {})).toBeFalsy();
+    expect(skips.collections).toMatchObject({
+      time_budgets: "kept off this demo",
+      day_results: DEMO_SKIPS.collections.day_results,
+    });
   });
 
   it("seeds made-up memory notes for the Memory view", () => {
@@ -88,7 +202,7 @@ describe("demo seed", () => {
         ]),
       ],
       ["checks", new Map([["profile", 3]])],
-      ["logs", new Map([["l1", 1]])],
+      ["day_results", new Map([["2026-11-20", 1]])],
     ]);
     const out = reconcile(ops, existing);
     expect(out.find((o) => o.doc_id === "task-walk")).toMatchObject({
@@ -129,9 +243,6 @@ describe("demo calendar", () => {
     );
   });
   it("saves the seed's events as a calendar snapshot", () => {
-    const seed = JSON.parse(
-      readFileSync(new URL("../demo/seed.json", import.meta.url), "utf8"),
-    ) as Parameters<typeof buildDocs>[0];
     const cal = buildDocs(seed, "2026-12-11").find(
       (o) => o.collection === "snapshots" && o.doc_id === "calendar",
     );

@@ -11,6 +11,24 @@ export const isPublicTemplate = (
   githubRepository === "BlakeCrowther/lifeboard" ||
   /[:/]BlakeCrowther\/lifeboard(\.git)?\/?$/.test(origin.trim());
 
+const git = (...args: string[]): string => {
+  try {
+    return execFileSync("git", args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+};
+
+/** True when this checkout is the public template (its origin, or GITHUB_REPOSITORY in CI). */
+export const inPublicTemplate = (): boolean =>
+  isPublicTemplate(
+    git("remote", "get-url", "origin"),
+    process.env["GITHUB_REPOSITORY"],
+  );
+
 /** Tracked board files that must not be in this checkout, or none. */
 export const forbiddenBoardFiles = (
   tracked: string[],
@@ -22,16 +40,6 @@ export const forbiddenBoardFiles = (
     : [];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const git = (...args: string[]): string => {
-    try {
-      return execFileSync("git", args, {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }).trim();
-    } catch {
-      return "";
-    }
-  };
   const origin = git("remote", "get-url", "origin");
   const bad = forbiddenBoardFiles(
     git("ls-files", "models/board").split("\n").filter(Boolean),
