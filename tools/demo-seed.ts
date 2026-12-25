@@ -141,6 +141,8 @@ export const DEMO_SKIPS = {
   checks: {
     game_status:
       "the page writes it from the derived game on every load (the daily routine's queue and the nudge)",
+    home_build:
+      "a link to one of the owner's own artifacts; a demo has none to show, so its Life card stays hidden",
   },
 } as const satisfies Skips;
 
@@ -178,7 +180,8 @@ export function loadSeed(dir: URL = new URL("../demo/", import.meta.url)): {
   };
 }
 
-/** Every checks doc id the page names in `src`, tests left out: store.get/put/patch/create("checks", "<id>"), and each
+/** Every checks doc id the page names in `src`, tests left out: store.get/put/patch/create("checks", "<id>"),
+    model.checks["<id>"], and each
     Life checklist's first step key (`checklist(title, intro, ["<key>", ...], ...)`, one checks doc per step). */
 export function pageCheckIds(
   src: string = fileURLToPath(new URL("../src", import.meta.url)),
@@ -188,6 +191,8 @@ export function pageCheckIds(
     if (f.endsWith(".ts") && !f.includes("tests")) {
       const text = readFileSync(join(src, f), "utf8");
       for (const m of text.matchAll(/\(\s*"checks",\s*"([a-z_]+)"/g))
+        if (m[1]) ids.add(m[1]);
+      for (const m of text.matchAll(/\bchecks\??\.?\[\s*"([a-z_]+)"\s*\]/g))
         if (m[1]) ids.add(m[1]);
       /* a checklist stands or falls by its first step's doc: later steps unticked is a fine demo */
       for (const m of text.matchAll(/checklist\([^[]*\[\s*"([a-z0-9_-]+)"/g))
