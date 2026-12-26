@@ -316,12 +316,6 @@ export const COLLECTION_SCHEMAS = {
     date: dateString,
     created_at: num,
   }),
-  /* a snapshot of one Claude memory note, written by the memory-sync skill (GLOSSARY "Memory view"). store:
-     "account", "project:<name>" or "claude-code:<repo>"; path: the note's path inside its store, unique per store.
-     body: the note's text, or null when its folder is not opted in (checks/memory_sync), so the board shows the title
-     only. kind: memory (Claude curates it; gets cleanup ideas) or casual (Claude may know it; never gets them).
-     links: paths of other notes in the same store this one links to. updated: when the note last changed (ms);
-     synced_at: when this snapshot was taken (ms). */
   /* the morning-briefing skill's log of fun facts already told, so none repeat (one doc per episode) */
   fun_facts: z.looseObject({
     day: dateString,
@@ -329,6 +323,12 @@ export const COLLECTION_SCHEMAS = {
     fact: z.string(),
     one_liner: z.string(),
   }),
+  /* a snapshot of one Claude memory note, written by the memory-sync skill (GLOSSARY "Memory view"). store:
+     "account", "project:<name>" or "claude-code:<repo>"; path: the note's path inside its store, unique per store.
+     body: the note's text, or null when its folder is not opted in (checks/memory_sync), so the board shows the title
+     only. kind: memory (Claude curates it; gets cleanup ideas) or casual (Claude may know it; never gets them).
+     links: paths of other notes in the same store this one links to. updated: when the note last changed (ms);
+     synced_at: when this snapshot was taken (ms). */
   memory_notes: z.looseObject({
     store: z.string().check(z.minLength(1)),
     path: z.string().check(z.minLength(1)),
@@ -455,7 +455,7 @@ export type CollectionDoc<C extends CollectionName> = z.infer<
 >;
 export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
 
-/* Game and lesson collections the page reads on demand; the store never listens to them. */
+/* Collections the store never listens to: game and lesson ones the page reads on demand, and skill logs it never reads. */
 export const OPTIONAL_COLLECTIONS = [
   "visitors_met",
   "keepsakes",

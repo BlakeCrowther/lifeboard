@@ -31,16 +31,16 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
 - `minutes` sets the length, at about 130 spoken words a minute (10 minutes is about 1,300 words). Default 10.
 - `news_mix` is what the news part covers: world news, the owner's country, local news for a place, or a mix ("mostly country, some local"). `"no preference"` means world news.
 - `segments` are what comes after the news, each a name and one line of angle ("sport: just results, no transfer gossip"). Default: technology (real progress, credible risks and forecasts, in plain words) and nothing else.
-- `sources` are outlets to lean on and how to balance them. They are never the only outlets allowed: use any other credible outlet a story needs. `"no preference"` means wire services and major public broadcasters, balanced across the political spectrum.
+- `sources` are outlets to lean on and how to balance them. `"no preference"` means wire services and major public broadcasters, balanced across the political spectrum.
 - `fun_fact_topics`: the categories the fun fact rotates through. Default: engineering, space, biology, psychology, economics, power and infrastructure, history of inventions.
 - `quiz`: one closing question about the fun fact. Default `true`.
-- `lesson_cards`: `off`, `show_first` (show the cards and add them after a yes; the default) or `just_add`.
+- `lesson_cards`: `off`, `show_first` (the default) or `just_add` (section 4).
 - Wording follows the board's Voice (GLOSSARY "Voice"); the briefing has no style setting of its own. Facts, names and numbers stay exact.
 - Read the owner's name from `checks/profile` to greet them, if it is set. Never ask for it here.
 
 If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on the fun fact, and offer lesson cards when you ask follow-up questions, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
 
-If the profile lacks a field, ask only for that one, in one line before writing, and save it with `update` and `if_version` from your read, sending the whole `value` with the field added and a fresh `updated_at`. If the owner has already said they want none, save `"no preference"` without asking. The owner can change any of them any time by asking; save the change the same way.
+If the profile lacks a field, use its default for today's episode and ask for it in one line at the end, so the briefing never waits on a question. Save answers as `language-story` section 0 does: `update` with `if_version`, the whole `value` with the field added, `"no preference"` saved too, and never asked again unless the owner brings it up.
 
 ## 1. Format (speakable, no markdown in the spoken part)
 
@@ -74,12 +74,12 @@ The `fun_facts` collection (`src/packages/db/lib/schemas.ts`; optional, the page
 
 ## 4. Lesson cards (only after follow-up questions)
 
-Skip this when `lesson_cards` is `off`. Most mornings add no cards. Only when the owner follows up on the episode with real questions (by voice after the episode, or in chat) do the questions become cards, the way `language-story` turns stuck points into cards. Skip it if the owner just listens, or asks one passing question.
+Skip this when `lesson_cards` is `off`. Usually there are none: only when the owner follows up on the episode with real questions (by voice after the episode, or in chat) do the questions become cards, the way `language-story` turns stuck points into cards. One passing question is not enough.
 
-- Be very selective: 1 to 3 cards for the whole morning, never more (the briefing runs every day, so even one is fine), and only for what the owner asked about or got wrong, not the whole episode. Skip anything the owner already knew and trivia they didn't care about.
+- At most 3 cards for the whole morning, only for what the owner asked about or got wrong. Skip anything the owner already knew and trivia they didn't care about.
 - One idea per card. Name the chapter `YYYY-MM-DD: <fact title>`.
 - Source: one shared source, `sources/how-things-work` (type `note`, ladder `["recall","apply"]`, intervals `[1,3,7,14]`). Create it the first time, then reuse it.
-- Rows: follow `lesson-make` steps 5 and 6 (a `recall` prompt with a blank and a short answer, plus an `apply` prompt; `lessons/how-things-work-<nn>`, continuing the numbering). Validate them before writing.
+- Rows: follow `lesson-make` steps 5 and 6 (ids `lessons/how-things-work-<nn>`, continuing the numbering). Validate them before writing.
 - With `show_first`, show the cards and add them after a yes. With `just_add`, add them and say so. Mention in the episode file which cards were added.
 
 ## 5. Process

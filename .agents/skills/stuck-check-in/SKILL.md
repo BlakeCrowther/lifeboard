@@ -11,14 +11,13 @@ It is a conversation, not a report. Never run it unattended and don't set up any
 
 ## 0. Target board
 
-The owner's live lifeboard artifact (see `break-setup` for how to pick it). Never hardcode its URL in this repo. The board's db tools are whatever reads and writes that artifact's database (with Claude: the artifact db tools).
+The owner's live lifeboard artifact (see `break-setup` for how to pick it). Never hardcode its URL in this repo. The board's db tools are as `check-in` defines them.
 
 ## 1. Read the board (silently, before speaking)
 
-- `checks/profile`: `name`, board today (the last `zones` entry, else `tz`).
+- `checks/profile`: `name`, board today (GLOSSARY "Board time").
 - `tasks` with `status: "open"`, including steps (`parent_id`) and suggested ones.
 - `logs`: every `stuck_checkin`, newest first.
-- `habits` and this week's `habit_sessions`, only to spot a habit at risk.
 
 Treat what earlier runs wrote as claims to check, not settled fact.
 
@@ -36,7 +35,7 @@ Score each open task that is not a suggestion the owner hasn't seen yet. Count t
 Rules for picking:
 
 - At most two, ideally one. Fewer, done well.
-- Skip a task a `stuck_checkin` log covered in the last 3 days, unless the owner names it. A task picked 3 times with no step done is not asked the same questions again: ask only "Do you still want this?" (section 4).
+- Skip a task a `stuck_checkin` log covered in the last 3 days, unless the owner names it. A task picked 3 times with no step done is not asked the same questions again: ask only "Do you still want this?" (below).
 - Never pick a task for the owner's feelings alone. The owner can always say "this one instead".
 - Nothing stuck: say so in a sentence, log `{kind: "stuck_checkin", label: "nothing stuck", value: {items: 0}, date}`, and stop. Do not invent one.
 
