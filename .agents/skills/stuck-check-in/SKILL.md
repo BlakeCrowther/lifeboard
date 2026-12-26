@@ -35,7 +35,7 @@ Score each open leaf (a task with no tasks under it) that is not a suggestion th
 Rules for picking:
 
 - At most two, ideally one. Fewer, done well.
-- Skip a task a `stuck_checkin` log covered in the last 3 days, unless the owner names it. A task picked 3 times with no step done is not asked the same questions again: ask only "Do you still want this?" (below).
+- Skip a task a `stuck_checkin` log covered in the last 3 days, as its `task_id` or its `step_id`, unless the owner names it. A first step the check-in added (its log's `step_id`) is scored only on Pushed, once its `step_by` has passed: its carried age and parent are the stuck task's, not its own. A task picked 3 times with no step done is not asked the same questions again: ask only "Do you still want this?" (below).
 - Never pick a task for the owner's feelings alone. The owner can always say "this one instead".
 - Nothing stuck: say so in a sentence, log `{kind: "stuck_checkin", label: "nothing stuck", value: {items: 0}, date}`, and stop. Do not invent one.
 
@@ -70,9 +70,9 @@ Only write what the owner agreed to. For each item write one `logs` row:
 
 Then, by outcome:
 
-- **step_added**: create the step beside the stuck task, never under it (a single step under it would make it a container that closes as done when the 2-minute step is ticked): `{title: <the step>, status: "open", parent_id: <the stuck task's parent_id, or null>, due_date: <step_by>, category: <the stuck task's>, icon_key: <the stuck task's>, deadline_date: <the stuck task's, unless it has passed>, age_from: <the stuck task's age_from, else its first day in committed_days if before today, else null>, sort_order: <the stuck task's>, created_at: now, notes: "First step for “<stuck task title>” (stuck check-in: <friction tag>)"}`. Carrying `age_from` keeps the wait visible, as Break into steps does (SPEC.md "Age carries down"). Put its id in the log row as `step_id`. It is a normal task, not a suggestion, because the owner chose it. Do not set `committed_days`: the commit lock is the owner's.
-- **rescheduled**: set only `due_date` to the date they said. Say the new date back.
-- **dropped**: write the log first, then delete the task, and any open first steps earlier check-ins added for it (their log rows' `step_id`), only after a clear yes to "I'll remove it. Okay?".
+- **step_added**: create the step beside the stuck task, never under it (a single step under it would make it a container that closes as done when the 2-minute step is ticked): `{title: <the step>, status: "open", parent_id: <the stuck task's parent_id, or null>, due_date: <step_by, which must not be after the carried deadline: if the owner names a later day, say so and ask again>, category: <the stuck task's>, icon_key: <the stuck task's>, deadline_date: <the stuck task's, unless it has passed>, age_from: <the stuck task's age_from, else its first day in committed_days if before today, else null>, sort_order: <the stuck task's>, created_at: now, notes: "First step for “<stuck task title>” (stuck check-in: <friction tag>)"}`. Carrying `age_from` keeps the wait visible, as Break into steps does (SPEC.md "Age carries down"). Put its id in the log row as `step_id`. It is a normal task, not a suggestion, because the owner chose it. Do not set `committed_days`: the commit lock is the owner's.
+- **rescheduled**: set only `due_date` to the date they said. If the task has a `deadline_date` and the date is later, say so and ask for a date on or before it (or whether the deadline moves; change it only on a yes). Say the new date back.
+- **dropped**: write the log first, then delete the task, and any open first steps earlier check-ins added for it (their log rows' `step_id`), only after a clear yes to "I'll remove it. Okay?". If it is the last open task under its parent, deleting it would close the parent as done (SPEC.md "Task tree"), so ask first whether the whole project goes too, and delete the parent as well on a yes, or keep the task as `kept` on a no.
 - **kept / skipped**: nothing else changes.
 
 Never mark a task done, never change a task the owner didn't discuss, never edit `committed_days` or sort order. If the board can't be reached, say so, keep the log rows in the session's notes, and ask the owner to add them later.
