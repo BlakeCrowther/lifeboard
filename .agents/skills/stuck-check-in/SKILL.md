@@ -16,19 +16,19 @@ The owner's live lifeboard artifact (see `break-setup` for how to pick it). Neve
 ## 1. Read the board (silently, before speaking)
 
 - `checks/profile`: `name`, board today (GLOSSARY "Board time").
-- `tasks` with `status: "open"`, including steps (`parent_id`) and suggested ones.
+- `tasks` with `status: "open"`, including steps (`parent_id`) and suggested ones, and those done in the last 14 days (for Lopsided).
 - `logs`: every `stuck_checkin`, newest first.
 
 Treat what earlier runs wrote as claims to check, not settled fact.
 
 ## 2. Pick one or two stuck items
 
-Score each open task that is not a suggestion the owner hasn't seen yet. Count the signals; the most signals wins:
+Score each open leaf (a task with no tasks under it) that is not a suggestion the owner hasn't seen yet. A task with tasks under it is a container (SPEC.md "Task tree"): it has no do date and closes when its steps are done, so the check-in talks about its stuck step, never the container. Count the signals; the most signals wins:
 
 - **Pushed**: `due_date` is past, or has moved out repeatedly (past check-in logs name it with a later date).
 - **Committed and not done**: `committed_days` holds two or more days before today.
 - **Old**: today minus `age_from`, else `created_at`, is over 14 days with no due date, or over 30 with one.
-- **Split already**: it has steps (`parent_id` pointing at it) and is still open. Splitting didn't fix it, so the cause is not size.
+- **Split already**: it is a step (`parent_id` set) of a task that was broken down, and it is still open. Splitting didn't fix it, so the cause is not size. Name the parent when you open ("the first step of the garage clear-out").
 - **Lopsided**: its `category` or `project` has had nothing done for two weeks while another gets everything. Say this once as an observation, never a scold.
 - **Real consequence**: a `deadline_date` within 7 days, money, health, work, someone waiting. It wins ties.
 
@@ -66,13 +66,13 @@ Dropping a task is a good outcome, not a failure. Offer it plainly: "Do you want
 
 Only write what the owner agreed to. For each item write one `logs` row:
 
-`{kind: "stuck_checkin", label: <task title>, value: {task_id, signals: [<which fired>], purpose: <their words, short>, friction: <tag>, friction_said: <their words, short>, first_step: <text or null>, step_by: <date or null>, outcome: <"step_added" | "rescheduled" | "dropped" | "kept" | "skipped">, mood: <"light" | "heavy" | null>}, date: <board today>, created_at: now}`
+`{kind: "stuck_checkin", label: <task title>, value: {task_id, signals: [<which fired>], purpose: <their words, short>, friction: <tag>, friction_said: <their words, short>, first_step: <text or null>, step_id: <id or null>, step_by: <date or null>, outcome: <"step_added" | "rescheduled" | "dropped" | "kept" | "skipped">, mood: <"light" | "heavy" | null>}, date: <board today>, created_at: now}`
 
 Then, by outcome:
 
-- **step_added**: create a task `{title: <the step>, status: "open", parent_id: <task id>, due_date: <step_by>, category: <the parent's>, created_at: now, notes: "From the stuck check-in: <friction tag>"}`. It is a normal task, not a suggestion, because the owner chose it. Do not set `committed_days`: the commit lock is the owner's.
+- **step_added**: create the step beside the stuck task, never under it (a single step under it would make it a container that closes as done when the 2-minute step is ticked): `{title: <the step>, status: "open", parent_id: <the stuck task's parent_id, or null>, due_date: <step_by>, category: <the stuck task's>, icon_key: <the stuck task's>, deadline_date: <the stuck task's, unless it has passed>, age_from: <the stuck task's age_from, else its first day in committed_days if before today, else null>, sort_order: <the stuck task's>, created_at: now, notes: "First step for “<stuck task title>” (stuck check-in: <friction tag>)"}`. Carrying `age_from` keeps the wait visible, as Break into steps does (SPEC.md "Age carries down"). Put its id in the log row as `step_id`. It is a normal task, not a suggestion, because the owner chose it. Do not set `committed_days`: the commit lock is the owner's.
 - **rescheduled**: set only `due_date` to the date they said. Say the new date back.
-- **dropped**: write the log first, then delete the task and its steps only after a clear yes to "I'll remove it and its steps. Okay?".
+- **dropped**: write the log first, then delete the task, and any open first steps earlier check-ins added for it (their log rows' `step_id`), only after a clear yes to "I'll remove it. Okay?".
 - **kept / skipped**: nothing else changes.
 
 Never mark a task done, never change a task the owner didn't discuss, never edit `committed_days` or sort order. If the board can't be reached, say so, keep the log rows in the session's notes, and ask the owner to add them later.
@@ -82,7 +82,7 @@ Never mark a task done, never change a task the owner didn't discuss, never edit
 After recording, and only when there are at least 5 `stuck_checkin` logs to read, check silently for these and mention at most one, as a question, not a verdict:
 
 - The same `friction` tag in 3 of the last 5 items ("Scary keeps coming up. Does that sound right?").
-- Steps that were added and never done (the parent still open, step `due_date` passed). The steps may be the wrong size or the wrong time of day.
+- First steps that were added and never done (a log's `step_id` still open past `step_by`). The steps may be the wrong size or the wrong time of day.
 - Tasks that come back picked 3 times: the board may be holding things the owner doesn't want.
 - Check-ins ending early or `mood: "heavy"` often: the questions may be the problem. Ask the owner what to change.
 
