@@ -46,6 +46,8 @@ Open http://127.0.0.1:8765/test.html: the page running on the made-up data, with
 - **Lessons**: say _"make lessons from &lt;book, video, article&gt;"_ (the `lesson-make` skill).
 - **Language practice**: say _"tell me a story in &lt;language&gt;"_ (the `language-story` skill): an interactive episode at your level that ends by offering to turn what you missed into lessons.
 - **Shopping research**: say _"research my wish list"_ or _"is this a good price?"_ (the `shopping-research` skill): one pick for what you care about, live prices, a buy-or-wait verdict, written onto the wish list.
+- **Morning briefing**: say _"morning briefing"_ (the `morning-briefing` skill): a short spoken news podcast in the mix you choose, with two sources behind every claim, a fun fact and an optional quiz.
+- **Stuck check-in**: say _"what's stuck?"_ (the `stuck-check-in` skill): a five-minute talk about a task you keep putting off, ending in one small first step on the board.
 - **Not sure how to fit an idea in?** Say _"I want something that…"_ and the `suggest` skill offers two or three ways to build it into your board.
 
 ## Install as a desktop app
