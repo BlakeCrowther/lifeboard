@@ -322,6 +322,13 @@ export const COLLECTION_SCHEMAS = {
      only. kind: memory (Claude curates it; gets cleanup ideas) or casual (Claude may know it; never gets them).
      links: paths of other notes in the same store this one links to. updated: when the note last changed (ms);
      synced_at: when this snapshot was taken (ms). */
+  /* the morning-briefing skill's log of fun facts already told, so none repeat (one doc per episode) */
+  fun_facts: z.looseObject({
+    day: dateString,
+    category: z.string(),
+    fact: z.string(),
+    one_liner: z.string(),
+  }),
   memory_notes: z.looseObject({
     store: z.string().check(z.minLength(1)),
     path: z.string().check(z.minLength(1)),
@@ -455,6 +462,7 @@ export const OPTIONAL_COLLECTIONS = [
   "sources",
   "lessons",
   "lesson_answers",
+  "fun_facts",
   "memory_notes",
   "memory_suggestions",
 ] as const satisfies readonly CollectionName[];
