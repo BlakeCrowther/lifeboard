@@ -2,7 +2,7 @@
    the board can see what went wrong on a live board. One entry per problem: where (the warning's [area] tag), what
    (the message, scrubbed), the code and top stack frames, and the last few actions the owner took (their names
    only). Pure: the page gives it a writer and the texts to keep out. */
-import { privateTexts, scrub, stackFrames } from "./scrub.ts";
+import { privateTexts, scrub, stackFrames, valueText } from "./scrub.ts";
 
 export interface DebugLogEntry {
   /** epoch ms */
@@ -27,8 +27,8 @@ export interface DebugLogOptions {
   /** the stored entries' ids and times, for keeping the newest KEEP */
   list: () => Promise<{ id: string; at: number }[]>;
   remove: (id: string) => Promise<unknown>;
-  /** the board's docs as stored now, for the texts a line must not carry */
-  docs: () => Iterable<unknown>;
+  /** every doc the board holds, for the texts a line must not carry; may wait for the board to load */
+  docs: () => Promise<Iterable<unknown>>;
   view: () => string;
   session: string;
   now?: () => number;
@@ -55,18 +55,6 @@ const codeOf = (v: unknown): string | null =>
     ? v.code
     : null;
 
-function partText(v: unknown): string {
-  if (v instanceof Error) return `${v.name}: ${v.message}`;
-  if (typeof v === "string") return v;
-  if (typeof v === "number" || typeof v === "boolean") return String(v);
-  if (v == null) return String(v);
-  try {
-    return JSON.stringify(v).slice(0, 400);
-  } catch {
-    return typeof v;
-  }
-}
-
 /** Reads a console.warn/error call: its leading "[area] words" tag, or null when it isn't one of the board's own. */
 export function problemFromConsole(args: readonly unknown[]): Problem | null {
   const [first, ...rest] = args;
@@ -90,17 +78,20 @@ export function createDebugLog(options: DebugLogOptions) {
     if (actions.length > ACTIONS_KEPT) actions.shift();
   }
 
-  function entryFor(p: Problem, message: string): DebugLogEntry {
+  async function entryFor(p: Problem, message: string): Promise<DebugLogEntry> {
     const error = p.parts.find((v): v is Error => v instanceof Error);
+    const at = now(),
+      actionsThen = [...actions],
+      viewThen = view();
     return {
-      at: now(),
+      at,
       session,
       area: p.area,
-      message: scrub(message, privateTexts(docs())),
+      message: scrub(message, privateTexts(await docs())),
       code: p.parts.map(codeOf).find(Boolean) ?? null,
       stack: stackFrames(error?.stack),
-      actions: [...actions],
-      view: view(),
+      actions: actionsThen,
+      view: viewThen,
     };
   }
 
@@ -108,13 +99,13 @@ export function createDebugLog(options: DebugLogOptions) {
   async function record(p: Problem): Promise<void> {
     if (written >= PER_LOAD) return;
     try {
-      const message = p.parts.map(partText).filter(Boolean).join(" ");
+      const message = p.parts.map(valueText).filter(Boolean).join(" ");
       /* repeats are dropped before the scrub, so a warning that fires every frame costs next to nothing */
       const key = `${p.area}|${message}`;
       if (seen.has(key)) return;
       seen.add(key);
       written++;
-      await write(entryFor(p, message));
+      await write(await entryFor(p, message));
       if (!pruned) await prune();
     } catch {
       /* the log is best effort: a problem it can't store is still in the console */

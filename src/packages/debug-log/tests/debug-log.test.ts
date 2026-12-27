@@ -8,6 +8,7 @@ import {
   problemFromConsole,
   scrub,
   stackFrames,
+  valueText,
   type DebugLogEntry,
 } from "../index.ts";
 
@@ -20,7 +21,7 @@ const board = [
     category: "Health",
   },
   { name: "Run", kind: "habit" },
-  { value: { label: "Pick up Mochi's meds" } },
+  { value: { garden: { needs: [{ plot: { name: "Stretch daily" } }] } } },
 ];
 
 describe("scrub", () => {
@@ -55,6 +56,19 @@ describe("scrub", () => {
     );
   });
 
+  it("takes a link or email out whole, even with a stored word inside", () => {
+    expect(
+      scrub(
+        "see https://x.test/Health/abc?q=secret or sam.health@corp.test",
+        own,
+      ),
+    ).toBe("see <url> or <email>");
+  });
+
+  it("finds texts however deep a doc keeps them", () => {
+    expect(own.has("Stretch daily")).toBe(true);
+  });
+
   it("keeps a line short", () => {
     expect(scrub("x ".repeat(400)).length).toBeLessThanOrEqual(MESSAGE_MAX);
   });
@@ -71,6 +85,18 @@ describe("stackFrames", () => {
       "render app.js:9:1",
     ]);
     expect(stackFrames(undefined)).toEqual([]);
+  });
+});
+
+describe("valueText", () => {
+  it("keeps a logged object's shape and none of its strings", () => {
+    expect(
+      valueText({
+        "01JX": "missing title",
+        n: 2,
+        deep: [{ note: "a long note" }],
+      }),
+    ).toBe('{"01JX":"<text>","n":2,"deep":[{"note":"<text>"}]}');
   });
 });
 
@@ -107,7 +133,7 @@ describe("createDebugLog", () => {
         );
         return Promise.resolve();
       },
-      docs: () => board,
+      docs: () => Promise.resolve(board),
       view: () => "today",
       session: "s1",
       now: () => t++,

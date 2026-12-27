@@ -13,19 +13,20 @@ const CODE_FIELD =
 /** Every text the owner wrote in these doc bodies (titles, notes, names, list items), for `scrub`. */
 export function privateTexts(docs: Iterable<unknown>): Set<string> {
   const found = new Set<string>();
-  const walk = (v: unknown, key: string, depth: number): void => {
+  const visited = new WeakSet<object>();
+  const walk = (v: unknown, key: string): void => {
     if (typeof v === "string") {
       const s = v.trim();
       if (s.length >= MIN_PRIVATE && !DATE.test(s) && !CODE_FIELD.test(key))
         found.add(s);
       return;
     }
-    if (depth >= 4) return;
-    if (Array.isArray(v)) for (const x of v) walk(x, key, depth + 1);
-    else if (v && typeof v === "object")
-      for (const [k, x] of Object.entries(v)) walk(x, k, depth + 1);
+    if (!v || typeof v !== "object" || visited.has(v)) return;
+    visited.add(v);
+    if (Array.isArray(v)) for (const x of v) walk(x, key);
+    else for (const [k, x] of Object.entries(v)) walk(x, k);
   };
-  for (const d of docs) walk(d, "", 0);
+  for (const d of docs) walk(d, "");
   return found;
 }
 
@@ -34,7 +35,10 @@ const escapeRe = (s: string): string =>
 
 /** `text` with the owner's words taken out, at most MESSAGE_MAX characters. */
 export function scrub(text: string, own: Iterable<string> = []): string {
-  let out = text;
+  /* links and emails go first, whole: a stored word inside one would otherwise split it and leave the rest */
+  let out = text
+    .replace(/\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b/g, "<email>")
+    .replace(/\b(?:https?|blob|data):[^\s"'<>)]+/gi, "<url>");
   const words = [...own]
     .filter((s) => s.length >= MIN_PRIVATE)
     .sort((a, b) => b.length - a.length);
@@ -46,8 +50,6 @@ export function scrub(text: string, own: Iterable<string> = []): string {
     out = out.replace(re, "<text>");
   }
   out = out
-    .replace(/\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b/g, "<email>")
-    .replace(/\b(?:https?|blob|data):[^\s"'<>)]+/gi, "<url>")
     .replace(
       /"[^"\n]{1,400}"|“[^”\n]{1,400}”|‘[^’\n]{1,400}’|`[^`\n]{1,400}`/g,
       '"<text>"',
@@ -77,4 +79,20 @@ export function stackFrames(stack: unknown): string[] {
     if (frames.length === FRAMES_MAX) break;
   }
   return frames;
+}
+
+/** A logged value as text for a log line. Errors and strings as they are (scrub takes the owner's words out); an
+    object or array keeps its keys, numbers and booleans, and every string in it becomes "<text>", since a logged
+    object is most often the owner's data itself (a doc, a body). */
+export function valueText(v: unknown): string {
+  if (v instanceof Error) return `${v.name}: ${v.message}`;
+  if (typeof v === "string") return v;
+  if (v === null || typeof v !== "object") return String(v);
+  try {
+    return JSON.stringify(v, (_key, x: unknown) =>
+      typeof x === "string" ? "<text>" : x,
+    );
+  } catch {
+    return Array.isArray(v) ? "array" : "object";
+  }
 }

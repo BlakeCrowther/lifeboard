@@ -7,4 +7,10 @@ export {
   problemFromConsole,
   type DebugLogEntry,
 } from "./lib/log.ts";
-export { MESSAGE_MAX, privateTexts, scrub, stackFrames } from "./lib/scrub.ts";
+export {
+  MESSAGE_MAX,
+  privateTexts,
+  scrub,
+  stackFrames,
+  valueText,
+} from "./lib/scrub.ts";
