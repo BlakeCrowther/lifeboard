@@ -323,6 +323,19 @@ export const COLLECTION_SCHEMAS = {
     fact: z.string(),
     one_liner: z.string(),
   }),
+  /* the page's debug log (src/packages/debug-log): one doc per problem it hit, the owner's words scrubbed out. at: epoch
+     ms; session: one id per page load; area: the warning's [tag], or "page" for an uncaught error; actions: names of the
+     owner's last actions, oldest first; view: the tab on screen. The page keeps only the newest (KEEP in debug-log). */
+  debug_log: z.looseObject({
+    at: z.number(),
+    session: z.string(),
+    area: z.string(),
+    message: z.string(),
+    code: z.nullable(z.string()),
+    stack: z.array(z.string()),
+    actions: z.array(z.string()),
+    view: z.string(),
+  }),
   /* a snapshot of one Claude memory note, written by the memory-sync skill (GLOSSARY "Memory view"). store:
      "account", "project:<name>" or "claude-code:<repo>"; path: the note's path inside its store, unique per store.
      body: the note's text, or null when its folder is not opted in (checks/memory_sync), so the board shows the title
@@ -465,6 +478,7 @@ export const OPTIONAL_COLLECTIONS = [
   "fun_facts",
   "memory_notes",
   "memory_suggestions",
+  "debug_log",
 ] as const satisfies readonly CollectionName[];
 export type StoreCollection = Exclude<
   CollectionName,

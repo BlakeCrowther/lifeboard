@@ -36,7 +36,9 @@ export default tseslint.config(
   {
     // Domain packages are pure, and db reaches the artifact db only through its DbAdapter (layering:
     // .dependency-cruiser.cjs); this covers the DOM and window, which aren't imports.
-    files: ["src/packages/{dates,recurrence,tasks,habits,game,db}/**/*.ts"],
+    files: [
+      "src/packages/{dates,recurrence,tasks,habits,game,db,debug-log}/**/*.ts",
+    ],
     rules: {
       "no-restricted-globals": [
         "error",
