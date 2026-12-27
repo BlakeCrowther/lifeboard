@@ -9,7 +9,7 @@ Find the item that fits the owner's priorities, check whether today's price is r
 
 ## 0. Buyer profile
 
-Read `checks/shopping_profile` on the live board (ArtifactData `get`). Shape of `value`:
+Read `checks/shopping_profile` on the live board (the board data tool, as `lesson-make` does). Shape of `value`:
 
 ```json
 {
@@ -20,12 +20,15 @@ Read `checks/shopping_profile` on the live board (ArtifactData `get`). Shape of 
   "open_to_used": true,
   "budget_style": "pay once for the durable one",
   "avoid": ["<brands or shops to skip>"],
+  "style": "<e.g. formal, casual, slangy, or \"no preference\">",
   "writes_pre_approved": true
 }
 ```
 
 - `priorities` is ordered, most important first. Common ones: `lasts` (durability, warranty, repairability), `price`, `repairable`, `small` (carry or space), `ethical`, `design`.
+- `style` is the wording of the write-ups (the chat reply and the board notes): `formal`, `casual`, `slangy`, the owner's own words, or `"no preference"`, which follows the board's voice (GLOSSARY "Voice": `checks/profile.voice`, else the theme's `voice.tone`; empty is plain). A set `style` wins over the voice for this skill. Wording only: prices, models and facts stay exact.
 - If there is no profile, ask these questions in one message, offer defaults (country from the board's profile, durable first, open to used), and save the answer with `set` and an `updated_at` in ms.
+- If the profile has no `style`, ask once, alongside any question step 1 asks, or on its own without holding up the research: "Do you have a preferred style for these write-ups, such as formal, casual or slangy?" Save the answer, even `"no preference"`, with `update` and `if_version` from your read, sending the whole `value` with `style` added and a fresh `updated_at`. If the owner has already said they want none, save `"no preference"` without asking. The owner can change it any time by asking.
 - Everything below that says "durable" means "the owner's top priority"; if they put price first, flip the emphasis, not the method.
 
 ## 1. Pick the items
@@ -42,7 +45,7 @@ Read `checks/shopping_profile` on the live board (ArtifactData `get`). Shape of 
 
 ### Tools
 
-Retailers and review sites often block plain fetchers, and prices from search snippets are often stale or for a different variant. Prefer, in order: the owner's real browser if connected, a built-in browser, then web search and fetch. Read pages only; never sign in. Never quote a price from memory: every price cites a page opened today, otherwise mark it "unverified". With no browser at all, say once at the top that prices were not checked live.
+Retailers and review sites often block plain fetchers, and prices from search snippets are often stale or for a different variant. Prefer, in order: a real browser session if one is connected, any built-in browser tool, then web search and fetch (use whichever your agent has). Read pages only; never sign in. Never quote a price from memory: every price cites a page opened today, otherwise mark it "unverified". With no browser at all, say once at the top that prices were not checked live.
 
 If a page shows a bot check, wait a few seconds; never click through or solve it, skip that source instead.
 
@@ -80,7 +83,7 @@ Pick one winner and give the reason in one line. Name a budget alternative only 
 
 ## 3. Reply in chat
 
-Short lines, no filler. Per item:
+Short lines, no filler, in the profile's `style` (wording only; keep the layout below). Per item:
 
 ```
 ### <Item> → <Pick: brand + model>

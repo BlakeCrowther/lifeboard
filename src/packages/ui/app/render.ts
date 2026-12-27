@@ -5,6 +5,7 @@ import { todayDate } from "../../dates/clock.ts";
 import { afterRenderGame, currentGame } from "../game/game.ts";
 import { residentCardView } from "../game/resident-card.ts";
 import { viewGrow } from "../grow/view.ts";
+import { syncApartment } from "../life/apartment.ts";
 import { viewLife } from "../life/view.ts";
 import { boardListKinds, viewLists } from "../lists/view.ts";
 import { viewPlan } from "../plan/view.ts";
@@ -243,6 +244,7 @@ function renderPage(): void {
           (subName ? " · " + escapeHtml(subName) : "");
   restoreFocus(focused);
   afterRenderGame();
+  syncApartment();
   if (scrollY !== scrolledTo) scrollTo(0, scrolledTo);
   onScroll();
 }
@@ -256,5 +258,6 @@ function userBusy(): boolean {
   );
 }
 export function registerRenderer(): void {
+  addEventListener("resize", syncApartment);
   setRenderer(renderPage, userBusy);
 }

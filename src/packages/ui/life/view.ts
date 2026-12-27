@@ -13,6 +13,7 @@ import {
 } from "../shared/format.ts";
 import { statsOf } from "../shared/habit-weeks.ts";
 import { icon } from "../shared/icons.ts";
+import { apartmentCard } from "./apartment.ts";
 import { areaHeader, goLink, sectionHeader } from "../shared/sections.ts";
 import { model, profile, viewState } from "../shared/state.ts";
 import { groupTasks } from "../shared/task-row.ts";
@@ -149,6 +150,7 @@ function homeAndPets(): string {
   const petName = profile.pets.find((p) => p.key === pf)?.name ?? pf;
   return (
     bigDays +
+    apartmentCard() +
     `      <section class="sec">${sectionHeader("Home")}${groupTasks((t) => t.group === "Home", "No home tasks open.")}</section>
       <section class="sec">${sectionHeader("Pets")}${profile.pets.length > 1 ? `<div class="scroller" role="group" aria-label="Filter pets" style="margin-bottom:10px">${[{ key: "all", name: "All pets", icon: "paw" }, ...profile.pets].map((p) => `<button class="seg" data-act="pet" data-val="${escapeHtml(p.key)}" aria-pressed="${String(pf === p.key)}">${icon(p.icon, 17)}${escapeHtml(p.name)}</button>`).join("")}</div>` : ""}
         ${groupTasks((t) => t.group === "Pets" && petMatch(t), pf === "all" ? "No pet tasks open." : "Nothing open for " + escapeHtml(petName) + ".")}</section>
