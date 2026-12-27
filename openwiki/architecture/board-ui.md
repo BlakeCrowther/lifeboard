@@ -5,7 +5,7 @@ description: How the lifeboard page boots, turns db changes into a rebuilt board
 tags: [ui, rendering, state, events, writes]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-20T17:06:25.583Z
+    at: 2026-12-27T17:28:48.313Z
 sources:
   - id: openwiki-source-d2cac64cc584449d3b6aa075
     resource: repo://src/packages/db/lib/store.ts

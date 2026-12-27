@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6bbf28d81ff3399962bedf0eb42af33be6c3872485c7d150da8a6ff604d8e74e",
+  "pageVersion": "sha256:4c93900de61e540dcbb52f2f77c4d07ad381bfefc8d018de85e8d89c9221eab0",
   "claims": [
     {
       "id": "claim_66693fa7417d4642b0c1e12a3ba2c95f",
@@ -24,11 +24,11 @@
     },
     {
       "id": "claim_69e7792e2e914fde824e2a5a1ca877c9",
-      "statement": "STORE_COLLECTIONS get a live store listener, while OPTIONAL_COLLECTIONS (visitors_met, keepsakes, sources, lessons, lesson_answers, memory_notes, memory_suggestions) are read on demand and never listened to by the store.",
+      "statement": "STORE_COLLECTIONS (including residents and day_results) get a live store listener, while OPTIONAL_COLLECTIONS (visitors_met, keepsakes, sources, lessons, lesson_answers, fun_facts, memory_notes, memory_suggestions) are read on demand and never listened to by the store.",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L448-L470",
-          "version": "repo-lines-v1:sha256:ee941d247571b00f25f8ace1f3c3ff3e2c704899a10930ccd6d1810d320d52e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZGQ4OGQ1NWRlMTZiN2Q4ZWEwMDVmMjViY2RlYWQ0YjA3N2IwMzZkZTYxYTQzYWE2MDIzYTE1ODFlMzhiMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4YmEwZTVkYmE3ZjkxMjFmMzZhOTlmZTUxNTc3NjI0ODcyMTJmMDgxNDljZmZhZjJhYzhmODk0MjI5YjAxNjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2NGIwMTY0ZjEwM2VlMjcwNjgzOTRlNGQ4YzliYWY5MjRjYzdiMTE3YzI0MzNlYzBmNTM3YTM0ZTYxNmY3YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMDU1ODhmMzk2N2Q2MWUwMDdhMTVkNzJhOTc0Y2E2ZmY1ZTJiYzNmZWNlMDM0OGUwZWI0NTA3MmU5YzQ4MmUifQ"
+          "resource": "repo://src/packages/db/lib/schemas.ts#L458-L490",
+          "version": "repo-lines-v1:sha256:144ab3b82a4d794bde0efb9ac1948c3eeebf0c63be4849e770fb97df81514f41:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZDdkYzBiODliNDY0Njc3NTdjZjAzODFmMzFmMmQzNDM3NThjMGNkMjgzNTkyNzliNzdjNmE0OTU2ZGY4OTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjNGU5YmM3NWQ1NGI2OWJmYTlmYmVjNTk1Y2YzYWE1ODJkZmNlOGNhMTFkZjZhMmZhZGNiYTU5MmM2YTJhYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -155,7 +155,7 @@
       "statement": "validateCheckValue checks the value of the checks docs that have a fixed shape (riddles, connections and memory_sync) and accepts any other doc id.",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L420-L440",
+          "resource": "repo://src/packages/db/lib/schemas.ts#L431-L451",
           "version": "repo-lines-v1:sha256:16552748f06fac6260a86cdade37d9fe5f9ca8ad51c62a613d3e61ee5a5ff651:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMGM5YzgyN2FmMDBiYjEzZTQ4MGZkNWU1MzljNzNhMjg4NDgwNzY3MWUwNTRkZjdmY2Y3ZmQ3MDQyMWMzM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiZTZjOGQzYThlMWZiMWI3MDcyMGI3Yzg2MWJlYjM0ODMzYzkyMTY1YWFjOWEwMTI2NGQ5OTBhNzVlMTk0YzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjNzcxZTM0Nzk5YmYzNGViNWM3NWU5NTc2MzE5OTRlZGJlZjk3OGM4ZjgzMjQyNTE3NDI2Y2QwNzQyODJiMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyMWFjNGNlMmRlYzM2N2ZhMzYzOThhZmJmN2M5MjZkMDljNTU1NmE3OTIzYzc1NWU0NWU2N2E5YWZhMjA2NmIifQ"
         },
         {
@@ -169,11 +169,11 @@
       "statement": "memory_notes snapshots carry a body only when the note's folder is opted in by checks/memory_sync, otherwise the board shows the title only; memory_suggestions are either owner edit requests or weekly-review cleanup ideas (duplicate, contradiction, stale).",
       "evidence": [
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L315-L372",
+          "resource": "repo://src/packages/db/lib/schemas.ts#L326-L383",
           "version": "repo-lines-v1:sha256:a60e0b5d74a1c5ae43665a6f3a6629c9bde73f9301a807259ab9e251b3c8b6ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZDUxMmZhMDI1N2MxYjcwYTk2YmJiNDdmZWJiNjJiOWE1NWIwNzE5NDdiZmNkNzMzMDE0YjllOGYyYzhlYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwZTMxOGE3ODQwMzZhYWQ2OTE3NDAzN2E2ODQ5NmVmYmQ4YjI4MGIwZDdhMjRkYzdjNjVjYWY0YjdmMzM4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MmIwMjU0OWMyNGI2NWYwYTZmYzQ0YWMxZWY5NTM5YzdhODZlNDIyM2UwOTI1MDU5OWIwYTQ4ZWQyMzJhNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MTNmM2IxODgyMTE5ZDEwZTVhZGI4MjI4ZWJmNDM0MDgzN2I2MGVkYjVmYmEyOTc1OGE0MjNmNjM3MGZiMjQifQ"
         },
         {
-          "resource": "repo://src/packages/db/lib/schemas.ts#L423-L431",
+          "resource": "repo://src/packages/db/lib/schemas.ts#L434-L442",
           "version": "repo-lines-v1:sha256:0ed1beab66af71a29f65f9acc72988ea74e597028a9ec76f9234327abc48abd6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1ZTUxZWQ0ODQ3OTJhYjNjMTllZmMyYjk1YjY3ZjVhNDgzYjg1MWY2MjdlMmQ1NDExOWJiNzAxODQwNjk1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE5NWE3NTU0MGE4ODhmZmRhMWEwNTQ4MDAwMTQzOGQ3MGJjYzQ5MGJkZDA0MTM4MDczMDNmNTU0OTc2NWZlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzE5ZTQ5ZDJlZGFjODA4Nzg3ZTc1Y2FkN2QyZDdlMDViNDhkOTUwYWI0YTM3ZTU5OTlhODJiOTAwYmJlN2RmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZmMTNhMjM1OWNjOTZkYjkzODQyZDUzZDkxOWQ1OTJjNDY0YTc5YTUyZTc2YTY5Y2VmYWRkMGMyZDY4MjFjZSJ9"
         }
       ]
@@ -181,6 +181,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-20T17:06:25.583Z"
+    "at": "2026-12-27T17:28:48.313Z"
   }
 }

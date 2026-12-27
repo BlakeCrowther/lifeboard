@@ -5,7 +5,7 @@ description: Collection schemas and validation, the live store with optimistic w
 tags: [db, store, zod, optimistic-writes, undo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-20T17:06:25.583Z
+    at: 2026-12-27T17:28:48.313Z
 sources:
   - id: openwiki-source-8fe86d54865d37498642d252
     resource: repo://evals/lesson-make/grade.ts
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/packages/db/lib/store.ts
   - id: openwiki-source-d900da1b5328cb072fb99287
     resource: repo://src/packages/db/lib/validate.ts
-generated: { by: "claude-code", at: "2026-12-20T17:06:25.583Z" }
+generated: { by: "claude-code", at: "2026-12-27T17:28:48.313Z" }
 ---
 
 # Data layer (`db` package)
@@ -46,7 +46,7 @@ A few `checks` docs have a fixed `value` shape, held in `CHECK_VALUE_SCHEMAS` (r
 
 ### Store collections vs optional collections
 
-`STORE_COLLECTIONS` (tasks, habits, habit_sessions, groceries, recipes, list_items, buy_list_items, gift_ideas, goals, logs, checks, snapshots, countdowns, game_state) get a live listener in the store. `OPTIONAL_COLLECTIONS` (`visitors_met`, `keepsakes`, `sources`, `lessons`, `lesson_answers`, `memory_notes`, `memory_suggestions`) are game, lesson and memory data the page reads on demand; the store never listens to them (see [Board UI](./board-ui.md)).
+`STORE_COLLECTIONS` (tasks, habits, habit_sessions, groceries, recipes, list_items, buy_list_items, gift_ideas, goals, logs, checks, snapshots, countdowns, game_state, residents, day_results) get a live listener in the store. `OPTIONAL_COLLECTIONS` (`visitors_met`, `keepsakes`, `sources`, `lessons`, `lesson_answers`, `fun_facts`, `memory_notes`, `memory_suggestions`) are game, lesson and memory data the page reads on demand, plus skill logs it never reads; the store never listens to them (see [Board UI](./board-ui.md)).
 
 ## The adapter seam
 
