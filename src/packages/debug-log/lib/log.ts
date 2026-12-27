@@ -24,9 +24,9 @@ export interface DebugLogEntry {
 export interface DebugLogOptions {
   /** stores one entry; may reject */
   write: (entry: DebugLogEntry) => Promise<unknown>;
-  /** the stored entries' ids and times, for keeping the newest KEEP; omit to never prune */
-  list?: () => Promise<{ id: string; at: number }[]>;
-  remove?: (id: string) => Promise<unknown>;
+  /** the stored entries' ids and times, for keeping the newest KEEP */
+  list: () => Promise<{ id: string; at: number }[]>;
+  remove: (id: string) => Promise<unknown>;
   /** the board's docs as stored now, for the texts a line must not carry */
   docs: () => Iterable<unknown>;
   view: () => string;
@@ -90,14 +90,13 @@ export function createDebugLog(options: DebugLogOptions) {
     if (actions.length > ACTIONS_KEPT) actions.shift();
   }
 
-  function entryFor(p: Problem): DebugLogEntry {
-    const own = privateTexts(docs());
+  function entryFor(p: Problem, message: string): DebugLogEntry {
     const error = p.parts.find((v): v is Error => v instanceof Error);
     return {
       at: now(),
       session,
       area: p.area,
-      message: scrub(p.parts.map(partText).filter(Boolean).join(" "), own),
+      message: scrub(message, privateTexts(docs())),
       code: p.parts.map(codeOf).find(Boolean) ?? null,
       stack: stackFrames(error?.stack),
       actions: [...actions],
@@ -106,26 +105,24 @@ export function createDebugLog(options: DebugLogOptions) {
   }
 
   /** Stores the problem unless this load already stored the same one or its budget; never throws or rejects. */
-  function record(p: Problem): Promise<void> {
-    if (written >= PER_LOAD) return Promise.resolve();
-    let entry: DebugLogEntry;
+  async function record(p: Problem): Promise<void> {
+    if (written >= PER_LOAD) return;
     try {
-      entry = entryFor(p);
+      const message = p.parts.map(partText).filter(Boolean).join(" ");
+      /* repeats are dropped before the scrub, so a warning that fires every frame costs next to nothing */
+      const key = `${p.area}|${message}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      written++;
+      await write(entryFor(p, message));
+      if (!pruned) await prune();
     } catch {
-      return Promise.resolve();
+      /* the log is best effort: a problem it can't store is still in the console */
     }
-    const key = `${entry.area}|${entry.message}`;
-    if (seen.has(key)) return Promise.resolve();
-    seen.add(key);
-    written++;
-    return write(entry)
-      .then(() => (pruned ? undefined : prune()))
-      .catch(() => undefined);
   }
 
   async function prune(): Promise<void> {
     pruned = true;
-    if (!list || !remove) return;
     const stored = await list();
     const old = stored.sort((a, b) => b.at - a.at).slice(KEEP);
     await Promise.all(old.map((e) => remove(e.id)));

@@ -37,17 +37,19 @@ async function main(): Promise<void> {
      garden-flicker.ts and theme-walk.ts keep motion on. */
   const calm = (page: Page): Promise<void> =>
     page.emulateMedia({ reducedMotion: "reduce" });
-  /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under `label` */
+  /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under
+      `label`, unless `label` is null (a check that throws on purpose) */
   const openBoard = async (
     target: Browser | BrowserContext,
-    label: string,
+    label: string | null,
     mock: unknown,
   ): Promise<Page> => {
     const opened = await target.newPage();
     await calm(opened);
-    opened.on("pageerror", (e) =>
-      errors.push(`${label} pageerror: ${e.message}`),
-    );
+    if (label !== null)
+      opened.on("pageerror", (e) =>
+        errors.push(`${label} pageerror: ${e.message}`),
+      );
     await opened.addInitScript({
       content: `window.MOCK = ${JSON.stringify(mock)};`,
     });
@@ -1664,16 +1666,8 @@ async function main(): Promise<void> {
       );
 
       /* the debug log: a tagged warning that quotes a task title and an uncaught error both reach debug_log, with the
-         last action's name and without the title. Its own page: the uncaught error is the point, not a failure. */
-      const logged = await browser.newPage();
-      await calm(logged);
-      await logged.addInitScript({
-        content: `window.MOCK = ${JSON.stringify(board)};`,
-      });
-      await logged.addInitScript({ path: path.join(ROOT, "dist/fake-db.js") });
-      await logged.goto(`${base}/index.html`, {
-        waitUntil: "domcontentloaded",
-      });
+         last action's name and without the title. The uncaught error is the point, not a failure. */
+      const logged = await openBoard(browser, null, board);
       await logged.waitForSelector(".greet", {
         state: "attached",
         timeout: 10000,

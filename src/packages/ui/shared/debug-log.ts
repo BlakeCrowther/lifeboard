@@ -1,32 +1,29 @@
 /* Wires the debug log (debug-log package) to the page: the board's own tagged warnings and errors ("[area] …" on
    console.warn and console.error) and uncaught errors go to the db's debug_log collection, scrubbed of every text the
    board holds, with the names of the owner's last actions. The console still gets every warning as before. */
-import { newUlid } from "../../db/schema.ts";
+import { newUlid, validate } from "../../db/schema.ts";
 import { createDebugLog, problemFromConsole } from "../../debug-log/index.ts";
 import { useDb } from "./artifact-runtime.ts";
 import { store, viewState } from "./state.ts";
 
-const COLLECTION = "debug_log";
+const debugLog = async () => {
+  const db = await useDb();
+  if (!db) throw new Error("no db");
+  return db.collection("debug_log");
+};
 
 const log = createDebugLog({
   write: async (entry) => {
-    const db = await useDb();
-    if (!db) throw new Error("no db");
-    await db.collection(COLLECTION).doc().set(entry);
+    const why = validate("debug_log", entry);
+    if (why) throw new Error(why);
+    await (await debugLog()).doc().set(entry);
   },
-  list: async () => {
-    const db = await useDb();
-    if (!db) return [];
-    const snap = await db.collection(COLLECTION).get();
-    return snap.docs.map((d) => {
+  list: async () =>
+    (await (await debugLog()).get()).docs.map((d) => {
       const at = (d.data() as { at?: unknown } | null)?.at;
       return { id: d.id, at: typeof at === "number" ? at : 0 };
-    });
-  },
-  remove: async (id) => {
-    const db = await useDb();
-    await db?.collection(COLLECTION).doc(id).delete();
-  },
+    }),
+  remove: async (id) => (await debugLog()).doc(id).delete(),
   docs: function* () {
     for (const c of store.COLS) yield* store.all(c);
   },
@@ -34,10 +31,30 @@ const log = createDebugLog({
   session: newUlid(),
 });
 
-/** Notes the name of an action the owner took (a data-act or data-form value) for the next entry's trail. */
-export const noteAction = (name: string): void => {
-  log.action(name);
-};
+/* The names of the owner's actions, read before the page's own handlers (capture phase): data-act on clicks,
+   form:<data-form> on submits. */
+function followActions(): void {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const act = (e.target as Element | null)?.closest<HTMLElement>(
+        "[data-act]",
+      )?.dataset["act"];
+      if (act) log.action(act);
+    },
+    true,
+  );
+  document.addEventListener(
+    "submit",
+    (e) => {
+      const form = (e.target as Element | null)?.closest<HTMLElement>(
+        "[data-form]",
+      )?.dataset["form"];
+      if (form) log.action(`form:${form}`);
+    },
+    true,
+  );
+}
 
 /** Starts sending problems to the debug log. Call once, first thing, so boot's own problems are caught. */
 export function captureProblems(): void {
@@ -65,4 +82,5 @@ export function captureProblems(): void {
   addEventListener("unhandledrejection", (e) => {
     void log.record({ area: "page", parts: [e.reason] });
   });
+  followActions();
 }

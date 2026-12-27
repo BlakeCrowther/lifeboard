@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   KEEP,
+  MESSAGE_MAX,
   PER_LOAD,
   createDebugLog,
   privateTexts,
@@ -55,7 +56,7 @@ describe("scrub", () => {
   });
 
   it("keeps a line short", () => {
-    expect(scrub("x ".repeat(400)).length).toBeLessThanOrEqual(240);
+    expect(scrub("x ".repeat(400)).length).toBeLessThanOrEqual(MESSAGE_MAX);
   });
 });
 

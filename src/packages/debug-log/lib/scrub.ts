@@ -18,11 +18,12 @@ export function privateTexts(docs: Iterable<unknown>): Set<string> {
       const s = v.trim();
       if (s.length >= MIN_PRIVATE && !DATE.test(s) && !CODE_FIELD.test(key))
         found.add(s);
-    } else if (Array.isArray(v)) {
-      if (depth < 4) for (const x of v) walk(x, key, depth + 1);
-    } else if (v && typeof v === "object" && depth < 4) {
-      for (const [k, x] of Object.entries(v)) walk(x, k, depth + 1);
+      return;
     }
+    if (depth >= 4) return;
+    if (Array.isArray(v)) for (const x of v) walk(x, key, depth + 1);
+    else if (v && typeof v === "object")
+      for (const [k, x] of Object.entries(v)) walk(x, k, depth + 1);
   };
   for (const d of docs) walk(d, "", 0);
   return found;

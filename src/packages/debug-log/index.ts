@@ -5,9 +5,6 @@ export {
   PER_LOAD,
   createDebugLog,
   problemFromConsole,
-  type DebugLog,
   type DebugLogEntry,
-  type DebugLogOptions,
-  type Problem,
 } from "./lib/log.ts";
 export { MESSAGE_MAX, privateTexts, scrub, stackFrames } from "./lib/scrub.ts";
