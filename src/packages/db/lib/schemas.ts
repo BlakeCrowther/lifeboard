@@ -316,7 +316,7 @@ export const COLLECTION_SCHEMAS = {
     date: dateString,
     created_at: num,
   }),
-  /* the morning-briefing skill's log of its "Learn something new" part (once the fun fact, hence the name), so none repeat (one doc per episode) */
+  /* the morning-briefing skill's log of its "Learn something new" part (named for its old title), so none repeat (one doc per episode) */
   fun_facts: z.looseObject({
     day: dateString,
     category: z.string(),

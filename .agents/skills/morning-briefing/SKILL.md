@@ -9,7 +9,7 @@ A short spoken briefing the owner listens to over breakfast or on the way out: a
 
 ## 0. Target board and profile
 
-The owner's live lifeboard artifact (see `break-setup` for how to pick it). Never hardcode its URL in this repo. Only the learn-something-new log, the profile and, on follow-up mornings, lesson cards touch the board.
+The owner's live lifeboard artifact (see `break-setup` for how to pick it). Never hardcode its URL in this repo. Only the learn log, the profile and, on follow-up mornings, lesson cards touch the board.
 
 Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Shape of `value`:
 
@@ -32,13 +32,13 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
 - `news_mix` is what the news part covers: world news, the owner's country, local news for a place, or a mix ("mostly country, some local"). `"no preference"` means world news.
 - `segments` are what comes after the news, each a name and one line of angle ("sport: just results, no transfer gossip"). Default: technology (real progress, credible risks and forecasts, in plain words) and nothing else.
 - `sources` are outlets to lean on and how to balance them. `"no preference"` means wire services and major public broadcasters, balanced across the political spectrum.
-- `fun_fact_topics`: the categories "Learn something new" rotates through. Default: engineering, space, biology, psychology, economics, power and infrastructure, history of inventions.
+- `fun_fact_topics` (an old name, section 3): the categories "Learn something new" rotates through. Default: engineering, space, biology, psychology, economics, power and infrastructure, history of inventions.
 - `quiz`: one closing question about what they learned. Default `true`.
 - `lesson_cards`: `off`, `show_first` (the default) or `just_add` (section 4).
 - Wording follows the board's Voice (GLOSSARY "Voice"); the briefing has no style setting of its own. Facts, names and numbers stay exact.
 - Read the owner's name from `checks/profile` to greet them, if it is set. Never ask for it here.
 
-If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on the "Learn something new" part, and offer lesson cards when you ask follow-up questions, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
+If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on what you learned, and offer lesson cards when you ask follow-up questions, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
 
 If the profile lacks a field, use its default for today's episode and ask for it in one line at the end, so the briefing never waits on a question. Save answers as `language-story` section 0 does: `update` with `if_version`, the whole `value` with the field added, `"no preference"` saved too, and never asked again unless the owner brings it up.
 
@@ -64,7 +64,7 @@ These hold whatever the profile says:
 - When a story is about the company that makes the agent writing the briefing, say so.
 - Mark claims that outside experts haven't checked as unverified in the script.
 
-## 3. Learn-something-new log
+## 3. Learn log
 
 The part was once called the fun fact, and its stored names keep that wording so existing boards' logs and profiles still read: the `fun_facts` collection, the profile's `fun_fact_topics` and the lesson source `how-things-work`. Never rename or copy them.
 
@@ -86,7 +86,7 @@ Skip this when `lesson_cards` is `off`. Usually there are none: only when the ow
 
 ## 5. Process
 
-1. Read the profile (asking only what's missing) and the learn-something-new log.
+1. Read the profile (asking only what's missing) and the learn log.
 2. Search today's news for the `news_mix` and each segment. Check each claim against at least two outlets.
 3. Write the script to the profile's length. Put sources and caveats after it, clearly marked as not for reading aloud.
 4. Save it as `morning-briefing/YYYY-MM-DD.md` wherever the agent keeps files for the owner (with Claude in a project: the project files), or give it in the chat if there is nowhere. Write the log entry.
