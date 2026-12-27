@@ -5,7 +5,7 @@ description: Task-routing map for the lifeboard wiki, covering what the project 
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-20T17:06:25.583Z
+    at: 2026-12-27T17:28:48.313Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff6ce6edf8a12a147e88dcefe516ad177e185c402f32346b6b5e74df19138c96",
+  "pageVersion": "sha256:a45b6e929954d965eae7a38074bd27af8802d3419b06c4c5d03c1da337597360",
   "claims": [
     {
       "id": "claim_41f993a942e245d1af9fc3ed02533a74",
@@ -51,11 +51,11 @@
       "statement": "Each render replaces #main's innerHTML with the current tab's view string, restores focus by data-act key and scroll position, and shows a status view instead of tab content when the store is not ready.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/app/render.ts#L154-L172",
+          "resource": "repo://src/packages/ui/app/render.ts#L176-L194",
           "version": "repo-lines-v1:sha256:36b0d7fc942da0091c9e55d6ba49623173ef01f8025c49cefd651cda26c051db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMTBmMGE2YzZlNzg4OWUyYTgzZWIwODNkMjgyYjJmNjViNDRhZDcyMmY2MjMxMTUwNTZmOTRkZWM2N2NlZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMTY1ODA0ZmYzNWI4ZDIzZjVmY2M0NGQ2YTcwNjdkOTNmY2Q5NDQ0ZmFiMmFmYmUzNThkMDc2Y2I0Zjc2YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YWEzYjNlYzU4OWQ1Y2Q0MmQ1ZmFlNDNhMGJlNWI1MTYyZDM2NzY2NjRhNGVlMjVhY2FmZjI2ZDU5MmUyZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwMzllOThkMzBkOWEwMTA3ZWNmMWI2ZWM5MTg5MmE1YzEzMzY4OWUyODkwMzAxNTc4NzhmYWFlMjcwN2UzNjIifQ"
         },
         {
-          "resource": "repo://src/packages/ui/app/render.ts#L61-L77",
+          "resource": "repo://src/packages/ui/app/render.ts#L63-L79",
           "version": "repo-lines-v1:sha256:cb766b40cfcb6dcdce512b7c9fcafdfce917d35595e9807c0923eb6241367e47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3N2ExZjNkZTQzNzEyZjQ3ZGNiZTcxOWYzNGI3ZGIxODA0NzM2OTIxNjdlMjRmOTIxZmEyNWM4MDQyY2Y2N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNWIzYTM1MGQ0YzM3NWU2YzgyNjkyODg3OTYxYWM2Y2M4M2E3OTZlMjdlZmQ4ZThmMDY0OTBmOWFmYmM5NTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NzkzYjAxZjcyOGJhYTFlZDZhYmY4OGZiNzQ1YmY3YWYzNGY1Yjg2Zjk5MjgzMDkwZjg0NjBkMWQxODQyOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3OTllMjkwMjk2NTA4MmI4OGJkZDg3NmMxZDdjYWY4ZWJjYzBlNTA0MGE4OTc5MzM4YTRhMmUwYjM1MjQzNzcifQ"
         }
       ]
@@ -95,11 +95,11 @@
       "statement": "One listener per event type dispatches controls by data-act, data-form or sheet field name; Escape closes the sheet or returns a past day's ring to today, Tab is trapped inside an open sheet, and tab lists get arrow, Home and End keys.",
       "evidence": [
         {
-          "resource": "repo://src/packages/ui/app/events.ts#L1264-L1306",
+          "resource": "repo://src/packages/ui/app/events.ts#L1304-L1346",
           "version": "repo-lines-v1:sha256:12def9f4afefa83f737dc55c68a6db814217bd82869971e1d0eaa42a7e9ca1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MGQ2MzIwZTgwMzAzYjE5MWRiOGUxODNiZmJjNmU2MDBkYjU5NTkwNTUyNzIzMzJhY2Q0ODZmNTZkZDk4ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNmI4MGE2ODMyYjZlNzM1NzJiYzVjOWU2ZmY1NTI3YjhlZTRjNWQ1NzUwM2I5ZDIyN2FhMmY2ZjI5ODdhOTYifQ"
         },
         {
-          "resource": "repo://src/packages/ui/app/events.ts#L1348-L1365",
+          "resource": "repo://src/packages/ui/app/events.ts#L1388-L1405",
           "version": "repo-lines-v1:sha256:d34e6da0ff973c76a2b1968f6ccfdba5981ed1ad6728c7d693c56b5436a688d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ODgwM2U0NDNlZjg3ZmU4MDRkMzM5MTRhOWExMjU1MjQwMTk4MjUwYmIxYWRhMzlhMTU5ZDk3NGFmMDVmNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDliZmNmNWY0ZGE5Y2QxZDdjYWE4OTNjMGFkOTU2Y2RiZTg5ZDUyN2M5N2JiMDhjMjI5YTEwZThkMDA1ZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZGQxYWMwY2NkMGFhNjMwZjcyZjMxYWNlNzgwMmViYzUyMzdiY2RjMTVjMmFjZDgyZTMyYmMyOTdlYTI5MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyZGU4ODUzZjJhYTZmOWVhNzRhNDNhOGIzYmNiNzU5OTQ3MzQ0OTJhYmI1ZjU2MGU2ZTg1YWI1YjM4NDcwYWEifQ"
         }
       ]
@@ -166,7 +166,7 @@
       "evidence": [
         {
           "resource": "repo://src/packages/ui/today/board.ts#L1-L47",
-          "version": "repo-lines-v1:sha256:7bfd92d43d3838595321e598e9ac1b609d719d3cbcea408deae9636c6fde8e0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDY4ZDk3MmI0MjY0ZTUzZDhlM2ZmMjVhODUxZjFiMzM2YmYxZTMzNTFlODhiMzM1YjY5N2E0ZGU5MDQ4YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzQzOWY0MjNiNTE3ZmViNDM5MDQ1NGFlYzgzNDlmNzA2ZGI4Yjk4MDY0YjE1NDY5ODExNmZjZDQwMzQ0MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YjQ5MTM1OGI1Y2RiMDFkNGZkZWE4Njk2ZDg2YzYxMTNmYmIxZWJjNGFhNTI3N2E3NDQwOTdmMTAzODA4ODIifQ"
+          "version": "repo-lines-v1:sha256:1d5bc8468efe33782f2e63be95df51e93ce83c35095da58f019ccb5034843faf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDY4ZDk3MmI0MjY0ZTUzZDhlM2ZmMjVhODUxZjFiMzM2YmYxZTMzNTFlODhiMzM1YjY5N2E0ZGU5MDQ4YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzQzOWY0MjNiNTE3ZmViNDM5MDQ1NGFlYzgzNDlmNzA2ZGI4Yjk4MDY0YjE1NDY5ODExNmZjZDQwMzQ0MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YjQ5MTM1OGI1Y2RiMDFkNGZkZWE4Njk2ZDg2YzYxMTNmYmIxZWJjNGFhNTI3N2E3NDQwOTdmMTAzODA4ODIifQ"
         }
       ]
     },
@@ -231,6 +231,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-20T17:06:25.583Z"
+    "at": "2026-12-27T17:28:48.313Z"
   }
 }
