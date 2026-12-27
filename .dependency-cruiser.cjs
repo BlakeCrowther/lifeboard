@@ -130,6 +130,14 @@ module.exports = {
       to: { path: `^${R}/[^/]+/`, pathNot: `^${R}/memory/` },
     },
     {
+      name: "debug-log-imports-no-package",
+      comment:
+        "debug-log is pure: it builds and scrubs debug_log entries and imports no other package (ui wires it to the page and the db).",
+      severity: "error",
+      from: { path: `^${R}/debug-log/` },
+      to: { path: `^${R}/[^/]+/`, pathNot: `^${R}/debug-log/` },
+    },
+    {
       name: "themes-imports-no-package",
       comment:
         "themes is look-and-feel data and pure SVG/CSS strings: it imports no other package (ui and tools read it).",

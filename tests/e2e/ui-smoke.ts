@@ -37,17 +37,19 @@ async function main(): Promise<void> {
      garden-flicker.ts and theme-walk.ts keep motion on. */
   const calm = (page: Page): Promise<void> =>
     page.emulateMedia({ reducedMotion: "reduce" });
-  /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under `label` */
+  /** a new page on the board with `mock` as its db (window.MOCK + the fake db); its page errors are reported under
+      `label`, unless `label` is null (a check that throws on purpose) */
   const openBoard = async (
     target: Browser | BrowserContext,
-    label: string,
+    label: string | null,
     mock: unknown,
   ): Promise<Page> => {
     const opened = await target.newPage();
     await calm(opened);
-    opened.on("pageerror", (e) =>
-      errors.push(`${label} pageerror: ${e.message}`),
-    );
+    if (label !== null)
+      opened.on("pageerror", (e) =>
+        errors.push(`${label} pageerror: ${e.message}`),
+      );
     await opened.addInitScript({
       content: `window.MOCK = ${JSON.stringify(mock)};`,
     });
@@ -1661,6 +1663,56 @@ async function main(): Promise<void> {
       await idle.close();
       console.log(
         "ui-smoke: a pref changed from a stale copy keeps what other devices stored; offline it is not saved and says so",
+      );
+
+      /* the debug log: a tagged warning that quotes a task title and an uncaught error both reach debug_log, with the
+         last action's name and without the title. The uncaught error is the point, not a failure. */
+      const logged = await openBoard(browser, null, board);
+      await logged.waitForSelector(".greet", {
+        state: "attached",
+        timeout: 10000,
+      });
+      await logged
+        .locator('[data-act="tab"][data-val="plan"]')
+        .first()
+        .dispatchEvent("click");
+      await logged.evaluate(() => {
+        console.warn(
+          "[smoke] save failed",
+          new Error("Call the dentist broke"),
+        );
+        setTimeout(() => {
+          throw new TypeError("uncaught on purpose");
+        });
+      });
+      const entries = await logged
+        .waitForFunction(
+          () => {
+            const found = Object.values(window.MOCK?.["debug_log"] ?? {});
+            return found.length >= 2 && found;
+          },
+          null,
+          { timeout: 5000 },
+        )
+        .then((h) => h.jsonValue() as Promise<Doc[]>)
+        .catch(() => [] as Doc[]);
+      const warned = entries.find((e) => e["area"] === "smoke"),
+        thrown = entries.find((e) => e["area"] === "page");
+      const text = JSON.stringify(entries);
+      if (
+        !warned ||
+        !thrown ||
+        text.includes("dentist") ||
+        !(warned["actions"] as string[] | undefined)?.includes("tab") ||
+        warned["view"] !== "plan" ||
+        !/uncaught on purpose/.test(String(thrown["message"]))
+      )
+        errors.push(
+          `a tagged warning and an uncaught error should reach debug_log, scrubbed, with the last action: got ${text}`,
+        );
+      await logged.close();
+      console.log(
+        "ui-smoke: problems reach the debug log with the last action's name and without the owner's words",
       );
     }
   } finally {

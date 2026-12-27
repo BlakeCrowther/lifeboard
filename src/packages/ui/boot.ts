@@ -19,6 +19,7 @@ import {
 } from "./shared/theme.ts";
 import { render, scheduleRender } from "./shared/redraw.ts";
 import { followDevice } from "./shared/board-time.ts";
+import { captureProblems } from "./shared/debug-log.ts";
 import { refreshBoard } from "./shared/refresh.ts";
 import { freezeClosedDays } from "./shared/rings.ts";
 import { store } from "./shared/state.ts";
@@ -53,6 +54,7 @@ function listenForBreakEnds(): void {
 }
 
 export function bootBoard(): void {
+  captureProblems();
   registerRenderer();
   listenForEvents();
   try {

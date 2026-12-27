@@ -133,6 +133,8 @@ export const DEMO_SKIPS = {
   collections: {
     day_results:
       "the page freezes each past day itself on load, from the seeded tasks",
+    debug_log:
+      "the page's own log of problems it hit; a demo board on made-up data has none to show, and no screen reads it",
     fun_facts:
       "the morning-briefing skill's log of fun facts already told; no screen reads it, so a demo has nothing to show",
     keepsakes:

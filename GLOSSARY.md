@@ -39,6 +39,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Lists** (`list_items`, code `listItemsByKey`): books, films and other lists, grouped by `list_key`.
 - **Pantry** (`list_items` with `list_key: "pantry"`, code `PANTRY_KEY`): special ingredients on hand to use up soon, with notes on where they are. Open items are suggestions for recipe planning, never a limit: a recipe shows which it uses, and adding its ingredients to Groceries skips them. Ticking one marks it used. Agents planning meals off the board read the same rows.
 - **Groceries** (`groceries`), **Recipes** (`recipes`), **Goals** (`goals`), **Logs** (`logs`): same name in code and UI.
+- **Debug log** (`debug_log`): problems the page hit (uncaught errors and its own `[area]` warnings), one doc each, with the names of the owner's last actions and every text the board holds scrubbed out, so a Claude session can debug a live board from its db. No screen shows it. AGENTS.md "Debugging a live board".
 - **Snapshot** (`snapshots`): fetched outside data (calendar, conditions) the page shows.
 - **Conditions card**: the weather and surf for the profile's place, from `snapshots/conditions`, on Today under "At a glance"; titled with the place, or "Local conditions" without one.
 - **Duet**: an owner's own scheduled Claude agent. Tasks show "Send to Duet" only when the profile has a `duet_trigger`. Usually the agent that runs the check-in.
