@@ -134,7 +134,7 @@ export const DEMO_SKIPS = {
     day_results:
       "the page freezes each past day itself on load, from the seeded tasks",
     fun_facts:
-      "the morning-briefing skill's log of fun facts already told; no screen reads it, so a demo has nothing to show",
+      "the morning-briefing skill's log of what it taught; no screen reads it, so a demo has nothing to show",
     keepsakes:
       "titles for a finished diorama or bloomed plant; two weeks of demo history finish neither",
     visitors_met:
