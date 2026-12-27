@@ -57,6 +57,7 @@ import {
 } from "../../themes/index.ts";
 import { useSample } from "../shared/artifact-runtime.ts";
 import { allowCalendar } from "../shared/calendar-watch.ts";
+import { noteAction } from "../shared/debug-log.ts";
 import { clock, habitWeekOf } from "../shared/clock.ts";
 import { isDateString, plural } from "../shared/format.ts";
 import { canShare, phoneLayout, reducedMotion } from "../shared/media.ts";
@@ -194,6 +195,7 @@ function onClick(e: MouseEvent): void {
   const act = b.dataset["act"] ?? "",
     id = b.dataset["id"] ?? "",
     val = b.dataset["val"] ?? "";
+  noteAction(act);
   const task = (): (typeof model.tasks)[number] | undefined =>
     model.tasks.find((x) => x.id === id);
   const suggestion = (): (typeof model.suggested)[number] | undefined =>
@@ -1043,6 +1045,7 @@ function onSubmit(e: SubmitEvent): void {
     field = (name: string): HTMLInputElement | HTMLTextAreaElement | null =>
       f.querySelector(`[name=${name}]`);
   const text = (name: string): string => field(name)?.value.trim() ?? "";
+  noteAction(`form:${kind ?? ""}`);
   if (kind === "sheet") submitSheet(f);
   else if (kind === "mem-edit") loadedMemory()?.memorySubmit(f);
   else if (kind === "lb-edit") loadedLessons()?.lessonsSubmit(f);
