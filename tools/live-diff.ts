@@ -3,12 +3,15 @@
 //                                                    --models also the board's model files, in a separate list
 //   node tools/live-diff.ts <live-dir> [--models]    compare <live-dir> (live files pulled with the Artifact tool's `read` +
 //                                                    `paths`, same relative paths) to a fresh `pnpm build` of this checkout
+//   node tools/live-diff.ts <live-dir> --title <t>   the same for a demo board, whose index.html is published with
+//                                                    <title>lifeboard</title> set to <t> (demo-board step 4)
 // Exit 0 = live page files match; 1 = a page file differs or is missing (stale live, or live-only edits to port first);
 // 2 = bad usage or no build. The exit code reflects page files only. Model files (a board's models ship separately, through
 // model-ship) are reported with --models and never change the exit code: the store holding models the repo lacks is expected.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import {
   modelDir,
   resolveModelFile,
@@ -52,17 +55,31 @@ const unwrap = (html: string): string =>
     .trimEnd();
 
 function main(): number {
-  const args = process.argv.slice(2);
-  const withModels = args.includes("--models");
-  const arg = args.find((a) => a !== "--models");
-  if (!arg) {
+  const usage = (): number => {
     console.error(
-      "usage: live-diff.ts --list [--models] | <live-dir> [--models]",
+      "usage: live-diff.ts --list [--models] | <live-dir> [--models] [--title <title>]",
     );
     return 2;
+  };
+  let parsed;
+  try {
+    parsed = parseArgs({
+      options: {
+        list: { type: "boolean" },
+        models: { type: "boolean" },
+        title: { type: "string" },
+      },
+      allowPositionals: true,
+    });
+  } catch {
+    return usage();
   }
+  const { values, positionals } = parsed;
+  const withModels = values.models === true;
+  const arg = positionals[0];
+  if (!arg && !values.list) return usage();
   const set = pageSet();
-  if (arg === "--list") {
+  if (values.list || !arg) {
     console.log(set.join("\n"));
     if (withModels)
       console.log(
@@ -78,7 +95,14 @@ function main(): number {
   };
   const localBytes = (path: string): string =>
     path === "index.html"
-      ? sha(readFileSync(path, "utf8").trimEnd())
+      ? sha(
+          readFileSync(path, "utf8")
+            .trimEnd()
+            .replace(
+              "<title>lifeboard</title>",
+              `<title>${values.title ?? "lifeboard"}</title>`,
+            ),
+        )
       : sha(readFileSync(path));
   const stale: string[] = [],
     missing: string[] = [];
