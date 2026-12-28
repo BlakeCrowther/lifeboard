@@ -34,6 +34,12 @@
         padding: 0 24px;
         box-sizing: border-box;
       }
+      [hidden] {
+        display: none;
+      }
+      #name {
+        opacity: 0.7;
+      }
       #countdown {
         font-size: 22px;
         font-weight: 600;
@@ -57,6 +63,7 @@
   </head>
   <body>
     <div id="bar">
+      <span id="name"></span>
       <span id="countdown">–:––</span>
       <button id="postpone" type="button"></button>
       <button id="skip" type="button" disabled>Skip</button>

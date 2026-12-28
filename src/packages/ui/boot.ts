@@ -1,5 +1,5 @@
 /* Starts the board: mode, events, the game hooks, the db store and the live calendar. Entry point. */
-import { textOf } from "./shared/format.ts";
+import { objectOf, textOf } from "./shared/format.ts";
 import { listenForEvents } from "./app/events.ts";
 import { readHash } from "./app/navigation.ts";
 import { registerRenderer } from "./app/render.ts";
@@ -31,11 +31,20 @@ declare global {
   }
 }
 
-/* Break overlay (break/ app): it injects window.lifeboardBreak and fires lifeboardbreakend with how the break ended.
+/* Break overlay (break/ app): it injects window.lifeboardBreak and fires lifeboardbreakend with how the break ended,
+   just after lifeboardbreaktype with the break type's name, which the log row keeps as break_type.
    Each end is logged (logs kind 'break'); skips cost growth in the game (RULES.breaks, checks/break_rules). */
 function listenForBreakEnds(): void {
   if (!window.lifeboardBreak) return;
+  // Break sends the break's type just before its end; an older Break sends no type.
+  let type: string | null = null;
+  window.addEventListener("lifeboardbreaktype", (e) => {
+    type =
+      textOf(objectOf((e as CustomEvent<unknown>).detail)?.["name"]) || null;
+  });
   window.addEventListener("lifeboardbreakend", (e) => {
+    const breakType = type;
+    type = null;
     const how = textOf((e as CustomEvent<unknown>).detail);
     const label = ["skip", "skip-page", "escape"].includes(how)
       ? "skip"
@@ -46,7 +55,13 @@ function listenForBreakEnds(): void {
           : null;
     if (!label || !store.ready) return;
     store
-      .create("logs", { kind: "break", label, value: how, date: clock.today })
+      .create("logs", {
+        kind: "break",
+        label,
+        value: how,
+        date: clock.today,
+        ...(breakType ? { break_type: breakType } : {}),
+      })
       .catch((err: unknown) => {
         console.warn("[break] log failed", err);
       });

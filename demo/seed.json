@@ -686,7 +686,14 @@
     {
       "kind": "break",
       "label": "skip",
-      "day": -3
+      "day": -3,
+      "break_type": "Break"
+    },
+    {
+      "kind": "break",
+      "label": "done",
+      "day": -1,
+      "break_type": "Short break"
     }
   ],
   "riddles": [

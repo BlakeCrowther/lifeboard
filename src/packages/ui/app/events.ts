@@ -120,7 +120,10 @@ import {
   refreshBreak,
   type BreakCommand,
 } from "../shared/break-app.ts";
-import type { SettingKey } from "../../../../break/desktop/src/control.ts";
+import type {
+  SettingKey,
+  TypeKey,
+} from "../../../../break/desktop/src/control.ts";
 import {
   applySettingsView,
   isSettingsPage,
@@ -265,8 +268,22 @@ function onClick(e: MouseEvent): void {
       );
       break;
     case "break-set": {
-      const key = b.dataset["key"] as SettingKey | undefined;
-      if (key) void breakCommand({ set: key, value: val }).then(breakProblem);
+      const key = b.dataset["key"],
+        type = b.dataset["type"];
+      if (!key) break;
+      void breakCommand(
+        type
+          ? { type, key: key as TypeKey, value: val }
+          : { set: key as SettingKey, value: val },
+      ).then(breakProblem);
+      break;
+    }
+    case "break-add-type":
+      void breakCommand("add-type").then(breakProblem);
+      break;
+    case "break-remove": {
+      const type = b.dataset["type"];
+      if (type) void breakCommand({ remove: type }).then(breakProblem);
       break;
     }
     case "break-install":
@@ -1238,6 +1255,15 @@ function onChange(e: Event): void {
   const target = e.target as HTMLInputElement | HTMLSelectElement;
   if (target.id === "setPick") {
     showSettingsPage(target.value);
+    return;
+  }
+  if (target.matches("#sheet [data-break-name]")) {
+    void breakCommand({
+      type: target.dataset["breakName"] ?? "",
+      key: "name",
+      value: target.value.trim(),
+    }).then(breakProblem);
+    target.blur();
     return;
   }
   if (target.matches("#sheet [data-break-url]")) {

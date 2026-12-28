@@ -20,7 +20,7 @@ A new board starts with a few starter tasks that explain the scoring as you go, 
 
 ## Start your board
 
-You need a Claude account with Artifacts and Claude Code (the desktop app, claude.ai/code, or the CLI), and a GitHub account to hold your private copy of the repo. GitHub is required in a cloud session (claude.ai/code), because the cloud machine is thrown away afterwards; only a session on your own computer can keep the copy there instead. Lifeboard works only with Claude; see [Agent support](#agent-support).
+You need a Claude account with Artifacts and Claude Code (the desktop app, claude.ai/code, or the CLI), and a GitHub account to hold your private copy of the repo. GitHub is required in a cloud session (claude.ai/code), because the cloud machine is thrown away afterwards; only a session on your own computer can keep the copy there instead. Lifeboard works only with Claude for now; see [Agent support](#agent-support).
 
 **Not technical? Three steps, no terminal.**
 
@@ -106,18 +106,26 @@ Your data never enters any repo: it lives in your artifact's database. Your mode
 
 ## Agent support
 
-Lifeboard is built for Claude. Other agents are planned ([feature lifeboard#10: agent-agnostic lifeboard](https://github.com/BlakeCrowther/lifeboard/issues/10)) and not supported yet. What each provider offers natively for the things lifeboard needs (checked 2026-11-24):
+Lifeboard is built for Claude. Other agents are planned ([feature lifeboard#10: agent-agnostic lifeboard](https://github.com/BlakeCrowther/lifeboard/issues/10)) and not supported yet. What each provider offers natively for the things lifeboard needs:
 
-| Provider                         | Lifeboard     | Hosted page        | Page db | Agent reads/writes the db | In-page AI     | Scheduled runs | Skills + `AGENTS.md` |
-| -------------------------------- | ------------- | ------------------ | ------- | ------------------------- | -------------- | -------------- | -------------------- |
-| Claude (claude.ai + Claude Code) | **supported** | yes                | yes     | yes                       | yes            | yes            | yes                  |
-| ChatGPT / Codex                  | not yet       | yes (Sites, Plus+) | yes     | via a plugin on the Site  | no             | yes            | yes                  |
-| Cursor                           | not yet       | yes (Apps, paid)   | yes     | not documented            | not documented | yes            | yes                  |
-| Gemini                           | not yet       | yes (Canvas)       | yes     | no (tested)               | yes            | not for apps   | yes                  |
-| GitHub Copilot                   | not yet       | no                 | no      | no                        | no             | yes            | yes                  |
-| Grok                             | not yet       | unverified         | no      | no                        | unverified     | unverified     | unverified           |
+| Provider                         | Lifeboard     | Hosted page                | Page db     | Agent reads/writes the db                      | In-page AI                                                | Scheduled runs                               | Skills + `AGENTS.md`                                  | Checked    |
+| -------------------------------- | ------------- | -------------------------- | ----------- | ---------------------------------------------- | --------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- | ---------- |
+| Claude (claude.ai + Claude Code) | **supported** | yes                        | yes         | yes                                            | yes                                                       | yes                                          | yes                                                   | 2026-11-24 |
+| ChatGPT / Codex                  | not yet       | yes ([Sites][sites], beta) | yes (10 GB) | via a [plugin hosted on the Site][site-plugin] | via [Sign in with ChatGPT][siwc-plan] (Plus, Pro; opt-in) | yes ([scheduled tasks][tasks], [dots][dots]) | yes (`SKILL.md` in a plugin; Codex reads `AGENTS.md`) | 2026-12-28 |
+| Cursor                           | not yet       | yes (Apps, paid)           | yes         | not documented                                 | not documented                                            | yes                                          | yes                                                   | 2026-11-24 |
+| Gemini                           | not yet       | yes (Canvas)               | yes         | no (tested)                                    | yes                                                       | not for apps                                 | yes                                                   | 2026-11-24 |
+| GitHub Copilot                   | not yet       | no                         | no          | no                                             | no                                                        | yes                                          | yes                                                   | 2026-11-24 |
+| Grok                             | not yet       | unverified                 | no          | no                                             | unverified                                                | unverified                                   | unverified                                            | 2026-11-24 |
 
-The blocker everywhere else is the agent reading and writing the board's data: the daily routine and the skills depend on it.
+[sites]: https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites
+[site-plugin]: https://help.openai.com/en/articles/20001547
+[siwc-plan]: https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites
+[tasks]: https://learn.chatgpt.com/codex/automations
+[dots]: https://learn.chatgpt.com/codex/dots
+
+The blocker everywhere else is the agent reading and writing the board's data: the daily routine and the skills depend on it. On ChatGPT a plugin hosted on the board's Site should cover it, which is the first thing to test. OpenAI's pages disagree on which plans get full read and write access through a custom plugin ([custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) names Business and Enterprise; the Sites plugin article says every plan), so that is part of the test.
+
+**Feature by feature:** [docs/agent-support.md](docs/agent-support.md) has one row per page feature, skill and theme: how Claude does it, the ChatGPT equivalent, a status (not tested, works, works with differences, not possible), how it was tested, the date and the proof. Every ChatGPT row is **not tested** so far. Add a row with each new feature, skill or theme; `pnpm verify` fails when a skill or theme has none.
 
 ## Working on the code
 

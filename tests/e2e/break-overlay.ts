@@ -25,15 +25,16 @@ const electronBinary = createRequire(import.meta.url)("electron") as string;
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "lifeboard-break-"));
 
 setTimeout(() => {
-  console.error("break-overlay: FAIL, timed out after 90s");
+  console.error("break-overlay: FAIL, timed out after 150s");
   process.exit(1);
-}, 90_000).unref();
+}, 150_000).unref();
 
 /* the iframe page records what the bridge delivers into window.got */
 const FRAME = `<!doctype html><body>frame<script>
-  window.got = { bridge: !!window.lifeboardBreak, ticks: [], ends: [] };
+  window.got = { bridge: !!window.lifeboardBreak, ticks: [], ends: [], types: [] };
   addEventListener('lifeboardbreaktick', (e) => got.ticks.push(e.detail));
   addEventListener('lifeboardbreakend', (e) => got.ends.push(e.detail));
+  addEventListener('lifeboardbreaktype', (e) => got.types.push(e.detail.name));
 </script>`;
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html" });
@@ -89,11 +90,11 @@ const ARGS = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 
 /** Runs `electron main.cjs --now` again, as a user would with a second `pnpm break --now`. It should hand the
     break to the running app and exit 0; its stderr is kept so a crash says why instead of passing as "quit". */
-function launchAgain(): {
+function launchAgain(now = "--now"): {
   exited: Promise<{ code: number | null; stderr: string }>;
   kill(): void;
 } {
-  const child = spawn(electronBinary, [...ARGS, MAIN, "--now"], {
+  const child = spawn(electronBinary, [...ARGS, MAIN, now], {
     env: env(),
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -181,12 +182,13 @@ interface Got {
   bridge: boolean;
   ticks: number[];
   ends: string[];
+  types: string[];
 }
 const got = async (board: Page): Promise<Got> => {
   const frame = board.frames().find((f) => f.url().endsWith("/frame.html"));
   return frame
     ? frame.evaluate(() => (window as unknown as { got: Got }).got)
-    : { bridge: false, ticks: [], ends: [] };
+    : { bridge: false, ticks: [], ends: [], types: [] };
 };
 const logLines = (): string[] => {
   try {
@@ -199,7 +201,9 @@ const logLines = (): string[] => {
     return [];
   }
 };
-const ended = (reason: string) => (lines: string[]) => lines.includes(reason);
+/** a log line for a break end: the reason, then the break type's id */
+const ended = (reason: string) => (lines: string[]) =>
+  lines.some((l) => l.split("\t")[0] === reason);
 
 async function main(): Promise<void> {
   if (!fs.existsSync(MAIN))
@@ -363,9 +367,101 @@ async function main(): Promise<void> {
     await waitFor(
       "log records postpone then skip",
       () => Promise.resolve(logLines()),
-      (l) => l.includes("postpone") && l.includes("skip"),
+      (l) => ended("postpone")(l) && ended("skip")(l),
     );
     third.kill();
+
+    // 4. break types: a short type that can't be skipped, started by its id. The file from before break types
+    // (flat keys) still read as one type above; this one has a list.
+    fs.writeFileSync(
+      path.join(home, "settings.json"),
+      JSON.stringify({
+        url: `http://127.0.0.1:${String(port())}/board.html`,
+        types: [
+          { id: "break", name: "Break", workMinutes: 60, breakMinutes: 60 },
+          {
+            id: "eyes",
+            name: "Look away",
+            workMinutes: 60,
+            breakMinutes: 60,
+            skip: "never",
+            maxPostpones: 0,
+          },
+        ],
+      }),
+    );
+    await waitFor(
+      "Break reads the new types",
+      () =>
+        Promise.resolve(
+          fs.readFileSync(path.join(home, "status.json"), "utf8"),
+        ),
+      (t) => t.includes('"eyes"'),
+      8000,
+    );
+    const fourth = launchAgain("--now=eyes");
+    await handedOver("--now=eyes hands over and exits 0", fourth);
+    await waitFor(
+      "--now=eyes starts that type's break",
+      () => overlayWindows(app),
+      (w) => w.length === displays.length,
+    );
+    const bar5 = await pageWith(app, "/bar.html", bar4);
+    await waitFor(
+      "the bar names the type",
+      () => bar5.locator("#name").innerText(),
+      (t) => t === "Look away",
+    );
+    check(
+      await bar5.locator("#skip").isHidden(),
+      "no Skip on a type that is never skipped",
+    );
+    check(
+      await bar5.locator("#postpone").isHidden(),
+      "no postpone on a type with none",
+    );
+    const board5 = await pageWith(app, "/board.html", board);
+    await board5
+      .frames()
+      .find((f) => f.url().endsWith("/frame.html"))
+      ?.evaluate(() => {
+        (
+          window as unknown as { lifeboardBreak: { skip(): void } }
+        ).lifeboardBreak.skip();
+      });
+    await new Promise((r) => setTimeout(r, 1500));
+    check(
+      (await overlayWindows(app)).length === displays.length,
+      "skip() from the page can't end a break that is never skipped",
+    );
+    // a cover that gets hidden (Mission Control, a window manager) comes straight back
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((w) => w.isVisible())
+        ?.hide();
+    });
+    await waitFor(
+      "a hidden cover comes back",
+      () => overlayWindows(app),
+      covered,
+      4000,
+    );
+    execFileSync("xdotool", ["key", "ctrl+alt+shift+b"]);
+    await waitFor(
+      "escape still ends it",
+      () => overlayWindows(app),
+      (w) => w.length === 0,
+    );
+    await waitFor(
+      "log records the type",
+      () => Promise.resolve(logLines()),
+      (l) => l.includes("escape\teyes"),
+    );
+    await waitFor(
+      "page hears the type before the end",
+      () => got(board5),
+      (g) => g.types.at(-1) === "Look away",
+    );
   } finally {
     await app.close().catch(() => undefined);
     server.close();
