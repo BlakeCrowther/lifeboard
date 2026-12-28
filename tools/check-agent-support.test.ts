@@ -34,11 +34,9 @@ describe("check-agent-support", () => {
     );
   });
 
-  it("lets a board copy's own skills and themes go without a row", () => {
+  it("doesn't match rows to folders in a board copy", () => {
     const text = doc([row("`check-in`")], [row("Ember (`ember`)")]);
-    expect(
-      agentSupportProblems(text, ["check-in", "mine"], ["ember", "own"], false),
-    ).toEqual([]);
+    expect(agentSupportProblems(text, ["mine"], ["own"], false)).toEqual([]);
   });
 
   it("fails a status outside the four", () => {

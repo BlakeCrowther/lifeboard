@@ -119,7 +119,7 @@ One row per folder in `themes/`. Themes are page code (colors, type, icons, mark
 
 ## Keeping it current
 
-- **A new feature, skill or theme** gets a row in the same pull request, starting at **not tested** for each agent other than Claude. `pnpm check:agent-support` (part of `pnpm verify`) fails when a skill or theme has no row, a row names one that is gone, or a status is not one of the four above. A board copy's own skills and themes don't need rows. Page features have no automatic check: add the row when you add the feature.
+- **A new feature, skill or theme** gets a row in the same pull request, starting at **not tested** for each agent other than Claude. `pnpm check:agent-support` (part of `pnpm verify`) fails when a skill or theme has no row, a row names one that is gone, or a status is not one of the four above. In a board copy the rows aren't matched to its folders, so its own skills and themes need none (`lifeboard-contribute` adds the row when one is sent upstream). Page features have no automatic check: add the row when you add the feature.
 - **A test** changes the row's status, _How tested_, _Checked_ and _Proof_ together. Test on a fresh board with made-up data, and link only proof that shows no personal details.
 - **A docs change** at OpenAI (or another provider) updates the _ChatGPT equivalent_ and _Checked_, with a link in the pull request. Recheck the rows marked unclear when a provider's docs change.
 - **Another agent** gets its own column pair (equivalent, status) or its own copy of these tables once work on it starts.

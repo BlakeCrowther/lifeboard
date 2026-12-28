@@ -27,8 +27,8 @@ const tableRows = (body: string | undefined): string[][] =>
     .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c))) // the divider
     .slice(1); // the header
 
-/** What is wrong with the doc for these skill and theme ids, or nothing. Not `strict` (a board copy), a skill or theme
-    without a row passes: a copy's own skills and themes stay out of a file that upstream also changes. */
+/** What is wrong with the doc for these skill and theme ids, or nothing. Not `strict` (a board copy), rows aren't matched
+    to folders: the doc is upstream's, and a copy adds or removes its own skills and themes without touching it. */
 export const agentSupportProblems = (
   doc: string,
   skills: readonly string[],
@@ -48,9 +48,9 @@ export const agentSupportProblems = (
       problems.push(`${DOC}: no table under "## ${section}"`);
       continue;
     }
-    if (ids) {
+    if (ids && strict) {
       const named = rows.map((cells) => /`([^`]+)`/.exec(cells[0] ?? "")?.[1]);
-      for (const id of strict ? ids : [])
+      for (const id of ids)
         if (!named.includes(id))
           problems.push(`${DOC}: ${section} has no row for \`${id}\``);
       for (const id of named)
