@@ -21,12 +21,13 @@ struct Routine {
     var cues: [Cue]
     var rounds: Int
 
-    var totalSeconds: Double { cues.reduce(0) { $0 + $1.seconds } * Double(max(rounds, 1)) }
+    private var roundCount: Int { max(rounds, 1) }
+    var totalSeconds: Double { cues.reduce(0) { $0 + $1.seconds } * Double(roundCount) }
 
     func steps() -> [Step] {
         var at = 0.0
         var out: [Step] = []
-        for round in 1...max(rounds, 1) {
+        for round in 1...roundCount {
             for cue in cues {
                 out.append(Step(start: at, cue: cue, round: round))
                 at += cue.seconds

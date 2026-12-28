@@ -16,9 +16,10 @@ struct ContentView: View {
         TimelineView(.periodic(from: start, by: 1)) { context in
             let elapsed = context.date.timeIntervalSince(start)
             let routine = session.routine
+            let step = routine.step(at: elapsed)
             VStack(spacing: 8) {
-                Text(routine.step(at: elapsed)?.cue.name ?? "Done").font(.title2)
-                if let step = routine.step(at: elapsed) {
+                Text(step?.cue.name ?? "Done").font(.title2)
+                if let step {
                     Text("Round \(step.round) of \(routine.rounds)").foregroundStyle(.secondary)
                 }
                 Text(Duration.seconds(max(0, routine.totalSeconds - elapsed)).formatted(.time(pattern: .minuteSecond)))
@@ -31,7 +32,7 @@ struct ContentView: View {
     private var idle: some View {
         ScrollView {
             VStack(spacing: 10) {
-                Button("Start \(session.routine.name)") { session.start(session.routine) }
+                Button("Start \(session.routine.name)") { session.start() }
                 Toggle("Reminders", isOn: $remindersOn)
                     .onChange(of: remindersOn) { _, on in Task { await Reminders.apply(on) } }
                 if let problem = session.problem {

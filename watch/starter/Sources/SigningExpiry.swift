@@ -4,11 +4,12 @@ import Foundation
 /// Nil when the build carries none (the simulator, or a store build).
 enum SigningExpiry {
     static func daysLeft(now: Date = .now) -> Int? {
-        guard let expires = date() else { return nil }
+        guard let expires else { return nil }
         return Calendar.current.dateComponents([.day], from: now, to: expires).day
     }
 
-    private static func date() -> Date? {
+    /// Read once: the profile can't change while the app runs.
+    private static let expires: Date? = {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .isoLatin1),
@@ -18,5 +19,5 @@ enum SigningExpiry {
         let xml = Data(text[start.lowerBound..<end.upperBound].utf8)
         let plist = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any]
         return plist?["ExpirationDate"] as? Date
-    }
+    }()
 }

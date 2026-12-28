@@ -9,7 +9,7 @@ Terms as in `lifeboard-update`: **upstream** = `github.com/BlakeCrowther/lifeboa
 
 ## 1. Pick the change
 
-The commits or files to send (from the owner's words, or a run's "send upstream" list). Only code, skills, tools, docs and pipeline files. Never `models/board/`, never a board's roster, specs or assets, never data from the board's database, never `demo/seed.local.json` (the copy's own demo file).
+The commits or files to send (from the owner's words, or a run's "send upstream" list). Only code, skills, tools, docs and pipeline files. Never `models/board/` or `watch/apps/` (the board's own watch apps), never a board's roster, specs or assets, never data from the board's database, never `demo/seed.local.json` (the copy's own demo file).
 
 ## 2. Clean branch
 

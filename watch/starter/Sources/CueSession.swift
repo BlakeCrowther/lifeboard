@@ -7,15 +7,12 @@ import WatchKit
 final class CueSession: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate {
     @Published private(set) var startedAt: Date?
     @Published private(set) var problem: String?
-    private(set) var routine = Routine.example
+    let routine = Routine.example
     private var session: WKExtendedRuntimeSession?
-    private var timers: [Timer] = []
+    private var timer: Timer?
 
-    var running: Bool { startedAt != nil }
-
-    func start(_ routine: Routine) {
+    func start() {
         stop()
-        self.routine = routine
         problem = nil
         let session = WKExtendedRuntimeSession()
         session.delegate = self
@@ -29,29 +26,31 @@ final class CueSession: NSObject, ObservableObject, WKExtendedRuntimeSessionDele
     }
 
     private func finish() {
-        timers.forEach { $0.invalidate() }
-        timers = []
+        timer?.invalidate()
+        timer = nil
         session = nil
         startedAt = nil
     }
 
-    private func scheduleTaps() {
-        let now = Date()
-        startedAt = now
-        for tap in routine.taps() {
-            schedule(at: now.addingTimeInterval(tap.at)) { WKInterfaceDevice.current().play(tap.haptic) }
+    /// One timer at a time: it plays a tap, then sets itself for the next one, and stops after the last.
+    private func play(_ taps: ArraySlice<(at: Double, haptic: WKHapticType)>, from start: Date) {
+        guard let tap = taps.first else { return stop() }
+        let next = Timer(fire: start.addingTimeInterval(tap.at), interval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                WKInterfaceDevice.current().play(tap.haptic)
+                self?.play(taps.dropFirst(), from: start)
+            }
         }
-        schedule(at: now.addingTimeInterval(routine.totalSeconds + 1)) { [weak self] in self?.stop() }
-    }
-
-    private func schedule(at date: Date, _ action: @escaping @MainActor () -> Void) {
-        let timer = Timer(fire: date, interval: 0, repeats: false) { _ in MainActor.assumeIsolated(action) }
-        RunLoop.main.add(timer, forMode: .common)
-        timers.append(timer)
+        RunLoop.main.add(next, forMode: .common)
+        timer = next
     }
 
     nonisolated func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
-        Task { @MainActor in self.scheduleTaps() }
+        Task { @MainActor in
+            let now = Date()
+            self.startedAt = now
+            self.play(self.routine.taps()[...], from: now)
+        }
     }
 
     nonisolated func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {

@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse
     ) async {
         guard response.notification.request.content.categoryIdentifier == Reminders.category else { return }
-        await MainActor.run { self.session.start(.example) }
+        await MainActor.run { self.session.start() }
     }
 
     nonisolated func userNotificationCenter(

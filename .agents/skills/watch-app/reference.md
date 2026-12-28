@@ -61,7 +61,7 @@ one more App ID (below). Tapping it opens the app.
 ## What needs the Mac
 
 Signing needs Xcode on a Mac with the owner's account, and the watch app installs through the paired iPhone. A cloud
-or scheduled Claude task can't do it. The weekly refresh is a LaunchAgent on the Mac (`refresh.sh --weekly`), with a
+or scheduled Claude task can't do it. The weekly refresh is a LaunchAgent on the Mac (`refresh.sh --schedule`), with a
 board task as the backup. Some recent Xcode versions don't list a paired watch for command-line installs. When that
 happens, setting `WATCH_UDID` or one run from Xcode usually fixes it.
 

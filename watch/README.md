@@ -7,7 +7,7 @@ on your Mac, and the `watch-app` skill copies the starter, fits it to what you w
   set, and shows when its 7-day install runs out. The routine in it is a made-up interval timer.
 - `apps/<id>/`: your own apps, in your board's copy of the repo. The public repo never holds any.
 - `tools/refresh.sh`: builds an app and installs it on your watch. A free account's install lasts 7 days, so
-  `refresh.sh <app> --weekly` checks every morning and reinstalls it when it is 5 days old.
+  `refresh.sh <app> --schedule` checks every morning and reinstalls it when it is 5 days old.
 
 You need macOS, Xcode signed in to your Apple account, XcodeGen (`brew install xcodegen`), and Developer Mode on your
 iPhone and watch. What a watch app can and can't do (taps, sessions, reminders, account limits):
