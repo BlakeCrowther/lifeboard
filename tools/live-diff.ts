@@ -55,22 +55,29 @@ const unwrap = (html: string): string =>
     .trimEnd();
 
 function main(): number {
-  const { values, positionals } = parseArgs({
-    options: {
-      list: { type: "boolean" },
-      models: { type: "boolean" },
-      title: { type: "string" },
-    },
-    allowPositionals: true,
-  });
-  const withModels = values.models === true;
-  const arg = positionals[0];
-  if (!arg && !values.list) {
+  const usage = (): number => {
     console.error(
       "usage: live-diff.ts --list [--models] | <live-dir> [--models] [--title <title>]",
     );
     return 2;
+  };
+  let parsed;
+  try {
+    parsed = parseArgs({
+      options: {
+        list: { type: "boolean" },
+        models: { type: "boolean" },
+        title: { type: "string" },
+      },
+      allowPositionals: true,
+    });
+  } catch {
+    return usage();
   }
+  const { values, positionals } = parsed;
+  const withModels = values.models === true;
+  const arg = positionals[0];
+  if (!arg && !values.list) return usage();
   const set = pageSet();
   if (values.list || !arg) {
     console.log(set.join("\n"));
