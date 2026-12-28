@@ -1,6 +1,6 @@
 /* The daily egg (SPEC.md Daily egg): one a day with tasks committed, hatching into a resident when the ring fills.
    Derived from the ring history and a seed per day, so every load agrees. */
-import { RULES, type Rarity } from "./rules.ts";
+import { RULES, asRarity, type Rarity } from "./rules.ts";
 import type { DayTide } from "./reef.ts";
 
 type DateString = string;
@@ -104,8 +104,9 @@ export function exoticOwed(
 }
 
 /**
- * The species an egg hatches: one from the biome's pool of that rarity that no resident is yet, else any of that rarity,
- * else any species in the pool. `pick` is 0..1. Null with an empty pool.
+ * The species an egg hatches: one of its rarity from the biome's pool that no resident has been (living, moved on or
+ * dead, in any biome). Null when none is left: the hatch waits as "Settling in" until the routine adds one (the board's
+ * queue asks for it). Never a repeat, and never another rarity, so a hatch shows the rarity its egg had. `pick` is 0..1.
  */
 export function hatchSpecies(
   pool: { id: string; rarity?: string | null }[],
@@ -113,11 +114,10 @@ export function hatchSpecies(
   hatched: string[],
   pick: number,
 ): string | null {
-  const ofRarity = pool.filter(
-    (species) => (species.rarity ?? "common") === rarity,
+  const from = pool.filter(
+    (species) =>
+      asRarity(species.rarity) === rarity && !hatched.includes(species.id),
   );
-  const fresh = ofRarity.filter((species) => !hatched.includes(species.id));
-  const from = fresh.length ? fresh : ofRarity.length ? ofRarity : pool;
   return (
     from[Math.min(from.length - 1, Math.floor(pick * from.length))]?.id ?? null
   );

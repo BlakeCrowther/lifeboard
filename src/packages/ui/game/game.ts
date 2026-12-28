@@ -490,8 +490,9 @@ function eggStart(): string | null {
 function settleHatches(g: GameState): void {
   const pool = loadedEcosystem()?.speciesPool(g.reef.biome);
   if (!pool?.length) return;
+  /* every species any resident has been, in any biome: a hatch never repeats one (pools overlap across biomes) */
   const hatchedSpecies = g.residents.list
-    .filter((resident) => resident.biome === g.reef.biome && resident.species)
+    .filter((resident) => resident.species)
     .map((resident) => resident.species);
   for (const hatch of g.residents.list) {
     const source = hatch.source;

@@ -2,6 +2,9 @@
    Mutable on purpose: the balance sim (tools/sim.ts) overrides entries from its command line. */
 
 export type Rarity = "common" | "rare" | "exotic";
+/** A roster entry's rarity: "rare" or "exotic" as written, anything else common. */
+export const asRarity = (value: string | null | undefined): Rarity =>
+  value === "rare" || value === "exotic" ? value : "common";
 export type WeekResult = "died" | "floor" | "target" | "above";
 
 export const RULES = {

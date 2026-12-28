@@ -1,7 +1,7 @@
 /* The board's queue (SPEC.md Daily routine): what the nightly routine has to build before the board needs it. The board
    works it out on load and writes it to checks/game_status.queue; the routine reads it and stops early when it is empty.
    Pure: the models the board has loaded come in as plain data (the ecosystem package reads the manifests). */
-import { RULES, type Rarity } from "./rules.ts";
+import { RULES, asRarity, type Rarity } from "./rules.ts";
 
 /** A biome and one of its phases (0-based, as checks/game_status.phase). */
 export interface PhaseRef {
@@ -21,9 +21,10 @@ export interface ModelStock {
 
 export interface PoolNeed {
   biome: number;
-  /** pool species of each rarity no resident of the biome has, less the hatches still waiting for a species */
+  /** pool species of each rarity no resident (of any biome) has been, less the hatches still waiting for a species */
   fresh: Record<Rarity, number>;
-  /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh` */
+  /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh`, plus one
+      for each waiting hatch that found none of its rarity */
   need: Record<Rarity, number>;
   /** every pool species the board counted: a roster creature of the biome not listed here shipped after the queue was
       written, so the routine takes it off `need` instead of building it again */
@@ -44,8 +45,6 @@ export interface BoardQueue {
 }
 
 const RARITIES: readonly Rarity[] = ["common", "rare", "exotic"];
-const rarityOf = (value: string | null | undefined): Rarity =>
-  value === "rare" || value === "exotic" ? value : "common";
 
 /** The phase after the current one: the next phase of this biome, or the next biome's first on the final phase. */
 export const nextPhase = (reef: {
@@ -58,7 +57,7 @@ export const nextPhase = (reef: {
     : { biome: reef.biome + 1, phase: 0 };
 
 /**
- * The current biome's pool against what it keeps. `hatched`: species residents of the biome have (any status);
+ * The current biome's pool against what it keeps. `hatched`: species residents of any biome have (any status);
  * `waiting`: rarities of hatches that have no species yet.
  */
 export function poolNeed(
@@ -77,10 +76,14 @@ export function poolNeed(
   const need = { common: 0, rare: 0, exotic: 0 };
   const species = [...new Map(pool.map((entry) => [entry.id, entry])).values()];
   for (const entry of species)
-    if (!hatched.includes(entry.id)) fresh[rarityOf(entry.rarity)]++;
-  for (const rarity of waiting) fresh[rarity] = Math.max(0, fresh[rarity] - 1);
+    if (!hatched.includes(entry.id)) fresh[asRarity(entry.rarity)]++;
+  /* each waiting hatch takes a fresh species of its rarity (hatchSpecies); one with none left adds to need */
+  for (const rarity of waiting) {
+    if (fresh[rarity]) fresh[rarity]--;
+    else need[rarity]++;
+  }
   for (const rarity of RARITIES)
-    need[rarity] = Math.max(0, keep[rarity] - fresh[rarity]);
+    need[rarity] += Math.max(0, keep[rarity] - fresh[rarity]);
   return { biome, fresh, need, species: species.map((entry) => entry.id) };
 }
 
@@ -111,14 +114,14 @@ export function boardQueue(input: QueueInput): BoardQueue {
       riddle: null,
       empty: input.gardenNeeds === 0,
     };
-  const here = input.residents.filter(
-    (resident) => resident.biome === reef.biome,
-  );
-  const hatched = here
+  /* a species is never hatched twice, in any biome: pools overlap when biomes wrap or share legacy entries */
+  const hatched = input.residents
     .filter((resident) => resident.species)
     .map((resident) => resident.species);
-  const waiting = here.flatMap((resident) =>
-    resident.pending && !resident.species ? [resident.pending.rarity] : [],
+  const waiting = input.residents.flatMap((resident) =>
+    resident.biome === reef.biome && resident.pending && !resident.species
+      ? [resident.pending.rarity]
+      : [],
   );
   const pool = poolNeed(
     reef.biome,

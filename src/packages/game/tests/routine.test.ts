@@ -55,7 +55,7 @@ describe("the board's queue (SPEC.md Daily routine)", () => {
     });
   });
 
-  it("counts a species as used once a resident of the biome has it, and a hatch waiting for a species as using one", () => {
+  it("counts a species as used once a resident of any biome has it, and a hatch waiting for a species as using one", () => {
     const residents = [
       { species: "crab", biome: 0 },
       { species: "ray", biome: 1 },
@@ -69,11 +69,16 @@ describe("the board's queue (SPEC.md Daily routine)", () => {
       need: { common: RULES.pool.common - 1, rare: RULES.pool.rare, exotic: 0 },
       species: ["crab", "eel", "ray"],
     });
+    /* ray hatched in biome 1 is used here too, so the waiting rare hatch has none and needs one built */
     expect(boardQueue({ ...quiet, residents }).pool?.need).toEqual({
-      common: 1,
-      rare: 1,
+      common: RULES.pool.common - 1,
+      rare: RULES.pool.rare + 1,
       exotic: 0,
     });
+    /* an exotic hatch waiting once the biome is no longer owed one still gets its species built */
+    expect(poolNeed(0, stocked.pool, [], ["exotic"], false).need.exotic).toBe(
+      1,
+    );
     expect(boardQueue({ ...quiet, residents }).empty).toBe(false);
   });
 
