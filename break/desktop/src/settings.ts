@@ -86,9 +86,34 @@ export function parseSettings(raw: unknown): BreakSettings {
   };
 }
 
-/** What a settings file says once written back: the types and the url, with no flat keys. */
-export const settingsJson = (s: BreakSettings): string =>
-  `${JSON.stringify({ url: s.url, types: s.types }, null, 2)}\n`;
+/** What a settings file says once written back over `before` (its text, or null): the url and the types, with no
+    flat keys. Any other key stays, and so does a type entry that didn't parse, so a hand edit with a typo is never
+    lost. */
+export function settingsJson(
+  s: BreakSettings,
+  before: string | null = null,
+): string {
+  let raw: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = before === null ? {} : JSON.parse(before);
+    if (isRecord(parsed)) raw = parsed;
+  } catch {
+    /* unreadable: written fresh */
+  }
+  const unparsed = Array.isArray(raw["types"])
+    ? (raw["types"] as unknown[]).filter(
+        (t) =>
+          !typeSchema.safeParse({ ...DEFAULT_TYPE, ...(isRecord(t) ? t : {}) })
+            .success,
+      )
+    : [];
+  const rest = Object.fromEntries(
+    Object.entries(raw).filter(
+      ([k]) => k !== "types" && !(FLAT_KEYS as readonly string[]).includes(k),
+    ),
+  );
+  return `${JSON.stringify({ ...rest, url: s.url, types: [...s.types, ...unparsed] }, null, 2)}\n`;
+}
 
 /** A new type id, unused in `types`, from its name. */
 export function newTypeId(name: string, types: readonly BreakType[]): string {

@@ -278,6 +278,15 @@ describe("break types", () => {
     ]);
   });
 
+  it("away for hours during a short break counts as every break, the longer ones too", () => {
+    const t = timer(two);
+    run(t, 1000, 20 * MIN);
+    expect(t.onBreak).toBe(true);
+    t.leave(20 * MIN + 1000);
+    expect(t.returned(140 * MIN)).toEqual([end("away", short)]);
+    expect(t.nextOf(long, 0)).toBe(200 * MIN);
+  });
+
   it("Break now starts the first type, or the one asked for", () => {
     expect(timer(two).startBreak(0)[0]).toEqual({ kind: "start", type: long });
     expect(timer(two).startBreak(0, "short")[0]).toEqual({

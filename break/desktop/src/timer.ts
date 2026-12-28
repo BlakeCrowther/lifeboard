@@ -158,15 +158,16 @@ export class BreakTimer {
     this.awaySince = null;
     this.lastTick = now;
     const away = now - since;
-    if (this.breakEnds !== null && this.current) {
-      const outcome = afterAway(away, breakMs(this.current), true);
-      if (outcome.kind === "endBreak") return this.end("away", now);
-      this.breakEnds += away;
-    }
+    // every type first: time away as long as a type's break counts as that break, whatever was on screen
     for (const t of this.types) {
       const outcome = afterAway(away, breakMs(t), false);
       if (outcome.kind === "resetWork") this.resetType(t, now);
       else this.countdown(t, now).next += away;
+    }
+    if (this.breakEnds !== null && this.current) {
+      const outcome = afterAway(away, breakMs(this.current), true);
+      if (outcome.kind === "endBreak") return this.end("away", now);
+      this.breakEnds += away;
     }
     return [];
   }

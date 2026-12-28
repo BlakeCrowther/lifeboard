@@ -32,6 +32,7 @@ import { loginOn, setLogin } from "./login.ts";
 import {
   escapeAccelerator,
   isEscape,
+  isSignInPage,
   plainChromeUserAgent,
   shouldGoHome,
 } from "./rules.ts";
@@ -83,7 +84,13 @@ let settings = readSettingsFile();
 
 /** Saves new settings, as types (a file of flat keys from before break types becomes one type here). */
 function writeSettings(next: BreakSettings): void {
-  fs.writeFileSync(settingsFile, settingsJson(next));
+  let before: string | null = null;
+  try {
+    before = fs.readFileSync(settingsFile, "utf8");
+  } catch {
+    /* new file */
+  }
+  fs.writeFileSync(settingsFile, settingsJson(next, before));
   settings = readSettingsFile();
 }
 
@@ -454,15 +461,20 @@ function holdCover(win: BrowserWindow): void {
       return;
     }
     restoreCover(win);
-    if (refills > COVER_RETRIES) return;
     const displayId = [...overlay.covers].find(([, w]) => w === win)?.[0];
     const display = screen.getAllDisplays().find((d) => d.id === displayId);
-    if (!display || fills(win, display)) return;
+    if (!display) return;
+    // the budget is for a window manager that keeps undoing the cover; one put back in place earns it all back
+    if (fills(win, display)) {
+      refills = 0;
+      return;
+    }
     refills += 1;
     if (refills > COVER_RETRIES) {
-      log(
-        `cover-lost\t${JSON.stringify(win.getBounds())}\t${JSON.stringify(display.bounds)}`,
-      );
+      if (refills === COVER_RETRIES + 1)
+        log(
+          `cover-lost\t${JSON.stringify(win.getBounds())}\t${JSON.stringify(display.bounds)}`,
+        );
       return;
     }
     fillDisplay(win, display);
@@ -493,10 +505,8 @@ function coverEveryDisplay(): void {
   }
   for (const display of displays) {
     const win = o.covers.get(display.id);
-    if (win && !win.isDestroyed()) {
-      if (!fills(win, display)) fillDisplay(win, display);
-      continue;
-    }
+    // a cover already there is kept in place by holdCover, which limits how often it re-fills (each one flashes)
+    if (win && !win.isDestroyed()) continue;
     const cover = coverDisplay(display);
     void cover.loadURL("about:blank");
     o.covers.set(display.id, cover);
@@ -504,17 +514,32 @@ function coverEveryDisplay(): void {
   }
 }
 
+/** Sign-in may hand focus to the system's own dialogs (a passkey, Windows Hello): while a sign-in popup is open or
+    the board view is on a sign-in page, focus is left where it went. */
+function signingIn(o: Overlay): boolean {
+  const contents = o.board.webContents;
+  return (
+    BrowserWindow.getAllWindows().some(
+      (w) => w.getParentWindow() === o.bar && !w.isDestroyed(),
+    ) ||
+    (!contents.isDestroyed() && isSignInPage(contents.getURL(), o.url))
+  );
+}
+
 /** Focus left the break (Mission Control, a click on another display, ⌘Tab): take it back, so typing still goes to
     the break page and no other app's window can be used. Sign-in popups are ours, so they keep it. */
 function holdFocus(): void {
   setTimeout(() => {
-    if (!overlay || BrowserWindow.getFocusedWindow()) return;
+    if (!overlay || BrowserWindow.getFocusedWindow() || signingIn(overlay))
+      return;
     for (const win of overlay.covers.values()) {
       restoreCover(win);
       if (!win.isDestroyed()) win.moveTop();
     }
     if (process.platform === "darwin") app.focus({ steal: true });
     if (!overlay.bar.isDestroyed()) overlay.bar.focus();
+    if (!overlay.board.webContents.isDestroyed())
+      overlay.board.webContents.focus();
   }, 50);
 }
 

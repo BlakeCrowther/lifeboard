@@ -10,6 +10,7 @@ import {
 } from "../src/settings.ts";
 import {
   isEscape,
+  isSignInPage,
   plainChromeUserAgent,
   shouldGoHome,
   type KeyInput,
@@ -69,6 +70,18 @@ describe("settings file", () => {
     const text = settingsJson(s);
     expect(JSON.parse(text)).not.toHaveProperty("workMinutes");
     expect(settingsFromText(text)).toEqual(s);
+  });
+  it("writing back keeps other keys and type entries that didn't parse", () => {
+    const before = JSON.stringify({
+      workMinutes: 40,
+      note: "mine",
+      types: [{ id: "break" }, { id: "Look_Away", name: "typo" }],
+    });
+    const after = JSON.parse(settingsJson(settingsFromText(before), before));
+    expect(after.note).toBe("mine");
+    expect(after.workMinutes).toBeUndefined();
+    expect(after.types).toHaveLength(2);
+    expect(after.types[1]).toEqual({ id: "Look_Away", name: "typo" });
   });
   it("gives a new type an unused id from its name", () => {
     const types = [{ ...DEFAULT_TYPE, id: "short-break" }];
@@ -162,4 +175,16 @@ it("user agent drops the Electron and app tokens", () => {
   expect(plainChromeUserAgent(ua)).toBe(
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
   );
+});
+
+describe("sign-in page", () => {
+  const board = "https://claude.ai/artifact/abc";
+  it("is another host or a login path, never the board or the placeholder", () => {
+    expect(isSignInPage("https://accounts.google.com/o/oauth2", board)).toBe(
+      true,
+    );
+    expect(isSignInPage("https://claude.ai/login", board)).toBe(true);
+    expect(isSignInPage(board, board)).toBe(false);
+    expect(isSignInPage("file:///x/placeholder.html", "")).toBe(false);
+  });
 });
