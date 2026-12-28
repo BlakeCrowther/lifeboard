@@ -69,17 +69,16 @@ describe("the board's queue (SPEC.md Daily routine)", () => {
       need: { common: RULES.pool.common - 1, rare: RULES.pool.rare, exotic: 0 },
       species: ["crab", "eel", "ray"],
     });
-    /* ray hatched in biome 1 is used here too, so the waiting rare hatch takes the last fresh common */
+    /* ray hatched in biome 1 is used here too, so the waiting rare hatch has none and needs one built */
     expect(boardQueue({ ...quiet, residents }).pool?.need).toEqual({
-      common: RULES.pool.common,
-      rare: RULES.pool.rare,
+      common: RULES.pool.common - 1,
+      rare: RULES.pool.rare + 1,
       exotic: 0,
     });
-    expect(poolNeed(0, stocked.pool, ["ray"], ["rare"], false).fresh).toEqual({
-      common: 1,
-      rare: 0,
-      exotic: 0,
-    });
+    /* an exotic hatch waiting once the biome is no longer owed one still gets its species built */
+    expect(poolNeed(0, stocked.pool, [], ["exotic"], false).need.exotic).toBe(
+      1,
+    );
     expect(boardQueue({ ...quiet, residents }).empty).toBe(false);
   });
 

@@ -23,7 +23,8 @@ export interface PoolNeed {
   biome: number;
   /** pool species of each rarity no resident (of any biome) has been, less the hatches still waiting for a species */
   fresh: Record<Rarity, number>;
-  /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh` */
+  /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh`, plus one
+      for each waiting hatch that found none of its rarity */
   need: Record<Rarity, number>;
   /** every pool species the board counted: a roster creature of the biome not listed here shipped after the queue was
       written, so the routine takes it off `need` instead of building it again */
@@ -76,15 +77,13 @@ export function poolNeed(
   const species = [...new Map(pool.map((entry) => [entry.id, entry])).values()];
   for (const entry of species)
     if (!hatched.includes(entry.id)) fresh[asRarity(entry.rarity)]++;
-  /* a waiting hatch takes a fresh species of its rarity, else one of another (hatchSpecies) */
+  /* each waiting hatch takes a fresh species of its rarity (hatchSpecies); one with none left adds to need */
   for (const rarity of waiting) {
-    const takes = fresh[rarity]
-      ? rarity
-      : RARITIES.find((other) => fresh[other] > 0);
-    if (takes) fresh[takes]--;
+    if (fresh[rarity]) fresh[rarity]--;
+    else need[rarity]++;
   }
   for (const rarity of RARITIES)
-    need[rarity] = Math.max(0, keep[rarity] - fresh[rarity]);
+    need[rarity] += Math.max(0, keep[rarity] - fresh[rarity]);
   return { biome, fresh, need, species: species.map((entry) => entry.id) };
 }
 

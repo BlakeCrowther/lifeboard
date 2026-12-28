@@ -925,7 +925,7 @@ describe("daily egg (SPEC.md Daily egg)", () => {
     ]);
   });
 
-  it("hatches a species of the egg's rarity no resident has been, then one of another rarity, never a repeat", () => {
+  it("hatches a species of the egg's rarity no resident has been, never a repeat or another rarity", () => {
     const pool = [
       { id: "crab" },
       { id: "eel", rarity: "rare" },
@@ -933,13 +933,11 @@ describe("daily egg (SPEC.md Daily egg)", () => {
       { id: "cod", rarity: "common" },
     ];
     expect(hatchSpecies(pool, "rare", ["eel"], 0)).toBe("ray");
-    expect(hatchSpecies(pool, "rare", ["eel", "ray"], 0.99)).toBe("cod");
-    expect(hatchSpecies(pool, "rare", ["eel", "ray", "crab"], 0.5)).toBe("cod");
-    expect(
-      hatchSpecies(pool, "rare", ["eel", "ray", "crab", "cod"], 0.5),
-    ).toBeNull();
+    expect(hatchSpecies(pool, "rare", ["eel", "ray"], 0.99)).toBeNull();
+    expect(hatchSpecies(pool, "common", ["crab", "cod"], 0.5)).toBeNull();
+    expect(hatchSpecies(pool, "common", ["crab"], 0.5)).toBe("cod");
     expect(hatchSpecies(pool, "common", [], 0.99)).toBe("cod");
-    expect(hatchSpecies(pool, "exotic", [], 0)).toBe("crab");
+    expect(hatchSpecies(pool, "exotic", [], 0)).toBeNull();
     expect(hatchSpecies([], "common", [], 0.5)).toBeNull();
   });
 

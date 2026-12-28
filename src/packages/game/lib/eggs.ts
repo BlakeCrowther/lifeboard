@@ -104,9 +104,9 @@ export function exoticOwed(
 }
 
 /**
- * The species an egg hatches: one of that rarity from the biome's pool that no resident has been (living, moved on or
- * dead, in any biome), else one of another rarity no resident has been. Null when none is left: the hatch waits as
- * "Settling in" until the routine adds a species. `pick` is 0..1.
+ * The species an egg hatches: one of its rarity from the biome's pool that no resident has been (living, moved on or
+ * dead, in any biome). Null when none is left: the hatch waits as "Settling in" until the routine adds one (the board's
+ * queue asks for it). Never a repeat, and never another rarity, so a hatch shows the rarity its egg had. `pick` is 0..1.
  */
 export function hatchSpecies(
   pool: { id: string; rarity?: string | null }[],
@@ -114,9 +114,10 @@ export function hatchSpecies(
   hatched: string[],
   pick: number,
 ): string | null {
-  const fresh = pool.filter((species) => !hatched.includes(species.id));
-  const same = fresh.filter((species) => asRarity(species.rarity) === rarity);
-  const from = same.length ? same : fresh;
+  const from = pool.filter(
+    (species) =>
+      asRarity(species.rarity) === rarity && !hatched.includes(species.id),
+  );
   return (
     from[Math.min(from.length - 1, Math.floor(pick * from.length))]?.id ?? null
   );
