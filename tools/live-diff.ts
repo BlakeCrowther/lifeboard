@@ -3,6 +3,8 @@
 //                                                    --models also the board's model files, in a separate list
 //   node tools/live-diff.ts <live-dir> [--models]    compare <live-dir> (live files pulled with the Artifact tool's `read` +
 //                                                    `paths`, same relative paths) to a fresh `pnpm build` of this checkout
+//   node tools/live-diff.ts <live-dir> --title <t>   the same for a demo board, whose index.html is published with
+//                                                    <title>lifeboard</title> set to <t> (demo-board step 4)
 // Exit 0 = live page files match; 1 = a page file differs or is missing (stale live, or live-only edits to port first);
 // 2 = bad usage or no build. The exit code reflects page files only. Model files (a board's models ship separately, through
 // model-ship) are reported with --models and never change the exit code: the store holding models the repo lacks is expected.
@@ -54,10 +56,16 @@ const unwrap = (html: string): string =>
 function main(): number {
   const args = process.argv.slice(2);
   const withModels = args.includes("--models");
-  const arg = args.find((a) => a !== "--models");
-  if (!arg) {
+  const titleAt = args.indexOf("--title");
+  const title = titleAt === -1 ? undefined : args[titleAt + 1];
+  const arg = args.find(
+    (a, i) =>
+      a !== "--models" &&
+      (titleAt === -1 || (i !== titleAt && i !== titleAt + 1)),
+  );
+  if (!arg || (titleAt !== -1 && !title)) {
     console.error(
-      "usage: live-diff.ts --list [--models] | <live-dir> [--models]",
+      "usage: live-diff.ts --list [--models] | <live-dir> [--models] [--title <title>]",
     );
     return 2;
   }
@@ -76,10 +84,14 @@ function main(): number {
     const raw = readFileSync(file);
     return sha(path === "index.html" ? unwrap(raw.toString("utf8")) : raw);
   };
+  const localPage = (): string => {
+    const html = readFileSync("index.html", "utf8").trimEnd();
+    return title === undefined
+      ? html
+      : html.replace("<title>lifeboard</title>", `<title>${title}</title>`);
+  };
   const localBytes = (path: string): string =>
-    path === "index.html"
-      ? sha(readFileSync(path, "utf8").trimEnd())
-      : sha(readFileSync(path));
+    path === "index.html" ? sha(localPage()) : sha(readFileSync(path));
   const stale: string[] = [],
     missing: string[] = [];
   for (const path of set) {
