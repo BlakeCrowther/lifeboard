@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import {
   modelDir,
   resolveModelFile,
@@ -54,23 +55,24 @@ const unwrap = (html: string): string =>
     .trimEnd();
 
 function main(): number {
-  const args = process.argv.slice(2);
-  const withModels = args.includes("--models");
-  const titleAt = args.indexOf("--title");
-  const title = titleAt === -1 ? undefined : args[titleAt + 1];
-  const arg = args.find(
-    (a, i) =>
-      a !== "--models" &&
-      (titleAt === -1 || (i !== titleAt && i !== titleAt + 1)),
-  );
-  if (!arg || (titleAt !== -1 && !title)) {
+  const { values, positionals } = parseArgs({
+    options: {
+      list: { type: "boolean" },
+      models: { type: "boolean" },
+      title: { type: "string" },
+    },
+    allowPositionals: true,
+  });
+  const withModels = values.models === true;
+  const arg = positionals[0];
+  if (!arg && !values.list) {
     console.error(
       "usage: live-diff.ts --list [--models] | <live-dir> [--models] [--title <title>]",
     );
     return 2;
   }
   const set = pageSet();
-  if (arg === "--list") {
+  if (values.list || !arg) {
     console.log(set.join("\n"));
     if (withModels)
       console.log(
@@ -84,14 +86,17 @@ function main(): number {
     const raw = readFileSync(file);
     return sha(path === "index.html" ? unwrap(raw.toString("utf8")) : raw);
   };
-  const localPage = (): string => {
-    const html = readFileSync("index.html", "utf8").trimEnd();
-    return title === undefined
-      ? html
-      : html.replace("<title>lifeboard</title>", `<title>${title}</title>`);
-  };
   const localBytes = (path: string): string =>
-    path === "index.html" ? sha(localPage()) : sha(readFileSync(path));
+    path === "index.html"
+      ? sha(
+          readFileSync(path, "utf8")
+            .trimEnd()
+            .replace(
+              "<title>lifeboard</title>",
+              `<title>${values.title ?? "lifeboard"}</title>`,
+            ),
+        )
+      : sha(readFileSync(path));
   const stale: string[] = [],
     missing: string[] = [];
   for (const path of set) {
