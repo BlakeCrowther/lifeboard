@@ -74,7 +74,7 @@ One meaning per term, used the same way in code, docs and UI. Code names data af
 - **Hatch**: an egg becoming a resident on a full ring.
 - **Juvenile**: a hatched resident, shown small until it has been fed on seven days.
 - **Trinket**: what a hatch leaves in the scene when its biome already has eight residents.
-- **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`). **Fresh** species: ones no resident of that biome has yet; the daily routine keeps `pool.*` of them per rarity.
+- **Pool**: the species a biome's eggs can hatch (the biome's creatures in `models/roster.json`). **Fresh** species: ones no resident (of any biome, living, moved on or dead) has been yet; the daily routine keeps `pool.*` of them per rarity.
 - **Riddle** (`checks/riddles`): a line the daily routine writes about the next phase (or the next biome) that hints and never names. The Ecosystem shows it as a bottle marker; the board log shows it as a hint line.
 - **Hunger**: hungry days in a row, shared by every resident living in the current biome: a finished day with the ring short adds one, a full ring clears it (SPEC.md, Residents).
 - **Moved on**: a resident that left because hunger reached `resident.leaveAt` days. Final; its record is kept (SPEC.md, Residents). **Leaving**: moving on or dying, as the scene plays it.

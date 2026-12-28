@@ -21,7 +21,7 @@ export interface ModelStock {
 
 export interface PoolNeed {
   biome: number;
-  /** pool species of each rarity no resident of the biome has, less the hatches still waiting for a species */
+  /** pool species of each rarity no resident (of any biome) has been, less the hatches still waiting for a species */
   fresh: Record<Rarity, number>;
   /** species of each rarity to build: what the pool keeps (RULES.pool, plus the exotic once owed) less `fresh` */
   need: Record<Rarity, number>;
