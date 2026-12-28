@@ -114,7 +114,7 @@ Exact commands are listed elsewhere in this file. Every repo has `bootstrap`, `d
 - PR title uses the commit subject format. PR body: Why, What, Testing, Evidence, Notes.
 - New issues and PRs reach the Dev Board project through `.github/workflows/dev-board.yml`. If it didn't run (no secret yet), add the item: `gh project item-add 1 --owner BlakeCrowther --url <url>` (skip if `gh` lacks the `project` scope).
 - Evidence: screenshots and a short recording for UI changes; command and output for API/CLI/data changes. Media goes on the PR, never in git (`.artifacts/` is gitignored). Attach it with `gh pr create/edit --attach` (gh 2.99+) where you can. Where you can't, host it outside git (for example a private Claude artifact page with an anchor per shot) and link each image or video directly, one bullet per file saying what it shows and what to look for. A link to a chat thread alone is not evidence. In this public repo, media shows demo data only.
-- Preview: a PR that changes how the board looks or works (page, themes, demo seed or starter models) links its own preview board, a copy of the demo built from the PR's branch on made-up data, so the owner can click through it before approving. `demo-board` "Preview a pull request" publishes it (titled `Lifeboard Preview: <branch>`, never the demo's title), keeps it current on each push, and deletes it after the PR merges without asking first; it deletes only the preview it made for that PR.
+- Preview: a PR that changes how the board looks or works links a preview board (GLOSSARY) so the owner can click through it before approving. `demo-board` "Preview a pull request" publishes it, keeps it current and deletes it after the merge.
 
 ### Code comments
 
