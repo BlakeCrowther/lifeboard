@@ -1,0 +1,21 @@
+name: watch
+on:
+  pull_request:
+    paths: ["watch/**", ".github/workflows/watch.yml"]
+  push:
+    branches: [main]
+    paths: ["watch/**", ".github/workflows/watch.yml"]
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Builds the starter watch app for the simulator, unsigned: the Linux verify job can't build Swift.
+jobs:
+  starter:
+    name: watch starter builds
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: watch/tools/refresh.sh watch/starter --check
