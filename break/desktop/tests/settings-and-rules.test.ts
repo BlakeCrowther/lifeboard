@@ -77,7 +77,9 @@ describe("settings file", () => {
       note: "mine",
       types: [{ id: "break" }, { id: "Look_Away", name: "typo" }],
     });
-    const after = JSON.parse(settingsJson(settingsFromText(before), before));
+    const after = JSON.parse(
+      settingsJson(settingsFromText(before), before),
+    ) as { note?: string; workMinutes?: number; types: unknown[] };
     expect(after.note).toBe("mine");
     expect(after.workMinutes).toBeUndefined();
     expect(after.types).toHaveLength(2);
