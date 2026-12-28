@@ -45,7 +45,9 @@ export const forbiddenBoardFiles = (
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const origin = git("remote", "get-url", "origin");
   const bad = forbiddenBoardFiles(
-    git("ls-files", ...BOARD_DIRS).split("\n").filter(Boolean),
+    git("ls-files", ...BOARD_DIRS)
+      .split("\n")
+      .filter(Boolean),
     origin,
     process.env["GITHUB_REPOSITORY"],
   );
