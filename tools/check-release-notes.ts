@@ -16,7 +16,7 @@ export const REQUIRED_SECTIONS = [
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 /** The `## <name>` sections of a notes file (headings inside code fences don't count), each with its trimmed body. */
-const sections = (text: string): Map<string, string> => {
+export const sections = (text: string): Map<string, string> => {
   const found = new Map<string, string>();
   let name: string | null = null;
   let body: string[] = [];
