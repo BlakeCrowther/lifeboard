@@ -47,6 +47,7 @@ final class CueSession: NSObject, ObservableObject, WKExtendedRuntimeSessionDele
 
     nonisolated func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
         Task { @MainActor in
+            guard extendedRuntimeSession === self.session else { return }
             let now = Date()
             self.startedAt = now
             self.play(self.routine.taps()[...], from: now)
@@ -54,7 +55,10 @@ final class CueSession: NSObject, ObservableObject, WKExtendedRuntimeSessionDele
     }
 
     nonisolated func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
-        Task { @MainActor in WKInterfaceDevice.current().play(.stop) }
+        Task { @MainActor in
+            guard extendedRuntimeSession === self.session else { return }
+            WKInterfaceDevice.current().play(.stop)
+        }
     }
 
     nonisolated func extendedRuntimeSession(
@@ -64,6 +68,8 @@ final class CueSession: NSObject, ObservableObject, WKExtendedRuntimeSessionDele
     ) {
         let message = error?.localizedDescription
         Task { @MainActor in
+            // A session stop() or a new start() replaced: its late callback must not end the current one.
+            guard extendedRuntimeSession === self.session else { return }
             if let message { self.problem = message }
             self.finish()
         }

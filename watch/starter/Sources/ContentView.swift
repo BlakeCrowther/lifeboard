@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var session: CueSession
-    @AppStorage("remindersOn") private var remindersOn = false
+    @AppStorage(Reminders.onKey) private var remindersOn = false
 
     var body: some View {
         if let start = session.startedAt {
@@ -34,7 +34,9 @@ struct ContentView: View {
             VStack(spacing: 10) {
                 Button("Start \(session.routine.name)") { session.start() }
                 Toggle("Reminders", isOn: $remindersOn)
-                    .onChange(of: remindersOn) { _, on in Task { await Reminders.apply(on) } }
+                    .onChange(of: remindersOn) { _, on in
+                        Task { if !(await Reminders.apply(on)) { remindersOn = false } }
+                    }
                 if let problem = session.problem {
                     Text(problem).font(.footnote).foregroundStyle(.red)
                 }

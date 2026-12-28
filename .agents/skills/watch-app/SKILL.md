@@ -64,14 +64,14 @@ After that, the script does it from the command line:
 
 ```bash
 watch/tools/refresh.sh watch/apps/<id>            # build, sign, install
-watch/tools/refresh.sh watch/apps/<id> --schedule # check every morning at 10:00, reinstall when 5 days old
+watch/tools/refresh.sh watch/apps/<id> --schedule # check every morning at 10:00, reinstall when it expires within 2 days
 ```
 
 If the script can't find the watch, set `WATCH_UDID` in `~/.config/lifeboard-watch/env`. Get the UDID from Xcode > Window > Devices and Simulators, then try again. The script also reads `DEVELOPMENT_TEAM` and `BUNDLE_ID_PREFIX` from that file. They never go in the repo.
 
 ## 5. A backup for the weekly refresh
 
-The Mac job misses when the Mac is asleep at 10:00 or can't see the watch. When that happens, it shows a Mac notification. Offer a board task as the backup, and ask before adding it, because it changes the owner's board. First look in the live board's `tasks` for `origin_key` `watch:<id>`, any status; if one exists, leave it. Otherwise, with their yes, add:
+The Mac job misses when the Mac is asleep at 10:00 or can't see the watch. It also fails when Xcode reused an old profile, so the expiry didn't move. Each failure shows a Mac notification. Offer a board task as the backup, and ask before adding it, because it changes the owner's board. First look in the live board's `tasks` for `origin_key` `watch:<id>`, any status; if one exists, leave it. Otherwise, with their yes, add:
 
 ```json
 {

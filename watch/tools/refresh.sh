@@ -4,7 +4,7 @@
 #
 #   watch/tools/refresh.sh <app dir>              build signed with your Apple account and install on your watch
 #   watch/tools/refresh.sh <app dir> --check      build for the simulator, unsigned (CI and a quick check)
-#   watch/tools/refresh.sh <app dir> --if-due     install only when the last install is 5 or more days old
+#   watch/tools/refresh.sh <app dir> --if-due     install only when the install on the watch expires within 2 days
 #   watch/tools/refresh.sh <app dir> --schedule   add a LaunchAgent that runs --if-due every morning at 10:00
 #   watch/tools/refresh.sh <app dir> --unschedule  remove that LaunchAgent
 #
@@ -17,7 +17,8 @@ app=$(cd "${1:?usage: refresh.sh <app dir> [--check|--if-due|--schedule|--unsche
 mode=${2:-install}
 name=$(awk '/^name:/{print $2; exit}' "$app/project.yml")
 config="${XDG_CONFIG_HOME:-$HOME/.config}/lifeboard-watch"
-stamp="$config/$name.installed"
+# Holds when the install on the watch expires (epoch seconds), read from the signed app's profile.
+stamp="$config/$name.expires"
 label="dev.lifeboard.watch.$(echo "$name" | tr '[:upper:]' '[:lower:]')"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 log="$HOME/Library/Logs/lifeboard-watch.log"
@@ -31,6 +32,7 @@ fail() {
   fi
   exit 1
 }
+trap 'fail "failed at line $LINENO; see the output above or $HOME/Library/Logs/lifeboard-watch.log"' ERR
 
 case "$mode" in
 --unschedule)
@@ -58,11 +60,12 @@ case "$mode" in
 PLIST
   launchctl bootout "gui/$(id -u)" "$agent" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$agent"
-  echo "refresh: $name is checked every morning at 10:00 and reinstalled when 5 days old (log: $log)"
+  echo "refresh: $name is checked every morning at 10:00 and reinstalled when it expires within 2 days (log: $log)"
   exit 0
   ;;
 --if-due)
-  if [ -f "$stamp" ] && [ $(($(date +%s) - $(cat "$stamp"))) -lt $((5 * 86400)) ]; then exit 0; fi
+  expires=$(cat "$stamp" 2>/dev/null || true)
+  if [[ $expires =~ ^[0-9]+$ ]] && [ $((expires - $(date +%s))) -gt $((2 * 86400)) ]; then exit 0; fi
   ;;
 --check | install) ;;
 *) fail "unknown option $mode" ;;
@@ -77,7 +80,8 @@ if [ "$mode" = --check ]; then
 else
   if [ -z "${DEVELOPMENT_TEAM:-}" ]; then
     DEVELOPMENT_TEAM=$(security find-certificate -c "Apple Development" -p 2>/dev/null |
-      openssl x509 -noout -subject -nameopt multiline 2>/dev/null | awk -F' = ' '/organizationalUnitName/{print $2; exit}')
+      openssl x509 -noout -subject -nameopt multiline 2>/dev/null |
+      awk -F' = ' '/organizationalUnitName/{print $2; exit}' || true)
   fi
   [ -n "$DEVELOPMENT_TEAM" ] || fail "no Apple Development certificate: open the project in Xcode once and press Run"
   BUNDLE_ID_PREFIX=${BUNDLE_ID_PREFIX:-dev.lifeboard.$(echo "$DEVELOPMENT_TEAM" | tr '[:upper:]' '[:lower:]')}
@@ -96,15 +100,25 @@ for d in json.load(open(sys.argv[1])).get("result",{}).get("devices",[]):
   build_args=(-destination "id=$WATCH_UDID" -allowProvisioningUpdates -allowProvisioningDeviceRegistration)
 fi
 
-xcodegen generate --quiet --spec "$app/project.yml" --project "$app"
+xcodegen generate --quiet --spec "$app/project.yml" --project "$app" || fail "xcodegen couldn't read $app/project.yml"
 xcodebuild -quiet -project "$app/$name.xcodeproj" -scheme "$name" -configuration Debug -derivedDataPath "$app/build" \
   "${build_args[@]}" build || fail "build or signing failed; open $app/$name.xcodeproj in Xcode to see why"
 if [ "$mode" = --check ]; then
   echo "refresh: $name builds"
   exit 0
 fi
-xcrun devicectl device install app --device "$WATCH_UDID" "$app/build/Build/Products/Debug-watchos/$name.app" ||
+built="$app/build/Build/Products/Debug-watchos/$name.app"
+xcrun devicectl device install app --device "$WATCH_UDID" "$built" ||
   fail "install failed; is the watch unlocked, with Developer Mode on?"
+expiry=$(security cms -D -i "$built/embedded.mobileprovision" 2>/dev/null |
+  plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)
+expires=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expiry" +%s 2>/dev/null || true)
+[ -n "$expires" ] || fail "installed, but couldn't read when the install expires"
+previous=$(cat "$stamp" 2>/dev/null || true)
 mkdir -p "$config"
-date +%s >"$stamp"
-echo "refresh: $name is on your watch until $(date -v+7d '+%a %b %-d' 2>/dev/null || echo 'a week from now')"
+echo "$expires" >"$stamp"
+# Xcode can reuse a cached profile, so a rebuild doesn't always move the expiry. Say so rather than look refreshed.
+if [[ $previous =~ ^[0-9]+$ ]] && [ "$expires" -le "$previous" ]; then
+  fail "reinstalled, but the signing still expires $(date -r "$expires" '+%a %b %-d'); open the project in Xcode and press Run to renew it"
+fi
+echo "refresh: $name is on your watch until $(date -r "$expires" '+%a %b %-d %H:%M')"
