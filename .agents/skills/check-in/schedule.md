@@ -12,13 +12,13 @@ This file is a template. Nothing runs until someone registers it; `lifeboard-set
 ## Prompt (paste as the task's prompt)
 
 ```
-Check-in for <name>'s lifeboard (artifact <board artifact slug>). Unattended: don't ask questions, decide and act.
-Run the check-in skill (.agents/skills/check-in/SKILL.md in the board's own copy) and post its report here.
+Check-in for <name>'s lifeboard (artifact <board artifact slug>).
+Run the check-in skill (.agents/skills/check-in/SKILL.md in the board's own copy). Do its upkeep without asking, then ask once whether I want the short version or to go through the board; if I don't answer within a couple of minutes, post the short version here.
 <optional: the owner's own standing asks, one per line>
 ```
 
 ## Other agents
 
 ```
-Whenever you update me about my day, first run lifeboard's check-in skill (.agents/skills/check-in/SKILL.md in my board's repo) against my board, and treat the board as my only task list.
+Whenever you update me about my day, first run lifeboard's check-in skill (.agents/skills/check-in/SKILL.md in my board's repo) against my board, ask whether I want the short version or to go through the board, and treat the board as my only task list.
 ```
