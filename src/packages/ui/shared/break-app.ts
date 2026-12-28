@@ -17,7 +17,10 @@ import {
   parseBreakStatus,
   type BreakStatus,
 } from "../break-status.ts";
-import type { SettingKey } from "../../../../break/desktop/src/control.ts";
+import type {
+  SettingKey,
+  TypeKey,
+} from "../../../../break/desktop/src/control.ts";
 
 export type { BreakStatus };
 
@@ -155,17 +158,26 @@ export type BreakCommand =
   | "resume"
   | "login-on"
   | "login-off"
-  | { set: SettingKey; value: string };
-const ARGS: Record<
-  Exclude<BreakCommand, "start" | { set: SettingKey }>,
-  string
-> = {
+  | "add-type"
+  | { set: SettingKey; value: string }
+  | { type: string; key: TypeKey; value: string }
+  | { remove: string };
+const ARGS: Record<Exclude<BreakCommand, "start" | object>, string> = {
   now: "--now",
   pause: "--pause=60",
   resume: "--resume",
   "login-on": "--login=on",
   "login-off": "--login=off",
+  "add-type": "--add-type",
 };
+
+/** The argument a running Break takes for `command`. */
+function argOf(command: Exclude<BreakCommand, "start">): string {
+  if (typeof command === "string") return ARGS[command];
+  if ("set" in command) return `--set=${command.set}=${command.value}`;
+  if ("remove" in command) return `--remove-type=${command.remove}`;
+  return `--type=${command.type}.${command.key}=${command.value}`;
+}
 
 /** Starts Break: through its LaunchAgent on macOS (loaded at login even when start at login is off), detached
     elsewhere, so it outlives the board's window. Resolves whether the start was handed over. */
@@ -225,14 +237,7 @@ export async function breakCommand(
         problem = "Break didn’t start. Run break-setup in your board’s copy.";
     } else if (!breakRunning(now, sent)) problem = "Break isn’t running.";
     else
-      await exited(
-        run.spawn(now.launch[0], [
-          now.launch[1],
-          typeof command === "string"
-            ? ARGS[command]
-            : `--set=${command.set}=${command.value}`,
-        ]),
-      );
+      await exited(run.spawn(now.launch[0], [now.launch[1], argOf(command)]));
     // Break rewrites its status as it takes the command: wait for that, up to 8 s for a starting app.
     for (let i = 0; !problem && i < 16; i++) {
       await new Promise((r) => setTimeout(r, 500));

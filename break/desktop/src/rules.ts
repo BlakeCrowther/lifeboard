@@ -68,6 +68,25 @@ export function shouldGoHome(
   );
 }
 
+/** True when the break page has left the board for a sign-in page (another host, or a login/auth path). */
+export function isSignInPage(current: string, target: string): boolean {
+  let cur: URL;
+  try {
+    cur = new URL(current);
+  } catch {
+    return false;
+  }
+  if (cur.protocol === "file:" || current === "about:blank") return false;
+  let host = "";
+  try {
+    host = new URL(target).host;
+  } catch {
+    /* no board url: the placeholder */
+  }
+  const path = cur.pathname.toLowerCase();
+  return cur.host !== host || AUTH_WORDS.some((w) => path.includes(w));
+}
+
 /** Electron's default user agent minus its own tokens, so sign-in pages treat the view as plain Chrome. */
 export function plainChromeUserAgent(ua: string): string {
   return ua.replace(/\s(Electron|LifeboardBreak|lifeboard)\/\S+/gi, "");

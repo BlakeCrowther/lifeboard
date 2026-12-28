@@ -39,3 +39,28 @@ describe("Break's status file", () => {
     expect(breakRunning({ ...s, state: "off" }, doc.at)).toBe(false);
   });
 });
+
+describe("break types in the status file", () => {
+  it("an older Break's flat lengths read as its one type", () => {
+    const s = parseBreakStatus(JSON.stringify(doc));
+    expect(s?.legacy).toBe(true);
+    expect(s?.types).toMatchObject([
+      { id: "break", workMinutes: 50, breakMinutes: 5 },
+    ]);
+  });
+  it("reads the types and the one due next", () => {
+    const s = parseBreakStatus(
+      JSON.stringify({
+        ...doc,
+        type: "short",
+        types: [
+          { id: "break", name: "Break" },
+          { id: "short", name: "Short", breakMinutes: 0.5, skip: "never" },
+        ],
+      }),
+    );
+    expect(s?.legacy).toBe(false);
+    expect(s?.type).toBe("short");
+    expect(s?.types[1]).toMatchObject({ breakMinutes: 0.5, skip: "never" });
+  });
+});

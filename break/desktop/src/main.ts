@@ -27,20 +27,23 @@ import {
   STATUS_FILE,
   statusDoc,
   type Command,
-  type SettingKey,
 } from "./control.ts";
 import { loginOn, setLogin } from "./login.ts";
 import {
   escapeAccelerator,
   isEscape,
+  isSignInPage,
   plainChromeUserAgent,
   shouldGoHome,
 } from "./rules.ts";
 import {
-  parseSettings,
+  settingsAfter,
   settingsFromText,
+  settingsJson,
   type BreakSettings,
+  type BreakType,
 } from "./settings.ts";
+import { lengthText } from "./break-type.ts";
 import { BreakTimer, type Effect, type EndReason } from "./timer.ts";
 
 const BAR_HEIGHT = 64;
@@ -79,20 +82,15 @@ function readSettingsFile(): BreakSettings {
 }
 let settings = readSettingsFile();
 
-function writeSetting(key: SettingKey, value: number | string): void {
-  let raw: Record<string, unknown> = {};
+/** Saves new settings, as types (a file of flat keys from before break types becomes one type here). */
+function writeSettings(next: BreakSettings): void {
+  let before: string | null = null;
   try {
-    raw = JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<
-      string,
-      unknown
-    >;
+    before = fs.readFileSync(settingsFile, "utf8");
   } catch {
     /* new file */
   }
-  fs.writeFileSync(
-    settingsFile,
-    `${JSON.stringify({ ...raw, [key]: value }, null, 2)}\n`,
-  );
+  fs.writeFileSync(settingsFile, settingsJson(next, before));
   settings = readSettingsFile();
 }
 
@@ -109,9 +107,13 @@ let tray: Tray | null = null;
 let trayLabel = "";
 
 interface Overlay {
-  windows: BrowserWindow[];
+  /** one per display, keyed by display id: a display plugged in during a break gets one too */
+  covers: Map<number, BrowserWindow>;
   bar: BrowserWindow;
   board: WebContentsView;
+  /** the page this break shows: its type's, else the settings' */
+  url: string;
+  type: BreakType;
   homeRedirects: number;
 }
 let overlay: Overlay | null = null;
@@ -121,8 +123,8 @@ let quitting = false;
 
 function apply(effects: Effect[]): void {
   for (const e of effects) {
-    if (e.kind === "start") openOverlay();
-    else if (e.kind === "end") closeOverlay(e.reason);
+    if (e.kind === "start") openOverlay(e.type);
+    else if (e.kind === "end") closeOverlay(e.reason, e.type);
     else showTick(e.secondsLeft, e.skipInSeconds);
   }
   refreshTray();
@@ -174,32 +176,67 @@ function trayIcon(): Electron.NativeImage {
 
 function statusText(): string {
   const s = timer.status(now());
-  if (s.kind === "break") return "On a break";
+  if (s.kind === "break") return `On a break: ${s.type.name}`;
   if (s.kind === "paused") return timer.stopped ? "Stopped" : "Paused";
   if (s.kind === "away") return "Away";
-  return `Next break in ${String(s.minutesLeft)} min`;
+  const what = settings.types.length > 1 ? s.next.name : "break";
+  return `Next ${what} in ${String(s.minutesLeft)} min`;
 }
 
 function choices(
+  type: BreakType,
   title: string,
   key: "workMinutes" | "breakMinutes",
   options: number[],
 ): MenuItemConstructorOptions {
-  const current = settings[key];
+  const current = type[key];
   return {
-    label: `${title}: ${String(current)} min`,
-    submenu: options.map((o) => ({
-      label: `${String(o)} min`,
-      type: "radio",
-      checked: o === current,
-      click: () => {
-        writeSetting(key, o);
-        if (key === "workMinutes") timer.resetWork(now());
-        trayLabel = "";
-        refreshTray();
-      },
-    })),
+    label: `${title}: ${lengthText(current)}`,
+    submenu: [...new Set([...options, current])]
+      .sort((a, b) => a - b)
+      .map((o) => ({
+        label: lengthText(o),
+        type: "radio",
+        checked: o === current,
+        click: () => {
+          const next = settingsAfter(settings, {
+            kind: "type",
+            id: type.id,
+            key,
+            value: String(o),
+          });
+          if (next) writeSettings(next);
+          trayLabel = "";
+          refreshTray();
+        },
+      })),
   };
+}
+
+/** The tray's lengths for every break type: inline for one type, a submenu each for several. */
+function typeMenus(): MenuItemConstructorOptions[] {
+  const lengths = (t: BreakType): MenuItemConstructorOptions[] => [
+    choices(t, "Work", "workMinutes", [20, 25, 30, 45, 50, 60, 90]),
+    choices(t, "Break", "breakMinutes", [0.5, 1, 2, 3, 5, 10, 15]),
+  ];
+  const [only, ...more] = settings.types;
+  if (only && more.length === 0) return lengths(only);
+  return settings.types.map((t) => ({ label: t.name, submenu: lengths(t) }));
+}
+
+function breakNowItem(): MenuItemConstructorOptions {
+  const start = (id?: string) => () => {
+    apply(timer.startBreak(now(), id));
+  };
+  return settings.types.length > 1
+    ? {
+        label: "Break now",
+        submenu: settings.types.map((t) => ({
+          label: t.name,
+          click: start(t.id),
+        })),
+      }
+    : { label: "Break now", click: start() };
 }
 
 let login: boolean | null = null;
@@ -216,7 +253,7 @@ function writeStatus(off = false): void {
     launch,
     at,
   );
-  const text = `${doc.state} ${String(doc.minutesLeft)} ${String(doc.pausedUntil)} ${String(doc.login)} ${JSON.stringify(settings)}`;
+  const text = JSON.stringify({ ...doc, at: 0 });
   if (
     !off &&
     text === statusWritten.text &&
@@ -231,25 +268,21 @@ function writeStatus(off = false): void {
   }
 }
 
-/** A setting sent by the board: kept only when it passes the same checks as the file, else ignored. */
-function changeSetting(key: SettingKey, text: string): void {
-  const value = key === "url" ? text.trim() : Number(text);
-  if (parseSettings({ [key]: value })[key] !== value) {
-    log(`setting-refused\t${key}`);
-    return;
-  }
-  writeSetting(key, value);
-  if (key === "workMinutes") timer.resetWork(now());
+/** A settings change sent by the board: kept only when it passes the same checks as the file, else ignored. */
+function changeSettings(command: Command): void {
+  const next = settingsAfter(settings, command);
+  if (next) writeSettings(next);
+  else log(`setting-refused\t${command.kind}`);
 }
 
 /** A command from the board's desktop app (or the command line), handed over by a second launch. */
 function run(command: Command): void {
   log(`command\t${JSON.stringify(command)}`);
-  if (command.kind === "now") apply(timer.startBreak(now()));
+  if (command.kind === "now") apply(timer.startBreak(now(), command.type));
   else if (command.kind === "pause")
     timer.pause(now(), command.minutes * 60_000);
   else if (command.kind === "resume") timer.reset(now());
-  else if (command.kind === "set") changeSetting(command.key, command.value);
+  else if (command.kind !== "login") changeSettings(command);
   else {
     try {
       setLogin(command.on, launch);
@@ -285,12 +318,7 @@ function refreshTray(): void {
     Menu.buildFromTemplate([
       { label, enabled: false },
       { type: "separator" },
-      {
-        label: "Break now",
-        click: () => {
-          apply(timer.startBreak(now()));
-        },
-      },
+      breakNowItem(),
       {
         label: "Reset timer",
         visible: !timer.stopped,
@@ -310,8 +338,7 @@ function refreshTray(): void {
         },
       },
       { type: "separator" },
-      choices("Work", "workMinutes", [25, 30, 45, 50, 60, 90]),
-      choices("Break", "breakMinutes", [2, 3, 5, 10, 15]),
+      ...typeMenus(),
       { type: "separator" },
       // No Quit: the icon stays up so a stopped Break is visible. `break:install --uninstall` removes it.
       {
@@ -336,13 +363,27 @@ function onKey(event: Electron.Event, input: Input): void {
   }
 }
 
+/** Puts `win` over all of `display`, in place: simple fullscreen on macOS (native fullscreen opens a Space of its own,
+    with an animation), fullscreen elsewhere. */
+function fillDisplay(win: BrowserWindow, display: Electron.Display): void {
+  if (process.platform === "darwin") {
+    win.setSimpleFullScreen(false);
+    win.setBounds(display.bounds);
+    win.setSimpleFullScreen(true);
+  } else {
+    win.setBounds(display.bounds);
+    win.setFullScreen(false);
+    win.setFullScreen(true);
+  }
+}
+
 function coverDisplay(
-  bounds: Electron.Rectangle,
+  display: Electron.Display,
   preload?: string,
 ): BrowserWindow {
   const win = new BrowserWindow({
     // resizable stays on: X11 window managers refuse fullscreen to a fixed-size window (it then stops 1px short)
-    ...bounds,
+    ...display.bounds,
     show: false,
     frame: false,
     minimizable: false,
@@ -357,50 +398,152 @@ function coverDisplay(
       ...(preload ? { preload } : {}),
     },
   });
-  win.setAlwaysOnTop(true, "screen-saver");
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  keepOnTop(win);
   win.webContents.on("before-input-event", onKey);
   // Alt+F4 and the like must not end a break; only the timer, the buttons, the page or the escape shortcut do.
   win.on("close", (e) => {
-    if (!quitting && overlay?.windows.includes(win)) e.preventDefault();
+    if (!quitting && isCover(win)) e.preventDefault();
+  });
+  // Hiding or minimizing a cover (Mission Control, a window manager's shortcut) brings it straight back.
+  win.on("hide", () => {
+    restoreCover(win);
+  });
+  win.on("minimize", () => {
+    restoreCover(win);
   });
   holdCover(win);
   return win;
 }
 
-/** On X11 the window manager may start late and ignore or undo the window's fullscreen and always-on-top: re-ask while
-    the window is in the overlay. Always-on-top is re-asked whenever lost; a fullscreen re-ask flashes, so each window
-    gets COVER_RETRIES of them, against the display it is on now. Bounds must match exactly (1px short shows the desktop). */
+const isCover = (win: BrowserWindow): boolean =>
+  [...(overlay?.covers.values() ?? [])].includes(win);
+
+/** Shown, not minimized and on top again, when it is still one of the break's covers. */
+function restoreCover(win: BrowserWindow): void {
+  if (win.isDestroyed() || !isCover(win)) return;
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) win.showInactive();
+  if (!win.isAlwaysOnTop()) keepOnTop(win);
+}
+
+/** Shows a new cover over its display. After show: on X11 a fullscreen set before the window is mapped can be
+    ignored. */
+function enterCover(win: BrowserWindow): void {
+  win.showInactive();
+  if (process.platform === "darwin") win.setSimpleFullScreen(true);
+  else win.setFullScreen(true);
+}
+
+/** True when `win` covers exactly all of `display` (1px short shows the desktop). */
+function fills(win: BrowserWindow, display: Electron.Display): boolean {
+  const b = win.getBounds(),
+    d = display.bounds;
+  return (
+    b.x === d.x && b.y === d.y && b.width === d.width && b.height === d.height
+  );
+}
+
+/** Above every window, on every Space and desktop, full-screen apps' too. */
+function keepOnTop(win: BrowserWindow): void {
+  win.setAlwaysOnTop(true, "screen-saver");
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+}
+
+/** The window manager (a late X11 one, macOS's Spaces and Mission Control) may ignore or undo a cover's fullscreen,
+    always-on-top or place: re-ask while the window is in the overlay. Always-on-top and showing are re-asked whenever
+    lost; a re-fill flashes, so each window gets COVER_RETRIES of them, against the display it covers now. Bounds must
+    match exactly (1px short shows the desktop). */
 function holdCover(win: BrowserWindow): void {
-  let fullScreenAsks = 0;
+  let refills = 0;
   const timer = setInterval(() => {
-    if (win.isDestroyed() || !overlay?.windows.includes(win)) {
+    if (win.isDestroyed() || !overlay || !isCover(win)) {
       clearInterval(timer);
       return;
     }
-    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, "screen-saver");
-    if (process.platform === "darwin") return;
-    const b = win.getBounds();
-    const display = screen.getDisplayMatching(b).bounds;
-    if (
-      fullScreenAsks > COVER_RETRIES ||
-      (b.x === display.x &&
-        b.y === display.y &&
-        b.width === display.width &&
-        b.height === display.height)
-    )
-      return;
-    fullScreenAsks += 1;
-    if (fullScreenAsks > COVER_RETRIES) {
-      log(`cover-lost\t${JSON.stringify(b)}\t${JSON.stringify(display)}`);
+    restoreCover(win);
+    const displayId = [...overlay.covers].find(([, w]) => w === win)?.[0];
+    const display = screen.getAllDisplays().find((d) => d.id === displayId);
+    if (!display) return;
+    // the budget is for a window manager that keeps undoing the cover; one put back in place earns it all back
+    if (fills(win, display)) {
+      refills = 0;
       return;
     }
-    win.setFullScreen(false);
-    win.setFullScreen(true);
+    refills += 1;
+    if (refills > COVER_RETRIES) {
+      if (refills === COVER_RETRIES + 1)
+        log(
+          `cover-lost\t${JSON.stringify(win.getBounds())}\t${JSON.stringify(display.bounds)}`,
+        );
+      return;
+    }
+    fillDisplay(win, display);
   }, COVER_RETRY_MS);
 }
 
-function boardView(win: BrowserWindow): WebContentsView {
+/** A display plugged in, unplugged or changed during a break: every display has its cover, each over all of it. The
+    cover holding the board and the bar moves to the main display when its own display goes away. */
+function coverEveryDisplay(): void {
+  const o = overlay;
+  if (!o) return;
+  const displays = screen.getAllDisplays();
+  const drop = (id: number): void => {
+    const win = o.covers.get(id);
+    o.covers.delete(id);
+    if (win && !win.isDestroyed()) win.destroy();
+  };
+  for (const [id, win] of o.covers) {
+    if (displays.some((d) => d.id === id)) continue;
+    if (win !== o.bar) {
+      drop(id);
+      continue;
+    }
+    const primary = screen.getPrimaryDisplay();
+    o.covers.delete(id);
+    drop(primary.id);
+    o.covers.set(primary.id, o.bar);
+  }
+  for (const display of displays) {
+    const win = o.covers.get(display.id);
+    // a cover already there is kept in place by holdCover, which limits how often it re-fills (each one flashes)
+    if (win && !win.isDestroyed()) continue;
+    const cover = coverDisplay(display);
+    void cover.loadURL("about:blank");
+    o.covers.set(display.id, cover);
+    enterCover(cover);
+  }
+}
+
+/** Sign-in may hand focus to the system's own dialogs (a passkey, Windows Hello): while a sign-in popup is open or
+    the board view is on a sign-in page, focus is left where it went. */
+function signingIn(o: Overlay): boolean {
+  const contents = o.board.webContents;
+  return (
+    BrowserWindow.getAllWindows().some(
+      (w) => w.getParentWindow() === o.bar && !w.isDestroyed(),
+    ) ||
+    (!contents.isDestroyed() && isSignInPage(contents.getURL(), o.url))
+  );
+}
+
+/** Focus left the break (Mission Control, a click on another display, ⌘Tab): take it back, so typing still goes to
+    the break page and no other app's window can be used. Sign-in popups are ours, so they keep it. */
+function holdFocus(): void {
+  setTimeout(() => {
+    if (!overlay || BrowserWindow.getFocusedWindow() || signingIn(overlay))
+      return;
+    for (const win of overlay.covers.values()) {
+      restoreCover(win);
+      if (!win.isDestroyed()) win.moveTop();
+    }
+    if (process.platform === "darwin") app.focus({ steal: true });
+    if (!overlay.bar.isDestroyed()) overlay.bar.focus();
+    if (!overlay.board.webContents.isDestroyed())
+      overlay.board.webContents.focus();
+  }, 50);
+}
+
+function boardView(win: BrowserWindow, url: string): WebContentsView {
   const view = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "bridge-preload.cjs"),
@@ -442,7 +585,7 @@ function boardView(win: BrowserWindow): WebContentsView {
     log(`nav\tmain\t${contents.getURL()}`);
     goHomeIfLost();
   });
-  if (settings.url) void contents.loadURL(settings.url);
+  if (url) void contents.loadURL(url);
   else void contents.loadFile(path.join(__dirname, "placeholder.html"));
   return view;
 }
@@ -460,32 +603,20 @@ function layoutBoard(win: BrowserWindow, view: WebContentsView): void {
 function goHomeIfLost(): void {
   if (!overlay) return;
   const contents = overlay.board.webContents;
-  if (!shouldGoHome(contents.getURL(), settings.url, overlay.homeRedirects))
+  if (!shouldGoHome(contents.getURL(), overlay.url, overlay.homeRedirects))
     return;
   overlay.homeRedirects += 1;
   log(`redirect-home\t${contents.getURL()}`);
-  void contents.loadURL(settings.url);
+  void contents.loadURL(overlay.url);
 }
 
-function openOverlay(): void {
+function openOverlay(type: BreakType): void {
   if (overlay) return;
   const primary = screen.getPrimaryDisplay();
-  const windows: BrowserWindow[] = [];
-  let bar: BrowserWindow | null = null;
-  for (const display of screen.getAllDisplays()) {
-    const isPrimary = display.id === primary.id;
-    const win = coverDisplay(
-      display.bounds,
-      isPrimary ? path.join(__dirname, "bar-preload.cjs") : undefined,
-    );
-    windows.push(win);
-    if (isPrimary) bar = win;
-    else void win.loadURL("about:blank");
-  }
-  if (!bar) throw new Error("no primary display");
-  const board = boardView(bar);
-  bar.contentView.addChildView(board);
-  const host = bar;
+  const host = coverDisplay(primary, path.join(__dirname, "bar-preload.cjs"));
+  const url = type.url || settings.url;
+  const board = boardView(host, url);
+  host.contentView.addChildView(board);
   layoutBoard(host, board);
   host.on("resize", () => {
     layoutBoard(host, board);
@@ -495,14 +626,17 @@ function openOverlay(): void {
     if (barState) host.webContents.send("bar-state", barState);
   });
   void host.loadFile(path.join(__dirname, "bar.html"));
-  overlay = { windows, bar: host, board, homeRedirects: 0 };
-  for (const win of windows) {
-    win.showInactive();
-    // After show: on X11 a fullscreen set before the window is mapped can be ignored.
-    // macOS fullscreen opens a new Space with an animation; simple fullscreen covers the menu bar in place.
-    if (process.platform === "darwin") win.setSimpleFullScreen(true);
-    else win.setFullScreen(true);
-  }
+  overlay = {
+    covers: new Map([[primary.id, host]]),
+    bar: host,
+    board,
+    url,
+    type,
+    homeRedirects: 0,
+  };
+  enterCover(host);
+  // every other display: the same path that covers a display plugged in during the break
+  coverEveryDisplay();
   host.show();
   host.focus();
   board.webContents.focus();
@@ -527,13 +661,16 @@ function toFrames(contents: WebContents, js: string): void {
 
 let barState: BarState | null = null;
 
-function showTick(secondsLeft: number, skipInSeconds: number): void {
+function showTick(secondsLeft: number, skipInSeconds: number | null): void {
   if (!overlay) return;
+  const { type } = overlay;
   barState = {
+    name: type.name,
     secondsLeft,
     skipInSeconds,
-    postponeMinutes: settings.postponeMinutes,
-    postponesLeft: timer.stopped ? 0 : timer.postponesLeft,
+    postponeMinutes: type.postponeMinutes,
+    postponesLeft: timer.stopped ? 0 : timer.postponesLeft(type, now()),
+    maxPostpones: type.maxPostpones,
   };
   if (!overlay.bar.isDestroyed())
     overlay.bar.webContents.send("bar-state", barState);
@@ -543,14 +680,18 @@ function showTick(secondsLeft: number, skipInSeconds: number): void {
   );
 }
 
-function closeOverlay(reason: EndReason): void {
+function closeOverlay(reason: EndReason, type: BreakType): void {
   if (!overlay) return;
-  const { windows, board } = overlay;
+  const windows = [...overlay.covers.values()];
+  const { board } = overlay;
   overlay = null;
+  barState = null;
   globalShortcut.unregister(escapeAccelerator(process.platform));
+  // lifeboardbreaktype goes first, so a board that logs the end knows which type it was; older boards ignore it
+  const typeDetail = JSON.stringify({ id: type.id, name: type.name });
   toFrames(
     board.webContents,
-    `window.dispatchEvent(new CustomEvent('lifeboardbreakend', { detail: ${JSON.stringify(reason)} }))`,
+    `window.dispatchEvent(new CustomEvent('lifeboardbreaktype', { detail: ${typeDetail} })); window.dispatchEvent(new CustomEvent('lifeboardbreakend', { detail: ${JSON.stringify(reason)} }))`,
   );
   for (const win of windows) {
     if (process.platform === "darwin") win.setSimpleFullScreen(false);
@@ -561,7 +702,7 @@ function closeOverlay(reason: EndReason): void {
     for (const win of windows) if (!win.isDestroyed()) win.destroy();
     if (!board.webContents.isDestroyed()) board.webContents.close();
   }, PAGE_GRACE_MS);
-  log(reason);
+  log(`${reason}\t${type.id}`);
 }
 
 // MARK: messages from the page and the bar
@@ -573,16 +714,17 @@ function fromOverlay(sender: WebContents, part: "board" | "bar"): boolean {
     : sender === overlay.bar.webContents;
 }
 
+// Skip and done end a break only once Skip has unlocked, and never for a type that can't be skipped.
 ipcMain.on("lifeboard-break", (event, message: unknown) => {
   if (!fromOverlay(event.sender, "board")) return;
-  if (message === "skip") apply(timer.end("skip-page", now()));
-  else if (message === "done") apply(timer.end("done-page", now()));
+  if (message === "skip") apply(timer.skip("skip-page", now()));
+  else if (message === "done") apply(timer.skip("done-page", now()));
   else if (message === "postpone") apply(timer.postpone(now()));
 });
 
 ipcMain.on("lifeboard-bar", (event, message: unknown) => {
   if (!fromOverlay(event.sender, "bar")) return;
-  if (message === "skip") apply(timer.end("skip", now()));
+  if (message === "skip") apply(timer.skip("skip", now()));
   else if (message === "postpone") apply(timer.postpone(now()));
 });
 
@@ -618,6 +760,11 @@ if (!app.requestSingleInstanceLock()) {
     session
       .fromPartition(PARTITION)
       .setUserAgent(plainChromeUserAgent(app.userAgentFallback));
+    screen.on("display-added", coverEveryDisplay);
+    screen.on("display-removed", coverEveryDisplay);
+    screen.on("display-metrics-changed", coverEveryDisplay);
+    app.on("browser-window-blur", holdFocus);
+    if (process.platform === "darwin") app.on("did-resign-active", holdFocus);
     fs.watchFile(settingsFile, { interval: 2000 }, () => {
       settings = readSettingsFile();
       trayLabel = "";
