@@ -45,8 +45,9 @@ if (process.argv.includes("--watch")) {
   // its drag across columns. The lesson pool added about 4 KB on Dec 22 2026: poolStats and Today's quiet Lessons row
   // (when the next card comes, Running low) are needed on the first load; Grow › Lessons and its lesson bank load later
   // as their own chunk (grow/lessons-loader.ts). The debug log added about 4 KB on Dec 27 2026: it has to be there from
-  // the first line of boot, to catch the problems a board hits while it loads.
-  const BUDGET_BYTES = 372_000;
+  // the first line of boot, to catch the problems a board hits while it loads. Break types added about 2 KB on Dec 28
+  // 2026: Settings → Break's editor for each type and the status file's list of them are part of the Settings sheet.
+  const BUDGET_BYTES = 374_500;
   const size = statSync("dist/app.js").size;
   if (size > BUDGET_BYTES) {
     console.error(

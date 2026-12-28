@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULTS, knownSettings, settingsFromText } from "../src/settings.ts";
+import {
+  DEFAULT_TYPE,
+  knownSettings,
+  newTypeId,
+  parseSettings,
+  settingsFromText,
+  settingsJson,
+  type BreakType,
+} from "../src/settings.ts";
 import {
   isEscape,
   plainChromeUserAgent,
@@ -7,28 +15,65 @@ import {
   type KeyInput,
 } from "../src/rules.ts";
 
+const one = (t: Partial<BreakType> = {}) => ({
+  url: "",
+  types: [{ ...DEFAULT_TYPE, ...t }],
+});
+
 describe("settings file", () => {
-  it("no file or broken JSON gives the defaults", () => {
-    expect(settingsFromText(null)).toEqual(DEFAULTS);
-    expect(settingsFromText("{nope")).toEqual(DEFAULTS);
-    expect(settingsFromText("[1,2]")).toEqual(DEFAULTS);
+  it("no file or broken JSON gives one default type: 5 minutes every 50", () => {
+    expect(settingsFromText(null)).toEqual(one());
+    expect(settingsFromText("{nope")).toEqual(one());
+    expect(settingsFromText("[1,2]")).toEqual(one());
+    expect(DEFAULT_TYPE).toMatchObject({ workMinutes: 50, breakMinutes: 5 });
   });
-  it("keeps good keys and replaces bad ones with their default", () => {
+  it("a file from before break types becomes one type, keeping good keys and replacing bad ones", () => {
     const s = settingsFromText(
       JSON.stringify({
         workMinutes: 45,
         breakMinutes: -1,
         maxPostpones: 1.5,
+        skipDelaySeconds: 30,
         url: "javascript:alert(1)",
         extra: true,
       }),
     );
-    expect(s).toEqual({ ...DEFAULTS, workMinutes: 45 });
+    expect(s).toEqual(one({ workMinutes: 45, skip: 30 }));
   });
   it("accepts an https board url", () => {
     expect(
       settingsFromText('{"url":"https://claude.ai/artifact/abc"}').url,
     ).toBe("https://claude.ai/artifact/abc");
+  });
+  it("reads a list of types, dropping ones with no usable id or a repeated id", () => {
+    const s = parseSettings({
+      types: [
+        { id: "short", name: "Short", breakMinutes: 0.5, skip: "never" },
+        { id: "short", name: "Again" },
+        { id: "Bad Id" },
+        { id: "long", workMinutes: 90, breakMinutes: 15, skip: "sometimes" },
+      ],
+    });
+    expect(s.types.map((t) => [t.id, t.name, t.breakMinutes, t.skip])).toEqual([
+      ["short", "Short", 0.5, "never"],
+      ["long", "Break", 15, 15],
+    ]);
+  });
+  it("an empty or broken list falls back to the flat keys' one type", () => {
+    expect(parseSettings({ types: [], workMinutes: 30 })).toEqual(
+      one({ workMinutes: 30 }),
+    );
+  });
+  it("writes types back with no flat keys, and reads the same settings", () => {
+    const s = parseSettings({ workMinutes: 40 });
+    const text = settingsJson(s);
+    expect(JSON.parse(text)).not.toHaveProperty("workMinutes");
+    expect(settingsFromText(text)).toEqual(s);
+  });
+  it("gives a new type an unused id from its name", () => {
+    const types = [{ ...DEFAULT_TYPE, id: "short-break" }];
+    expect(newTypeId("Short break", types)).toBe("short-break-2");
+    expect(newTypeId("!!", [])).toBe("break");
   });
 });
 

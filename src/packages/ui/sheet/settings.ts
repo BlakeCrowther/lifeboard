@@ -12,6 +12,7 @@ import {
   zoneHistoryOf,
 } from "../../dates/clock.ts";
 import { hardModeChosen, hardModeOn } from "../../game/index.ts";
+import { lengthText } from "../../../../break/desktop/src/break-type.ts";
 import { breakApp, type BreakStatus } from "../shared/break-app.ts";
 import {
   firstDayOfHabitWeek,
@@ -167,7 +168,7 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
   if (s.state === "break")
     return {
       title: "On a break now",
-      sub: "The board is covering your screens.",
+      sub: `${escapeHtml(s.types.find((t) => t.id === s.type)?.name ?? "Break")}: the board is covering your screens.`,
       dot: "on",
       buttons: "",
       summary: "On a break",
@@ -180,8 +181,12 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
       buttons: "",
       summary: "Waiting for you",
     };
+  const nextType =
+    s.types.length > 1 ? s.types.find((t) => t.id === s.type)?.name : undefined;
   const next =
-    s.minutesLeft == null ? "" : `Next break in ${String(s.minutesLeft)} min.`;
+    s.minutesLeft == null
+      ? ""
+      : `Next ${nextType ? escapeHtml(nextType) : "break"} in ${String(s.minutesLeft)} min.`;
   return {
     title: "Break is on",
     sub: next,
@@ -195,60 +200,106 @@ function breakLook(s: BreakStatus, running: boolean): BreakLook {
         : `On · next in ${String(s.minutesLeft)} min`,
   };
 }
-/** A Break number setting: preset buttons (the current value joins them when it isn't one), sent to Break as it is pressed. */
-function breakNumber(
+/** A Break setting: preset buttons (the current value joins them when it isn't one), sent to Break as it is pressed.
+    `type`: the break type it belongs to; none for a Break from before break types, which takes flat settings. */
+function breakChoice(
   label: string,
   key: string,
-  presets: readonly number[],
-  cur: number,
-  unit: string,
+  presets: readonly (number | "never")[],
+  cur: number | "never",
+  text: (v: number | "never") => string,
   hint: string,
+  type?: string,
 ): string {
-  const all = [...new Set([...presets, cur])].sort((a, b) => a - b);
-  return `<div class="set-row" ${breakWords}><p class="set-l" id="set-bk-${key}">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(all.length)},1fr)" role="group" aria-labelledby="set-bk-${key}">${all.map((n) => `<button type="button" data-act="break-set" data-key="${key}" data-val="${String(n)}" aria-pressed="${String(n === cur)}"${breakApp.busy ? " disabled" : ""}>${String(n)}${unit}</button>`).join("")}</div><p class="qhint">${hint}</p></div>`;
+  const nums = [
+    ...new Set([...presets, cur].filter((v) => v !== "never")),
+  ].sort((a, b) => a - b);
+  const all =
+    presets.includes("never") || cur === "never"
+      ? [...nums, "never" as const]
+      : nums;
+  const id = `set-bk-${type ?? "x"}-${key}`;
+  const typeAttr = type ? ` data-type="${escapeHtml(type)}"` : "";
+  return `<div class="set-row" ${breakWords}><p class="set-l" id="${id}">${label}</p><div class="kinds" style="grid-template-columns:repeat(${String(all.length)},1fr)" role="group" aria-labelledby="${id}">${all.map((v) => `<button type="button" data-act="break-set" data-key="${key}"${typeAttr} data-val="${String(v)}" aria-pressed="${String(v === cur)}"${breakApp.busy ? " disabled" : ""}>${text(v)}</button>`).join("")}</div><p class="qhint">${hint}</p></div>`;
 }
-function breakSettings(s: BreakStatus): string {
-  return (
-    breakNumber(
+const minText = (v: number | "never"): string =>
+  v === "never" ? "Never" : lengthText(v);
+const countText = (v: number | "never"): string => String(v);
+const skipText = (v: number | "never"): string =>
+  v === "never" ? "Never" : v === 0 ? "Any time" : `${String(v)} s`;
+
+/** One break type's settings. A Break from before break types (`legacy`) gets its flat keys instead. */
+function breakTypeFields(
+  t: BreakStatus["types"][number],
+  legacy: boolean,
+  removable: boolean,
+): string {
+  const type = legacy ? undefined : t.id;
+  const rows =
+    breakChoice(
       "Work",
       "workMinutes",
-      [25, 30, 45, 50, 60, 90],
-      s.workMinutes,
-      " min",
-      "Time between breaks.",
+      [20, 30, 45, 50, 60, 90],
+      t.workMinutes,
+      minText,
+      "Time between these breaks.",
+      type,
     ) +
-    breakNumber(
+    breakChoice(
       "Break",
       "breakMinutes",
-      [2, 3, 5, 10, 15],
-      s.breakMinutes,
-      " min",
-      "How long each break lasts.",
+      [0.5, 1, 2, 5, 10, 15],
+      t.breakMinutes,
+      minText,
+      "How long each one lasts.",
+      type,
     ) +
-    breakNumber(
-      "Postpone by",
-      "postponeMinutes",
-      [3, 5, 10, 15],
-      s.postponeMinutes,
-      " min",
-      "What the “more min” button on a break adds.",
+    breakChoice(
+      "Skip",
+      legacy ? "skipDelaySeconds" : "skip",
+      legacy ? [0, 15, 30, 60] : [0, 15, 30, 60, "never"],
+      t.skip,
+      skipText,
+      t.skip === "never"
+        ? "No Skip button: this break always runs to the end."
+        : "When Skip unlocks after a break starts.",
+      type,
     ) +
-    breakNumber(
-      "Postpones per break",
+    breakChoice(
+      "Postpones",
       "maxPostpones",
       [0, 1, 2, 3, 5],
-      s.maxPostpones,
-      "",
-      "0 turns postponing off.",
+      t.maxPostpones,
+      countText,
+      "0 turns the “more min” button off.",
+      type,
     ) +
-    breakNumber(
-      "Skip unlocks after",
-      "skipDelaySeconds",
-      [0, 15, 30, 60],
-      s.skipDelaySeconds,
-      " s",
-      "Skip stays disabled this long when a break starts.",
-    ) +
+    (t.maxPostpones > 0
+      ? breakChoice(
+          "Postpone by",
+          "postponeMinutes",
+          [3, 5, 10, 15],
+          t.postponeMinutes,
+          minText,
+          "What the “more min” button adds.",
+          type,
+        )
+      : "");
+  if (legacy) return rows;
+  return `<fieldset class="set-type" ${breakWords}><legend class="sr">${escapeHtml(t.name)}</legend><div class="set-row"><label class="fld"><span>Name</span><input data-break-name="${escapeHtml(t.id)}" maxlength="40" autocomplete="off" enterkeyhint="done" value="${escapeHtml(t.name)}"></label></div>${rows}${
+    removable
+      ? `<div class="row-btns"><button type="button" class="btn" data-act="break-remove" data-type="${escapeHtml(t.id)}"${breakApp.busy ? " disabled" : ""}>Remove ${escapeHtml(t.name)}</button></div>`
+      : ""
+  }</fieldset>`;
+}
+
+function breakSettings(s: BreakStatus): string {
+  const many = s.types.length > 1;
+  return (
+    s.types.map((t) => breakTypeFields(t, s.legacy, many)).join("") +
+    (s.legacy
+      ? `<p class="qhint" ${breakWords}>Run break-setup again to update Break and add more break types.</p>`
+      : `<div class="row-btns" ${breakWords}>${breakBtn("break-add-type", "Add a short break")}</div><p class="qhint" ${breakWords}>Each break type has its own countdown. When two are due together the longer one runs, and it counts for the shorter one too. A new one starts as 30 seconds every 20 minutes with no Skip; change it above.</p>`) +
     `<div class="set-row" ${breakWords}><label class="fld"><span>Break page</span><input data-break-url maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Your board’s link (empty shows a plain page)" value="${escapeHtml(s.url)}"></label><p class="qhint">The page shown on every screen during a break. Press Enter to save.</p></div>`
   );
 }

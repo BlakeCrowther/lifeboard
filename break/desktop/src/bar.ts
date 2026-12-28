@@ -1,4 +1,4 @@
-/* The bar under the break page (bar.html): countdown, "N more min" and Skip. */
+/* The bar under the break page (bar.html): the break type, countdown, "N more min" and Skip. */
 import { clockText, type BarState } from "./bar-state.ts";
 
 interface BarHost {
@@ -19,6 +19,7 @@ const button = (id: string): HTMLButtonElement => {
     throw new Error(`#${id} is not a button`);
   return found;
 };
+const name = el("name");
 const countdown = el("countdown");
 const postpone = button("postpone");
 const skip = button("skip");
@@ -31,10 +32,14 @@ skip.addEventListener("click", () => {
 });
 
 host.onState((s) => {
+  name.textContent = s.name;
   countdown.textContent = clockText(s.secondsLeft);
+  // a type with no postpones or no skip shows no button for it, rather than one that never works
+  postpone.hidden = s.maxPostpones <= 0;
+  skip.hidden = s.skipInSeconds === null;
   postpone.textContent = `${String(s.postponeMinutes)} more min (${String(s.postponesLeft)} left)`;
   postpone.disabled = s.postponesLeft <= 0;
-  skip.disabled = s.skipInSeconds > 0;
-  skip.textContent =
-    s.skipInSeconds > 0 ? `Skip (${String(s.skipInSeconds)})` : "Skip";
+  const skipIn = s.skipInSeconds ?? 0;
+  skip.disabled = skipIn > 0;
+  skip.textContent = skipIn > 0 ? `Skip (${String(skipIn)})` : "Skip";
 });

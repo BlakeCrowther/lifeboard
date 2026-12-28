@@ -8,6 +8,12 @@ import {
   STATUS_STALE_MS,
   type StatusDoc,
 } from "../../../break/desktop/src/control.ts";
+import {
+  DEFAULT_TYPE,
+  TYPE_ID,
+  type BreakType,
+} from "../../../break/desktop/src/break-type.ts";
+import { objectOf } from "./shared/format.ts";
 
 export { LABEL as BREAK_LABEL, STATUS_EVERY_MS as BREAK_STATUS_EVERY_MS };
 
@@ -19,7 +25,9 @@ export const breakStatusPath = (
 ): string =>
   `${platform === "darwin" ? "~/Library/Application Support" : platform === "win32" ? "~/AppData/Roaming" : linuxConfig}/${APP_NAME}/${STATUS_FILE}`;
 
-export type BreakStatus = Omit<StatusDoc, "v">;
+/** `legacy`: a Break from before break types, which takes only the flat `--set=` settings (its one type is built from
+    them here). */
+export type BreakStatus = Omit<StatusDoc, "v"> & { legacy: boolean };
 
 const BREAK_STATES: readonly BreakStatus["state"][] = [
   "work",
@@ -30,6 +38,34 @@ const BREAK_STATES: readonly BreakStatus["state"][] = [
 ];
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
+
+/** Break checked its types before writing them; this only keeps the page safe from a file that isn't Break's. */
+function typesOf(raw: unknown): BreakType[] {
+  const out: BreakType[] = [];
+  for (const t of Array.isArray(raw) ? (raw as unknown[]) : []) {
+    const r = objectOf(t);
+    const id = r?.["id"];
+    if (!r || typeof id !== "string" || !TYPE_ID.test(id)) continue;
+    const pick = (
+      key: "workMinutes" | "breakMinutes" | "postponeMinutes" | "maxPostpones",
+    ) => num(r[key]) ?? DEFAULT_TYPE[key];
+    out.push({
+      id,
+      name:
+        typeof r["name"] === "string" && r["name"]
+          ? r["name"]
+          : DEFAULT_TYPE.name,
+      workMinutes: pick("workMinutes"),
+      breakMinutes: pick("breakMinutes"),
+      postponeMinutes: pick("postponeMinutes"),
+      maxPostpones: pick("maxPostpones"),
+      skip:
+        r["skip"] === "never" ? "never" : (num(r["skip"]) ?? DEFAULT_TYPE.skip),
+      url: typeof r["url"] === "string" ? r["url"] : "",
+    });
+  }
+  return out.length ? out : [DEFAULT_TYPE];
+}
 
 /** status.json text → the status, or null when it isn't one. */
 export function parseBreakStatus(text: string): BreakStatus | null {
@@ -53,16 +89,35 @@ export function parseBreakStatus(text: string): BreakStatus | null {
     at === null
   )
     return null;
+  const flat = {
+    workMinutes: num(r["workMinutes"]) ?? DEFAULT_TYPE.workMinutes,
+    breakMinutes: num(r["breakMinutes"]) ?? DEFAULT_TYPE.breakMinutes,
+    postponeMinutes: num(r["postponeMinutes"]) ?? DEFAULT_TYPE.postponeMinutes,
+    maxPostpones: num(r["maxPostpones"]) ?? DEFAULT_TYPE.maxPostpones,
+    skipDelaySeconds: num(r["skipDelaySeconds"]) ?? 15,
+  };
+  const legacy = !Array.isArray(r["types"]);
+  const types = legacy
+    ? [
+        {
+          ...DEFAULT_TYPE,
+          workMinutes: flat.workMinutes,
+          breakMinutes: flat.breakMinutes,
+          postponeMinutes: flat.postponeMinutes,
+          maxPostpones: flat.maxPostpones,
+          skip: flat.skipDelaySeconds,
+        },
+      ]
+    : typesOf(r["types"]);
   return {
     state: state as BreakStatus["state"],
     minutesLeft: num(r["minutesLeft"]),
     pausedUntil: num(r["pausedUntil"]),
-    workMinutes: num(r["workMinutes"]) ?? 0,
-    breakMinutes: num(r["breakMinutes"]) ?? 0,
-    postponeMinutes: num(r["postponeMinutes"]) ?? 5,
-    maxPostpones: num(r["maxPostpones"]) ?? 2,
-    skipDelaySeconds: num(r["skipDelaySeconds"]) ?? 15,
+    ...flat,
     url: typeof r["url"] === "string" ? r["url"] : "",
+    types,
+    type: typeof r["type"] === "string" ? r["type"] : null,
+    legacy,
     login: typeof r["login"] === "boolean" ? r["login"] : null,
     launch: [String(launch[0]), String(launch[1])],
     at,
