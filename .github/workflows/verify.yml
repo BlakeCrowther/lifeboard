@@ -11,9 +11,12 @@ concurrency:
 
 # The checks run as parallel jobs (the UI smoke test alone was most of the old single job); the `verify` job at the end
 # gathers them under the one required status name.
+# Private board copies pay for Actions minutes, and every job is billed as at least one full minute. There the parallel
+# jobs are skipped and `verify` runs the checks itself, on pull requests only.
 jobs:
   checks:
     name: checks (lint, types, unit, python, docs)
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +32,7 @@ jobs:
 
   browser:
     name: browser (${{ matrix.name }})
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -69,6 +73,7 @@ jobs:
 
   break-overlay:
     name: break overlay e2e (Electron, Xvfb)
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,12 +89,39 @@ jobs:
       - run: helper="$(dirname "$(node -p "require('electron')" | tail -n 1)")/chrome-sandbox" && sudo chown root:root "$helper" && sudo chmod 4755 "$helper"
       - run: tests/e2e/break-overlay.sh
 
-  # The one status the branch rules know: passes only when every job above passed.
+  # The one status the branch rules know. Public repo: passes only when every job above passed. Private copy: runs
+  # the checks and browser tests in this one job, without the break overlay e2e.
   verify:
-    if: always()
+    if: >-
+      ${{ (!github.event.repository.private && always()) ||
+      (github.event.repository.private && github.event_name == 'pull_request' && !cancelled()) }}
     needs: [checks, browser, break-overlay]
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - if: ${{ !github.event.repository.private }}
+        run: |
           echo '${{ toJSON(needs) }}'
           test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success && test "${{ needs.break-overlay.result }}" = success
+      - if: github.event.repository.private
+        uses: actions/checkout@v4
+      - if: github.event.repository.private
+        uses: pnpm/action-setup@v4
+      - if: github.event.repository.private
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: github.event.repository.private
+        uses: astral-sh/setup-uv@v5
+      - if: github.event.repository.private
+        run: pnpm bootstrap
+      - if: github.event.repository.private
+        run: VERIFY_SKIP_E2E=1 pnpm verify
+      # The same shards as the browser job, one after another: all scenarios in one run come close to ui-smoke's time limit.
+      - if: github.event.repository.private
+        run: |
+          for shard in a2 a3,c a1,a4 b,d; do
+            UI_SMOKE_SHARD=$shard node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts
+          done
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/theme-walk.ts
