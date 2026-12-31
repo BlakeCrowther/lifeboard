@@ -5,6 +5,7 @@
 # ///
 """Fail if a doc in docs/adr or docs/design (except index.md) lacks YAML
 frontmatter with a non-empty `type`. Usage: check-doc-frontmatter [repo-root]"""
+
 import sys
 from pathlib import Path
 
@@ -17,7 +18,7 @@ def problem(path):
     if not lines or lines[0].strip() != "---":
         return "no frontmatter"
     try:
-        end = next(i for i, l in enumerate(lines[1:], 1) if l.strip() == "---")
+        end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
     except StopIteration:
         return "unterminated frontmatter"
     try:
