@@ -12,3 +12,7 @@ evals/out/
 .artifacts/
 .venv/
 widgets/out/
+# Apple Watch apps: XcodeGen writes the project and Info.plist from project.yml; xcodebuild writes build/
+watch/**/*.xcodeproj/
+watch/**/build/
+watch/**/Sources/Info.plist
