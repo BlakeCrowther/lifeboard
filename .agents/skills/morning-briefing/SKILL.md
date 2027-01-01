@@ -1,6 +1,6 @@
 ---
 name: morning-briefing
-description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then turn the questions the owner asks, during the episode or after it, into a few lesson cards. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
+description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then suggest a few lesson cards from the owner's questions (during or after the episode) and missed quiz answers. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
 ---
 
 # Morning briefing
@@ -40,7 +40,7 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
 - Wording follows the board's Voice (GLOSSARY "Voice"); the briefing has no style setting of its own. Facts, names and numbers stay exact.
 - Read the owner's name from `checks/profile` to greet them, if it is set. Never ask for it here.
 
-If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on what you learned, and offer lesson cards on anything you stop to ask about, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
+If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on what you learned, and suggest lesson cards on anything you stop to ask about or miss, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
 
 If the profile lacks a field, use its default for today's episode and ask for it in one line at the end, so the briefing never waits on a question. Save answers as `language-story` section 0 does: `update` with `if_version`, the whole `value` with the field added, `"no preference"` saved too, and never asked again unless the owner brings it up.
 
@@ -51,7 +51,7 @@ Open with the date (and the owner's name, if set) and a one-line roadmap. Then:
 1. **The news**, from `news_mix`: the top story there, plus one quick world headline only if it is big and the mix isn't already world news.
 2. **Each segment** in `segments`, in order, following its angle. Give the owner something they could say to a friend.
 3. **Learn something new:** how something works, from the next topic in `fun_fact_topics` (how the power grid keeps supply and demand matched, say), ending with a one-sentence version they could tell a friend. Call it "Learn something new" aloud and in the episode file. Read the log first so nothing repeats.
-4. **Quiz** (if `quiz`): one closing question about what they learned.
+4. **Quiz** (if `quiz`): one closing question about what they learned. Ask it and wait for the owner's try (or "no idea") before giving the answer, then say what was right and fill in the rest. A miss is noted for section 4.
 
 Close with what to watch next.
 
@@ -78,9 +78,9 @@ The `fun_facts` collection (`src/packages/db/lib/schemas.ts`; optional, the page
 - After the episode, write today's doc with `set`, path `fun_facts/<day>`.
 - If the board can't be reached, say so, keep the entry at the bottom of the episode file, and tell the owner to add it later.
 
-## 4. Lesson cards (from the owner's questions)
+## 4. Lesson cards (from the owner's questions and misses)
 
-Skip this when `lesson_cards` is `off`. Cards come from where the owner got curious: a question they stopped the episode to ask (section 1), or one they asked after it, by voice or in chat, about any part of the episode. One real question is enough. Many mornings there are none.
+Skip this when `lesson_cards` is `off`. Cards come from where the owner got curious: a question they stopped the episode to ask (section 1), or one they asked after it, by voice or in chat, about any part of the episode. One real question is enough. A missed quiz answer can join its topic's card as one more question, or be a card of its own. Many mornings there are none.
 
 - Not a card: what they already knew, trivia they didn't care about, and questions about the briefing itself (a source, a name they misheard, a repeat).
 - One card per topic, so cards don't pile up. Three questions about how a heat pump works make one card, not three.
@@ -105,7 +105,7 @@ Word them to be heard: plain questions, no `___` blank, choices or symbols that 
 
 **Offering them.** Show only the questions, so the owner has to recall the answers; seeing both makes a card feel known when it isn't. With `show_answers` `true`, show the answers too. This replaces `lesson-make`'s list with answers.
 
-- With `show_first`, show the cards this way and add them after a yes; with `just_add`, add them and say so. One ask ("show me the answers") gives them all in one message.
+- With `show_first`, show the cards this way and add them after a yes. With `just_add`, add the cards built only from the owner's own questions and say so; a card holding a missed quiz answer is still suggested, in the same message, and waits for a yes. One ask ("show me the answers") gives them all in one message.
 - In the episode file, list only the questions of the cards added.
 
 ## 5. Process
