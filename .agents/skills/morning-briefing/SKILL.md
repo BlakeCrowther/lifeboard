@@ -1,6 +1,6 @@
 ---
 name: morning-briefing
-description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then suggest a few lesson cards from the questions the owner asks, during the episode or after it, and the quiz answers they miss. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
+description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then suggest a few lesson cards from the owner's questions (during or after the episode) and missed quiz answers. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
 ---
 
 # Morning briefing
@@ -80,7 +80,7 @@ The `fun_facts` collection (`src/packages/db/lib/schemas.ts`; optional, the page
 
 ## 4. Lesson cards (from the owner's questions and misses)
 
-Skip this when `lesson_cards` is `off`. Cards come from where the owner got curious: a question they stopped the episode to ask (section 1), or one they asked after it, by voice or in chat, about any part of the episode. One real question is enough. A missed quiz answer can go on a card too, as one of its topic's questions, but never on its own: only on a card the owner says yes to. Many mornings there are none.
+Skip this when `lesson_cards` is `off`. Cards come from where the owner got curious: a question they stopped the episode to ask (section 1), or one they asked after it, by voice or in chat, about any part of the episode. One real question is enough. A missed quiz answer can join its topic's card as one more question, or be a card of its own. Many mornings there are none.
 
 - Not a card: what they already knew, trivia they didn't care about, and questions about the briefing itself (a source, a name they misheard, a repeat).
 - One card per topic, so cards don't pile up. Three questions about how a heat pump works make one card, not three.
@@ -105,7 +105,7 @@ Word them to be heard: plain questions, no `___` blank, choices or symbols that 
 
 **Offering them.** Show only the questions, so the owner has to recall the answers; seeing both makes a card feel known when it isn't. With `show_answers` `true`, show the answers too. This replaces `lesson-make`'s list with answers.
 
-- With `show_first`, show the cards this way at the end and add them after a yes; with `just_add`, add them and say so, except a card holding a missed quiz answer, which always waits for a yes. One ask ("show me the answers") gives them all in one message.
+- With `show_first`, show the cards this way and add them after a yes. With `just_add`, add the cards built only from the owner's own questions and say so; a card holding a missed quiz answer is still suggested, in the same message, and waits for a yes. One ask ("show me the answers") gives them all in one message.
 - In the episode file, list only the questions of the cards added.
 
 ## 5. Process
