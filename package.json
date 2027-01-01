@@ -37,6 +37,7 @@
     "break:install": "pnpm -s break:build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON break/desktop/install.ts",
     "test:break": "tests/e2e/break-overlay.sh",
     "check:agent-support": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-agent-support.ts",
+    "site": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning tools/site.ts",
     "check:release-notes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/check-release-notes.ts"
   },
   "packageManager": "pnpm@12.21.0",

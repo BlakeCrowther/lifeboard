@@ -19,6 +19,7 @@
     "src",
     "tests",
     "break/desktop",
+    "site",
     "tools/**/*.ts",
     "evals/**/*.ts",
     "models/shared/tools/*.ts",
