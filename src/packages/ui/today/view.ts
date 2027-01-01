@@ -17,6 +17,7 @@ import {
   dayLabel,
   habitWeekOf,
   minutesNow,
+  inSentence,
   relativeDay,
   weekdayName,
   weekdayShortName,
@@ -175,13 +176,15 @@ export function viewToday(): string {
     : suggested.filter((t, i) => i === 0 || t.id === viewState.adjustingId);
   const when = (t: BoardTask): string =>
     [
-      t.due
+      t.due && t.due !== t.deadline
         ? t.due < today
           ? `<b class="bad">${escapeHtml(relativeDay(t.due))}</b>`
           : escapeHtml(relativeDay(t.due))
         : "",
-      t.deadline && t.deadline !== t.due
-        ? `by ${escapeHtml(relativeDay(t.deadline))}`
+      t.deadline
+        ? t.deadline < today
+          ? `<b class="bad">by ${escapeHtml(inSentence(relativeDay(t.deadline)))}</b>`
+          : `by ${escapeHtml(inSentence(relativeDay(t.deadline)))}`
         : "",
       t.rule
         ? `${icon("repeat", 13)}${escapeHtml(ruleShortLabel(t.rule))}`
