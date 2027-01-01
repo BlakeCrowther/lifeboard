@@ -36,6 +36,8 @@ else skip "break overlay e2e" "Linux with xvfb-run, openbox, xdotool (apt-get in
 run "model pipeline map current" python3 models/shared/tools/render_pipeline_map.py --check
 if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "UI smoke" "VERIFY_SKIP_E2E"
 elif [ -d node_modules/playwright ]; then run "UI smoke (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/ui-smoke.ts; else skip "UI smoke" "run pnpm bootstrap"; fi
+if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "Site smoke" "VERIFY_SKIP_E2E"
+elif [ -d node_modules/playwright ]; then run "Site smoke (the board on its site server)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning tests/e2e/site-smoke.ts; else skip "Site smoke" "run pnpm bootstrap"; fi
 if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "Garden flicker" "VERIFY_SKIP_E2E"
 elif [ -d node_modules/playwright ]; then run "Garden flicker (headless Chromium)" node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/garden-flicker.ts; else skip "Garden flicker" "run pnpm bootstrap"; fi
 if [ -n "${VERIFY_SKIP_E2E:-}" ]; then skip "Theme walk" "VERIFY_SKIP_E2E"

@@ -6,6 +6,7 @@ import type {
   DbSnapshot,
   DbSnapshotMetadata,
 } from "./adapter.ts";
+import { clone, mergeDeep } from "./merge.ts";
 
 /** collection -> doc id -> body */
 export type FakeData = Record<string, Record<string, object> | undefined>;
@@ -24,22 +25,6 @@ export interface FakeDb extends DbAdapter {
   /** While on, one-off reads of a doc answer from this page's saved copy (`cached`, else the data) as unconfirmed
       (fromCache), as on a device that is offline. */
   readFromCache(on: boolean, cached?: FakeData): void;
-}
-
-const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === "object" && !Array.isArray(v);
-/* Like the artifact db's update: nested objects merge key by key instead of being replaced. */
-function mergeDeep(
-  target: Record<string, unknown>,
-  patch: Record<string, unknown>,
-): Record<string, unknown> {
-  const out = { ...target };
-  for (const [k, v] of Object.entries(patch)) {
-    const cur = out[k];
-    out[k] = isPlainObject(v) && isPlainObject(cur) ? mergeDeep(cur, v) : v;
-  }
-  return out;
 }
 
 const CONFIRMED: DbSnapshotMetadata = {

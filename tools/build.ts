@@ -1,6 +1,7 @@
 // Bundles the page: src/main.ts -> dist/app.js and src/capture-page.ts -> dist/capture.js (capture.html), ES modules
 // that share chunks in dist/chunks/ (the garden and ecosystem packages, loaded on demand). src/fake-db-page.ts ->
-// dist/fake-db.js is a classic script (local preview and UI smoke inject it before the page). `--watch` rebuilds on change.
+// dist/fake-db.js is a classic script (local preview and UI smoke inject it before the page); so is src/site-db-page.ts ->
+// dist/site-db.js (the board on a ChatGPT Site, tools/site.ts). `--watch` rebuilds on change.
 // Run directly: node tools/build.ts (Node 22.18+ strips types).
 import { statSync } from "node:fs";
 import { build, context, type BuildOptions } from "esbuild";
@@ -27,7 +28,10 @@ const pages: BuildOptions = {
 };
 const fakeDb: BuildOptions = {
   ...shared,
-  entryPoints: { "fake-db": "src/fake-db-page.ts" },
+  entryPoints: {
+    "fake-db": "src/fake-db-page.ts",
+    "site-db": "src/site-db-page.ts",
+  },
   format: "iife",
 };
 

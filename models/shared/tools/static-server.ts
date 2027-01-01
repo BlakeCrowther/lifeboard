@@ -8,7 +8,7 @@ import http from "node:http";
 import path from "node:path";
 import { resolveModelFile } from "./model-files.ts";
 
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
@@ -41,12 +41,16 @@ const PREVIEW_SCRIPTS =
   '<script src="mockdata.js"></script><script src="dist/fake-db.js"></script>';
 const APP_SCRIPT = '<script type="module" src="dist/app.js"></script>';
 
-/** index.html with mockdata.js and dist/fake-db.js loaded before dist/app.js, so the page runs on made-up data. */
-export function previewPageHtml(indexHtml: string): string {
+/** index.html with `html` just before the page script (dist/app.js); throws if index.html has none. */
+export function beforeAppScript(indexHtml: string, html: string): string {
   if (!indexHtml.includes(APP_SCRIPT))
     throw new Error(`index.html has no ${APP_SCRIPT}`);
-  return indexHtml.replace(APP_SCRIPT, PREVIEW_SCRIPTS + APP_SCRIPT);
+  return indexHtml.replace(APP_SCRIPT, html + APP_SCRIPT);
 }
+
+/** index.html with mockdata.js and dist/fake-db.js loaded before dist/app.js, so the page runs on made-up data. */
+export const previewPageHtml = (indexHtml: string): string =>
+  beforeAppScript(indexHtml, PREVIEW_SCRIPTS);
 
 export function createStaticServer(repoRoot: string): http.Server {
   return http.createServer((req, res) => {

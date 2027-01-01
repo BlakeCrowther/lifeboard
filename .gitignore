@@ -12,3 +12,4 @@ evals/out/
 .artifacts/
 .venv/
 widgets/out/
+site/out/
