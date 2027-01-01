@@ -1,6 +1,6 @@
 ---
 name: morning-briefing
-description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then turn real follow-up questions into a few lesson cards. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
+description: Write the owner's spoken, podcast-style morning news briefing (the news mix they chose, their segments, a "Learn something new" part on how something works, and an optional closing quiz), with every news claim backed by two named sources, then turn the questions the owner asks, during the episode or after it, into a few lesson cards. Use when the owner asks for the morning briefing, today's episode or the morning podcast.
 ---
 
 # Morning briefing
@@ -24,6 +24,7 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
   "fun_fact_topics": ["<topic>", "..."],
   "quiz": true,
   "lesson_cards": "show_first",
+  "show_answers": false,
   "updated_at": 0
 }
 ```
@@ -35,10 +36,11 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
 - `fun_fact_topics` (an old name, section 3): the categories "Learn something new" rotates through. Default: engineering, space, biology, psychology, economics, power and infrastructure, history of inventions.
 - `quiz`: one closing question about what they learned. Default `true`.
 - `lesson_cards`: `off`, `show_first` (the default) or `just_add` (section 4).
+- `show_answers`: whether suggested cards show their answers too (section 4). Default `false`: questions only, so the owner has to recall. Never asked for; change it only when the owner asks.
 - Wording follows the board's Voice (GLOSSARY "Voice"); the briefing has no style setting of its own. Facts, names and numbers stay exact.
 - Read the owner's name from `checks/profile` to greet them, if it is set. Never ask for it here.
 
-If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on what you learned, and offer lesson cards when you ask follow-up questions, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
+If there is no profile, ask once, in one message before writing, and offer the defaults so "just go" is a full answer: "Before your first briefing: how long should it be? Ten minutes by default. What mix of news do you want: world, your country, local, something else, or a mix? After the news, which segments, such as tech, science or sport? Any outlets you trust most? I'll still use others when a story needs them. I'll end with a quiz question on what you learned, and offer lesson cards on anything you stop to ask about, unless you'd rather not." Save what was answered and the rest as `"no preference"` (or the default) with `set` and an `updated_at` in ms. Country or local also asks which one, if the owner didn't say.
 
 If the profile lacks a field, use its default for today's episode and ask for it in one line at the end, so the briefing never waits on a question. Save answers as `language-story` section 0 does: `update` with `if_version`, the whole `value` with the field added, `"no preference"` saved too, and never asked again unless the owner brings it up.
 
@@ -52,6 +54,8 @@ Open with the date (and the owner's name, if set) and a one-line roadmap. Then:
 4. **Quiz** (if `quiz`): one closing question about what they learned.
 
 Close with what to watch next.
+
+The owner can stop the episode anywhere to ask something. Answer it, note the question and the part it came from for section 4, and pick up where you left off.
 
 ## 2. Sourcing rules
 
@@ -74,15 +78,35 @@ The `fun_facts` collection (`src/packages/db/lib/schemas.ts`; optional, the page
 - After the episode, write today's doc with `set`, path `fun_facts/<day>`.
 - If the board can't be reached, say so, keep the entry at the bottom of the episode file, and tell the owner to add it later.
 
-## 4. Lesson cards (only after follow-up questions)
+## 4. Lesson cards (from the owner's questions)
 
-Skip this when `lesson_cards` is `off`. Usually there are none: only when the owner follows up on the episode with real questions (by voice after the episode, or in chat) do the questions become cards, the way `language-story` turns stuck points into cards. One passing question is not enough.
+Skip this when `lesson_cards` is `off`. Cards come from where the owner got curious: a question they stopped the episode to ask (section 1), or one they asked after it, by voice or in chat, about any part of the episode. One real question is enough. Many mornings there are none.
 
-- At most 3 cards for the whole morning, only for what the owner asked about or got wrong. Skip anything the owner already knew and trivia they didn't care about.
-- One idea per card. Name the chapter `YYYY-MM-DD: <fact title>`.
+- Not a card: what they already knew, trivia they didn't care about, and questions about the briefing itself (a source, a name they misheard, a repeat).
+- One card per topic, so cards don't pile up. Three questions about how a heat pump works make one card, not three.
+- At most 3 cards for the whole morning. With more topics than that, keep the ones the owner asked about most.
+
+**The questions.** Never ask what something is called, and don't let a question give its answer away. Mix these kinds:
+
+- Why or how: "Why does a heat pump use less power than an electric heater?"
+- Compare: "How is a heat pump different from an air conditioner?"
+- Apply: "Where would you notice this in real life?"
+- Explain it simply: "Teach this to a friend in two sentences."
+
+Word them to be heard: plain questions, no `___` blank, choices or symbols that are hard to say.
+
+**Writing the card.** Rows follow `lesson-make` steps 5 and 6 (ids `lessons/how-things-work-<nn>`, continuing the numbering; validate before writing), with these differences:
+
+- Rungs: one or two `recall` (why, how or compare), then one `apply` (apply or explain it simply). The page asks the next one each time the owner gets the card right, so they meet the topic from a new side as it climbs.
+- A recall `answer` is the reason in one short sentence, not 1 to 3 words: the owner judges typed answers (SPEC "Typed recall answers are reviewed").
+- `due` is tomorrow, not today: the owner has just been over it.
+- Chapter: `YYYY-MM-DD: <topic>`.
 - Source: one shared source, `sources/how-things-work` (type `note`, ladder `["recall","apply"]`, intervals `[1,3,7,14]`). Create it the first time, then reuse it.
-- Rows: follow `lesson-make` steps 5 and 6 (ids `lessons/how-things-work-<nn>`, continuing the numbering). Validate them before writing.
-- With `show_first`, show the cards and add them after a yes. With `just_add`, add them and say so. Mention in the episode file which cards were added.
+
+**Offering them.** Show only the questions, so the owner has to recall the answers; seeing both makes a card feel known when it isn't. With `show_answers` `true`, show the answers too. This replaces `lesson-make`'s list with answers.
+
+- With `show_first`, show the cards this way and add them after a yes; with `just_add`, add them and say so. One ask ("show me the answers") gives them all in one message.
+- In the episode file, list only the questions of the cards added.
 
 ## 5. Process
 
@@ -90,6 +114,6 @@ Skip this when `lesson_cards` is `off`. Usually there are none: only when the ow
 2. Search today's news for the `news_mix` and each segment. Check each claim against at least two outlets.
 3. Write the script to the profile's length. Put sources and caveats after it, clearly marked as not for reading aloud.
 4. Save it as `morning-briefing/YYYY-MM-DD.md` wherever the agent keeps files for the owner (with Claude in a project: the project files), or give it in the chat if there is nowhere. Write the log entry.
-5. After any follow-up questions, apply section 4.
+5. After the episode, apply section 4.
 
 Don't set up any schedule unless the owner asks.

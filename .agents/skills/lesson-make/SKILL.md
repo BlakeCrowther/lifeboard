@@ -36,7 +36,7 @@ Ask at most 3 short questions, one message:
 
 ## 5. Write lessons
 
-One idea per lesson. `rungs` has exactly one entry per ladder step, same order:
+One idea per lesson. `rungs` has one entry per ladder step, same order. A source's skill may repeat a step on one idea (two `recall` questions, then `apply`), still at most 3 rungs: the page picks the rung from the lesson's own `rungs` by its level.
 
 - `tap`: `{ "format":"tap", "prompt":"<the idea or a short quote, ≤ 240 chars>", "note":"<optional: why it matters / source line>" }`
 - `recall`: `{ "format":"recall", "prompt":"<a sentence with ___ for the blank, or a question>", "answer":"<answer>|<accepted alt>", "choices":["…","…","…"] }`: `choices` optional (3, answer among them, plausible distractors); without it the user types the answer, so keep answers 1–3 words. Matching ignores case, accents and punctuation.
