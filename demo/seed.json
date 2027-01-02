@@ -40,7 +40,8 @@
       "id": "task-report",
       "title": "Send the quarterly report nobody will read",
       "category": "Work",
-      "due": 2
+      "due": 2,
+      "deadline": 2
     },
     {
       "id": "task-bills",

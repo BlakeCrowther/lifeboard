@@ -114,18 +114,17 @@ function taskMeta(t: BoardTask, opts: TaskRowOptions): string {
       bits.push(
         `<span class="m hot">Slipped from ${relativeDay(t.due)}</span><span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
       );
-    else if (e === clock.today) bits.push(`<span class="m hot">Today</span>`);
-    else bits.push(`<span class="m">${relativeDay(e)}</span>`);
-    if (
-      t.deadline &&
-      t.due &&
-      t.deadline !== t.due &&
-      !st.slipped &&
-      e !== t.deadline
-    )
+    else {
+      /* a deadline on the row's own day replaces the plain day, so it never reads as only a do date */
+      const day = relativeDay(e);
       bits.push(
-        `<span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
+        `<span class="m${e === clock.today ? " hot" : ""}">${e === t.deadline ? `Due by ${inSentence(day)}` : day}</span>`,
       );
+      if (t.deadline && e !== t.deadline)
+        bits.push(
+          `<span class="m">Due by ${inSentence(relativeDay(t.deadline))}</span>`,
+        );
+    }
   }
   if (t.rule)
     bits.push(
