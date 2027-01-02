@@ -50,10 +50,12 @@ Open with the date (and the owner's name, if set) and a one-line roadmap. Then:
 
 1. **The news**, from `news_mix`: the top story there, plus one quick world headline only if it is big and the mix isn't already world news.
 2. **Each segment** in `segments`, in order, following its angle. Give the owner something they could say to a friend.
-3. **Learn something new:** how something works, from the next topic in `fun_fact_topics` (how the power grid keeps supply and demand matched, say), ending with a one-sentence version they could tell a friend. Call it "Learn something new" aloud and in the episode file. Read the log first so nothing repeats.
+3. **Learn something new:** how something works, from the next topic in `fun_fact_topics` (how the power grid keeps supply and demand matched, say), ending with a one-sentence version they could tell a friend. Call it "Learn something new" aloud and in the episode file. Read the log first so nothing repeats. Tell the whole lesson before any question on it: the quiz and the cards test what it taught, so never cut it to a line or skip it.
 4. **Quiz** (if `quiz`): one closing question about what they learned. Ask it and wait for the owner's try (or "no idea") before giving the answer, then say what was right and fill in the rest. A miss is noted for section 4.
 
 Close with what to watch next.
+
+**On a voice call,** a long message may be shortened before it is read aloud, so a lesson sent in one post with the news and the quiz can shrink to a sentence. Give "Learn something new" in a turn of its own, short enough to be read whole, and hold the quiz for the next turn. If the lesson was cut short or skipped, explain it before asking.
 
 The owner can stop the episode anywhere to ask something. Answer it, note the question and the part it came from for section 4, and pick up where you left off.
 
@@ -103,7 +105,7 @@ Word them to be heard: plain questions, no `___` blank, choices or symbols that 
 - Chapter: `YYYY-MM-DD: <topic>`.
 - Source: one shared source, `sources/how-things-work` (type `note`, ladder `["recall","apply"]`, intervals `[1,3,7,14]`). Create it the first time, then reuse it.
 
-**Offering them.** Ask, don't tell: the owner tries to recall before hearing an answer, because seeing both at once makes a card feel known when it isn't. This replaces `lesson-make`'s list with answers.
+**Offering them.** Ask, don't tell: the owner tries to recall before hearing an answer, because seeing both at once makes a card feel known when it isn't. This replaces `lesson-make`'s list with answers. Asking first is for the quiz and the cards only: it never skips or replaces the lesson (section 1).
 
 - Say how many cards you have, then take them one at a time, and each card's questions one at a time. Ask only the question and wait for a try (or "no idea"), then give the answer and what they missed. After a card's last question, ask whether to keep it. A right answer here doesn't rule the card out: they have only just heard it.
 - Not in the mood to try: give only the questions, in one message, and ask which cards to keep. "Show me the answers", or `show_answers` `true`, gives questions and answers together in one message.
