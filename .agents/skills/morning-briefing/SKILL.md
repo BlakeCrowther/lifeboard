@@ -36,7 +36,7 @@ Read `checks/briefing_profile` (the board data tool, as `lesson-make` does). Sha
 - `fun_fact_topics` (an old name, section 3): the categories "Learn something new" rotates through. Default: engineering, space, biology, psychology, economics, power and infrastructure, history of inventions.
 - `quiz`: one closing question about what they learned. Default `true`.
 - `lesson_cards`: `off`, `show_first` (the default) or `just_add` (section 4).
-- `show_answers`: whether suggested cards show their answers too (section 4). Default `false`: questions only, so the owner has to recall. Never asked for; change it only when the owner asks.
+- `show_answers`: whether suggested cards show their answers straight away (section 4). Default `false`: one question at a time, the answer after a try. Never asked for; change it only when the owner asks.
 - Wording follows the board's Voice (GLOSSARY "Voice"); the briefing has no style setting of its own. Facts, names and numbers stay exact.
 - Read the owner's name from `checks/profile` to greet them, if it is set. Never ask for it here.
 
@@ -103,9 +103,11 @@ Word them to be heard: plain questions, no `___` blank, choices or symbols that 
 - Chapter: `YYYY-MM-DD: <topic>`.
 - Source: one shared source, `sources/how-things-work` (type `note`, ladder `["recall","apply"]`, intervals `[1,3,7,14]`). Create it the first time, then reuse it.
 
-**Offering them.** Show only the questions, so the owner has to recall the answers; seeing both makes a card feel known when it isn't. With `show_answers` `true`, show the answers too. This replaces `lesson-make`'s list with answers.
+**Offering them.** Ask, don't tell: the owner tries to recall before hearing an answer, because seeing both at once makes a card feel known when it isn't. This replaces `lesson-make`'s list with answers.
 
-- With `show_first`, show the cards this way and add them after a yes. With `just_add`, add the cards built only from the owner's own questions and say so; a card holding a missed quiz answer is still suggested, in the same message, and waits for a yes. One ask ("show me the answers") gives them all in one message.
+- Say how many cards you have, then take them one at a time, and each card's questions one at a time. Ask only the question and wait for a try (or "no idea"), then give the answer and what they missed. After a card's last question, ask whether to keep it. A right answer here doesn't rule the card out: they have only just heard it.
+- Not in the mood to try: give only the questions, in one message, and ask which cards to keep. "Show me the answers", or `show_answers` `true`, gives questions and answers together in one message.
+- With `show_first`, every card is offered this way and added only after a yes. With `just_add`, add the cards built only from the owner's own questions and name their questions; only a card holding a missed quiz answer is offered, and it waits for a yes.
 - In the episode file, list only the questions of the cards added.
 
 ## 5. Process
