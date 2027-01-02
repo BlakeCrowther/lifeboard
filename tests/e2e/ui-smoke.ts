@@ -700,6 +700,52 @@ async function main(): Promise<void> {
         `ui-smoke: empty board seeded ${String(seeded)} starter tasks`,
       );
 
+      /* a task row says which dates are deadlines: the plain day is only ever a do date (GLOSSARY "Do on / Due by").
+         Far dates keep the wording the same whatever day this runs */
+      const dated = await openBoard(browser, "task dates", {
+        tasks: Object.fromEntries(
+          [
+            ["same", "2098-03-04", "2098-03-04"],
+            ["only", null, "2098-03-04"],
+            ["apart", "2098-03-04", "2098-03-06"],
+            ["plan", "2098-03-04", null],
+          ].map(([id, due_date, deadline_date], i): [string, Doc] => [
+            String(id),
+            {
+              title: `Task ${String(id)}`,
+              status: "open",
+              category: "home",
+              due_date,
+              deadline_date,
+              sort_order: i,
+              created_at: 1,
+            },
+          ]),
+        ),
+        checks: board["checks"],
+      });
+      for (const [id, want] of [
+        ["same", "Due by Mar 4, 2098"],
+        ["only", "Due by Mar 4, 2098"],
+        ["apart", "Mar 4, 2098 | Due by Mar 6, 2098"],
+        ["plan", "Mar 4, 2098"],
+      ]) {
+        const row = dated.locator(`.task[data-id="${String(id)}"] .tmeta`);
+        await row
+          .first()
+          .waitFor({ state: "attached", timeout: 10000 })
+          .catch(() => undefined);
+        const got = (await row.first().locator(".m").allTextContents()).join(
+          " | ",
+        );
+        if (got !== want)
+          errors.push(
+            `task dates: "${String(id)}" should read "${String(want)}", got "${got}"`,
+          );
+      }
+      await dated.close();
+      console.log("ui-smoke: task rows name their deadlines");
+
       /* demo board: checks/profile.demo shows the Demo badge and retitles the page; a real board shows neither */
       const demoBadge = (
         b: typeof board,
