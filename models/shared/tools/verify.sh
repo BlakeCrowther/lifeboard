@@ -63,7 +63,9 @@ sys.exit(0 if all(x["pass"] for x in c) else 1)
 EOF
 tstage export-check
 KIND=$(python3 -c "import json;print(json.load(open('$SPEC')).get('kind','creature'))")
-if [[ $KIND == creature ]]; then   # plants are checked in the garden plots and scenery by capture_ecosystem.ts (model-verify)
+if [[ $KIND == creature && -n ${VERIFY_CODE_ONLY:-} && $rc -ne 0 ]]; then   # a trial that already failed gets rebuilt: the seconds-long gates answer first
+  rm -f "$OUT/page-test.json"; echo "== page-test skipped: an earlier gate failed (VERIFY_CODE_ONLY)"
+elif [[ $KIND == creature ]]; then   # plants are checked in the garden plots and scenery by capture_ecosystem.ts (model-verify)
   echo "== page-test (real Ecosystem page, headless browser)"
   PT_GLB=$OPT; [[ -f $PT_GLB ]] || PT_GLB=$GLB
   node "$ROOT/shared/tools/page-test.ts" "$ID" "$PT_GLB" "$SPEC" "$OUT" || { rc=1; [[ -s "$OUT/page-test.json" ]] || echo "  FAIL page-test did not run (browser missing? run pnpm bootstrap)"; }

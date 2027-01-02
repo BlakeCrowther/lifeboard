@@ -179,10 +179,13 @@ $(sed 's/^/        /' <<<"$out")" "fix models/shared/tools/judge_verdict.py"; fi
 tmp=$(mktemp -d)
 blender -b --factory-startup --python-expr "import bpy;bpy.ops.mesh.primitive_cube_add();bpy.ops.export_scene.gltf(filepath='$tmp/t.glb',export_format='GLB')" >/dev/null 2>&1 \
   && [[ -s "$tmp/t.glb" ]] && pass "headless glb export" || fail "headless glb export" "run blender -b manually and read the error"
-# Eevee render: verify.sh's QA renders (turntables, card size, contact sheet) need a working GL/EGL stack, which an export
-# alone doesn't touch (a cloud container exported fine and then failed every render on a missing libEGL.so.1)
-blender -b --factory-startup --python-expr "import bpy;bpy.ops.mesh.primitive_cube_add();s=bpy.context.scene;s.render.engine='BLENDER_EEVEE';s.render.resolution_x=s.render.resolution_y=32;bpy.ops.object.camera_add(location=(4,-4,3),rotation=(1.1,0,0.785));s.camera=bpy.context.object;s.render.filepath='$tmp/r.png';bpy.ops.render.render(write_still=True)" >/dev/null 2>&1 \
-  && [[ -s "$tmp/r.png" ]] && pass "headless Eevee render" || fail "headless Eevee render" "QA renders will be missing; on Linux install libegl1 libegl-mesa0 libgl1-mesa-dri (re-run ./setup.sh)"
+# QA render: verify.sh's turntables, card size and contact sheet use Cycles on the CPU (qa_render.py); LB_QA_ENGINE=eevee needs a GL/EGL
+# stack as well, so a broken one is a note unless that engine is picked
+render_ok() { rm -f "$tmp/r.png"; blender -b --factory-startup --python-expr "import bpy;bpy.ops.mesh.primitive_cube_add();s=bpy.context.scene;s.render.engine='$1';s.cycles.samples=4;s.render.resolution_x=s.render.resolution_y=32;bpy.ops.object.camera_add(location=(4,-4,3),rotation=(1.1,0,0.785));s.camera=bpy.context.object;s.render.filepath='$tmp/r.png';bpy.ops.render.render(write_still=True)" >/dev/null 2>&1; [[ -s "$tmp/r.png" ]]; }
+render_ok CYCLES && pass "headless Cycles render" || fail "headless Cycles render" "QA renders will be missing; run blender -b manually and read the error"
+if render_ok BLENDER_EEVEE; then pass "headless Eevee render (optional)"
+elif [[ ${LB_QA_ENGINE:-cycles} == eevee ]]; then fail "headless Eevee render" "on Linux install libegl1 libegl-mesa0 libgl1-mesa-dri (re-run ./setup.sh), or unset LB_QA_ENGINE"
+else echo "  skip  headless Eevee render does not work here (optional: QA renders use Cycles)"; fi
 rm -rf "$tmp"
 
 echo "$ok ok, $bad failing"; [[ $bad -eq 0 ]]
