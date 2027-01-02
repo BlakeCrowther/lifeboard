@@ -465,9 +465,9 @@ def size_eyes(
             far = c + n
             inside = [a for a, b in _ray_spans(trees, far, -n)]
             if inside:
-                s_in = (
-                    inside[0] - 1
-                )  # negative: the centre is below the surface by -s_in
+                # the surface nearest the eye, not the first one met: a ray from the side can cross another limb first,
+                # and the eye would be thrown off the body. Negative: the centre is below it
+                s_in = min((a - 1 for a in inside), key=abs)
                 shift = n * (s_in * (k - 1))
         for name in [e["name"], *e["around"]]:
             o = bpy.data.objects[name]
